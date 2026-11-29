@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.75.0 (261129)
 
 ### Added
 - **Imports record where they came from and under which terms.** The ENA, PRIDE, MetaboLights and BrAPI importers set `client.origin`, an `ImportOrigin` naming the repository, the identifier, a link to the record, the license, the record's creators and when it was retrieved. The creators are whom the record credits: ENA's submitting centre, PRIDE's submitters and lab heads, MetaboLights' study people, BrAPI's study contacts. The license is the one the record names, else the repository's terms (the INSDC policy for ENA, the EMBL-EBI terms of use for PRIDE and MetaboLights), else none; a BrAPI import carries a license only when every imported study names the same one. `metaseed.provenance.normalize_license` turns what a record states into an SPDX identifier or terms URL.
