@@ -21,7 +21,7 @@ from metaseed.dcat.publication import origin_url
 from metaseed.ena.export import to_ena_xml
 from metaseed.ena.mapper import build_dataset
 from metaseed.facade.profiles import make_package_callable
-from metaseed.provenance import INSDC_POLICY, imported_now
+from metaseed.provenance import INSDC_POLICY, creators_from, imported_now
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
@@ -86,6 +86,8 @@ def import_accession(
         record_url=origin_url("ena", accession),
         stated_license=None,
         repository_terms=INSDC_POLICY,
+        # ENA records name an organisation, not people.
+        creators=creators_from([(row.get("center_name") or "", "") for row in study]),
     )
     return dataset
 

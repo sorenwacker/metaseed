@@ -90,6 +90,8 @@ class DcatDataset(BaseModel):
     """`dcat:previousVersion` — the landing page of the release before this one."""
     creators: list[DcatAgent] = []
     """`dct:creator` — the people credited for this dataset, in citation order."""
+    contributors: list[DcatAgent] = []
+    """`dct:contributor` — people who contributed without creating it, e.g. its curators."""
     status: str | None = None
     """`adms:status` — a key of :data:`ADMS_STATUS`."""
     source: list[str] = []

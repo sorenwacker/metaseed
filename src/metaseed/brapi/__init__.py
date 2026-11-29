@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from metaseed.brapi.export import to_brapi
 from metaseed.brapi.mapper import build_dataset
-from metaseed.provenance import imported_now, normalize_license
+from metaseed.provenance import creators_from, imported_now, normalize_license
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
@@ -225,6 +225,13 @@ def import_brapi(
         record_url=address,
         stated_license=shared_license(studies),
         repository_terms=None,
+        creators=creators_from(
+            [
+                (contact.get("name") or "", contact.get("orcid") or "")
+                for study in studies
+                for contact in study.get("contacts") or []
+            ]
+        ),
     )
     return dataset
 

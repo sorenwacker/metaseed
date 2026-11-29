@@ -210,6 +210,9 @@ def _add_agents(graph: Graph, node: Node, dataset: DcatDataset) -> None:
     for creator in dataset.creators:
         if _identifies(creator):
             graph.add((node, DCTERMS.creator, _add_agent(graph, creator)))
+    for contributor in dataset.contributors:
+        if _identifies(contributor):
+            graph.add((node, DCTERMS.contributor, _add_agent(graph, contributor)))
 
 
 def _add_dataset(graph: Graph, dataset: DcatDataset) -> Node:

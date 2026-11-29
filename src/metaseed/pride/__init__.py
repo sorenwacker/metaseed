@@ -21,7 +21,7 @@ from metaseed.facade.profiles import make_package_callable
 from metaseed.pride.export import to_pride_bundle, to_pride_sdrf, to_pride_submission
 from metaseed.pride.mapper import build_dataset
 from metaseed.pride.validate import validate_cv, validate_submission
-from metaseed.provenance import EBI_TERMS_OF_USE, imported_now
+from metaseed.provenance import EBI_TERMS_OF_USE, creators_from, imported_now
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
@@ -69,6 +69,15 @@ def import_accession(
         record_url=origin_url("pride", accession),
         stated_license=project.get("license"),
         repository_terms=EBI_TERMS_OF_USE,
+        creators=creators_from(
+            [
+                (person.get("name") or "", person.get("orcid") or "")
+                for person in [
+                    *(project.get("submitters") or []),
+                    *(project.get("labPIs") or []),
+                ]
+            ]
+        ),
     )
     return dataset
 

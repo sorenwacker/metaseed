@@ -54,3 +54,16 @@ def test_a_project_naming_no_license_falls_back_to_the_ebi_terms() -> None:
 
     assert client.origin is not None
     assert client.origin.license == EBI_TERMS_OF_USE
+
+
+def test_a_pride_import_credits_its_submitters_then_its_lab_heads() -> None:
+    from metaseed.provenance import Creator
+
+    origin = import_accession("PXD000001", client=_mock_client()).origin
+
+    assert origin is not None
+    # The fixture's synthetic people: one submitter with an ORCID, one lab head without.
+    assert origin.creators == (
+        Creator("Alex Rivera", "0000-0001-2345-6789"),
+        Creator("Jordan Blake"),
+    )

@@ -59,6 +59,8 @@ class PublicationContext(BaseModel):
     """The landing page of the release before this one."""
     creators: list[DcatAgent] = []
     """The people credited for the publication, in citation order."""
+    contributors: list[DcatAgent] = []
+    """People who contributed without creating it, e.g. its curators."""
     status: str | None = None
     """A key of :data:`~metaseed.dcat.model.ADMS_STATUS`, e.g. ``withdrawn``."""
     publisher: DcatAgent | None = None
@@ -158,6 +160,8 @@ def build_published_dataset(
         published.previous_version = context.previous_version
     if context.creators:
         published.creators = list(context.creators)
+    if context.contributors:
+        published.contributors = list(context.contributors)
     if context.status is not None:
         published.status = context.status
     if context.issued is not None:

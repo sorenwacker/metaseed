@@ -67,6 +67,29 @@ def normalize_license(stated: str | None) -> str | None:
 
 
 @dataclass(frozen=True)
+class Creator:
+    """A person or organisation a record credits with the data."""
+
+    name: str
+    orcid: str = ""
+    """An ORCID iD as ``0000-0000-0000-0000``, or empty."""
+
+
+def creators_from(entries: list[tuple[str, str]]) -> tuple[Creator, ...]:
+    """The named entries as creators, blanks dropped, each name once, in order.
+
+    Args:
+        entries: ``(name, orcid)`` pairs as a record gives them.
+    """
+    seen: dict[str, Creator] = {}
+    for name, orcid in entries:
+        name = (name or "").strip()
+        if name and name not in seen:
+            seen[name] = Creator(name, (orcid or "").strip())
+    return tuple(seen.values())
+
+
+@dataclass(frozen=True)
 class ImportOrigin:
     """The public record a dataset was imported from."""
 
@@ -81,6 +104,8 @@ class ImportOrigin:
     neither the record nor the repository states terms."""
     retrieved_at: dt.datetime
     """When the record was read, in UTC."""
+    creators: tuple[Creator, ...] = ()
+    """Whom the record credits with the data, in the record's order."""
 
     def to_dict(self) -> dict[str, Any]:
         """A JSON-serializable form, for a host to store."""
@@ -90,6 +115,7 @@ class ImportOrigin:
             "record_url": self.record_url,
             "license": self.license,
             "retrieved_at": self.retrieved_at.isoformat(),
+            "creators": [{"name": c.name, "orcid": c.orcid} for c in self.creators],
         }
 
     @classmethod
@@ -101,6 +127,10 @@ class ImportOrigin:
             record_url=data.get("record_url"),
             license=data.get("license"),
             retrieved_at=dt.datetime.fromisoformat(data["retrieved_at"]),
+            creators=tuple(
+                Creator(c["name"], c.get("orcid") or "")
+                for c in data.get("creators") or []
+            ),
         )
 
 
@@ -111,6 +141,7 @@ def imported_now(
     record_url: str | None,
     stated_license: str | None,
     repository_terms: str | None,
+    creators: tuple[Creator, ...] = (),
 ) -> ImportOrigin:
     """The origin of a record read just now.
 
@@ -121,6 +152,7 @@ def imported_now(
         stated_license: What the record says about its terms, if anything.
         repository_terms: The terms the importer declares for every record of
             its repository, used when the record states none it can resolve.
+        creators: Whom the record credits with the data.
     """
     return ImportOrigin(
         repository=repository,
@@ -128,4 +160,5 @@ def imported_now(
         record_url=record_url,
         license=normalize_license(stated_license) or repository_terms,
         retrieved_at=dt.datetime.now(dt.UTC),
+        creators=creators,
     )

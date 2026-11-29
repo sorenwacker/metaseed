@@ -55,3 +55,29 @@ def test_a_study_naming_no_license_leaves_the_import_without_one() -> None:
 
     assert origin is not None
     assert origin.license is None
+
+
+def test_a_brapi_import_credits_each_study_contact_once() -> None:
+    from metaseed.provenance import Creator
+
+    payloads = json.loads(FIXTURE.read_text())
+    first, second = payloads["studies"]["result"]["data"][:2]
+    first["contacts"] = [
+        {"name": "Dana Example", "orcid": "0000-0002-0000-0001"},
+        {"name": "Eli Example", "orcid": ""},
+    ]
+    second["contacts"] = [{"name": "Dana Example", "orcid": "0000-0002-0000-0001"}]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=payloads[request.url.path.rsplit("/", 1)[-1]])
+
+    client = BrapiClient(
+        BASE_URL, http_client=httpx.Client(transport=httpx.MockTransport(handler))
+    )
+    origin = import_brapi(BASE_URL, client=client).origin
+
+    assert origin is not None
+    assert origin.creators == (
+        Creator("Dana Example", "0000-0002-0000-0001"),
+        Creator("Eli Example"),
+    )

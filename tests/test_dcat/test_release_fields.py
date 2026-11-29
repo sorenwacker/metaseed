@@ -46,6 +46,7 @@ def _release(status: str = "completed") -> DcatDataset:
                 ),
                 DcatAgent(name="Ben Example"),
             ],
+            contributors=[DcatAgent(name="Cleo Example")],
             status=status,
         ),
     )
@@ -67,6 +68,15 @@ def test_a_release_names_its_creators_in_order_given() -> None:
         FOAF.name,
         rdflib.Literal("Ada Example"),
     ) in graph
+
+
+def test_a_release_names_its_curators_as_contributors() -> None:
+    graph = to_graph(_release())
+    names = {
+        str(graph.value(agent, FOAF.name))
+        for agent in graph.objects(_subject(graph), DCT.contributor)
+    }
+    assert names == {"Cleo Example"}
 
 
 def test_a_release_links_the_release_before_it() -> None:
