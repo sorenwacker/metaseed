@@ -21,7 +21,7 @@ from metaseed.facade.profiles import make_package_callable
 from metaseed.metabolights.export import to_metabolights
 from metaseed.metabolights.mapper import build_dataset
 from metaseed.metabolights.validate import validate_cv
-from metaseed.provenance import EBI_TERMS_OF_USE, imported_now
+from metaseed.provenance import EBI_TERMS_OF_USE, creators_from, imported_now
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
@@ -71,12 +71,20 @@ def import_accession(
         isatab_files = {}
     dataset = build_dataset(document, version=version, isatab_files=isatab_files)
     study = document.get("mtblsStudy") or {}
+    isa_studies = (document.get("isaInvestigation") or {}).get("studies") or [{}]
+    people = isa_studies[0].get("people") or []
     dataset.origin = imported_now(
         "MetaboLights",
         accession,
         record_url=origin_url("metabolights", accession),
         stated_license=study.get("datasetLicenseUrl") or study.get("datasetLicense"),
         repository_terms=EBI_TERMS_OF_USE,
+        creators=creators_from(
+            [
+                (f"{p.get('firstName') or ''} {p.get('lastName') or ''}".strip(), "")
+                for p in people
+            ]
+        ),
     )
     return dataset
 

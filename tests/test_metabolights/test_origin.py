@@ -51,3 +51,18 @@ def test_a_study_naming_no_license_falls_back_to_the_ebi_terms() -> None:
 
     assert origin is not None
     assert origin.license == EBI_TERMS_OF_USE
+
+
+def test_a_metabolights_import_credits_the_studys_people_in_order() -> None:
+    import json
+
+    from metaseed.provenance import Creator
+
+    people = json.loads(FIXTURE.read_text())["isaInvestigation"]["studies"][0]["people"]
+    origin = import_accession("MTBLS1", client=_client()).origin
+
+    assert origin is not None
+    assert origin.creators == tuple(
+        Creator(f"{p['firstName']} {p['lastName']}") for p in people
+    )
+    assert origin.creators[0] == Creator("Sam Carter")
