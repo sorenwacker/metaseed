@@ -4,6 +4,7 @@
 
 ### Added
 - **Paged DCAT catalogues.** `DcatCatalog.page` takes a `DcatCatalogPage` (`view`, `total_items`, `first`, `next`), written as a `hydra:PartialCollectionView` with `hydra:totalItems`, `hydra:first` and `hydra:next`, so a publisher can serve a large catalogue in pages that DCAT harvesters walk. See *Paged catalogues* in the DCAT architecture page.
+- **Access rights and contact point at publication.** `PublicationContext` takes `access_rights` (`dct:accessRights`) and `contact_point` (`dcat:contactPoint`); both replace what the card was resolved with, so a contact recorded in the data never becomes the record's contact.
 
 ## v0.75.0 (261129)
 

@@ -162,7 +162,7 @@ published = build_published_dataset(
 )
 ```
 
-A publisher that releases versions of a dataset, as metaseed-hub does, also supplies `creators` (`dct:creator`, a list of `DcatAgent`), `contributors` (`dct:contributor`, for example whoever curated a copy of an imported dataset), `previous_version` (`dcat:previousVersion`, the landing page of the release before) and `status` (`adms:status`). `status` is one of the ADMS status values in `ADMS_STATUS` (`completed`, `deprecated`, `underDevelopment`, `withdrawn`); a withdrawn release keeps its record with `status` `withdrawn` rather than disappearing.
+A publisher that releases versions of a dataset, as metaseed-hub does, also supplies `creators` (`dct:creator`, a list of `DcatAgent`), `contributors` (`dct:contributor`, for example whoever curated a copy of an imported dataset), `previous_version` (`dcat:previousVersion`, the landing page of the release before) and `status` (`adms:status`). `status` is one of the ADMS status values in `ADMS_STATUS` (`completed`, `deprecated`, `underDevelopment`, `withdrawn`); a withdrawn release keeps its record with `status` `withdrawn` rather than disappearing. A publisher whose data is not openly downloadable states it with `access_rights` (`dct:accessRights`, for example the EU vocabulary's `RESTRICTED`), and names who answers questions about the record with `contact_point` (`dcat:contactPoint`); both replace whatever the card was resolved with, so a contact recorded in the data never becomes the record's contact.
 
 `landing_page` is the only required field: without somewhere to fetch the
 dataset nothing else is assessable, and it stands in as the identifier until a

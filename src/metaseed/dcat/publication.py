@@ -20,7 +20,13 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from metaseed.dcat.model import ADMS_STATUS, DcatAgent, DcatDataset, DcatDistribution
+from metaseed.dcat.model import (
+    ADMS_STATUS,
+    DcatAgent,
+    DcatContactPoint,
+    DcatDataset,
+    DcatDistribution,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -64,6 +70,10 @@ class PublicationContext(BaseModel):
     status: str | None = None
     """A key of :data:`~metaseed.dcat.model.ADMS_STATUS`, e.g. ``withdrawn``."""
     publisher: DcatAgent | None = None
+    contact_point: DcatContactPoint | None = None
+    """Who answers questions about the record; replaces any from the data."""
+    access_rights: str | None = None
+    """``dct:accessRights``, e.g. the EU access-right vocabulary's ``RESTRICTED``."""
     distributions: list[DcatDistribution] = []
     """Where the published dataset can actually be fetched."""
     source: list[str] = []
@@ -152,6 +162,10 @@ def build_published_dataset(
     )
     if context.publisher is not None:
         published.publisher = context.publisher
+    if context.contact_point is not None:
+        published.contact_point = context.contact_point
+    if context.access_rights is not None:
+        published.access_rights = context.access_rights
     if context.version is not None:
         published.version = context.version
     if context.is_version_of is not None:
