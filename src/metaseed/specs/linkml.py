@@ -1,0 +1,335 @@
+"""Profiles as LinkML schemas, in both directions, without loss (#471, steps 1 and 2).
+
+:func:`to_linkml` writes a profile as a LinkML schema: entities become classes,
+fields class-local attributes, with LinkML's own slots wherever one exists, so
+LinkML's generators (JSON Schema, SHACL, OWL, ...) read the schema natively.
+What LinkML cannot hold is kept as ``metaseed_<key>`` annotations, JSON-encoded.
+
+Which keys need an annotation is not a hand-kept list: each element is written
+natively, read back with :func:`from_linkml`'s own reader, and every key that
+does not come back equal is annotated. Reading back prefers the annotation. So
+the round trip is lossless by construction, and the gate test checks it on every
+shipped profile. See docs/architecture/linkml.md.
+
+Pure and dependency-free: the schema is a plain dict for ``yaml.safe_dump``.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from pydantic import BaseModel
+
+from metaseed.specs.schema import EntityDefSpec, FieldSpec, ProfileSpec
+
+#: Annotation tags carry this prefix and the profile model's key.
+ANNOTATION_PREFIX = "metaseed_"
+
+#: A field type's LinkML range; ``ontology_term`` holds a CURIE or URI.
+RANGES: dict[str, str] = {
+    "string": "string",
+    "integer": "integer",
+    "float": "float",
+    "boolean": "boolean",
+    "date": "date",
+    "datetime": "datetime",
+    "uri": "uri",
+    "ontology_term": "uriorcurie",
+    # Legacy item abbreviations; read back as the canonical names, so the
+    # original spelling survives as an annotation.
+    "int": "integer",
+    "bool": "boolean",
+}
+_TYPES: dict[str, str] = {
+    "string": "string",
+    "integer": "integer",
+    "float": "float",
+    "boolean": "boolean",
+    "date": "date",
+    "datetime": "datetime",
+    "uri": "uri",
+    "uriorcurie": "ontology_term",
+}
+
+_LINKML = "https://w3id.org/linkml/"
+
+
+def schema_id(spec: ProfileSpec) -> str:
+    """The schema's identifier: a URN, since a profile has no web address of its own."""
+    return f"urn:metaseed:profile:{spec.name}:{spec.version}"
+
+
+def _remainder(
+    original: BaseModel, recovered: BaseModel, skip: set[str]
+) -> dict[str, str]:
+    """Annotations for every key of ``original`` that ``recovered`` does not reproduce."""
+    found: dict[str, str] = {}
+    for key in type(original).model_fields:
+        if key in skip or getattr(original, key) == getattr(recovered, key):
+            continue
+        value = original.model_dump(mode="json", include={key})[key]
+        found[f"{ANNOTATION_PREFIX}{key}"] = json.dumps(value)
+    return found
+
+
+def _annotated(element: dict[str, Any]) -> dict[str, Any]:
+    """The decoded ``metaseed_`` annotations of a LinkML element."""
+    annotations = element.get("annotations") or {}
+    decoded: dict[str, Any] = {}
+    for tag, value in annotations.items():
+        if not tag.startswith(ANNOTATION_PREFIX):
+            continue
+        if isinstance(value, dict):  # the expanded {tag, value} form
+            value = value.get("value")
+        decoded[tag.removeprefix(ANNOTATION_PREFIX)] = json.loads(value)
+    return decoded
+
+
+def _is_reference(value: str | None, prefixes: dict[str, str]) -> bool:
+    """Whether LinkML can resolve ``value`` as a URI or a declared CURIE."""
+    if not value:
+        return False
+    if value.startswith(("http://", "https://", "urn:")):
+        return " " not in value
+    prefix, sep, local = value.partition(":")
+    return bool(sep and local and prefix in prefixes and " " not in value)
+
+
+# --- fields -----------------------------------------------------------------
+
+
+def _slot(
+    field: FieldSpec,
+    *,
+    owner: str,
+    entities: set[str],
+    prefixes: dict[str, str],
+    identifier_allowed: bool,
+    enums: dict[str, Any],
+) -> dict[str, Any]:
+    """The field as a class-local LinkML attribute, natively where possible."""
+    slot: dict[str, Any] = {}
+    if field.description:
+        slot["description"] = field.description
+    if field.label:
+        slot["title"] = field.label
+    field_type = str(field.type)
+    if field_type == "list":
+        slot["multivalued"] = True
+        if field.items in entities:
+            slot.update(range=field.items, inlined=True, inlined_as_list=True)
+        else:
+            slot["range"] = RANGES.get(field.items or "string", "string")
+    elif field_type == "entity" and field.items in entities:
+        slot.update(range=field.items, inlined=True)
+    else:
+        slot["range"] = RANGES.get(field_type, "string")
+    values = field.options or (field.constraints.enum if field.constraints else None)
+    if values and slot["range"] == "string":
+        name = f"{owner}_{field.name}"
+        enums[name] = {"permissible_values": {str(v): {} for v in values}}
+        slot["range"] = name
+    if field.required:
+        slot["required"] = True
+    if _is_reference(field.ontology_term, prefixes):
+        slot["slot_uri"] = field.ontology_term
+    if field.is_identifier and identifier_allowed:
+        slot["identifier"] = True
+    if field.example is not None and not isinstance(field.example, list):
+        slot["examples"] = [{"value": str(field.example)}]
+    constraints = field.constraints
+    if constraints is not None:
+        for ours, theirs in (
+            ("pattern", "pattern"),
+            ("minimum", "minimum_value"),
+            ("maximum", "maximum_value"),
+            ("min_items", "minimum_cardinality"),
+            ("max_items", "maximum_cardinality"),
+        ):
+            value = getattr(constraints, ours)
+            if value is not None:
+                slot[theirs] = value
+    return slot
+
+
+def _field_from_slot(
+    name: str, slot: dict[str, Any], *, classes: set[str], enums: dict[str, Any]
+) -> FieldSpec:
+    """The field a LinkML attribute describes, read natively, then annotated keys."""
+    data: dict[str, Any] = {
+        "name": name,
+        "description": slot.get("description", ""),
+        "required": bool(slot.get("required", False)),
+    }
+    target = slot.get("range", "string")
+    options = None
+    if target in enums:
+        options = [str(v) for v in (enums[target].get("permissible_values") or {})]
+        base = "string"
+    else:
+        base = _TYPES.get(target, "string")
+    if slot.get("multivalued"):
+        data["type"] = "list"
+        data["items"] = target if target in classes else base
+    elif target in classes:
+        data.update(type="entity", items=target)
+    else:
+        data["type"] = base
+    if options is not None:
+        data["options"] = options
+    if "title" in slot:
+        data["label"] = slot["title"]
+    if "slot_uri" in slot:
+        data["ontology_term"] = slot["slot_uri"]
+    if slot.get("identifier"):
+        data["is_identifier"] = True
+    if slot.get("examples"):
+        data["example"] = slot["examples"][0].get("value")
+    constraints = {
+        ours: slot[theirs]
+        for ours, theirs in (
+            ("pattern", "pattern"),
+            ("minimum", "minimum_value"),
+            ("maximum", "maximum_value"),
+            ("min_items", "minimum_cardinality"),
+            ("max_items", "maximum_cardinality"),
+        )
+        if theirs in slot
+    }
+    if constraints:
+        data["constraints"] = constraints
+    data.update(_annotated(slot))
+    return FieldSpec.model_validate(data)
+
+
+# --- entities ---------------------------------------------------------------
+
+
+def _class(
+    name: str,
+    entity: EntityDefSpec,
+    *,
+    root: bool,
+    entities: set[str],
+    prefixes: dict[str, str],
+    enums: dict[str, Any],
+) -> dict[str, Any]:
+    cls: dict[str, Any] = {}
+    if entity.description:
+        cls["description"] = entity.description
+    if _is_reference(entity.ontology_term, prefixes):
+        cls["class_uri"] = entity.ontology_term
+    if root:
+        cls["tree_root"] = True
+    identifiers = [f for f in entity.fields if f.is_identifier]
+    attributes: dict[str, Any] = {}
+    for field in entity.fields:
+        slot = _slot(
+            field,
+            owner=name,
+            entities=entities,
+            prefixes=prefixes,
+            identifier_allowed=len(identifiers) == 1 and str(field.type) != "list",
+            enums=enums,
+        )
+        recovered = _field_from_slot(field.name, slot, classes=entities, enums=enums)
+        notes = _remainder(field, recovered, skip=set())
+        if notes:
+            slot["annotations"] = notes
+        attributes[field.name] = slot
+    cls["attributes"] = attributes
+    recovered_entity = _entity_from_class(cls, classes=entities, enums=enums)
+    notes = _remainder(entity, recovered_entity, skip={"fields"})
+    if notes:
+        cls["annotations"] = notes
+    return cls
+
+
+def _entity_from_class(
+    cls: dict[str, Any], *, classes: set[str], enums: dict[str, Any]
+) -> EntityDefSpec:
+    data: dict[str, Any] = {
+        "description": cls.get("description", ""),
+        "fields": [
+            _field_from_slot(name, slot or {}, classes=classes, enums=enums)
+            for name, slot in (cls.get("attributes") or {}).items()
+        ],
+    }
+    if "class_uri" in cls:
+        data["ontology_term"] = cls["class_uri"]
+    data.update(_annotated(cls))
+    return EntityDefSpec.model_validate(data)
+
+
+# --- profiles ---------------------------------------------------------------
+
+
+def to_linkml(spec: ProfileSpec) -> dict[str, Any]:
+    """The profile as a LinkML schema, a dict ready for ``yaml.safe_dump``."""
+    prefixes: dict[str, str] = {"linkml": _LINKML, spec.name: f"{schema_id(spec)}:"}
+    for key, ontology in (spec.ontologies or {}).items():
+        if ontology.uri and key not in prefixes:
+            prefixes[key] = ontology.uri
+    entities = set(spec.entities)
+    enums: dict[str, Any] = {}
+    classes = {
+        name: _class(
+            name,
+            entity,
+            root=name == spec.root_entity,
+            entities=entities,
+            prefixes=prefixes,
+            enums=enums,
+        )
+        for name, entity in spec.entities.items()
+    }
+    schema: dict[str, Any] = {
+        "id": schema_id(spec),
+        "name": spec.name,
+        "version": spec.version,
+    }
+    if spec.display_name:
+        schema["title"] = spec.display_name
+    if spec.description:
+        schema["description"] = spec.description
+    schema.update(
+        prefixes=prefixes,
+        default_prefix=spec.name,
+        default_range="string",
+        imports=["linkml:types"],
+        classes=classes,
+    )
+    if enums:
+        schema["enums"] = enums
+    notes = _remainder(spec, _profile_from_schema(schema), skip={"entities"})
+    if notes:
+        schema["annotations"] = notes
+    return schema
+
+
+def _profile_from_schema(schema: dict[str, Any]) -> ProfileSpec:
+    classes = schema.get("classes") or {}
+    enums = schema.get("enums") or {}
+    names = set(classes)
+    data: dict[str, Any] = {
+        "name": schema["name"],
+        "version": str(schema["version"]),
+        "description": schema.get("description", ""),
+        "entities": {
+            name: _entity_from_class(cls or {}, classes=names, enums=enums)
+            for name, cls in classes.items()
+        },
+    }
+    if "title" in schema:
+        data["display_name"] = schema["title"]
+    roots = [name for name, cls in classes.items() if (cls or {}).get("tree_root")]
+    if roots:
+        data["root_entity"] = roots[0]
+    data.update(_annotated(schema))
+    return ProfileSpec.model_validate(data)
+
+
+def from_linkml(schema: dict[str, Any]) -> ProfileSpec:
+    """The profile a LinkML schema written by :func:`to_linkml` describes."""
+    return _profile_from_schema(schema)

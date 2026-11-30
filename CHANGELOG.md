@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.76.0 (261130)
 
 ### Fixed
 - `dct:accessRights` given as an IRI is written as a reference, not a string, so catalogues can match it against the EU access-right vocabulary.
@@ -8,6 +8,7 @@
 ### Added
 - **Paged DCAT catalogues.** `DcatCatalog.page` takes a `DcatCatalogPage` (`view`, `total_items`, `first`, `next`), written as a `hydra:PartialCollectionView` with `hydra:totalItems`, `hydra:first` and `hydra:next`, so a publisher can serve a large catalogue in pages that DCAT harvesters walk. See *Paged catalogues* in the DCAT architecture page.
 - **Access rights and contact point at publication.** `PublicationContext` takes `access_rights` (`dct:accessRights`) and `contact_point` (`dcat:contactPoint`); both replace what the card was resolved with, so a contact recorded in the data never becomes the record's contact.
+- **Profiles as LinkML schemas.** `metaseed.specs.linkml.to_linkml` writes a profile as a LinkML schema and `from_linkml` reads it back; `metaseed profile linkml` writes it from the command line, for LinkML's generators such as `gen-shacl` and `gen-json-schema`. Entities become classes and fields attributes with LinkML's own slots (range, required, multivalued, patterns, bounds, cardinality, enums, identifiers, URIs); what LinkML cannot hold is kept as `metaseed_` annotations, so every shipped profile converts back unchanged, which a test checks along with LinkML's own loader and generators. Steps 1 and 2 of #471; see the LinkML architecture page.
 
 ## v0.75.0 (261129)
 
