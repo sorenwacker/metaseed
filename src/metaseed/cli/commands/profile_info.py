@@ -139,3 +139,20 @@ def field(
         )
         raise typer.Exit(ExitCode.INPUT_ERROR)
     emit(found.model_dump(exclude_none=True))
+
+
+@app.command("linkml")
+def linkml(profile: ProfileOption = None, version: VersionOption = None) -> None:
+    """The profile as a LinkML schema in YAML, for LinkML's generators.
+
+    For example ``gen-shacl`` or ``gen-json-schema`` on the output. Lossless:
+    what LinkML cannot hold is kept as annotations. See docs/architecture/linkml.md.
+    """
+    import yaml
+
+    from metaseed.specs.linkml import to_linkml
+
+    spec = load_profile_spec(profile, version)
+    typer.echo(
+        yaml.safe_dump(to_linkml(spec), sort_keys=False, allow_unicode=True), nl=False
+    )

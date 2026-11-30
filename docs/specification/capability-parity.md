@@ -46,6 +46,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | Show an entity's fields | `profile fields` | `get_entity_fields` | — |
 | Show an entity's required fields | `profile required` | `get_required_fields` | — |
 | Show one field's specification | `profile field` | `get_field_spec` | — |
+| Write a profile as a LinkML schema | `profile linkml` | — | — |
 | Emit a skeleton for an entity | `template` | `get_entity_template` | — |
 | Load an example dataset | `example` | `get_example_dataset` | `GET /load-example/{profile_name}/{version}` |
 | Validate a file against a profile | `check` | — | — |

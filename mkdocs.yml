@@ -135,6 +135,7 @@ nav:
       - UI Helpers: architecture/ui-helpers.md
       - Spec Builder Engine: architecture/spec-builder.md
       - DCAT Export: architecture/dcat.md
+      - LinkML: architecture/linkml.md
       - SEEK Export: architecture/seek-export.md
       - SEEK ISA-JSON Compliance: architecture/seek-isa-compliance.md
       - SEEK Object Inventory: architecture/seek-inventory.md
