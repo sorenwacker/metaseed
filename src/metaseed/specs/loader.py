@@ -319,7 +319,11 @@ class SpecLoader:
     def find_profile_file(
         self: Self, version: str, profile: str | None = None
     ) -> Path | None:
-        """Resolve the path to a profile's ``profile.yaml`` for a version.
+        """Resolve the path to a profile's file for a version, in either format.
+
+        ``profile.linkml.yaml`` for the shipped profiles, ``profile.yaml`` or
+        ``profile.linkml.yaml`` for a user's or plugin's; parse it through the
+        loader, not as YAML of a known shape.
 
         Public path-resolution API for callers that need the spec directory
         (e.g. to read sibling files such as ``notes.md``). Searches user specs
