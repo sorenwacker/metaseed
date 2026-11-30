@@ -234,7 +234,7 @@ def _add_dataset(graph: Graph, dataset: DcatDataset) -> Node:
     if dataset.license:
         graph.add((node, DCTERMS.license, _uri_or_literal(dataset.license)))
     if dataset.access_rights:
-        graph.add((node, DCTERMS.accessRights, Literal(dataset.access_rights)))
+        graph.add((node, DCTERMS.accessRights, _uri_or_literal(dataset.access_rights)))
     if dataset.landing_page:
         _add_landing_page(graph, node, dataset.landing_page)
     for keyword in dataset.keywords:
