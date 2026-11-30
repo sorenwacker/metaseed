@@ -107,6 +107,25 @@ class DcatDataset(BaseModel):
     distributions: list[DcatDistribution] = []
 
 
+class DcatCatalogPage(BaseModel):
+    """The page of a catalogue being served, when it is served in pages.
+
+    Written as a ``hydra:PartialCollectionView``, the paging terms DCAT
+    harvesters follow. How pages are cut is the publisher's choice.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    view: str
+    """The address of this page."""
+    total_items: int
+    """The number of datasets in the whole catalogue, not on this page."""
+    first: str
+    """The address of the first page."""
+    next: str | None = None
+    """The address of the next page; absent on the last one."""
+
+
 class DcatCatalog(BaseModel):
     """A `dcat:Catalog` — a curated collection of dataset metadata."""
 
@@ -118,3 +137,6 @@ class DcatCatalog(BaseModel):
     publisher: DcatAgent | None = None
     homepage: str | None = None
     datasets: list[DcatDataset] = []
+    """The datasets of the catalogue, or of the page being served."""
+    page: DcatCatalogPage | None = None
+    """Set when the catalogue is served in pages: which page this is."""

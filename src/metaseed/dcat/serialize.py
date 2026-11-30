@@ -19,7 +19,7 @@ from urllib.parse import quote
 
 try:
     from rdflib import BNode, Graph, Literal, Namespace, URIRef
-    from rdflib.namespace import DCAT, DCTERMS, FOAF, RDF
+    from rdflib.namespace import DCAT, DCTERMS, FOAF, RDF, XSD
 except (
     ModuleNotFoundError
 ) as exc:  # pragma: no cover - exercised only without the extra
@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from metaseed.dcat.model import (
         DcatAgent,
         DcatCatalog,
+        DcatCatalogPage,
         DcatContactPoint,
         DcatDataset,
         DcatDistribution,
@@ -53,6 +54,7 @@ either way; this just stops a correct term from looking like a typo.
 """
 SPDX = Namespace("http://spdx.org/rdf/terms#")
 ADMS = Namespace("http://www.w3.org/ns/adms#")
+HYDRA = Namespace("http://www.w3.org/ns/hydra/core#")
 _BASE = Namespace("urn:metaseed:")
 
 # Minimal JSON-LD context — only the vocabularies the card actually uses, so the
@@ -65,6 +67,7 @@ _JSONLD_CONTEXT: dict[str, str] = {
     "spdx": str(SPDX),
     "prov": str(PROV),
     "adms": str(ADMS),
+    "hydra": str(HYDRA),
 }
 
 
@@ -231,7 +234,7 @@ def _add_dataset(graph: Graph, dataset: DcatDataset) -> Node:
     if dataset.license:
         graph.add((node, DCTERMS.license, _uri_or_literal(dataset.license)))
     if dataset.access_rights:
-        graph.add((node, DCTERMS.accessRights, Literal(dataset.access_rights)))
+        graph.add((node, DCTERMS.accessRights, _uri_or_literal(dataset.access_rights)))
     if dataset.landing_page:
         _add_landing_page(graph, node, dataset.landing_page)
     for keyword in dataset.keywords:
@@ -262,7 +265,20 @@ def _add_catalog(graph: Graph, catalog: DcatCatalog) -> Node:
         graph.add((node, DCTERMS.publisher, _add_agent(graph, catalog.publisher)))
     for dataset in catalog.datasets:
         graph.add((node, DCAT.dataset, _add_dataset(graph, dataset)))
+    if catalog.page is not None:
+        _add_page(graph, node, catalog.page)
     return node
+
+
+def _add_page(graph: Graph, catalog: Node, page: DcatCatalogPage) -> None:
+    """Link ``catalog`` to the page being served, in Hydra paging terms."""
+    view = _safe_uriref(page.view)
+    graph.add((catalog, HYDRA.view, view))
+    graph.add((view, RDF.type, HYDRA.PartialCollectionView))
+    graph.add((view, HYDRA.totalItems, Literal(page.total_items, datatype=XSD.integer)))
+    graph.add((view, HYDRA.first, _safe_uriref(page.first)))
+    if page.next:
+        graph.add((view, HYDRA.next, _safe_uriref(page.next)))
 
 
 def to_graph(obj: DcatCatalog | DcatDataset) -> Graph:
@@ -275,6 +291,7 @@ def to_graph(obj: DcatCatalog | DcatDataset) -> Graph:
     graph.bind("foaf", FOAF)
     graph.bind("vcard", VCARD)
     graph.bind("prov", PROV)
+    graph.bind("hydra", HYDRA)
     if isinstance(obj, DcatCatalog):
         _add_catalog(graph, obj)
     else:

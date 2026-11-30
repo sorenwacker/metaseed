@@ -168,3 +168,25 @@ def test_a_catalog_publisher_uri_is_honoured_like_a_dataset_publisher():
     assert graph.value(node, DCTERMS.publisher) == rdflib.URIRef(
         "https://example.org/org"
     )
+
+
+def test_access_rights_given_as_an_iri_are_a_reference():
+    """DCAT-AP reads dct:accessRights as an IRI of the EU access-right vocabulary."""
+    from rdflib import URIRef
+
+    from metaseed.dcat.model import DcatDataset
+
+    restricted = (
+        "http://publications.europa.eu/resource/authority/access-right/RESTRICTED"
+    )
+    dataset = DcatDataset(
+        identifier="https://hub.example.org/releases/1", access_rights=restricted
+    )
+
+    graph = to_graph(dataset)
+
+    assert (
+        URIRef(dataset.identifier),
+        DCTERMS.accessRights,
+        URIRef(restricted),
+    ) in graph

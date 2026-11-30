@@ -108,6 +108,10 @@ pip install 'metaseed[dcat]'
 
 so the model and resolver remain usable without it.
 
+### Paged catalogues
+
+A catalogue that is too large to serve whole is served in pages. `DcatCatalog.page` describes the page being served as a `DcatCatalogPage`: its own address (`view`), the number of datasets in the whole catalogue (`total_items`), the address of the first page (`first`) and of the next one (`next`, absent on the last page). The serializer writes it in the [Hydra](https://www.hydra-cg.com/spec/latest/core/) paging terms that DCAT harvesters such as CKAN's follow: the catalogue links to the page with `hydra:view`, and the page is a `hydra:PartialCollectionView` carrying `hydra:totalItems`, `hydra:first` and `hydra:next`. `datasets` holds only the page's datasets. How pages are cut, and what a next link continues from, is the publishing platform's choice; metaseed only writes what it is given.
+
 ## Downloading the record
 
 The card is a registered export action, so every host that reads the adapter
@@ -158,7 +162,7 @@ published = build_published_dataset(
 )
 ```
 
-A publisher that releases versions of a dataset, as metaseed-hub does, also supplies `creators` (`dct:creator`, a list of `DcatAgent`), `contributors` (`dct:contributor`, for example whoever curated a copy of an imported dataset), `previous_version` (`dcat:previousVersion`, the landing page of the release before) and `status` (`adms:status`). `status` is one of the ADMS status values in `ADMS_STATUS` (`completed`, `deprecated`, `underDevelopment`, `withdrawn`); a withdrawn release keeps its record with `status` `withdrawn` rather than disappearing.
+A publisher that releases versions of a dataset, as metaseed-hub does, also supplies `creators` (`dct:creator`, a list of `DcatAgent`), `contributors` (`dct:contributor`, for example whoever curated a copy of an imported dataset), `previous_version` (`dcat:previousVersion`, the landing page of the release before) and `status` (`adms:status`). `status` is one of the ADMS status values in `ADMS_STATUS` (`completed`, `deprecated`, `underDevelopment`, `withdrawn`); a withdrawn release keeps its record with `status` `withdrawn` rather than disappearing. A publisher whose data is not openly downloadable states it with `access_rights` (`dct:accessRights`, for example the EU vocabulary's `RESTRICTED`), and names who answers questions about the record with `contact_point` (`dcat:contactPoint`); both replace whatever the card was resolved with, so a contact recorded in the data never becomes the record's contact.
 
 `landing_page` is the only required field: without somewhere to fetch the
 dataset nothing else is assessable, and it stands in as the identifier until a

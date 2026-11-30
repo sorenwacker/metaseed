@@ -184,3 +184,34 @@ def test_spdx_license_uri_leaves_a_url_untouched() -> None:
 
     assert spdx_license_uri(url) == url
     assert spdx_license_uri(None) is None
+
+
+RESTRICTED = "http://publications.europa.eu/resource/authority/access-right/RESTRICTED"
+
+
+def test_the_publisher_states_the_access_rights() -> None:
+    published = build_published_dataset(
+        _imported_card(),
+        PublicationContext(landing_page=LANDING, access_rights=RESTRICTED),
+    )
+
+    assert published.access_rights == RESTRICTED
+
+
+def test_the_publisher_s_contact_replaces_one_from_the_data() -> None:
+    from metaseed.dcat.model import DcatContactPoint
+
+    card = _imported_card().model_copy(
+        update={
+            "contact_point": DcatContactPoint(
+                name="A Submitter", email="sub@example.org"
+            )
+        }
+    )
+    operator = DcatContactPoint(name="Hub operator", email="hub@example.org")
+
+    published = build_published_dataset(
+        card, PublicationContext(landing_page=LANDING, contact_point=operator)
+    )
+
+    assert published.contact_point == operator
