@@ -52,7 +52,7 @@ Two sources are merged, **explicit wins**:
    container-rooted profile's root entity annotates its fields with the DCAT
    property they fill (e.g. MIAPPE `submission_date: {dcat: dct:issued}`,
    `license: {dcat: dct:license}`, `contacts: {dcat: dcat:contactPoint}`). The
-   mapping is declared in `profile.yaml`, not in code — so any profile,
+   mapping is declared in the profile, not in code — so any profile,
    including ones built in the Spec Builder, can self-describe its DCAT mapping.
    See [DCAT Mapping](../api/schema-specs.md#dcat-mapping). Record-rooted
    profiles have no such annotations.

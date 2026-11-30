@@ -1132,16 +1132,18 @@ Behaviors that affect how specs are interpreted but are easy to miss:
 
 ## File Organization
 
-Specs are stored as YAML files, `profile.yaml`, or as LinkML schemas, `profile.linkml.yaml` (one or the other per version directory; see [LinkML](../architecture/linkml.md#reading-a-linkml-profile)):
+Specs are stored as YAML files, `profile.yaml`, or as LinkML schemas, `profile.linkml.yaml` (one or the other per version directory; see [LinkML](../architecture/linkml.md#reading-a-linkml-profile)). The profiles metaseed ships are LinkML; a profile you create, and a plugin's, may be either. This page describes the model both formats hold, written in the YAML form:
 
 ```
 src/metaseed/specs/
 ├── miappe/
 │   └── 1.2/
-│       └── profile.yaml
-├── isa/
-│   └── 1.0/
-│       └── profile.yaml
+│       └── profile.linkml.yaml
+└── isa/
+    └── 1.0/
+        └── profile.linkml.yaml
+
+~/.local/share/metaseed/specs/
 └── custom/
     └── 1.0/
         └── profile.yaml

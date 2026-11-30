@@ -30,9 +30,10 @@ from metaseed.specs.versioning import (
     check_profile_version,
     declared_bump,
 )
+from tests.builtin_specs import read_profile_file, shipped_profile_files
 
 _SPECS_DIR = Path(metaseed.specs.__file__).resolve().parent
-_SHIPPED = sorted(_SPECS_DIR.glob("*/*/profile.yaml"))
+_SHIPPED = shipped_profile_files()
 
 
 def _spec(version: str = "1.0", **overrides: object) -> ProfileSpec:
@@ -99,7 +100,7 @@ def test_every_shipped_profile_declares_a_major_minor_version(path: Path) -> Non
     Loading is the assertion — `ProfileSpec` rejects a malformed version — but
     the explicit pattern check keeps the failure legible.
     """
-    spec = ProfileSpec.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    spec = read_profile_file(path)
 
     assert PROFILE_VERSION_PATTERN.match(spec.version), (
         f"{path} declares version {spec.version!r}"
@@ -408,7 +409,6 @@ class TestVersionOrdering:
         assert sorted(["1.1", "not-a-version"], key=version_sort_key)[-1] == "1.1"
 
     def test_list_versions_uses_it(self, tmp_path, monkeypatch) -> None:
-        import yaml
 
         from metaseed.specs.loader import SpecLoader
 

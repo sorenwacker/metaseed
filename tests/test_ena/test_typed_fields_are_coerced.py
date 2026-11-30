@@ -15,8 +15,6 @@ import datetime as dt
 import warnings
 from pathlib import Path
 
-import yaml
-
 from metaseed.ena.mapper import (
     EXPERIMENT_FIELDS,
     FIELD_COERCERS,
@@ -26,7 +24,7 @@ from metaseed.ena.mapper import (
     build_dataset,
 )
 
-PROFILE = Path(__file__).parents[2] / "src/metaseed/specs/ena/1.0/profile.yaml"
+PROFILE = Path(__file__).parents[2] / "src/metaseed/specs/ena/1.0/profile.linkml.yaml"
 
 # ``list`` is the profile's nesting type: those fields hold child entities, not a
 # scalar the mapper coerces.
@@ -35,12 +33,14 @@ STRUCTURAL_TYPES = {"list", "entity"}
 
 def _declared_scalar_types() -> dict[str, str]:
     """Every non-string scalar field the profile declares, by field name."""
-    spec = yaml.safe_load(PROFILE.read_text())
+    from tests.builtin_specs import read_profile_file
+
+    spec = read_profile_file(PROFILE)
     return {
-        field["name"]: field["type"]
-        for entity in spec["entities"].values()
-        for field in entity.get("fields") or []
-        if field.get("type") not in STRUCTURAL_TYPES | {"string", None}
+        field.name: str(field.type)
+        for entity in spec.entities.values()
+        for field in entity.fields
+        if str(field.type) not in STRUCTURAL_TYPES | {"string"}
     }
 
 

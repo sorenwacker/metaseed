@@ -7,7 +7,11 @@
 3. A loader that reads LinkML and builds the same internal model as today.
 4. Converting the shipped profiles, removing the YAML profile format, and importing LinkML schemas such as MIxS as profile sources.
 
-Steps 1 and 2 are implemented: `metaseed.specs.linkml` converts in both directions. Step 3 is the loader: a profile stored as LinkML loads into the same `ProfileSpec` as its YAML form (see [Reading a LinkML profile](#reading-a-linkml-profile)). The shipped profiles are still YAML until step 4.
+Steps 1 and 2 are implemented: `metaseed.specs.linkml` converts in both directions. Step 3 is the loader: a profile stored as LinkML loads into the same `ProfileSpec` as its YAML form (see [Reading a LinkML profile](#reading-a-linkml-profile)). Step 4 converted the shipped profiles: each is `profile.linkml.yaml`, and every one loads into exactly the `ProfileSpec` its former `profile.yaml` did, which was compared before the YAML files were removed; their comments moved with them. A profile a person creates, a plugin's, and the hub's still use YAML, and the spec builder, the MCP tools and `MetaseedClient.from_yaml` read and write it. LinkML import of an outside schema such as MIxS is the remaining part.
+
+## Editing a shipped profile
+
+Edit its `profile.linkml.yaml` directly. Native LinkML slots (`range`, `required`, `pattern`, `examples`, ...) are read as the mapping below says; `metaseed_` annotations hold the rest as plain YAML, a list or mapping under `value:`; the validation rules are the schema's `metaseed_validation_rules` annotation, one entry per rule as in a YAML profile. The class expressions under a class's `all_of` are written from the rules and not read: change the rule, not the expression. `metaseed profile linkml` regenerates a file from its loaded profile, which drops the comments, so prefer editing in place.
 
 ## Converting a profile
 

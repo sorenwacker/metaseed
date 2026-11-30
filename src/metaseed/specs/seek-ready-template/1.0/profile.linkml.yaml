@@ -1,0 +1,198 @@
+id: urn:metaseed:profile:seek-ready-template:1.0
+name: seek-ready-template
+version: '1.0'
+title: SEEK-ready template (ISA)
+description: A minimal ISA-shaped template for a profile whose datasets upload cleanly to FAIRDOM-SEEK.
+  Every entity maps to a SEEK/ISA role (Investigation, Study, Assay, Sample) and nothing sits outside
+  that hierarchy. Clone it and add your own fields; keep the shape. There is no ObservationUnit level
+  -- add one only if your data genuinely needs it.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  seek-ready-template: 'urn:metaseed:profile:seek-ready-template:1.0:'
+default_prefix: seek-ready-template
+default_range: string
+imports:
+- linkml:types
+classes:
+  Investigation:
+    description: The overarching project or investigation.
+    tree_root: true
+    attributes:
+      identifier:
+        description: Unique investigation id.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: INV-001
+      title:
+        description: Human-readable title.
+        range: string
+        required: true
+        examples:
+        - value: Drought response of Arabidopsis thaliana ecotypes
+        annotations:
+          metaseed_is_label: true
+      description:
+        description: What the investigation is about.
+        range: string
+        examples:
+        - value: Growth, transcriptome and metabolite measurements of two ecotypes under progressive drought
+      submission_date:
+        description: When the metadata was submitted.
+        range: date
+        examples:
+        - value: '2024-06-01'
+      public_release_date:
+        description: When it may be released publicly.
+        range: date
+        examples:
+        - value: '2025-06-01'
+      studies:
+        description: Studies in this investigation.
+        multivalued: true
+        range: Study
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_seek:
+        value:
+          role: Investigation
+  Study:
+    description: A study within the investigation.
+    attributes:
+      identifier:
+        description: Unique study id.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: STU-001
+      title:
+        description: Study title.
+        range: string
+        required: true
+        examples:
+        - value: Progressive drought in the growth chamber
+        annotations:
+          metaseed_is_label: true
+      description:
+        description: Study description.
+        range: string
+        examples:
+        - value: Plants were grown for four weeks under controlled conditions, then water was withheld
+            for 72 hours
+      study_design_type:
+        description: e.g. case-control, time series.
+        range: string
+        examples:
+        - value: time series
+      start_date:
+        range: date
+        examples:
+        - value: '2024-03-01'
+      end_date:
+        range: date
+        examples:
+        - value: '2024-03-18'
+      experimental_site:
+        description: Where the study took place (folded context, not a separate entity).
+        range: string
+        examples:
+        - value: Example University growth facility, chamber 3
+      country:
+        description: Country of the experimental site.
+        range: string
+        examples:
+        - value: Exampleland
+      samples:
+        description: Samples collected in this study.
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+      assays:
+        description: Assays performed in this study.
+        multivalued: true
+        range: Assay
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_seek:
+        value:
+          role: Study
+  Sample:
+    description: A biological or material sample.
+    attributes:
+      sample_name:
+        description: Unique sample name.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: SMP-001
+        annotations:
+          metaseed_is_label: true
+      organism:
+        description: Source organism (e.g. an NCBI taxon name).
+        range: string
+        examples:
+        - value: Arabidopsis thaliana
+      organism_part:
+        description: Tissue or part sampled.
+        range: string
+        examples:
+        - value: rosette leaf
+      source_material:
+        description: What the sample was derived from.
+        range: string
+        examples:
+        - value: SRC-001
+      collection_date:
+        range: date
+        examples:
+        - value: '2024-03-15'
+    annotations:
+      metaseed_seek:
+        value:
+          role: Sample
+  Assay:
+    description: A measurement performed on samples.
+    attributes:
+      identifier:
+        description: Unique assay id.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: ASY-001
+      title:
+        description: Assay title.
+        range: string
+        examples:
+        - value: Leaf metabolite profiling
+        annotations:
+          metaseed_is_label: true
+      measurement_type:
+        description: What is measured (e.g. metabolite profiling).
+        range: string
+        examples:
+        - value: metabolite profiling
+      technology_type:
+        description: Technology used (e.g. mass spectrometry).
+        range: string
+        examples:
+        - value: mass spectrometry
+      technology_platform:
+        description: Instrument or platform.
+        range: string
+        examples:
+        - value: Thermo Q Exactive HF
+    annotations:
+      metaseed_seek:
+        value:
+          role: Assay
+annotations:
+  metaseed_annotations: plain
+  metaseed_spec_version: '0.6'
+  metaseed_ontology: OBI

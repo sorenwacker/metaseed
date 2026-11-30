@@ -1,0 +1,1617 @@
+id: urn:metaseed:profile:seek:1.0
+name: seek
+version: '1.0'
+title: SEEK
+description: The full data model FAIRDOM-SEEK can represent, built on JERM (Just Enough Results Model)
+  — it extends ISA with Projects, computational models, workflows, SOPs and further asset types. Use it
+  to explore and visualize what a SEEK instance can store. It is a reference model, not an upload target
+  — only its ISA core (Investigation, Study, Assay, Sample) syncs and its Project root does not, so a
+  dataset built on it would upload only in part. To build metadata you will publish to a SEEK instance,
+  start from the seek-ready-template profile instead.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  seek: 'urn:metaseed:profile:seek:1.0:'
+default_prefix: seek
+default_range: string
+imports:
+- linkml:types
+classes:
+  Project:
+    description: A project is an organizational container that groups related investigations, people,
+      and assets. Projects are the top-level container in SEEK.
+    tree_root: true
+    attributes:
+      identifier:
+        description: A unique identifier for the project
+        range: string
+        required: true
+        examples:
+        - value: PRJ-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: The title of the project
+        range: string
+        required: true
+        examples:
+        - value: Drought resilience of Arabidopsis thaliana
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: A detailed description of the project's aims and scope
+        range: string
+        examples:
+        - value: A four-year project measuring growth, transcriptome and metabolome responses of Arabidopsis
+            thaliana ecotypes to drought
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/projects/1
+      web_page:
+        description: Project website URL
+        range: uri
+        examples:
+        - value: https://example.org/projects/drought-resilience
+      start_date:
+        description: Project start date
+        range: date
+        examples:
+        - value: '2023-01-01'
+      end_date:
+        description: Project end date
+        range: date
+        examples:
+        - value: '2026-12-31'
+      members:
+        description: People involved in the project
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      institutions:
+        description: Institutions involved in the project
+        multivalued: true
+        range: Institution
+        inlined: true
+        inlined_as_list: true
+      investigations:
+        description: Investigations within this project
+        multivalued: true
+        range: Investigation
+        inlined: true
+        inlined_as_list: true
+      default_license:
+        description: Default license for assets in this project
+        range: string
+        examples:
+        - value: CC-BY-4.0
+      default_policy:
+        description: Default sharing policy for assets
+        range: string
+        examples:
+        - value: visible to project members
+    annotations:
+      metaseed_ontology_term: jerm:Project
+  Institution:
+    description: An institution or organization
+    attributes:
+      title:
+        description: Name of the institution
+        range: string
+        required: true
+        examples:
+        - value: Example University
+        annotations:
+          metaseed_ontology_term: jerm:title
+      country:
+        description: Country where the institution is located
+        range: string
+        examples:
+        - value: Exampleland
+      city:
+        description: City where the institution is located
+        range: string
+        examples:
+        - value: Exampleton
+      address:
+        description: Full address of the institution
+        range: string
+        examples:
+        - value: 1 Example Street, Exampleton, Exampleland
+      web_page:
+        description: Institution website URL
+        range: uri
+        examples:
+        - value: https://example.org
+    annotations:
+      metaseed_ontology_term: jerm:Institution
+  Investigation:
+    description: An investigation maintains metadata about the project context and links to one or more
+      studies. Represents the highest level of experimental context.
+    attributes:
+      identifier:
+        description: A locally unique identifier
+        range: string
+        required: true
+        examples:
+        - value: INV-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      project_id:
+        description: Reference to the parent Project
+        range: string
+        required: true
+        examples:
+        - value: PRJ-001
+        annotations:
+          metaseed_reference: Project.identifier
+      title:
+        description: A concise name given to the investigation
+        range: string
+        required: true
+        examples:
+        - value: Drought response of Arabidopsis thaliana ecotypes
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Free text describing the purpose of the investigation
+        range: string
+        required: true
+        examples:
+        - value: Growth, transcriptome and metabolite measurements of two ecotypes under progressive drought
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/investigations/1
+      web_page:
+        description: External web page for the investigation
+        range: uri
+        examples:
+        - value: https://example.org/projects/drought-resilience/investigation-1
+      studies:
+        description: Studies within this investigation
+        multivalued: true
+        range: Study
+        inlined: true
+        inlined_as_list: true
+      publications:
+        description: Publications associated with the investigation
+        multivalued: true
+        range: Publication
+        inlined: true
+        inlined_as_list: true
+      creators:
+        description: People who created this investigation
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the investigation was created
+        range: date
+        examples:
+        - value: '2024-06-01'
+      updated_at:
+        description: Date the investigation was last updated
+        range: date
+        examples:
+        - value: '2024-06-15'
+    annotations:
+      metaseed_ontology_term: jerm:Investigation
+  Study:
+    description: A study is a series of experiments (assays) which can be combined to answer a particular
+      biological question.
+    attributes:
+      identifier:
+        description: A unique identifier for the study
+        range: string
+        required: true
+        examples:
+        - value: STU-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      investigation_id:
+        description: Reference to the parent Investigation
+        range: string
+        required: true
+        examples:
+        - value: INV-001
+        annotations:
+          metaseed_reference: Investigation.identifier
+      title:
+        description: A concise phrase describing the study
+        range: string
+        required: true
+        examples:
+        - value: Progressive drought in the growth chamber
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Free text describing the purpose of the study
+        range: string
+        required: true
+        examples:
+        - value: Plants were grown for four weeks under controlled conditions, then water was withheld
+            for 72 hours
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/studies/1
+      person_responsible:
+        description: The person responsible for the study
+        range: Person
+        inlined: true
+      experimentalists:
+        description: Other scientists involved in the study
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      assays:
+        description: Assays performed in the study
+        multivalued: true
+        range: Assay
+        inlined: true
+        inlined_as_list: true
+      publications:
+        description: Publications associated with the study
+        multivalued: true
+        range: Publication
+        inlined: true
+        inlined_as_list: true
+      creators:
+        description: People who created this study entry
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the study was created
+        range: date
+        examples:
+        - value: '2024-06-01'
+      updated_at:
+        description: Date the study was last updated
+        range: date
+        examples:
+        - value: '2024-06-15'
+    annotations:
+      metaseed_ontology_term: jerm:Study
+  Assay:
+    description: An assay is the application of a process (SOP) that converts input material into new
+      material or data. Each assay must belong to one study.
+    attributes:
+      identifier:
+        description: A unique identifier for the assay
+        range: string
+        required: true
+        examples:
+        - value: ASY-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      study_id:
+        description: Reference to the parent Study
+        range: string
+        required: true
+        examples:
+        - value: STU-001
+        annotations:
+          metaseed_reference: Study.identifier
+      title:
+        description: Name for the assay
+        range: string
+        required: true
+        examples:
+        - value: Leaf metabolite profiling
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of what the assay measures
+        range: string
+        examples:
+        - value: Untargeted LC-MS profiling of rosette leaves at 0, 24 and 72 hours of drought
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/assays/1
+      assay_class:
+        description: Classification of assay (experimental or modelling)
+        range: Assay_assay_class
+        required: true
+        examples:
+        - value: EXP
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - EXP
+              - MODEL
+          metaseed_options: null
+      assay_type:
+        description: The type of assay from controlled vocabulary
+        range: OntologyAnnotation
+        inlined: true
+        required: true
+      technology_type:
+        description: Technology used to perform the assay
+        range: OntologyAnnotation
+        inlined: true
+      organism:
+        description: The organism being studied
+        range: Organism
+        inlined: true
+      strain:
+        description: The strain being studied
+        range: Strain
+        inlined: true
+      tissue_and_cell_type:
+        description: Tissue and cell type information
+        range: string
+        examples:
+        - value: rosette leaf, mesophyll
+      culture_growth_type:
+        description: Growth methodology (batch, fed-batch, continuous)
+        range: string
+        examples:
+        - value: batch
+      samples:
+        description: Samples used in this assay
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+      data_files:
+        description: Data files produced by this assay
+        multivalued: true
+        range: DataFile
+        inlined: true
+        inlined_as_list: true
+      sops:
+        description: Standard operating procedures used
+        multivalued: true
+        range: SOP
+        inlined: true
+        inlined_as_list: true
+      models:
+        description: Models associated with this assay
+        multivalued: true
+        range: Model
+        inlined: true
+        inlined_as_list: true
+      documents:
+        description: Documents associated with this assay
+        multivalued: true
+        range: Document
+        inlined: true
+        inlined_as_list: true
+      creators:
+        description: People who created this assay entry
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the assay was created
+        range: date
+        examples:
+        - value: '2024-06-01'
+      updated_at:
+        description: Date the assay was last updated
+        range: date
+        examples:
+        - value: '2024-06-15'
+    annotations:
+      metaseed_ontology_term: jerm:Assay
+  Model:
+    description: A computational or mathematical model. Can be SBML, CellML, MATLAB, or other formats.
+    attributes:
+      identifier:
+        description: A unique identifier for the model
+        range: string
+        required: true
+        examples:
+        - value: MOD-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Name for the model
+        range: string
+        required: true
+        examples:
+        - value: Leaf water balance model
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of what the model represents
+        range: string
+        required: true
+        examples:
+        - value: Ordinary differential equation model of leaf water content under declining soil water
+            potential
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/models/1
+      filename:
+        description: Original filename or archive name
+        range: string
+        examples:
+        - value: leaf_water_balance.xml
+      model_type:
+        description: Type of mathematical model (ODE, algebraic, etc.)
+        range: OntologyAnnotation
+        inlined: true
+      model_format:
+        description: Technical format (SBML, CellML, MATLAB, etc.)
+        range: Model_model_format
+        required: true
+        examples:
+        - value: SBML
+        pattern: ^(SBML|CellML|BioPAX|MATLAB|Python|R|Other)$
+        annotations:
+          metaseed_constraints:
+            value:
+              pattern: ^(SBML|CellML|BioPAX|MATLAB|Python|R|Other)$
+              enum:
+              - SBML
+              - CellML
+              - BioPAX
+              - MATLAB
+              - Python
+              - R
+              - Other
+          metaseed_options: null
+      environment:
+        description: Simulation environment (COPASI, VCell, etc.)
+        range: string
+        examples:
+        - value: COPASI
+      environment_url:
+        description: URL to the simulation environment
+        range: uri
+        examples:
+        - value: https://copasi.org
+      organism:
+        description: Organism the model represents
+        range: Organism
+        inlined: true
+      assay_id:
+        description: Reference to associated Assay
+        range: string
+        examples:
+        - value: ASY-001
+        annotations:
+          metaseed_reference: Assay.identifier
+      linked_data_files:
+        description: Data files used for construction/validation
+        multivalued: true
+        range: DataFile
+        inlined: true
+        inlined_as_list: true
+      version:
+        description: Version number of the model
+        range: integer
+        examples:
+        - value: '2'
+        annotations:
+          metaseed_example: 2
+      license:
+        description: License for the model
+        range: string
+        examples:
+        - value: CC-BY-4.0
+      creators:
+        description: People who created this model
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the model was uploaded
+        range: date
+        examples:
+        - value: '2024-06-01'
+      updated_at:
+        description: Date the model was last updated
+        range: date
+        examples:
+        - value: '2024-06-15'
+    annotations:
+      metaseed_ontology_term: jerm:Model
+  DataFile:
+    description: A data file containing experimental data. Can be raw data, processed data, calibration
+      information, or any other relevant file.
+    attributes:
+      identifier:
+        description: A unique identifier for the data file
+        range: string
+        required: true
+        examples:
+        - value: DF-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Name for the data file entry
+        range: string
+        required: true
+        examples:
+        - value: Leaf metabolite peak table
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the data file contents
+        range: string
+        required: true
+        examples:
+        - value: Peak areas per metabolite and sample after normalisation
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/data_files/1
+      filename:
+        description: Original filename
+        range: string
+        examples:
+        - value: leaf_metabolites_peak_table.csv
+      content_type:
+        description: MIME type of the file
+        range: string
+        examples:
+        - value: text/csv
+      file_format:
+        description: File format description
+        range: string
+        examples:
+        - value: comma-separated values
+      data_type:
+        description: Type of data contained
+        range: OntologyAnnotation
+        inlined: true
+      factors_studied:
+        description: Experimental factors studied
+        multivalued: true
+        range: Factor
+        inlined: true
+        inlined_as_list: true
+      measured_item:
+        description: What was measured
+        range: OntologyAnnotation
+        inlined: true
+      units:
+        description: Measurement units
+        range: string
+        examples:
+        - value: peak area, arbitrary units
+      assay_id:
+        description: Reference to the parent Assay
+        range: string
+        examples:
+        - value: ASY-001
+        annotations:
+          metaseed_reference: Assay.identifier
+      version:
+        description: Version number of the file
+        range: integer
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_example: 1
+      license:
+        description: License for the data file
+        range: string
+        examples:
+        - value: CC-BY-4.0
+      creators:
+        description: People who created this data file
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the data file was uploaded
+        range: date
+        examples:
+        - value: '2024-06-01'
+      updated_at:
+        description: Date the data file was last updated
+        range: date
+        examples:
+        - value: '2024-06-15'
+    annotations:
+      metaseed_ontology_term: jerm:DataFile
+  SOP:
+    description: Standard Operating Procedure. Describes how an assay is performed and can be associated
+      with data files and models.
+    attributes:
+      identifier:
+        description: A unique identifier for the SOP
+        range: string
+        required: true
+        examples:
+        - value: SOP-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Name for the SOP
+        range: string
+        required: true
+        examples:
+        - value: Leaf metabolite extraction
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the procedure
+        range: string
+        required: true
+        examples:
+        - value: 50 mg of frozen leaf powder is extracted in 1 mL of methanol:water (80:20) at 4 C for
+            30 minutes
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/sops/1
+      filename:
+        description: Original filename
+        range: string
+        examples:
+        - value: leaf_metabolite_extraction_v1.2.pdf
+      sop_type:
+        description: Type of SOP from controlled vocabulary
+        range: OntologyAnnotation
+        inlined: true
+      experimental_conditions:
+        description: Fixed experimental conditions
+        range: string
+        examples:
+        - value: 4 C, 30 minutes, 1400 rpm shaking
+      units:
+        description: Relevant measurement units
+        range: string
+        examples:
+        - value: milligram, millilitre
+      assay_id:
+        description: Reference to associated Assay
+        range: string
+        examples:
+        - value: ASY-001
+        annotations:
+          metaseed_reference: Assay.identifier
+      version:
+        description: Version number of the SOP
+        range: integer
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_example: 1
+      license:
+        description: License for the SOP
+        range: string
+        examples:
+        - value: CC-BY-4.0
+      creators:
+        description: People who created this SOP
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the SOP was uploaded
+        range: date
+        examples:
+        - value: '2024-06-01'
+      updated_at:
+        description: Date the SOP was last updated
+        range: date
+        examples:
+        - value: '2024-06-15'
+    annotations:
+      metaseed_ontology_term: jerm:SOP
+  Sample:
+    description: A biological sample or specimen
+    attributes:
+      identifier:
+        description: A unique identifier for the sample
+        range: string
+        required: true
+        examples:
+        - value: SMP-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Name for the sample
+        range: string
+        required: true
+        examples:
+        - value: Col-0 leaf, drought 72 h, replicate 1
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the sample
+        range: string
+        examples:
+        - value: Rosette leaves pooled from three plants after 72 hours without watering
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/samples/1
+      sample_type:
+        description: The type of sample
+        range: SampleType
+        inlined: true
+      organism:
+        description: Organism the sample is from
+        range: Organism
+        inlined: true
+      strain:
+        description: Strain of the organism
+        range: Strain
+        inlined: true
+      genotype:
+        description: Brief genotype description
+        range: string
+        examples:
+        - value: Col-0 wild type
+      phenotype:
+        description: Observable characteristics
+        range: string
+        examples:
+        - value: wilted, rosette diameter 4.2 cm
+      tissue:
+        description: Tissue type
+        range: string
+        examples:
+        - value: rosette leaf
+      cell_type:
+        description: Cell type
+        range: string
+        examples:
+        - value: mesophyll
+      treatment:
+        description: Treatment applied to the sample
+        range: string
+        examples:
+        - value: water withheld for 72 hours
+      donor_id:
+        description: Identifier of the donor organism
+        range: string
+        examples:
+        - value: PLANT-0042
+      collection_date:
+        description: Date the sample was collected
+        range: date
+        examples:
+        - value: '2024-03-18'
+      attributes:
+        description: Additional sample attributes
+        multivalued: true
+        range: SampleAttribute
+        inlined: true
+        inlined_as_list: true
+      derived_from:
+        description: Parent samples this sample derives from
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+      creators:
+        description: People who created this sample entry
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the sample was registered
+        range: date
+        examples:
+        - value: '2024-06-01'
+    annotations:
+      metaseed_ontology_term: jerm:Sample
+  SampleType:
+    description: A sample type definition with attribute templates
+    attributes:
+      title:
+        description: Name of the sample type
+        range: string
+        required: true
+        examples:
+        - value: Arabidopsis leaf sample
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the sample type
+        range: string
+        examples:
+        - value: A pooled leaf sample from one treatment and time point
+      attribute_definitions:
+        description: Attribute definitions for this sample type
+        multivalued: true
+        range: SampleAttributeDefinition
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: jerm:SampleType
+  SampleAttributeDefinition:
+    description: Definition of a sample attribute
+    attributes:
+      title:
+        description: Name of the attribute
+        range: string
+        required: true
+        examples:
+        - value: drought duration
+      description:
+        description: Description of the attribute
+        range: string
+        examples:
+        - value: Hours since water was withheld
+      sample_attribute_type:
+        description: Data type of the attribute
+        range: string
+        required: true
+        examples:
+        - value: Integer
+      required:
+        description: Whether this attribute is required
+        range: boolean
+        examples:
+        - value: 'True'
+        annotations:
+          metaseed_example: true
+      unit:
+        description: Unit of measurement
+        range: string
+        examples:
+        - value: hour
+    annotations:
+      metaseed_ontology_term: jerm:SampleAttributeDefinition
+  SampleAttribute:
+    description: A sample attribute value
+    attributes:
+      attribute_name:
+        description: Name of the attribute
+        range: string
+        required: true
+        examples:
+        - value: drought duration
+      value:
+        description: Value of the attribute
+        range: string
+        required: true
+        examples:
+        - value: '72'
+      unit:
+        description: Unit of measurement
+        range: string
+        examples:
+        - value: hour
+    annotations:
+      metaseed_ontology_term: jerm:SampleAttribute
+  Organism:
+    description: A biological organism or species
+    attributes:
+      identifier:
+        description: A unique identifier (e.g., NCBI taxonomy ID)
+        range: string
+        required: true
+        examples:
+        - value: NCBITaxon-3702
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Common or scientific name
+        range: string
+        required: true
+        examples:
+        - value: Arabidopsis thaliana
+        annotations:
+          metaseed_ontology_term: jerm:title
+      ncbi_id:
+        description: NCBI Taxonomy ID
+        range: integer
+        examples:
+        - value: '3702'
+        annotations:
+          metaseed_example: 3702
+      bioportal_concept:
+        description: BioPortal concept URI
+        range: uri
+        examples:
+        - value: http://purl.bioontology.org/ontology/NCBITAXON/3702
+    annotations:
+      metaseed_ontology_term: jerm:Organism
+  Strain:
+    description: A strain of an organism
+    attributes:
+      identifier:
+        description: A unique identifier for the strain
+        range: string
+        required: true
+        examples:
+        - value: STR-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Name of the strain
+        range: string
+        required: true
+        examples:
+        - value: Col-0
+        annotations:
+          metaseed_ontology_term: jerm:title
+      organism_id:
+        description: Reference to the parent Organism
+        range: string
+        required: true
+        examples:
+        - value: NCBITaxon-3702
+        annotations:
+          metaseed_reference: Organism.identifier
+      synonym:
+        description: Alternative name for the strain
+        range: string
+        examples:
+        - value: Columbia-0
+      comment:
+        description: Additional comments about the strain
+        range: string
+        examples:
+        - value: Reference accession of the TAIR10 genome
+      provider_name:
+        description: Name of the strain provider
+        range: string
+        examples:
+        - value: Nottingham Arabidopsis Stock Centre
+      provider_id:
+        description: Provider's identifier for the strain
+        range: string
+        examples:
+        - value: N1092
+      genotype:
+        description: Genotype description
+        range: string
+        examples:
+        - value: wild type
+      phenotype:
+        description: Phenotype description
+        range: string
+        examples:
+        - value: wild type
+    annotations:
+      metaseed_ontology_term: jerm:Strain
+  Publication:
+    description: A scientific publication
+    attributes:
+      identifier:
+        description: A unique identifier
+        range: string
+        required: true
+        examples:
+        - value: PUB-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Title of the publication
+        range: string
+        required: true
+        examples:
+        - value: Leaf metabolome of Arabidopsis thaliana during progressive drought
+        annotations:
+          metaseed_ontology_term: jerm:title
+      pubmed_id:
+        description: PubMed ID
+        range: string
+        examples:
+        - value: '38123456'
+        pattern: ^[0-9]+$
+        annotations:
+          metaseed_ontology_term: jerm:pubmed_id
+      doi:
+        description: Digital Object Identifier
+        range: string
+        examples:
+        - value: 10.1234/example.2024.001
+        pattern: ^10\.[0-9]{4,}/.*$
+        annotations:
+          metaseed_ontology_term: jerm:doi
+      authors:
+        description: Authors of the publication
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      author_list:
+        description: Comma-separated list of author names
+        range: string
+        examples:
+        - value: Example A, Example B, Example C
+      journal:
+        description: Journal name
+        range: string
+        examples:
+        - value: Journal of Example Plant Science
+      publication_date:
+        description: Date of publication
+        range: date
+        examples:
+        - value: '2024-09-15'
+      abstract:
+        description: Publication abstract
+        range: string
+        examples:
+        - value: We profiled the leaf metabolome of two Arabidopsis thaliana ecotypes over 72 hours of
+            drought and found proline accumulation within 24 hours
+      citation:
+        description: Full citation text
+        range: string
+        examples:
+        - value: Example A, Example B, Example C (2024) Leaf metabolome of Arabidopsis thaliana during
+            progressive drought. J Example Plant Sci 12:345-356
+      url:
+        description: URL to the publication
+        range: uri
+        examples:
+        - value: https://doi.org/10.1234/example.2024.001
+      publication_type:
+        description: Type of publication (journal, conference, book, etc.)
+        range: string
+        examples:
+        - value: journal
+    annotations:
+      metaseed_ontology_term: jerm:Publication
+  Document:
+    description: A document associated with research (reports, specifications, etc.)
+    attributes:
+      identifier:
+        description: A unique identifier
+        range: string
+        required: true
+        examples:
+        - value: DOC-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Document title
+        range: string
+        required: true
+        examples:
+        - value: Data management plan
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the document
+        range: string
+        examples:
+        - value: Data management plan of the drought resilience project, version 2
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/documents/1
+      filename:
+        description: Original filename
+        range: string
+        examples:
+        - value: dmp_v2.pdf
+      version:
+        description: Version number
+        range: integer
+        examples:
+        - value: '2'
+        annotations:
+          metaseed_example: 2
+      license:
+        description: License for the document
+        range: string
+        examples:
+        - value: CC-BY-4.0
+      creators:
+        description: People who created this document
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the document was uploaded
+        range: date
+        examples:
+        - value: '2024-06-01'
+    annotations:
+      metaseed_ontology_term: jerm:Document
+  Presentation:
+    description: A presentation (slides, poster, etc.)
+    attributes:
+      identifier:
+        description: A unique identifier
+        range: string
+        required: true
+        examples:
+        - value: PRES-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Presentation title
+        range: string
+        required: true
+        examples:
+        - value: Drought resilience project kick-off
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the presentation
+        range: string
+        examples:
+        - value: Slides presented at the project kick-off meeting
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/presentations/1
+      filename:
+        description: Original filename
+        range: string
+        examples:
+        - value: kickoff_2023.pdf
+      event:
+        description: Event where presented
+        range: Event
+        inlined: true
+      version:
+        description: Version number
+        range: integer
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_example: 1
+      license:
+        description: License for the presentation
+        range: string
+        examples:
+        - value: CC-BY-4.0
+      creators:
+        description: People who created this presentation
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the presentation was uploaded
+        range: date
+        examples:
+        - value: '2023-01-15'
+    annotations:
+      metaseed_ontology_term: jerm:Presentation
+  Event:
+    description: An event (conference, workshop, meeting)
+    attributes:
+      identifier:
+        description: A unique identifier
+        range: string
+        required: true
+        examples:
+        - value: EVT-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Event title
+        range: string
+        required: true
+        examples:
+        - value: Annual project meeting 2024
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the event
+        range: string
+        examples:
+        - value: Progress reports of all work packages
+        annotations:
+          metaseed_ontology_term: jerm:description
+      start_date:
+        description: Event start date
+        range: date
+        examples:
+        - value: '2024-09-10'
+      end_date:
+        description: Event end date
+        range: date
+        examples:
+        - value: '2024-09-11'
+      address:
+        description: Event location
+        range: string
+        examples:
+        - value: Example University, Lecture Hall A
+      city:
+        description: City
+        range: string
+        examples:
+        - value: Exampleton
+      country:
+        description: Country
+        range: string
+        examples:
+        - value: Exampleland
+      url:
+        description: Event website
+        range: uri
+        examples:
+        - value: https://example.org/projects/drought-resilience/meeting-2024
+    annotations:
+      metaseed_ontology_term: jerm:Event
+  Workflow:
+    description: A computational workflow or pipeline
+    attributes:
+      identifier:
+        description: A unique identifier
+        range: string
+        required: true
+        examples:
+        - value: WF-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Workflow title
+        range: string
+        required: true
+        examples:
+        - value: LC-MS peak picking and alignment
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the workflow
+        range: string
+        examples:
+        - value: Converts raw files to mzML, picks peaks with XCMS and aligns them across samples
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/workflows/1
+      filename:
+        description: Original filename
+        range: string
+        examples:
+        - value: lcms_peak_picking.cwl
+      workflow_class:
+        description: Type of workflow (Galaxy, CWL, Nextflow, etc.)
+        range: string
+        examples:
+        - value: CWL
+      version:
+        description: Version number
+        range: integer
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_example: 1
+      license:
+        description: License for the workflow
+        range: string
+        examples:
+        - value: MIT
+      creators:
+        description: People who created this workflow
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the workflow was uploaded
+        range: date
+        examples:
+        - value: '2024-06-01'
+    annotations:
+      metaseed_ontology_term: jerm:Workflow
+  Collection:
+    description: A collection of related assets
+    attributes:
+      identifier:
+        description: A unique identifier
+        range: string
+        required: true
+        examples:
+        - value: COL-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      title:
+        description: Collection title
+        range: string
+        required: true
+        examples:
+        - value: Drought 2024 release
+        annotations:
+          metaseed_ontology_term: jerm:title
+      description:
+        description: Description of the collection
+        range: string
+        examples:
+        - value: Everything behind the 2024 publication
+        annotations:
+          metaseed_ontology_term: jerm:description
+      seek_id:
+        description: The persistent SEEK identifier URL
+        range: uri
+        examples:
+        - value: https://seek.example.org/collections/1
+      items:
+        description: Items in the collection
+        multivalued: true
+        range: CollectionItem
+        inlined: true
+        inlined_as_list: true
+      creators:
+        description: People who created this collection
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+      created_at:
+        description: Date the collection was created
+        range: date
+        examples:
+        - value: '2024-09-15'
+    annotations:
+      metaseed_ontology_term: jerm:Collection
+  Person:
+    description: A person or contact
+    attributes:
+      identifier:
+        description: A unique identifier for the person
+        range: string
+        required: true
+        examples:
+        - value: PER-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: jerm:identifier
+      first_name:
+        description: First name
+        range: string
+        required: true
+        examples:
+        - value: Example
+        annotations:
+          metaseed_ontology_term: jerm:first_name
+      last_name:
+        description: Last name
+        range: string
+        required: true
+        examples:
+        - value: Researcher
+        annotations:
+          metaseed_ontology_term: jerm:last_name
+      email:
+        description: Email address
+        range: string
+        examples:
+        - value: researcher@example.org
+        pattern: ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$
+        annotations:
+          metaseed_ontology_term: jerm:email
+      orcid:
+        description: ORCID identifier
+        range: string
+        examples:
+        - value: 0000-0002-1825-0097
+        pattern: ^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$
+      phone:
+        description: Phone number
+        range: string
+        examples:
+        - value: +00 0 000 00000
+      affiliation:
+        description: Organization affiliation
+        range: string
+        examples:
+        - value: Example University
+        annotations:
+          metaseed_ontology_term: jerm:affiliation
+      institution_id:
+        description: Reference to Institution
+        range: string
+        examples:
+        - value: Example University
+        annotations:
+          metaseed_reference: Institution.title
+      web_page:
+        description: Personal website
+        range: uri
+        examples:
+        - value: https://example.org/people/researcher
+      roles:
+        description: Roles in the project
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - project administrator
+            - asset housekeeper
+    annotations:
+      metaseed_ontology_term: jerm:Person
+  CollectionItem:
+    description: An item in a collection
+    attributes:
+      asset_type:
+        description: Type of asset (DataFile, Model, Document, etc.)
+        range: string
+        required: true
+        examples:
+        - value: DataFile
+      asset_id:
+        description: Identifier of the referenced asset
+        range: string
+        required: true
+        examples:
+        - value: DF-001
+      comment:
+        description: Comment about this item in the collection
+        range: string
+        examples:
+        - value: The peak table the figures were made from
+      order:
+        description: Order in the collection
+        range: integer
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_example: 1
+    annotations:
+      metaseed_ontology_term: jerm:CollectionItem
+  Factor:
+    description: An experimental factor studied
+    attributes:
+      factor_type:
+        description: Type of factor from controlled vocabulary
+        range: OntologyAnnotation
+        inlined: true
+        required: true
+      factor_value:
+        description: Value of the factor
+        range: string
+        examples:
+        - value: '72'
+      unit:
+        description: Unit of measurement
+        range: OntologyAnnotation
+        inlined: true
+    annotations:
+      metaseed_ontology_term: jerm:Factor
+  OntologyAnnotation:
+    description: An ontology annotation for controlled vocabulary terms
+    attributes:
+      term:
+        description: The term from controlled vocabulary
+        range: string
+        required: true
+        examples:
+        - value: leaf
+      term_uri:
+        description: URI of the ontology term
+        range: uri
+        examples:
+        - value: http://purl.obolibrary.org/obo/PO_0025034
+      term_accession:
+        description: Accession number of the term
+        range: uriorcurie
+        examples:
+        - value: PO:0025034
+      ontology_name:
+        description: Name of the source ontology
+        range: string
+        examples:
+        - value: Plant Ontology
+      ontology_version:
+        description: Version of the ontology
+        range: string
+        examples:
+        - value: '2024-02-01'
+    annotations:
+      metaseed_ontology_term: jerm:OntologyAnnotation
+enums:
+  Assay_assay_class:
+    permissible_values:
+      EXP: {}
+      MODEL: {}
+  Model_model_format:
+    permissible_values:
+      SBML: {}
+      CellML: {}
+      BioPAX: {}
+      MATLAB: {}
+      Python: {}
+      R: {}
+      Other: {}
+annotations:
+  metaseed_annotations: plain
+  metaseed_ontology: jerm
+  metaseed_validation_rules:
+    value:
+    - name: identifier_pattern
+      description: Identifiers must be alphanumeric with underscores/hyphens
+      field: identifier
+      pattern: ^[A-Za-z0-9_-]+$
+    - name: seek_id_format
+      description: SEEK IDs must be valid URLs
+      field: seek_id
+      pattern: ^https?://.*$
+    - name: doi_format
+      description: DOI must follow standard format
+      applies_to:
+      - Publication
+      field: doi
+      pattern: ^10\.[0-9]{4,}/.*$
+    - name: pubmed_id_format
+      description: PubMed ID must be numeric
+      applies_to:
+      - Publication
+      field: pubmed_id
+      pattern: ^[0-9]+$
+    - name: orcid_format
+      description: ORCID must be in standard format
+      applies_to:
+      - Person
+      field: orcid
+      pattern: ^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$
+    - name: email_format
+      description: Email must be valid format
+      applies_to:
+      - Person
+      field: email
+      pattern: ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$
+    - name: model_format_valid
+      description: Model format must be a recognized format
+      applies_to:
+      - Model
+      field: model_format
+      pattern: ^(SBML|CellML|BioPAX|MATLAB|Python|R|Other)$
+    - name: date_format
+      description: Dates must be ISO 8601 format (YYYY-MM-DD)
+      field: created_at
+      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$

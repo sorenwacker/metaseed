@@ -36,14 +36,12 @@ def _all_profile_versions() -> list[tuple[str, str]]:
     about the specs the library ships. A person's own specification is not the
     library's to guarantee, and cannot be, since it is not here to check.
     """
-    from metaseed.paths import get_builtin_specs_dir
+    from tests.builtin_specs import SPECS_DIR, shipped_profiles
 
-    builtin = get_builtin_specs_dir()
-    pairs: list[tuple[str, str]] = []
-    for profile_dir in sorted(p for p in builtin.iterdir() if p.is_dir()):
-        for version_dir in sorted(v for v in profile_dir.iterdir() if v.is_dir()):
-            if (version_dir / "profile.yaml").exists():
-                pairs.append((profile_dir.name, version_dir.name))
+    pairs = shipped_profiles()
+    if not pairs:
+        # An empty parametrization skips silently; a format change once did.
+        raise RuntimeError(f"No shipped profiles found under {SPECS_DIR}")
     return pairs
 
 

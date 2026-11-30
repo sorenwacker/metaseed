@@ -1,0 +1,1685 @@
+id: urn:metaseed:profile:health-ri-core:2.0
+name: health-ri-core
+version: '2.0'
+title: Health-RI Core Metadata Schema
+description: Health-RI core metadata schema v2.0.3 used by the Dutch National Health Data Catalogue, based
+  on DCAT-AP 3, DCAT-AP NL and HealthDCAT-AP. Generated from the SHACL shapes (Formalisation(shacl)/Core/PiecesShape)
+  and Documents/Metadata_CoreGenericHealth_v2.xlsx of https://github.com/Health-RI/health-ri-metadata
+  (commit acec135). Cardinality follows the SHACL shapes; tier follows the Excel requirement level.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  health-ri-core: 'urn:metaseed:profile:health-ri-core:2.0:'
+default_prefix: health-ri-core
+default_range: string
+imports:
+- linkml:types
+classes:
+  Catalog:
+    description: A curated collection of metadata about resources (dcat:Catalog). Root of the Health-RI
+      core model.
+    tree_root: true
+    attributes:
+      identifier:
+        description: Local identifier of this resource within the metaseed dataset, used by child entities
+          to reference it; typically the IRI of the resource. Not a property of the Health-RI model.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: catalog-example-health
+        pattern: ^\S+$
+        annotations:
+          metaseed_is_label: true
+      applicable_legislation:
+        description: The legislation that mandates the creation or management of the Catalog.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcatap:applicableLegislation
+          metaseed_example:
+            value:
+            - http://data.europa.eu/eli/reg/2022/868/oj
+          metaseed_tier: recommended
+      catalog:
+        description: This property serves to connect the different catalogs with each other.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcat:catalog
+          metaseed_example:
+            value:
+            - https://example.org/catalogs/partner
+          metaseed_tier: recommended
+      contact_point:
+        description: 'This property points to a contact point (department or person) that can answer questions
+          about the catalogue. Details on how to describe these are provided under class vcard:Kind.
+
+          Whenever possible, use a general contact information (for example from a department) instead
+          of contact information of an individual.'
+        range: Kind
+        inlined: true
+        annotations:
+          metaseed_ontology_term: dcat:contactPoint
+          metaseed_dcat: dcat:contactPoint
+          metaseed_tier: required
+      creator:
+        description: Note that the Health-RI model diverges from DCAT-AP NL here, which reduces the maximum
+          number of creators to 1. The Health-RI model allows specification of multiple creators of a
+          catalogue.
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dct:creator
+          metaseed_tier: recommended
+      dataset:
+        description: Each catalog contains one or more datasets. This property serves to link datasets
+          to a catalogue. Therefore, a dataset is always contained inside a catalogue.
+        multivalued: true
+        range: Dataset
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dcat:dataset
+          metaseed_tier: required
+      dataset_series:
+        description: Dataset series listed in the catalogue. DCAT 3 models dcat:DatasetSeries as a subclass
+          of dcat:Dataset, so these are linked with dcat:dataset.
+        multivalued: true
+        range: DatasetSeries
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dcat:dataset
+          metaseed_tier: recommended
+      description:
+        description: Briefly describe the catalog and what it contains. You can repeat this in multiple
+          languages.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:description
+          metaseed_dcat: dct:description
+          metaseed_example:
+            value:
+            - Metadata catalogue of the Example Health Data Institute
+          metaseed_tier: required
+      geographical_coverage:
+        description: 'The EU Vocabularies Name Authority Lists must be used for continents, countries
+          and places that are in those lists; if a particular location is not in one of the mentioned
+          Named Authority Lists, Geonames URIs must be used. For districts or neighbourhoods in NL, the
+          Dutch vocab can be used. Controlled vocabulary: EU Vocabularies Continents Named Authority List'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:spatial
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/country/NLD
+          metaseed_tier: recommended
+      has_part:
+        description: 'Use this property to establish another catalogue in this catalogue.
+
+          Note that deeply nested structures should be avoided, and can currently not be displayed in
+          the National Health Data Catalogue.'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:hasPart
+          metaseed_example:
+            value:
+            - https://example.org/catalogs/imaging
+          metaseed_tier: recommended
+      homepage:
+        description: The home page of the catalogue, if available.
+        range: uri
+        examples:
+        - value: https://example.org/catalog
+        annotations:
+          metaseed_ontology_term: foaf:homepage
+          metaseed_tier: recommended
+      language:
+        description: 'The value of this property must be an IRI from the provided controlled vocabulary.
+
+          For example: http://publications.europa.eu/resource/authority/language/NLD Controlled vocabulary:
+          http://publications.europa.eu/resource/authority/language'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:language
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/language/ENG
+          metaseed_tier: recommended
+      license:
+        description: 'The licence under which the catalogue (with resource description) is made available.
+          In the description of distributions and data services the licences of that resources are taken
+          up. Controlled vocabulary: https://definities.geostandaarden.nl/dcat-ap-nl/nl/'
+        range: uri
+        examples:
+        - value: http://publications.europa.eu/resource/authority/licence/CC_BY_4_0
+        annotations:
+          metaseed_ontology_term: dct:license
+          metaseed_dcat: dct:license
+          metaseed_tier: recommended
+      modification_date:
+        description: The most recent date on which the Catalogue was modified.
+        range: datetime
+        examples:
+        - value: '2024-06-01T12:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:modified
+          metaseed_tier: recommended
+      publisher:
+        description: 'The organisation or individual that is holder of the intellectual property rights
+          of a dataset. For more details about the publisher, see the class Agent. Example: Radboudumc.'
+        range: Agent
+        inlined: true
+        required: true
+        annotations:
+          metaseed_ontology_term: dct:publisher
+          metaseed_dcat: dct:publisher
+          metaseed_tier: required
+      release_date:
+        description: The date of formal issuance (e.g., publication) of the Catalogue.
+        range: datetime
+        examples:
+        - value: '2023-01-15T09:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:issued
+          metaseed_dcat: dct:issued
+          metaseed_tier: recommended
+      rights:
+        description: The rights statement should be a free-text statement placed at a web-accessible location
+          such that the value of this property is the IRI pointing to that statement.
+        range: uri
+        examples:
+        - value: https://example.org/catalog/rights
+        annotations:
+          metaseed_ontology_term: dct:rights
+          metaseed_tier: recommended
+      service:
+        description: Some datasets may have real-time Data Services (e.g., Beacon API counting individuals).
+          IT teams should define the relationship between the catalog and the Data Service via this property.
+          While crucial for interoperability, this property is not relevant for end-users to collect.
+        multivalued: true
+        range: DataService
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dcat:service
+          metaseed_tier: recommended
+      temporal_coverage:
+        description: A temporal period that the Catalogue covers, if applicable.
+        multivalued: true
+        range: PeriodOfTime
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dct:temporal
+          metaseed_tier: recommended
+      theme_taxonomy:
+        description: This property refers to a knowledge organisation system used to classify the Catalogue's
+          Datasets. It must have at least the value NAL:data-theme as this is the mandatory controlled
+          vocabulary for dcat:theme.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcat:themeTaxonomy
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/data-theme
+          metaseed_tier: recommended
+      title:
+        description: 'Provide a unique title for your catalog, which can be repeated in multiple languages.
+          Example: Healthy Brain Study.'
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:title
+          metaseed_dcat: dct:title
+          metaseed_example:
+            value:
+            - Example Health Data Institute catalogue
+          metaseed_tier: required
+    annotations:
+      metaseed_ontology_term: dcat:Catalog
+  Dataset:
+    description: A collection of data, published or curated by a single agent (dcat:Dataset), extended
+      with HealthDCAT-AP properties.
+    attributes:
+      catalog_id:
+        description: Reference to parent Catalog
+        range: string
+        required: true
+        examples:
+        - value: catalog-example-health
+        annotations:
+          metaseed_reference: Catalog.identifier
+      access_rights:
+        description: 'Information that indicates whether the Dataset is publicly accessible, has access
+          restrictions or is not public. This property must be filled with a value from a controlled vocabulary.
+          Controlled vocabulary: http://publications.europa.eu/resource/authority/access-right'
+        range: uri
+        required: true
+        examples:
+        - value: http://publications.europa.eu/resource/authority/access-right/RESTRICTED
+        annotations:
+          metaseed_ontology_term: dct:accessRights
+          metaseed_constraints:
+            value:
+              enum:
+              - http://publications.europa.eu/resource/authority/access-right/PUBLIC
+              - http://publications.europa.eu/resource/authority/access-right/RESTRICTED
+              - http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC
+          metaseed_tier: required
+      analytics:
+        description: An analytics distribution of the dataset
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: healthdcatap:analytics
+          metaseed_example:
+            value:
+            - https://example.org/datasets/cohort-2024/analytics
+          metaseed_tier: recommended
+      applicable_legislation:
+        description: The legislation that mandates the creation or management of the Dataset. The default
+          value is the ELI of the EHDS.
+        multivalued: true
+        range: uri
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dcatap:applicableLegislation
+          metaseed_example:
+            value:
+            - http://data.europa.eu/eli/reg/2022/868/oj
+          metaseed_tier: required
+      code_values:
+        description: Health classifications and their codes associated with the dataset
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: healthdcatap:hasCodeValues
+          metaseed_example:
+            value:
+            - http://purl.bioontology.org/ontology/ICD10CM/E11
+          metaseed_tier: recommended
+      coding_system:
+        description: 'Coding systems in use (ex: ICD-10-CM, DGRs, SNOMED=CT, ...)'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: healthdcatap:hasCodingSystem
+          metaseed_example:
+            value:
+            - http://purl.bioontology.org/ontology/ICD10CM
+          metaseed_tier: recommended
+      conforms_to:
+        description: An implementing rule or other specification
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:conformsTo
+          metaseed_example:
+            value:
+            - https://health-ri.atlassian.net/wiki/spaces/FSD/pages/279281665
+          metaseed_tier: recommended
+      contact_point:
+        description: Contact information that can be used for sending comments about the Dataset.
+        range: Kind
+        inlined: true
+        required: true
+        annotations:
+          metaseed_ontology_term: dcat:contactPoint
+          metaseed_tier: required
+      creator:
+        description: An entity responsible for producing the dataset.
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        required: true
+        annotations:
+          metaseed_ontology_term: dct:creator
+          metaseed_tier: required
+      description:
+        description: A free-text account of the Dataset.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:description
+          metaseed_example:
+            value:
+            - Pseudonymised records of a diabetes cohort followed from 2015 to 2023
+          metaseed_tier: required
+      distribution:
+        description: An available Distribution for the Dataset.
+        multivalued: true
+        range: Distribution
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dcat:distribution
+          metaseed_tier: recommended
+      documentation:
+        description: A page or document about this Dataset.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: foaf:page
+          metaseed_example:
+            value:
+            - https://example.org/datasets/cohort-2024/docs
+          metaseed_tier: recommended
+      frequency:
+        description: 'The frequency at which the Dataset is updated. This property must be filled with
+          a value from a controlled vocabulary. Controlled vocabulary: http://publications.europa.eu/resource/authority/frequency'
+        range: uri
+        examples:
+        - value: http://publications.europa.eu/resource/authority/frequency/ANNUAL
+        annotations:
+          metaseed_ontology_term: dct:accrualPeriodicity
+          metaseed_tier: recommended
+      geographical_coverage:
+        description: 'A geographic region that is covered by the Dataset. This property must be filled
+          with a value from a controlled vocabulary. Controlled vocabulary: EU Vocabularies Continents
+          Named Authority List'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:spatial
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/country/NLD
+          metaseed_tier: recommended
+      has_version:
+        description: A related Dataset that is a version, edition, or adaptation of the described Dataset.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcat:hasVersion
+          metaseed_example:
+            value:
+            - https://example.org/datasets/cohort-2024/v2
+          metaseed_tier: recommended
+      health_theme:
+        description: A category of the Dataset or tag describing the Dataset.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: healthdcatap:healthTheme
+          metaseed_example:
+            value:
+            - http://www.wikidata.org/entity/Q12206
+          metaseed_tier: recommended
+      identifier:
+        description: The main identifier for the Dataset, e.g. the URI or other unique identifier in the
+          context of the Catalogue.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024
+        pattern: ^\S+$
+        annotations:
+          metaseed_ontology_term: dct:identifier
+          metaseed_is_label: true
+          metaseed_tier: required
+      in_series:
+        description: A dataset series of which the dataset is part.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcat:inSeries
+          metaseed_example:
+            value:
+            - https://example.org/series/diabetes-cohorts
+          metaseed_tier: recommended
+      is_referenced_by:
+        description: A related resource, such as a publication, that references, cites, or otherwise points
+          to the dataset.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:isReferencedBy
+          metaseed_example:
+            value:
+            - https://doi.org/10.1234/example.2024.003
+          metaseed_tier: recommended
+      keyword:
+        description: A keyword or tag describing the Dataset.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dcat:keyword
+          metaseed_example:
+            value:
+            - diabetes
+            - cohort
+            - electronic health records
+          metaseed_tier: required
+      language:
+        description: 'A language of the Dataset.This property must be filled with a value from a controlled
+          vocabulary. Controlled vocabulary: http://publications.europa.eu/resource/authority/language'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:language
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/language/ENG
+          metaseed_tier: recommended
+      legal_basis:
+        description: 'The legal basis used to justify processing of personal data. The legal basis can
+          be provided as a value from the dpv taxonomy and should be provided via IRI, for example https://w3id.org/dpv#Consent
+          Controlled vocabulary: https://w3c.github.io/dpv/2.0/dpv/modules/legal_basis.html#vocab-legal-basis'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dpv:hasLegalBasis
+          metaseed_example:
+            value:
+            - https://w3id.org/dpv#Consent
+          metaseed_tier: recommended
+      maximum_typical_age:
+        description: Maximum typical age of the population within the dataset
+        range: integer
+        examples:
+        - value: '85'
+        minimum_value: 0
+        annotations:
+          metaseed_ontology_term: healthdcatap:maxTypicalAge
+          metaseed_example: 85
+          metaseed_tier: recommended
+      minimum_typical_age:
+        description: Minimum typical age of the population within the dataset
+        range: integer
+        examples:
+        - value: '18'
+        minimum_value: 0
+        annotations:
+          metaseed_ontology_term: healthdcatap:minTypicalAge
+          metaseed_example: 18
+          metaseed_tier: recommended
+      modification_date:
+        description: The most recent date on which the Dataset was changed or modified.
+        range: datetime
+        examples:
+        - value: '2024-06-01T12:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:modified
+          metaseed_tier: recommended
+      number_of_records:
+        description: Size of the dataset in terms of the number of records
+        range: integer
+        examples:
+        - value: '125000'
+        minimum_value: 0
+        annotations:
+          metaseed_ontology_term: healthdcatap:numberOfRecords
+          metaseed_example: 125000
+          metaseed_tier: recommended
+      number_of_unique_individuals:
+        description: Number of records for unique individuals.
+        range: integer
+        examples:
+        - value: '12500'
+        minimum_value: 0
+        annotations:
+          metaseed_ontology_term: healthdcatap:numberOfUniqueIndividuals
+          metaseed_example: 12500
+          metaseed_tier: recommended
+      other_identifier:
+        description: A secondary identifier of the Dataset, such as MAST/ADS17, DataCite18, DOI19, EZID20
+          or W3ID21
+        multivalued: true
+        range: Identifier
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: adms:identifier
+          metaseed_tier: recommended
+      personal_data:
+        description: 'Key elements that represent an individual in the dataset. Values can be picked from
+          the dpv taxonomy, for example https://w3id.org/dpv/dpv-pd#Gender Controlled vocabulary: https://w3c.github.io/dpv/2.0/pd/'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dpv:hasPersonalData
+          metaseed_example:
+            value:
+            - https://w3id.org/dpv/pd#Age
+            - https://w3id.org/dpv/pd#HealthRecord
+          metaseed_tier: recommended
+      population_coverage:
+        description: A definition of the population within the dataset
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_ontology_term: healthdcatap:populationCoverage
+          metaseed_example:
+            value:
+            - Adults diagnosed with type 2 diabetes at a participating hospital between 2015 and 2023
+          metaseed_tier: recommended
+      publisher:
+        description: An entity (organisation) responsible for making the Dataset available.
+        range: Agent
+        inlined: true
+        required: true
+        annotations:
+          metaseed_ontology_term: dct:publisher
+          metaseed_tier: required
+      purpose:
+        description: 'Indicates association with Purpose. One (or many) category or sub-category of the
+          purposes can be chosen from the taxonomy provided by dpv and should be provided via IRI, for
+          example https://w3id.org/dpv#ScientificResearch Controlled vocabulary: https://w3c.github.io/dpv/2.1/dpv/#vocab-purposes'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dpv:hasPurpose
+          metaseed_example:
+            value:
+            - https://w3id.org/dpv#AcademicResearch
+          metaseed_tier: recommended
+      qualified_attribution:
+        description: An Agent having some form of responsibility for the resource
+        multivalued: true
+        range: Attribution
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: prov:qualifiedAttribution
+          metaseed_tier: recommended
+      qualified_relation:
+        description: A description of a relationship with another resource
+        multivalued: true
+        range: Relationship
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dcat:qualifiedRelation
+          metaseed_tier: recommended
+      quality_annotation:
+        description: A statement related to quality of the Dataset, including rating, quality certificate,
+          feedback that can be associated to the dataset
+        multivalued: true
+        range: QualityCertificate
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dqv:hasQualityAnnotation
+          metaseed_tier: recommended
+      release_date:
+        description: The date of formal issuance (e.g., publication) of the Dataset.
+        range: datetime
+        examples:
+        - value: '2024-03-01T09:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:issued
+          metaseed_tier: recommended
+      retention_period:
+        description: A temporal period which the dataset is available for secondary use
+        range: PeriodOfTime
+        inlined: true
+        annotations:
+          metaseed_ontology_term: healthdcatap:retentionPeriod
+          metaseed_tier: recommended
+      sample:
+        description: A sample distribution of the dataset
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: adms:sample
+          metaseed_example:
+            value:
+            - https://example.org/datasets/cohort-2024/sample
+          metaseed_tier: recommended
+      source:
+        description: A related dataset from which the described dataset is derived
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:source
+          metaseed_example:
+            value:
+            - https://example.org/datasets/ehr-extract-2023
+          metaseed_tier: recommended
+      status:
+        description: 'The status of a dataset. This property can be filled with a value from a controlled
+          vocabulary. Controlled vocabulary: https://publications.europa.eu/resource/authority/dataset-status'
+        range: uri
+        examples:
+        - value: http://publications.europa.eu/resource/authority/dataset-status/COMPLETED
+        annotations:
+          metaseed_ontology_term: adms:status
+          metaseed_tier: recommended
+      temporal_coverage:
+        description: A temporal period that the Dataset covers.
+        multivalued: true
+        range: PeriodOfTime
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dct:temporal
+          metaseed_tier: recommended
+      temporal_resolution:
+        description: The minimum time period resolvable in the dataset.
+        range: string
+        examples:
+        - value: P1D
+        pattern: ^-?P((\d+Y(\d+M)?(\d+D)?|\d+M(\d+D)?|\d+D)(T(\d+H(\d+M)?(\d+(\.\d+)?S)?|\d+M(\d+(\.\d+)?S)?|\d+(\.\d+)?S))?|T(\d+H(\d+M)?(\d+(\.\d+)?S)?|\d+M(\d+(\.\d+)?S)?|\d+(\.\d+)?S))$
+        annotations:
+          metaseed_ontology_term: dcat:temporalResolution
+          metaseed_tier: recommended
+      theme:
+        description: 'A category of the Dataset. This property must be filled with a value from a controlled
+          vocabulary. The default value of this property is http://publications.europa.eu/resource/authority/data-theme/HEAL
+          from the controlled vocabulary. Controlled vocabulary: Dataset Theme Vocabulary'
+        multivalued: true
+        range: uri
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dcat:theme
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/data-theme/HEAL
+          metaseed_tier: required
+      title:
+        description: A name given to the Dataset.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:title
+          metaseed_example:
+            value:
+            - Type 2 diabetes cohort 2015-2023
+          metaseed_tier: required
+      type:
+        description: 'A type of the Dataset.This property must be filled with a value from a controlled
+          vocabulary. Controlled vocabulary: Dataset-type authority table'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:type
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/dataset-type/STATISTICAL
+          metaseed_tier: recommended
+      version:
+        description: The version indicator (name or identifier) of a resource.
+        range: string
+        examples:
+        - value: '2.1'
+        annotations:
+          metaseed_ontology_term: dcat:version
+          metaseed_tier: recommended
+      version_notes:
+        description: A description of the differences between this version and a previous version of the
+          Dataset
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_ontology_term: adms:versionNotes
+          metaseed_example:
+            value:
+            - Added the 2023 follow-up visits and corrected the medication coding
+          metaseed_tier: recommended
+      was_generated_by:
+        description: An activity that generated, or provides the business context for, the creation of
+          the dataset.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: prov:wasGeneratedBy
+          metaseed_example:
+            value:
+            - https://example.org/activities/ehr-extraction-2024
+          metaseed_tier: recommended
+    annotations:
+      metaseed_ontology_term: dcat:Dataset
+  Distribution:
+    description: A specific representation of a dataset, e.g. a downloadable file or an access URL (dcat:Distribution).
+    attributes:
+      dataset_id:
+        description: Reference to parent Dataset
+        range: string
+        required: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024
+        annotations:
+          metaseed_reference: Dataset.identifier
+      identifier:
+        description: Local identifier of this resource within the metaseed dataset, used by child entities
+          to reference it; typically the IRI of the resource. Not a property of the Health-RI model.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024/distributions/csv
+        pattern: ^\S+$
+        annotations:
+          metaseed_is_label: true
+      access_service:
+        description: A data service that gives access to the distribution of the dataset.
+        range: uri
+        examples:
+        - value: https://example.org/services/cohort-api
+        annotations:
+          metaseed_ontology_term: dcat:accessService
+          metaseed_tier: recommended
+      access_url:
+        description: The resource at the access URL may contain information about how to get the Dataset.
+        range: uri
+        required: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024/access
+        annotations:
+          metaseed_ontology_term: dcat:accessURL
+          metaseed_tier: required
+      applicable_legislation:
+        description: The legislation that is applicable to this resource.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcatap:applicableLegislation
+          metaseed_example:
+            value:
+            - http://data.europa.eu/eli/reg/2016/679/oj
+          metaseed_tier: recommended
+      byte_size:
+        description: The size of a distribution in bytes.
+        range: integer
+        required: true
+        examples:
+        - value: '524288000'
+        minimum_value: 0
+        annotations:
+          metaseed_ontology_term: dcat:byteSize
+          metaseed_example: 524288000
+          metaseed_tier: required
+      checksum:
+        description: The checksum is related to the downloadURL.
+        range: Checksum
+        inlined: true
+        annotations:
+          metaseed_ontology_term: spdx:checksum
+          metaseed_tier: recommended
+      compression_format:
+        description: 'It SHOULD be expressed using a media type as defined in the official register of
+          media types managed by IANA. Controlled vocabulary: IANA Media Types'
+        range: uri
+        examples:
+        - value: http://www.iana.org/assignments/media-types/application/gzip
+        annotations:
+          metaseed_ontology_term: dcat:compressFormat
+          metaseed_tier: recommended
+      description:
+        description: This property can be repeated for parallel language versions of the description.
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_ontology_term: dct:description
+          metaseed_example:
+            value:
+            - Comma-separated tables
+            - one per visit type
+            - gzip compressed
+          metaseed_tier: recommended
+      documentation:
+        description: A homepage for some thing.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: foaf:page
+          metaseed_example:
+            value:
+            - https://example.org/datasets/cohort-2024/docs/csv
+          metaseed_tier: recommended
+      download_url:
+        description: The URL of the downloadable file in a given format. E.g., CSV file or RDF file. The
+          format is indicated by the distribution's dcterms:format and/or dcat:mediaType.
+        range: uri
+        examples:
+        - value: https://example.org/datasets/cohort-2024/cohort-2024.csv.gz
+        annotations:
+          metaseed_ontology_term: dcat:downloadURL
+          metaseed_tier: recommended
+      format:
+        description: 'The file format, physical medium, or dimensions of the resource. Controlled vocabulary:
+          http://publications.europa.eu/resource/authority/file-type'
+        range: uri
+        required: true
+        examples:
+        - value: http://publications.europa.eu/resource/authority/file-type/CSV
+        annotations:
+          metaseed_ontology_term: dct:format
+          metaseed_tier: required
+      language:
+        description: 'This property can be repeated if the metadata is provided in multiple languages.
+          Controlled vocabulary: http://publications.europa.eu/resource/authority/language'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:language
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/language/ENG
+          metaseed_tier: recommended
+      license:
+        description: 'A legal document giving official permission to do something with the resource. Controlled
+          vocabulary: https://definities.geostandaarden.nl/dcat-ap-nl/nl/'
+        range: uri
+        required: true
+        examples:
+        - value: http://publications.europa.eu/resource/authority/licence/CC_BY_NC_4_0
+        annotations:
+          metaseed_ontology_term: dct:license
+          metaseed_tier: required
+      linked_schemas:
+        description: An established standard to which the described resource conforms.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:conformsTo
+          metaseed_example:
+            value:
+            - https://example.org/schemas/cohort-visit-v2.json
+          metaseed_tier: recommended
+      media_type:
+        description: 'The media type of the distribution as defined by IANA. Controlled vocabulary: IANA
+          Media Types'
+        range: uri
+        examples:
+        - value: http://www.iana.org/assignments/media-types/text/csv
+        annotations:
+          metaseed_ontology_term: dcat:mediaType
+          metaseed_tier: recommended
+      modification_date:
+        description: Date on which the resource was changed.
+        range: datetime
+        examples:
+        - value: '2024-06-01T12:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:modified
+          metaseed_tier: recommended
+      packaging_format:
+        description: 'It SHOULD be expressed using a media type as defined in the official register of
+          media types managed by IANA. Controlled vocabulary: IANA Media Types'
+        range: uri
+        examples:
+        - value: http://www.iana.org/assignments/media-types/application/zip
+        annotations:
+          metaseed_ontology_term: dcat:packageFormat
+          metaseed_tier: recommended
+      release_date:
+        description: The date the dataset distribution was issued.
+        range: datetime
+        examples:
+        - value: '2024-03-01T09:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:issued
+          metaseed_tier: recommended
+      retention_period:
+        description: A temporal period which the dataset is available for secondary use.
+        range: PeriodOfTime
+        inlined: true
+        annotations:
+          metaseed_ontology_term: healthdcatap:retentionperiod
+          metaseed_tier: recommended
+      rights:
+        description: A statement that concerns all rights not addressed in fields License or Rights, such
+          as copyright statements. Everything that is not covered with licece
+        range: uri
+        required: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024/rights
+        annotations:
+          metaseed_ontology_term: dct:rights
+          metaseed_tier: required
+      status:
+        description: 'The status of the distribution in the context of maturity lifecycle. Controlled
+          vocabulary: EU Vocabularies Distribution Status'
+        range: uri
+        examples:
+        - value: http://publications.europa.eu/resource/authority/distribution-status/COMPLETED
+        annotations:
+          metaseed_ontology_term: adms:status
+          metaseed_constraints:
+            value:
+              enum:
+              - http://publications.europa.eu/resource/authority/distribution-status/COMPLETED
+              - http://publications.europa.eu/resource/authority/distribution-status/DEVELOP
+              - http://publications.europa.eu/resource/authority/distribution-status/WITHDRAWN
+              - http://publications.europa.eu/resource/authority/distribution-status/DEPRECATED
+          metaseed_tier: recommended
+      temporal_resolution:
+        description: Minimum time period resolvable in the dataset.
+        range: string
+        examples:
+        - value: P1D
+        pattern: ^-?P((\d+Y(\d+M)?(\d+D)?|\d+M(\d+D)?|\d+D)(T(\d+H(\d+M)?(\d+(\.\d+)?S)?|\d+M(\d+(\.\d+)?S)?|\d+(\.\d+)?S))?|T(\d+H(\d+M)?(\d+(\.\d+)?S)?|\d+M(\d+(\.\d+)?S)?|\d+(\.\d+)?S))$
+        annotations:
+          metaseed_ontology_term: dcat:temporalResolution
+          metaseed_tier: recommended
+      title:
+        description: This property can be repeated for parallel language versions of the title.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:title
+          metaseed_example:
+            value:
+            - Cohort 2015-2023
+            - CSV
+          metaseed_tier: recommended
+    annotations:
+      metaseed_ontology_term: dcat:Distribution
+  DataService:
+    description: A collection of operations accessible through an interface that provide access to datasets
+      (dcat:DataService).
+    attributes:
+      catalog_id:
+        description: Reference to parent Catalog
+        range: string
+        required: true
+        examples:
+        - value: catalog-example-health
+        annotations:
+          metaseed_reference: Catalog.identifier
+      access_rights:
+        description: 'Information that indicates whether the Dataset is publicly accessible, has access
+          restrictions or is not public. Use one of the following values (:public, :restricted, :non-public).
+          Controlled vocabulary: http://publications.europa.eu/resource/authority/access-right'
+        range: uri
+        required: true
+        examples:
+        - value: http://publications.europa.eu/resource/authority/access-right/RESTRICTED
+        annotations:
+          metaseed_ontology_term: dct:accessRights
+          metaseed_tier: required
+      applicable_legislation:
+        description: The legislation that mandates the creation or management of the Data Service.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcatap:applicableLegislation
+          metaseed_example:
+            value:
+            - http://data.europa.eu/eli/reg/2022/868/oj
+          metaseed_tier: recommended
+      conforms_to:
+        description: The standards referred here SHOULD describe the Data Service and not the data it
+          serves. The latter is provided by the dataset with which this Data Service is connected. For
+          instance the data service adheres to the OGC WFS API standard, while the associated dataset
+          adheres to the INSPIRE Address data model.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:conformsTo
+          metaseed_example:
+            value:
+            - https://www.hl7.org/fhir/R4
+          metaseed_tier: recommended
+      contact_point:
+        description: Contact information that can be used for sending comments about the Data Service.
+        range: Kind
+        inlined: true
+        required: true
+        annotations:
+          metaseed_ontology_term: dcat:contactPoint
+          metaseed_tier: required
+      creator:
+        description: An entity responsible for making the resource.
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dct:creator
+          metaseed_tier: recommended
+      rights:
+        description: Information about rights held in and over the resource.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:rights
+          metaseed_example:
+            value:
+            - https://example.org/services/cohort-api/rights
+          metaseed_tier: recommended
+      description:
+        description: A free-text account of the Data Service.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:description
+          metaseed_example:
+            value:
+            - FHIR API serving the cohort datasets to approved projects
+          metaseed_tier: required
+      endpoint_description:
+        description: The property gives specific details of the actual endpoint instances, while dct:conformsTo
+          is used to indicate the general standard or specification that the endpoints implement.
+        range: uri
+        required: true
+        examples:
+        - value: https://example.org/services/cohort-api/metadata
+        annotations:
+          metaseed_ontology_term: dcat:endpointDescription
+          metaseed_tier: required
+      endpoint_url:
+        description: The root location or primary endpoint of the service (an IRI).
+        range: uri
+        required: true
+        examples:
+        - value: https://example.org/services/cohort-api/fhir
+        annotations:
+          metaseed_ontology_term: dcat:endpointURL
+          metaseed_tier: required
+      format:
+        description: 'The structure that can be returned by querying the endpointURL. Controlled vocabulary:
+          http://publications.europa.eu/resource/authority/file-type'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:format
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/file-type/JSON
+          metaseed_tier: recommended
+      hvd_category:
+        description: A data category defined in the High Value Dataset Implementing Regulation.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcatap:hvdCategory
+          metaseed_example:
+            value:
+            - http://data.europa.eu/bna/c_a9135398
+          metaseed_tier: recommended
+      identifier:
+        description: An unambiguous reference to the resource within a given context.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: https://example.org/services/cohort-api
+        pattern: ^\S+$
+        annotations:
+          metaseed_ontology_term: dct:identifier
+          metaseed_is_label: true
+          metaseed_tier: required
+      keyword:
+        description: A keyword or tag describing the Data Service.
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_ontology_term: dcat:keyword
+          metaseed_example:
+            value:
+            - FHIR
+            - API
+            - cohort
+          metaseed_tier: recommended
+      landing_page:
+        description: It is intended to point to a landing page at the original data service provider,
+          not to a page on a site of a third party, such as an aggregator.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcat:landingPage
+          metaseed_example:
+            value:
+            - https://example.org/services/cohort-api
+          metaseed_tier: recommended
+      language:
+        description: 'A language of the resource. Controlled vocabulary: http://publications.europa.eu/resource/authority/language'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:language
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/language/ENG
+          metaseed_tier: recommended
+      license:
+        description: 'A licence under which the Data service is made available. Controlled vocabulary:
+          https://definities.geostandaarden.nl/dcat-ap-nl/nl/'
+        range: uri
+        required: true
+        examples:
+        - value: http://publications.europa.eu/resource/authority/licence/CC_BY_4_0
+        annotations:
+          metaseed_ontology_term: dct:license
+          metaseed_tier: required
+      modification_date:
+        description: Date on which the resource was changed.
+        range: datetime
+        examples:
+        - value: '2024-06-01T12:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:modified
+          metaseed_tier: recommended
+      other_identifier:
+        description: Links a resource to an adms:Identifier class.
+        multivalued: true
+        range: Identifier
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: adms:identifier
+          metaseed_tier: recommended
+      publisher:
+        description: An entity (organisation) responsible for making the Data Service available.
+        range: Agent
+        inlined: true
+        required: true
+        annotations:
+          metaseed_ontology_term: dct:publisher
+          metaseed_tier: required
+      serves_dataset:
+        description: This property refers to a collection of data that this data service can distribute.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcat:servesDataset
+          metaseed_example:
+            value:
+            - https://example.org/datasets/cohort-2024
+          metaseed_tier: recommended
+      theme:
+        description: 'A Data Service may be associated with multiple themes. Controlled vocabulary: Dataset
+          Theme Vocabulary'
+        multivalued: true
+        range: uri
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dcat:theme
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/data-theme/HEAL
+          metaseed_tier: required
+      title:
+        description: A name given to the Data Service.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:title
+          metaseed_example:
+            value:
+            - Cohort FHIR API
+          metaseed_tier: required
+    annotations:
+      metaseed_ontology_term: dcat:DataService
+  DatasetSeries:
+    description: A collection of datasets that are published separately but share characteristics that
+      group them (dcat:DatasetSeries).
+    attributes:
+      catalog_id:
+        description: Reference to parent Catalog
+        range: string
+        required: true
+        examples:
+        - value: catalog-example-health
+        annotations:
+          metaseed_reference: Catalog.identifier
+      identifier:
+        description: Local identifier of this resource within the metaseed dataset, used by child entities
+          to reference it; typically the IRI of the resource. Not a property of the Health-RI model.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: https://example.org/series/diabetes-cohorts
+        pattern: ^\S+$
+        annotations:
+          metaseed_is_label: true
+      applicable_legislation:
+        description: The legislation that mandates the creation or management of the Dataset Series.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dcatap:applicableLegislation
+          metaseed_example:
+            value:
+            - http://data.europa.eu/eli/reg/2022/868/oj
+          metaseed_tier: recommended
+      contact_point:
+        description: Contact information that can be used for sending comments about the Dataset Series.
+        multivalued: true
+        range: Kind
+        inlined: true
+        inlined_as_list: true
+        required: true
+        annotations:
+          metaseed_ontology_term: dcat:contactPoint
+          metaseed_tier: required
+      description:
+        description: A free-text account of the Dataset Series.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:description
+          metaseed_example:
+            value:
+            - Yearly releases of the diabetes cohort
+          metaseed_tier: required
+      frequency:
+        description: 'The frequency at which the Dataset Series is updated. Controlled vocabulary: http://publications.europa.eu/resource/authority/frequency'
+        range: uri
+        examples:
+        - value: http://publications.europa.eu/resource/authority/frequency/ANNUAL
+        annotations:
+          metaseed_ontology_term: dct:accrualPeriodicity
+          metaseed_tier: recommended
+      geographical_coverage:
+        description: 'A geographic region that is covered by the Dataset Series. Controlled vocabulary:
+          EU Vocabularies Continents Named Authority List'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:spatial
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/country/NLD
+          metaseed_tier: recommended
+      modification_date:
+        description: The most recent date on which the Dataset Series was changed or modified.
+        range: datetime
+        examples:
+        - value: '2024-06-01T12:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:modified
+          metaseed_tier: recommended
+      publisher:
+        description: An entity (organisation) responsible for ensuring the coherency of the Dataset Series.
+        range: Agent
+        inlined: true
+        annotations:
+          metaseed_ontology_term: dct:publisher
+          metaseed_tier: recommended
+      release_date:
+        description: The date of formal issuance (e.g., publication) of the Dataset Series.
+        range: datetime
+        examples:
+        - value: '2016-03-01T09:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dct:issued
+          metaseed_tier: recommended
+      temporal_coverage:
+        description: A temporal period that the Dataset Series covers.
+        multivalued: true
+        range: PeriodOfTime
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: dct:temporal
+          metaseed_tier: recommended
+      title:
+        description: A name given to the Dataset Series.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:title
+          metaseed_example:
+            value:
+            - Diabetes cohort releases
+          metaseed_tier: required
+    annotations:
+      metaseed_ontology_term: dcat:DatasetSeries
+  Kind:
+    description: Contact information for a contact point (vcard:Kind).
+    attributes:
+      contact_page:
+        description: A webpage that either allows to make contact (i.e. a webform) or the information
+          contains how to get into contact.
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: vcard:hasURL
+          metaseed_example:
+            value:
+            - https://example.org/contact
+          metaseed_tier: recommended
+      has_email:
+        description: An email address via which contact can be made, e.g. info@example.org.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: data-access@example.org
+        pattern: ^[^@\s:]+@[^@\s]+\.[^@\s]+$
+        annotations:
+          metaseed_ontology_term: vcard:hasEmail
+          metaseed_tier: required
+      formatted_name:
+        description: The full name of the contact point.
+        range: string
+        required: true
+        examples:
+        - value: Example Health Data Institute data access office
+        annotations:
+          metaseed_ontology_term: vcard:fn
+          metaseed_is_label: true
+          metaseed_tier: required
+    annotations:
+      metaseed_ontology_term: vcard:Kind
+  PeriodOfTime:
+    description: An interval of time delimited by a start and an end date (dct:PeriodOfTime).
+    attributes:
+      end_date:
+        description: The end of the period.
+        range: datetime
+        examples:
+        - value: '2023-12-31T23:59:59+00:00'
+        annotations:
+          metaseed_ontology_term: dcat:endDate
+          metaseed_tier: recommended
+      start_date:
+        description: The start of the period.
+        range: datetime
+        examples:
+        - value: '2015-01-01T00:00:00+00:00'
+        annotations:
+          metaseed_ontology_term: dcat:startDate
+          metaseed_is_label: true
+          metaseed_tier: recommended
+    annotations:
+      metaseed_ontology_term: dct:PeriodOfTime
+  Identifier:
+    description: A secondary identifier with its issuing agency (adms:Identifier).
+    attributes:
+      notation:
+        description: A string that is an identifier in the context of the identifier scheme referenced
+          by its datatype.
+        range: string
+        required: true
+        examples:
+        - value: 10.1234/example.2024.003
+        annotations:
+          metaseed_ontology_term: skos:notation
+          metaseed_is_label: true
+          metaseed_tier: required
+      schema_agency:
+        description: The name of the agency that issued the identifier.
+        range: string
+        examples:
+        - value: DataCite
+        annotations:
+          metaseed_ontology_term: adms:schemaAgency
+          metaseed_tier: recommended
+    annotations:
+      metaseed_ontology_term: adms:Identifier
+  Attribution:
+    description: A qualified relation between a resource and an agent with a specific role (prov:Attribution).
+    attributes:
+      dataset_id:
+        description: Reference to parent Dataset
+        range: string
+        required: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024
+        annotations:
+          metaseed_reference: Dataset.identifier
+      identifier:
+        description: Local identifier of this resource within the metaseed dataset, used by child entities
+          to reference it; typically the IRI of the resource. Not a property of the Health-RI model.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: attribution-data-manager
+        pattern: ^\S+$
+        annotations:
+          metaseed_is_label: true
+      agent:
+        description: The agent that has a specific role with the described resource.
+        range: Agent
+        inlined: true
+        annotations:
+          metaseed_ontology_term: prov:agent
+          metaseed_tier: recommended
+      role:
+        description: 'The nature of the relationship between the agent and the described resource, as
+          indicated by a value from the controlled vocabulary. Controlled vocabulary: https://standards.iso.org/iso/19115/resources/Codelists/gml/CI_RoleCode.xml
+          or https://jats4r.niso.org/credit-taxonomy/#table-1-credit-terms-and-urls'
+        range: uri
+        examples:
+        - value: http://id.loc.gov/vocabulary/relators/dtm
+        annotations:
+          metaseed_ontology_term: dcat:hadRole
+          metaseed_tier: recommended
+    annotations:
+      metaseed_ontology_term: prov:Attribution
+  Agent:
+    description: An organisation or person acting as publisher or creator (foaf:Agent).
+    attributes:
+      name:
+        description: A name of the agent.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: foaf:name
+          metaseed_example:
+            value:
+            - Example Health Data Institute
+          metaseed_tier: required
+      agent_identifier:
+        description: 'A unique identifier of the agent. Controlled vocabulary: ORCID: https://orcid.org/
+          ROR: https://ror.org/ ISNI: https://isni.org/page/search-database/ TOOI: https://standaarden.overheid.nl/tooi/waardelijsten/
+          Wikidata: https://www.wikidata.org/wiki/Wikidata:Main_Page'
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:identifier
+          metaseed_is_identifier: true
+          metaseed_example:
+            value:
+            - https://ror.org/00example
+          metaseed_tier: required
+      email:
+        description: An email address via which contact can be made, e.g. info@example.org.
+        range: string
+        required: true
+        examples:
+        - value: info@example.org
+        pattern: ^[^@\s:]+@[^@\s]+\.[^@\s]+$
+        annotations:
+          metaseed_ontology_term: foaf:mbox
+          metaseed_tier: required
+      homepage:
+        description: A webpage that either allows to make contact (i.e. a webform) or the information
+          contains how to get into contact.
+        range: uri
+        required: true
+        examples:
+        - value: https://example.org
+        annotations:
+          metaseed_ontology_term: foaf:homepage
+          metaseed_tier: required
+      country:
+        description: 'Spatial characteristics of the resource. Controlled vocabulary: https://publications.europa.eu/resource/authority/country'
+        multivalued: true
+        range: uri
+        annotations:
+          metaseed_ontology_term: dct:spatial
+          metaseed_example:
+            value:
+            - http://publications.europa.eu/resource/authority/country/NLD
+          metaseed_tier: recommended
+      publisher_note:
+        description: A description of the publisher activities
+        range: string
+        examples:
+        - value: Publishes pseudonymised cohort data for approved research projects
+        annotations:
+          metaseed_ontology_term: healthdcatap:publishernote
+          metaseed_tier: recommended
+      publisher_type:
+        description: 'A type of organisation that makes the Dataset available Controlled vocabulary: https://raw.githubusercontent.com/SEMICeu/ADMS-AP/master/purl.org/ADMS_SKOS_v1.00.rdf'
+        range: uri
+        examples:
+        - value: http://purl.org/adms/publishertype/Academia-ScientificOrganisation
+        annotations:
+          metaseed_ontology_term: healthdcatap:publishertype
+          metaseed_tier: recommended
+      type:
+        description: 'A type of the agent that makes the Catalogue or Dataset available Controlled vocabulary:
+          https://raw.githubusercontent.com/SEMICeu/ADMS-AP/master/purl.org/ADMS_SKOS_v1.00.rdf'
+        range: uri
+        examples:
+        - value: http://xmlns.com/foaf/0.1/Organization
+        annotations:
+          metaseed_ontology_term: dct:type
+          metaseed_tier: recommended
+    annotations:
+      metaseed_ontology_term: foaf:Agent
+  Relationship:
+    description: A qualified relation between a dataset and another resource with a specific role (dcat:Relationship).
+    attributes:
+      dataset_id:
+        description: Reference to parent Dataset
+        range: string
+        required: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024
+        annotations:
+          metaseed_reference: Dataset.identifier
+      had_role:
+        description: 'The nature of the relationship, as indicated via a value from the controlled vocabulary.
+          Controlled vocabulary: IANA Link Relations: https://www.iana.org/assignments/link-relations/link-relations.xhtml
+          or ISO Codelist: https://standards.iso.org/iso/19115/resources/Codelists/gml/DS_AssociationTypeCode.xml'
+        multivalued: true
+        range: uri
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dcat:hadRole
+          metaseed_example:
+            value:
+            - http://www.iana.org/assignments/relation/related
+          metaseed_tier: required
+      relation:
+        description: A resource with a relationship to the cataloged resource.
+        multivalued: true
+        range: uri
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_ontology_term: dct:relation
+          metaseed_example:
+            value:
+            - https://example.org/datasets/ehr-extract-2023
+          metaseed_tier: required
+    annotations:
+      metaseed_ontology_term: dcat:Relationship
+  QualityCertificate:
+    description: A certificate that attests the quality of a dataset (dqv:QualityCertificate).
+    attributes:
+      dataset_id:
+        description: Reference to parent Dataset
+        range: string
+        required: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024
+        annotations:
+          metaseed_reference: Dataset.identifier
+      target:
+        description: The identifier of the described resource targetet by the quality certificate.
+        range: uri
+        examples:
+        - value: https://example.org/datasets/cohort-2024
+        annotations:
+          metaseed_ontology_term: oa:hasTarget
+          metaseed_tier: recommended
+      body:
+        description: The (web)location of the quality certificate.
+        range: uri
+        identifier: true
+        examples:
+        - value: https://example.org/certificates/cohort-2024.pdf
+        annotations:
+          metaseed_ontology_term: oa:hasBody
+          metaseed_is_label: true
+          metaseed_tier: recommended
+    annotations:
+      metaseed_ontology_term: dqv:QualityCertificate
+  Checksum:
+    description: A digest of a distribution file produced by a named algorithm (spdx:Checksum).
+    attributes:
+      distribution_id:
+        description: Reference to parent Distribution
+        range: string
+        required: true
+        examples:
+        - value: https://example.org/datasets/cohort-2024/distributions/csv
+        annotations:
+          metaseed_reference: Distribution.identifier
+      algorithm:
+        description: 'The algorithm used to produce the subject Checksum Controlled vocabulary: https://spdx.org/rdf/terms/#d4e2129'
+        range: uri
+        required: true
+        examples:
+        - value: http://spdx.org/rdf/terms#checksumAlgorithm_sha256
+        annotations:
+          metaseed_ontology_term: spdx:algorithm
+          metaseed_tier: required
+      checksum_value:
+        description: A lower case hexadecimal encoded digest value produced using a specific algorithm
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+        annotations:
+          metaseed_ontology_term: spdx:checksumValue
+          metaseed_is_label: true
+          metaseed_tier: required
+    annotations:
+      metaseed_ontology_term: spdx:Checksum
+annotations:
+  metaseed_annotations: plain
+  metaseed_ontology: dcat
+  metaseed_validation_rules:
+    value:
+    - name: kind_email_format
+      description: has_email must be a plain email address
+      applies_to:
+      - Kind
+      field: has_email
+      pattern: ^[^@\s:]+@[^@\s]+\.[^@\s]+$
+    - name: agent_email_format
+      description: email must be a plain email address
+      applies_to:
+      - Agent
+      field: email
+      pattern: ^[^@\s:]+@[^@\s]+\.[^@\s]+$

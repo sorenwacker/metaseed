@@ -1,0 +1,358 @@
+id: urn:metaseed:profile:seek-ready-template:4.0
+name: seek-ready-template
+version: '4.0'
+title: SEEK-ready template (ISA)
+description: 'Start here for a profile whose datasets upload to FAIRDOM-SEEK. Clone it, add fields, keep
+  the shape. Fixed structure: Investigation, Study, Source, Sample, AssayMaterial, with Assays listed
+  under the Study; every entity keeps its SEEK role. A Study has exactly one Source type and one Sample
+  type, because SEEK creates one of each per study. Fixed columns: the title of the Investigation, Study
+  and Assay identifies the record, as SEEK has no separate identifier; an Assay''s assay_class and assay_type
+  are required by SEEK; source_name, sample_name and material_name identify each level and carry its ISA
+  title tag; AssayMaterial.assay names the Assay by title. Renaming or removing these breaks the upload.
+  What you can change: add fields to any entity; add assay types, each of which gets its own sample type;
+  mark Investigation, Study and Assay fields SEEK has no attribute for with seek_isa_only; record different
+  kinds of source in the one Source type, for example a plant or a reused dataset named by its accession.
+  An Assay never nests under its inputs: an Assay with several inputs has an AssayMaterial under each
+  Sample it used, all naming it. Full rules, a mapping of records onto the entities and a worked example:
+  https://sorenwacker.github.io/metaseed/profiles/seek-ready-template/'
+prefixes:
+  linkml: https://w3id.org/linkml/
+  seek-ready-template: 'urn:metaseed:profile:seek-ready-template:4.0:'
+default_prefix: seek-ready-template
+default_range: string
+imports:
+- linkml:types
+classes:
+  Investigation:
+    description: The overarching project or investigation.
+    tree_root: true
+    attributes:
+      title:
+        description: Investigation title; identifies the record, as SEEK has no separate identifier for
+          an Investigation.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Drought response of Arabidopsis thaliana ecotypes
+        annotations:
+          metaseed_is_label: true
+      description:
+        description: What the investigation is about.
+        range: string
+        examples:
+        - value: Growth, transcriptome and metabolite measurements of two ecotypes under progressive drought
+      submission_date:
+        description: When the metadata was submitted. Carried in the ISA-JSON export only; SEEK's Investigation
+          has no such attribute.
+        range: date
+        examples:
+        - value: '2024-06-01'
+        annotations:
+          metaseed_seek_isa_only: true
+      public_release_date:
+        description: When it may be released publicly. Carried in the ISA-JSON export only; SEEK's Investigation
+          has no such attribute.
+        range: date
+        examples:
+        - value: '2025-06-01'
+        annotations:
+          metaseed_seek_isa_only: true
+      studies:
+        description: Studies in this investigation.
+        multivalued: true
+        range: Study
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_seek:
+        value:
+          role: Investigation
+  Study:
+    description: A study within the investigation.
+    attributes:
+      title:
+        description: Study title; identifies the record, as SEEK has no separate identifier for a Study.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Progressive drought in the growth chamber
+        annotations:
+          metaseed_is_label: true
+      description:
+        description: Study description.
+        range: string
+        examples:
+        - value: Plants were grown for four weeks under controlled conditions, then water was withheld
+            for 72 hours
+      study_design_type:
+        description: e.g. case-control, time series. Carried in the ISA-JSON export only; SEEK's Study
+          has no such attribute.
+        range: string
+        examples:
+        - value: time series
+        annotations:
+          metaseed_seek_isa_only: true
+      start_date:
+        description: When the study started. Carried in the ISA-JSON export only; SEEK's Study has no
+          such attribute.
+        range: date
+        examples:
+        - value: '2024-03-01'
+        annotations:
+          metaseed_seek_isa_only: true
+      end_date:
+        description: When the study ended. Carried in the ISA-JSON export only; SEEK's Study has no such
+          attribute.
+        range: date
+        examples:
+        - value: '2024-03-18'
+        annotations:
+          metaseed_seek_isa_only: true
+      experimental_site:
+        description: Where the study took place (folded context, not a separate entity). Carried in the
+          ISA-JSON export only; SEEK's Study has no such attribute.
+        range: string
+        examples:
+        - value: Example University growth facility, chamber 3
+        annotations:
+          metaseed_seek_isa_only: true
+      country:
+        description: Country of the experimental site. Carried in the ISA-JSON export only; SEEK's Study
+          has no such attribute.
+        range: string
+        examples:
+        - value: Exampleland
+        annotations:
+          metaseed_seek_isa_only: true
+      sources:
+        description: Source materials the study started from. Each becomes a Sample of the study's Source
+          Sample Type, the head of the ISA material chain.
+        multivalued: true
+        range: Source
+        inlined: true
+        inlined_as_list: true
+      assays:
+        description: Assays performed in this study.
+        multivalued: true
+        range: Assay
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_seek:
+        value:
+          role: Study
+  Assay:
+    description: 'A measurement or an analysis. It does not nest under its inputs: each AssayMaterial
+      it produced names it by title (AssayMaterial.assay), so one Assay can draw on materials from many
+      Samples and Sources.'
+    attributes:
+      title:
+        description: Assay title; identifies the record, as SEEK has no separate identifier for an Assay.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Leaf metabolite profiling
+        annotations:
+          metaseed_is_label: true
+      description:
+        description: What the assay measured and how.
+        range: string
+        examples:
+        - value: Leaf metabolite profiling by LC-MS
+      assay_class:
+        description: 'SEEK''s assay class: EXP for an experimental assay, MODEL for a modelling analysis.'
+        range: Assay_assay_class
+        required: true
+        examples:
+        - value: EXP
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - EXP
+              - MODEL
+          metaseed_options: null
+      assay_type:
+        description: SEEK's assay type, a JERM ontology URI.
+        range: uri
+        required: true
+        examples:
+        - value: http://jermontology.org/ontology/JERMOntology#Experimental_assay_type
+      measurement_type:
+        description: What is measured (e.g. metabolite profiling). Carried in the ISA-JSON export only;
+          SEEK's Assay has no such attribute.
+        range: string
+        examples:
+        - value: metabolite profiling
+        annotations:
+          metaseed_seek_isa_only: true
+      technology_type:
+        description: Technology used (e.g. mass spectrometry). Carried in the ISA-JSON export only; SEEK's
+          Assay has no such attribute.
+        range: string
+        examples:
+        - value: mass spectrometry
+        annotations:
+          metaseed_seek_isa_only: true
+      technology_platform:
+        description: Instrument or platform. Carried in the ISA-JSON export only; SEEK's Assay has no
+          such attribute.
+        range: string
+        examples:
+        - value: Thermo Q Exactive HF
+        annotations:
+          metaseed_seek_isa_only: true
+      sops:
+        description: The SOPs this assay follows. Each is registered in SEEK by its location and linked
+          to this assay.
+        multivalued: true
+        range: SOP
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_seek:
+        value:
+          role: Assay
+  SOP:
+    description: A standard operating procedure the assay follows, registered in SEEK by the location
+      of its document.
+    attributes:
+      title:
+        description: SOP title; identifies it, and SEEK titles the SOP with it.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Leaf nitrogen by Dumas combustion
+        annotations:
+          metaseed_is_label: true
+      description:
+        description: What the procedure covers.
+        range: string
+        examples:
+        - value: Sample drying, milling and combustion settings
+      url:
+        description: Where the SOP document is; SEEK registers it by this link.
+        range: uri
+        required: true
+        examples:
+        - value: https://protocols.example.org/sop/leaf-nitrogen-v2.pdf
+    annotations:
+      metaseed_seek:
+        value:
+          role: SOP
+  Source:
+    description: 'What the study starts from, at the head of the ISA material chain: a plant or other
+      biological material, or an existing dataset reused for analysis, named by its accession.'
+    attributes:
+      source_name:
+        description: Unique source name.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: SRC-001
+        annotations:
+          metaseed_is_label: true
+      organism:
+        description: Source organism (e.g. an NCBI taxon name).
+        range: string
+        examples:
+        - value: Arabidopsis thaliana
+      provider:
+        description: Who or what supplied the source material.
+        range: string
+        examples:
+        - value: Nottingham Arabidopsis Stock Centre
+      samples:
+        description: Samples collected from this source. Each names this Source as its input.
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_seek:
+        value:
+          role: Sample
+  Sample:
+    description: 'Something taken from a Source: tissue, an extract, or the part of a reused dataset you
+      work with. Nests under its Source, which SEEK''s ISA-JSON export reads as the sample''s input.'
+    attributes:
+      sample_name:
+        description: Unique sample name.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: SMP-001
+        annotations:
+          metaseed_is_label: true
+      organism:
+        description: Source organism (e.g. an NCBI taxon name).
+        range: string
+        examples:
+        - value: Arabidopsis thaliana
+      organism_part:
+        description: Tissue or part sampled.
+        range: string
+        examples:
+        - value: rosette leaf
+      collection_date:
+        range: date
+        examples:
+        - value: '2024-03-15'
+      assay_materials:
+        description: Materials measured from this sample. Each names this Sample as its input.
+        multivalued: true
+        range: AssayMaterial
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_seek:
+        value:
+          role: Sample
+  AssayMaterial:
+    description: 'What an Assay produced from a Sample: a material, a data file or an analysis result,
+      at the tail of the ISA material chain. Nests under its Sample and names its Assay by title; an Assay
+      with several inputs has one AssayMaterial under each.'
+    attributes:
+      material_name:
+        description: Unique material or data file name.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: MAT-001
+        annotations:
+          metaseed_is_label: true
+      assay:
+        description: The Assay that measured this material, by its title.
+        range: string
+        required: true
+        examples:
+        - value: Leaf metabolite profiling
+        annotations:
+          metaseed_reference: Assay.title
+      measurement_value:
+        description: The value or file produced.
+        range: string
+        examples:
+        - value: MAT-001_leaf_extract.mzML
+        annotations:
+          metaseed_isa_tag: data_file_comment
+    annotations:
+      metaseed_seek:
+        value:
+          role: Sample
+enums:
+  Assay_assay_class:
+    permissible_values:
+      EXP: {}
+      MODEL: {}
+annotations:
+  metaseed_annotations: plain
+  metaseed_spec_version: '0.6'
+  metaseed_ontology: OBI
