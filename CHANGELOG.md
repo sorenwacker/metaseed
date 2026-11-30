@@ -8,6 +8,7 @@
 ### Added
 - **Profiles stored as LinkML.** A profile version directory may hold `profile.linkml.yaml`, a LinkML schema as `to_linkml` writes it, instead of `profile.yaml`; the loader reads it into the same `ProfileSpec`, which a test checks for every shipped profile, and saving keeps the format. A directory holding both is refused with an error naming them. Step 3 of #471; see *Reading a LinkML profile* in the LinkML architecture page.
 - **Presence rules as native LinkML.** A `condition` rule built only from field presence (`doi OR pubmed_id OR title`) is also written onto its classes as a LinkML class expression (`slot_conditions` with `required` or `value_presence: ABSENT`, `all_of`, `any_of`, `none_of`), so LinkML's JSON Schema enforces it; a test checks every combination of each rule's fields against metaseed's own rule engine. Comparisons stay metaseed's only.
+- **Readable LinkML annotations.** `to_linkml` writes annotation values as plain YAML (scalars as they are, lists and mappings under `value:`) instead of JSON text, and marks the schema `metaseed_annotations: plain`; schemas written by 0.76.0 still read.
 
 ## v0.76.0 (261130)
 

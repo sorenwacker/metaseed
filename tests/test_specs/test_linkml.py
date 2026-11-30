@@ -99,7 +99,7 @@ class TestTheMapping:
         owner = next(n for n, e in spec.entities.items() if field in e.fields)
 
         slot = to_linkml(spec)["classes"][owner]["attributes"][field.name]
-        assert slot["annotations"]["metaseed_tier"] == f'"{field.tier}"'
+        assert slot["annotations"]["metaseed_tier"] == field.tier
 
 
 def test_the_command_line_writes_the_schema() -> None:
@@ -115,3 +115,43 @@ def test_the_command_line_writes_the_schema() -> None:
     schema = yaml.safe_load(result.stdout)
     assert schema["id"] == "urn:metaseed:profile:isa:1.0"
     assert from_linkml(schema) == _spec("isa", "1.0")
+
+
+class TestTheAnnotationsAreReadable:
+    """Profile authors edit these files; annotation values are plain YAML."""
+
+    def test_the_schema_says_its_annotations_are_plain(self) -> None:
+        schema = to_linkml(_spec("isa", "1.0"))
+
+        assert schema["annotations"]["metaseed_annotations"] == "plain"
+
+    def test_a_mapping_or_list_sits_under_value(self) -> None:
+        schema = to_linkml(_spec("miappe", "1.2"))
+
+        rules = schema["annotations"]["metaseed_validation_rules"]
+        assert isinstance(rules, dict) and isinstance(rules["value"], list)
+        assert rules["value"][0]["name"]
+
+    def test_a_schema_written_by_0_76_still_reads(self) -> None:
+        """Before the marker every value was JSON text."""
+        import json
+
+        spec = _spec("health-ri-core", "2.0")
+        schema = to_linkml(spec)
+
+        def as_json(annotations: dict) -> dict:
+            return {
+                tag: json.dumps(v["value"] if isinstance(v, dict) else v)
+                for tag, v in annotations.items()
+                if tag != "metaseed_annotations"
+            }
+
+        schema["annotations"] = as_json(schema["annotations"])
+        for cls in schema["classes"].values():
+            if "annotations" in cls:
+                cls["annotations"] = as_json(cls["annotations"])
+            for slot in cls["attributes"].values():
+                if "annotations" in slot:
+                    slot["annotations"] = as_json(slot["annotations"])
+
+        assert from_linkml(schema) == spec
