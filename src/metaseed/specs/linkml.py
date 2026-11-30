@@ -83,7 +83,14 @@ def _remainder(
     for key in type(original).model_fields:
         if key in skip or getattr(original, key) == getattr(recovered, key):
             continue
-        value = original.model_dump(mode="json", include={key})[key]
+        # Defaults left out, so a rule reads as its author wrote it rather than
+        # with every unset key as null; reading back restores them.
+        trimmed = original.model_dump(mode="json", include={key}, exclude_defaults=True)
+        value = (
+            trimmed[key]
+            if key in trimmed
+            else original.model_dump(mode="json", include={key})[key]
+        )
         found[f"{ANNOTATION_PREFIX}{key}"] = _encoded(value)
     return found
 

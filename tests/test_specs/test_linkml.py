@@ -12,13 +12,9 @@ import yaml
 
 from metaseed.specs.linkml import from_linkml, to_linkml
 from metaseed.specs.schema import ProfileSpec
-from tests.builtin_specs import builtin_only_loader
+from tests.builtin_specs import builtin_only_loader, shipped_profiles
 
-SPECS = Path(__file__).resolve().parents[2] / "src" / "metaseed" / "specs"
-SHIPPED = sorted(
-    (path.parent.parent.name, path.parent.name)
-    for path in SPECS.glob("*/*/profile.yaml")
-)
+SHIPPED = shipped_profiles()
 
 
 def _spec(profile: str, version: str) -> ProfileSpec:
@@ -155,3 +151,13 @@ class TestTheAnnotationsAreReadable:
                     slot["annotations"] = as_json(slot["annotations"])
 
         assert from_linkml(schema) == spec
+
+
+def test_a_rule_is_written_without_its_unset_keys() -> None:
+    rules = to_linkml(_spec("miappe", "1.2"))["annotations"][
+        "metaseed_validation_rules"
+    ]["value"]
+
+    coordinate = next(r for r in rules if r["name"] == "coordinate_pair")
+    assert "message" not in coordinate
+    assert None not in coordinate.values()
