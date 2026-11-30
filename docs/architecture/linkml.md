@@ -7,7 +7,7 @@
 3. A loader that reads LinkML and builds the same internal model as today.
 4. Converting the shipped profiles, removing the YAML profile format, and importing LinkML schemas such as MIxS as profile sources.
 
-Steps 1 and 2 are implemented: profiles are still authored in metaseed's YAML format, and `metaseed.specs.linkml` converts in both directions.
+Steps 1 and 2 are implemented: `metaseed.specs.linkml` converts in both directions. Step 3 is the loader: a profile stored as LinkML loads into the same `ProfileSpec` as its YAML form (see [Reading a LinkML profile](#reading-a-linkml-profile)). The shipped profiles are still YAML until step 4.
 
 ## Converting a profile
 
@@ -21,6 +21,10 @@ assert from_linkml(schema) == spec
 ```
 
 From the command line, `metaseed profile linkml --profile miappe --version 1.2 > miappe.yaml` writes the schema, which LinkML's own tools read, for example `gen-shacl miappe.yaml` for SHACL shapes or `gen-json-schema miappe.yaml` for JSON Schema.
+
+## Reading a LinkML profile
+
+A profile version directory holds its profile as `profile.yaml` (metaseed's format) or as `profile.linkml.yaml` (a LinkML schema as `to_linkml` writes it), never both: a directory with both is refused with an error naming the two files, since either could be the stale one. The loader reads the LinkML file through `from_linkml` and applies the same checks as to a YAML file, so every module that uses the loaded profile sees the same `ProfileSpec` whichever format it came from; a test loads every shipped profile both ways and compares them. Saving a profile from the spec builder or the API keeps the format it is stored in.
 
 ## Mapping
 
@@ -45,9 +49,12 @@ From the command line, `metaseed profile linkml --profile miappe --version 1.2 >
 
 Everything without a LinkML equivalent is kept as an annotation, which LinkML allows on any element and its generators ignore: the tier, codename, unit, ISA tag, SEEK settings, `within`, `reference_scope`, `unique_within`, `owns`, an entity's example, the profile's `spec_version` and validation rules, and the ontology definitions' OLS ids. An annotation's tag is `metaseed_<key>` and its value the key's value encoded as JSON. Where a native slot does not hold a value exactly (an integer example, which LinkML stores as text; the legacy item types `int` and `bool`), the value is also kept as an annotation, and reading back prefers it. That is what makes the round trip lossless rather than close.
 
-Validation rules are kept as one annotation on the schema for now. Expressing the 30 `condition` rules natively, with `any_of`, `exactly_one_of` or LinkML rules, belongs to step 3, where their outcomes on every shipped dataset must stay the same.
+Validation rules are kept as one annotation on the schema, which is what metaseed reads back and evaluates. In addition, a `condition` rule built only from field presence (`doi OR pubmed_id OR title`, `(latitude AND longitude) OR (NOT latitude AND NOT longitude)`; 24 of the 30 in the shipped profile versions) is written as a LinkML class expression on each class it applies to, so LinkML's tools enforce it too: a field is a `slot_conditions` entry with `required: true`, `NOT field` one with `value_presence: ABSENT`, `AND` is `all_of`, `OR` is `any_of`, `NOT (…)` is `none_of`, and each rule is one entry of the class's `all_of`. LinkML's JSON Schema generator turns these into `required`, `not required`, `allOf` and `anyOf`. A rule naming a field its class does not have gets no expression on that class. The 6 comparisons (`end_date >= start_date`) have no LinkML equivalent and stay metaseed's only. These expressions are derived from the rules and not read back: editing one in a LinkML file changes what LinkML's tools check, not what metaseed checks.
+
+One difference remains: metaseed counts a field holding an empty string or an empty list as absent, while JSON Schema counts any key that is present. A record checked with LinkML's tools should leave empty fields out for the two to agree.
 
 ## Gates
 
 - **Lossless:** for every shipped profile, `from_linkml(to_linkml(spec)) == spec`; a key the converter drops fails the test.
 - **Valid LinkML:** every converted profile loads in LinkML's `SchemaView`, and the JSON Schema and SHACL generators run on it.
+- **Same outcome:** for every native presence rule, every combination of its fields being present or absent is checked against both metaseed's rule engine and the JSON Schema LinkML generates; they must agree on each.

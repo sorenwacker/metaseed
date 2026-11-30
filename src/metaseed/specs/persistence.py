@@ -108,7 +108,20 @@ def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
     version_dir = _specs_subpath(safe_name, spec.version)
     version_dir.mkdir(parents=True, exist_ok=True)
 
-    profile_path = version_dir / "profile.yaml"
+    # The format the profile is stored in is kept: a YAML file written beside
+    # a LinkML one would leave the directory with two (docs/architecture/linkml.md).
+    from metaseed.specs.loader import LINKML_PROFILE, YAML_PROFILE
+
+    linkml_path = version_dir / LINKML_PROFILE
+    if linkml_path.exists():
+        import yaml
+
+        from metaseed.specs.linkml import to_linkml
+
+        text = yaml.safe_dump(to_linkml(spec), sort_keys=False, allow_unicode=True)
+        linkml_path.write_text(text, encoding="utf-8")
+        return linkml_path
+    profile_path = version_dir / YAML_PROFILE
     profile_path.write_text(SpecBuilder.from_spec(spec).to_yaml(), encoding="utf-8")
     return profile_path
 

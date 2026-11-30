@@ -17,6 +17,7 @@ Pure and dependency-free: the schema is a plain dict for ``yaml.safe_dump``.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from pydantic import BaseModel
@@ -262,6 +263,135 @@ def _entity_from_class(
     return EntityDefSpec.model_validate(data)
 
 
+# --- presence rules -----------------------------------------------------------
+
+_TOKEN = re.compile(r"\s*(\(|\)|[A-Za-z_][A-Za-z0-9_]*|\S+)")
+_KEYWORDS = {"AND", "OR", "NOT"}
+
+#: A parsed presence condition: ("field", name), ("not", node), ("and"|"or", [nodes]).
+Node = tuple[str, Any]
+
+
+def _parse_condition(condition: str) -> Node | None:
+    """The presence condition as a tree, or None when it is not pure presence logic.
+
+    ``OR`` binds loosest, then ``AND``, then ``NOT``, as
+    :class:`~metaseed.validators.rules.ConditionalRule` evaluates them. Anything
+    else, such as a comparison, makes the whole condition non-native.
+    """
+    tokens: list[str] = [str(t) for t in _TOKEN.findall(condition) if t]
+    position = 0
+
+    def peek() -> str | None:
+        return tokens[position] if position < len(tokens) else None
+
+    def take() -> str:
+        nonlocal position
+        position += 1
+        return tokens[position - 1]
+
+    def expression() -> Node | None:
+        parts = [term()]
+        while peek() == "OR":
+            take()
+            parts.append(term())
+        if any(p is None for p in parts):
+            return None
+        return parts[0] if len(parts) == 1 else ("or", parts)
+
+    def term() -> Node | None:
+        parts = [factor()]
+        while peek() == "AND":
+            take()
+            parts.append(factor())
+        if any(p is None for p in parts):
+            return None
+        return parts[0] if len(parts) == 1 else ("and", parts)
+
+    def factor() -> Node | None:
+        word = peek()
+        if word == "NOT":
+            take()
+            inner = factor()
+            return None if inner is None else ("not", inner)
+        if word == "(":
+            take()
+            inner = expression()
+            if peek() != ")":
+                return None
+            take()
+            return inner
+        if (
+            word is not None
+            and word not in _KEYWORDS
+            and re.fullmatch(r"[A-Za-z_]\w*", word)
+        ):
+            take()
+            return ("field", word)
+        return None
+
+    tree = expression()
+    return tree if tree is not None and position == len(tokens) else None
+
+
+def condition_fields(condition: str) -> list[str] | None:
+    """The fields of a presence condition in order of mention; None if not native."""
+    tree = _parse_condition(condition)
+    if tree is None:
+        return None
+    names: list[str] = []
+
+    def walk(node: Node) -> None:
+        kind, value = node
+        if kind == "field":
+            if value not in names:
+                names.append(value)
+        elif kind == "not":
+            walk(value)
+        else:
+            for part in value:
+                walk(part)
+
+    walk(tree)
+    return names
+
+
+def _class_expression(node: Node) -> dict[str, Any]:
+    """A presence condition as a LinkML anonymous class expression."""
+    kind, value = node
+    if kind == "field":
+        return {"slot_conditions": {value: {"required": True}}}
+    if kind == "not":
+        inner_kind, inner = value
+        if inner_kind == "field":
+            return {"slot_conditions": {inner: {"value_presence": "ABSENT"}}}
+        return {"none_of": [_class_expression(value)]}
+    return {
+        "all_of" if kind == "and" else "any_of": [_class_expression(p) for p in value]
+    }
+
+
+def _add_native_rules(spec: ProfileSpec, classes: dict[str, Any]) -> None:
+    """Write each presence-logic condition rule onto the classes it applies to.
+
+    Derived output for LinkML's tools; metaseed reads its rules from the
+    annotation. A class lacking one of the rule's fields gets none.
+    """
+    for rule in spec.validation_rules:
+        if not rule.condition:
+            continue
+        tree = _parse_condition(rule.condition)
+        if tree is None:
+            continue
+        fields = set(condition_fields(rule.condition) or [])
+        targets = spec.entities if rule.applies_to == "all" else rule.applies_to
+        for name in targets:
+            cls = classes.get(name)
+            if cls is None or not fields <= set(cls.get("attributes") or {}):
+                continue
+            cls.setdefault("all_of", []).append(_class_expression(tree))
+
+
 # --- profiles ---------------------------------------------------------------
 
 
@@ -284,6 +414,7 @@ def to_linkml(spec: ProfileSpec) -> dict[str, Any]:
         )
         for name, entity in spec.entities.items()
     }
+    _add_native_rules(spec, classes)
     schema: dict[str, Any] = {
         "id": schema_id(spec),
         "name": spec.name,
