@@ -136,6 +136,20 @@ YAML_PROFILE = "profile.yaml"
 LINKML_PROFILE = "profile.linkml.yaml"
 
 
+def _inside(base: Path, *parts: str) -> Path | None:
+    """``base`` joined with ``parts``, or None when that leaves ``base``.
+
+    Profile names and versions come from users (the MCP tools, the API, the
+    command line); ``../`` in one must not reach a file outside the specs
+    directories.
+    """
+    root = base.resolve()
+    candidate = root.joinpath(*parts).resolve()
+    if candidate == root or not candidate.is_relative_to(root):
+        return None
+    return candidate
+
+
 def has_profile_file(version_dir: Path) -> bool:
     """Whether ``version_dir`` holds a profile in either format."""
     return version_dir.is_dir() and any(
@@ -338,7 +352,8 @@ class SpecLoader:
 
         # Search user specs first, then built-in
         for specs_dir in self._specs_dirs:
-            profile_path = profile_file_in(specs_dir / profile / version)
+            version_dir = _inside(specs_dir, profile, version)
+            profile_path = profile_file_in(version_dir) if version_dir else None
             if profile_path is not None:
                 return profile_path
 
@@ -573,8 +588,8 @@ class SpecLoader:
             if versions:
                 break
             for specs_dir in self._specs_dirs:
-                profile_dir = specs_dir / candidate
-                if profile_dir.exists() and profile_dir.is_dir():
+                profile_dir = _inside(specs_dir, candidate)
+                if profile_dir is not None and profile_dir.is_dir():
                     for version_dir in profile_dir.iterdir():
                         if has_profile_file(version_dir):
                             versions.add(version_dir.name)
@@ -624,13 +639,14 @@ class SpecLoader:
             True if the profile/version exists in user specs directory.
         """
         profile = profile.lower()
-        profile_dir = self._user_specs_dir / profile
+        profile_dir = _inside(self._user_specs_dir, profile)
 
-        if not profile_dir.exists():
+        if profile_dir is None or not profile_dir.exists():
             return False
 
         if version:
-            return has_profile_file(profile_dir / version)
+            version_dir = _inside(profile_dir, version)
+            return version_dir is not None and has_profile_file(version_dir)
 
         # Check if any version exists in user specs
         for version_dir in profile_dir.iterdir():

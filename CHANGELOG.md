@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- A profile name or version containing `../` could make the loader read a profile file outside the specs directories; names that leave them now load nothing, as saving already refused them.
+
 ### Added
 - **Profiles stored as LinkML.** A profile version directory may hold `profile.linkml.yaml`, a LinkML schema as `to_linkml` writes it, instead of `profile.yaml`; the loader reads it into the same `ProfileSpec`, which a test checks for every shipped profile, and saving keeps the format. A directory holding both is refused with an error naming them. Step 3 of #471; see *Reading a LinkML profile* in the LinkML architecture page.
 - **Presence rules as native LinkML.** A `condition` rule built only from field presence (`doi OR pubmed_id OR title`) is also written onto its classes as a LinkML class expression (`slot_conditions` with `required` or `value_presence: ABSENT`, `all_of`, `any_of`, `none_of`), so LinkML's JSON Schema enforces it; a test checks every combination of each rule's fields against metaseed's own rule engine. Comparisons stay metaseed's only.

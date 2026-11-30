@@ -99,3 +99,24 @@ def test_saving_keeps_the_linkml_format(
     assert not (path.parent / "profile.yaml").exists()
     reloaded = SpecLoader(profile="test-kept").load_profile("1.0", "test-kept")
     assert reloaded.description == "After."
+
+
+def test_a_name_cannot_reach_outside_the_specs_directories(
+    user_specs: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Profile names and versions come from users (MCP, API); a path escape loads nothing."""
+    outside = tmp_path_factory.mktemp("outside")
+    spec = (
+        builtin_only_loader("isa")
+        .load_profile("1.0", "isa")
+        .model_copy(update={"name": "test-outside"})
+    )
+    _write_linkml(outside, "test-outside", "1.0", spec)
+    escape = f"../{outside.name}/test-outside"
+    assert (user_specs / escape / "1.0" / "profile.linkml.yaml").resolve().exists()
+
+    loader = SpecLoader(profile="isa")
+    with pytest.raises(SpecLoadError, match="not found"):
+        loader.load_profile("1.0", escape)
+    assert loader.list_versions(escape) == []
+    assert not loader.is_user_defined(escape, "1.0")
