@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.76.0 (261130)
 
 ### Fixed
 - `dct:accessRights` given as an IRI is written as a reference, not a string, so catalogues can match it against the EU access-right vocabulary.
