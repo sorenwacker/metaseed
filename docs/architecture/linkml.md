@@ -7,7 +7,7 @@
 3. A loader that reads LinkML and builds the same internal model as today.
 4. Converting the shipped profiles, removing the YAML profile format, and importing LinkML schemas such as MIxS as profile sources.
 
-Steps 1 and 2 are implemented: profiles are still authored in metaseed's YAML format, and `metaseed.specs.linkml` converts in both directions.
+Steps 1 and 2 are implemented: `metaseed.specs.linkml` converts in both directions. Step 3 is the loader: a profile stored as LinkML loads into the same `ProfileSpec` as its YAML form (see [Reading a LinkML profile](#reading-a-linkml-profile)). The shipped profiles are still YAML until step 4.
 
 ## Converting a profile
 
@@ -21,6 +21,10 @@ assert from_linkml(schema) == spec
 ```
 
 From the command line, `metaseed profile linkml --profile miappe --version 1.2 > miappe.yaml` writes the schema, which LinkML's own tools read, for example `gen-shacl miappe.yaml` for SHACL shapes or `gen-json-schema miappe.yaml` for JSON Schema.
+
+## Reading a LinkML profile
+
+A profile version directory holds its profile as `profile.yaml` (metaseed's format) or as `profile.linkml.yaml` (a LinkML schema as `to_linkml` writes it), never both: a directory with both is refused with an error naming the two files, since either could be the stale one. The loader reads the LinkML file through `from_linkml` and applies the same checks as to a YAML file, so every module that uses the loaded profile sees the same `ProfileSpec` whichever format it came from; a test loads every shipped profile both ways and compares them. Saving a profile from the spec builder or the API keeps the format it is stored in.
 
 ## Mapping
 

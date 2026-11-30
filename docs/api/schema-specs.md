@@ -1132,7 +1132,7 @@ Behaviors that affect how specs are interpreted but are easy to miss:
 
 ## File Organization
 
-Specs are stored as YAML files:
+Specs are stored as YAML files, `profile.yaml`, or as LinkML schemas, `profile.linkml.yaml` (one or the other per version directory; see [LinkML](../architecture/linkml.md#reading-a-linkml-profile)):
 
 ```
 src/metaseed/specs/

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Profiles stored as LinkML.** A profile version directory may hold `profile.linkml.yaml`, a LinkML schema as `to_linkml` writes it, instead of `profile.yaml`; the loader reads it into the same `ProfileSpec`, which a test checks for every shipped profile, and saving keeps the format. A directory holding both is refused with an error naming them. Step 3 of #471; see *Reading a LinkML profile* in the LinkML architecture page.
+
 ## v0.76.0 (261130)
 
 ### Fixed

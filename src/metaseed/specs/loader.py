@@ -130,6 +130,53 @@ def _merge_rule_constraints_into_fields(profile: ProfileSpec) -> None:
                 field.constraints = None
 
 
+#: A profile in metaseed's own format.
+YAML_PROFILE = "profile.yaml"
+#: A profile stored as a LinkML schema (docs/architecture/linkml.md).
+LINKML_PROFILE = "profile.linkml.yaml"
+
+
+def has_profile_file(version_dir: Path) -> bool:
+    """Whether ``version_dir`` holds a profile in either format."""
+    return version_dir.is_dir() and any(
+        (version_dir / name).exists() for name in (LINKML_PROFILE, YAML_PROFILE)
+    )
+
+
+def profile_file_in(version_dir: Path) -> Path | None:
+    """The profile file of a version directory, in whichever format it is stored.
+
+    Raises:
+        SpecLoadError: When the directory holds both formats; either could be
+            the stale one, so neither is chosen silently.
+    """
+    linkml, plain = version_dir / LINKML_PROFILE, version_dir / YAML_PROFILE
+    if linkml.exists() and plain.exists():
+        raise SpecLoadError(
+            f"{version_dir} holds both {LINKML_PROFILE} and {YAML_PROFILE}; "
+            "keep the one that is current and remove the other."
+        )
+    if linkml.exists():
+        return linkml
+    return plain if plain.exists() else None
+
+
+def _profile_from_linkml(data: dict[str, Any], profile_path: Path) -> ProfileSpec:
+    """The ProfileSpec a LinkML profile file describes."""
+    import json
+
+    from metaseed.specs.linkml import from_linkml
+
+    try:
+        return from_linkml(data)
+    except ValidationError as e:
+        raise SpecLoadError(
+            f"Invalid profile {profile_path}: {e.errors()[0]['msg']}"
+        ) from e
+    except (KeyError, ValueError, TypeError, json.JSONDecodeError) as e:
+        raise SpecLoadError(f"Invalid LinkML profile {profile_path}: {e}") from e
+
+
 def _parse_profile_file(profile_path: Path, label: str) -> ProfileSpec | None:
     """Parse and check one ``profile.yaml``, bypassing the shared cache.
 
@@ -164,12 +211,23 @@ def _parse_profile_file(profile_path: Path, label: str) -> ProfileSpec | None:
             f"{type(data).__name__}: {profile_path}"
         )
 
+    if profile_path.name == LINKML_PROFILE:
+        loaded_profile = _profile_from_linkml(data, profile_path)
+    else:
+        loaded_profile = _validated_yaml_profile(data, profile_path)
+
+    _check_loaded_profile(loaded_profile, profile_path, label)
+    return loaded_profile
+
+
+def _validated_yaml_profile(data: dict[str, Any], profile_path: Path) -> ProfileSpec:
+    """The ProfileSpec a ``profile.yaml`` mapping describes."""
     # Set default spec_version for backward compatibility with old specs
     if "spec_version" not in data:
         data["spec_version"] = "0.1"
 
     try:
-        loaded_profile = ProfileSpec.model_validate(data)
+        return ProfileSpec.model_validate(data)
     except ValidationError as e:
         errors = e.errors()
         if errors:
@@ -182,6 +240,11 @@ def _parse_profile_file(profile_path: Path, label: str) -> ProfileSpec | None:
             ) from e
         raise SpecLoadError(f"Invalid profile {profile_path}: {e}") from e
 
+
+def _check_loaded_profile(
+    loaded_profile: ProfileSpec, profile_path: Path, label: str
+) -> None:
+    """The checks every loaded profile goes through, whatever its format."""
     _merge_rule_constraints_into_fields(loaded_profile)
 
     predicate_problems = profile_predicate_issues(loaded_profile)
@@ -204,8 +267,6 @@ def _parse_profile_file(profile_path: Path, label: str) -> ProfileSpec | None:
             label,
             " > ".join(entity_order(loaded_profile)),
         )
-
-    return loaded_profile
 
 
 class SpecLoader:
@@ -277,8 +338,8 @@ class SpecLoader:
 
         # Search user specs first, then built-in
         for specs_dir in self._specs_dirs:
-            profile_path = specs_dir / profile / version / "profile.yaml"
-            if profile_path.exists():
+            profile_path = profile_file_in(specs_dir / profile / version)
+            if profile_path is not None:
                 return profile_path
 
         return None
@@ -515,10 +576,7 @@ class SpecLoader:
                 profile_dir = specs_dir / candidate
                 if profile_dir.exists() and profile_dir.is_dir():
                     for version_dir in profile_dir.iterdir():
-                        if (
-                            version_dir.is_dir()
-                            and (version_dir / "profile.yaml").exists()
-                        ):
+                        if has_profile_file(version_dir):
                             versions.add(version_dir.name)
 
         # Numeric order, not text: "1.10" outranks "1.9". versions[-1] is what
@@ -543,12 +601,9 @@ class SpecLoader:
                 continue
             for item in specs_dir.iterdir():
                 if item.is_dir() and not item.name.startswith("_"):
-                    # Check if any subdirectory has a profile.yaml
+                    # Check if any subdirectory holds a profile
                     for version_dir in item.iterdir():
-                        if (
-                            version_dir.is_dir()
-                            and (version_dir / "profile.yaml").exists()
-                        ):
+                        if has_profile_file(version_dir):
                             # Lowercased, because that is the name every other
                             # method resolves by: a user directory "JERM" beside
                             # a built-in "jerm" is one profile whose versions are
@@ -575,11 +630,11 @@ class SpecLoader:
             return False
 
         if version:
-            return (profile_dir / version / "profile.yaml").exists()
+            return has_profile_file(profile_dir / version)
 
         # Check if any version exists in user specs
         for version_dir in profile_dir.iterdir():
-            if version_dir.is_dir() and (version_dir / "profile.yaml").exists():
+            if has_profile_file(version_dir):
                 return True
 
         return False
