@@ -108,6 +108,10 @@ pip install 'metaseed[dcat]'
 
 so the model and resolver remain usable without it.
 
+### Paged catalogues
+
+A catalogue that is too large to serve whole is served in pages. `DcatCatalog.page` describes the page being served as a `DcatCatalogPage`: its own address (`view`), the number of datasets in the whole catalogue (`total_items`), the address of the first page (`first`) and of the next one (`next`, absent on the last page). The serializer writes it in the [Hydra](https://www.hydra-cg.com/spec/latest/core/) paging terms that DCAT harvesters such as CKAN's follow: the catalogue links to the page with `hydra:view`, and the page is a `hydra:PartialCollectionView` carrying `hydra:totalItems`, `hydra:first` and `hydra:next`. `datasets` holds only the page's datasets. How pages are cut, and what a next link continues from, is the publishing platform's choice; metaseed only writes what it is given.
+
 ## Downloading the record
 
 The card is a registered export action, so every host that reads the adapter

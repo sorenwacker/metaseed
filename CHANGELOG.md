@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Paged DCAT catalogues.** `DcatCatalog.page` takes a `DcatCatalogPage` (`view`, `total_items`, `first`, `next`), written as a `hydra:PartialCollectionView` with `hydra:totalItems`, `hydra:first` and `hydra:next`, so a publisher can serve a large catalogue in pages that DCAT harvesters walk. See *Paged catalogues* in the DCAT architecture page.
+
 ## v0.75.0 (261129)
 
 ### Added
