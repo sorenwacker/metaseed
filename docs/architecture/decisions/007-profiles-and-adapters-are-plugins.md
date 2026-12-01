@@ -1,7 +1,7 @@
 # ADR 007: Shipped Profiles and Archive Adapters Are Plugin Packages
 
 **Date:** 261201
-**Status:** Proposed
+**Status:** Accepted (261201); step 1 implemented, steps 2 to 4 open
 **Context:** Issue #482
 
 ## Decision
@@ -46,6 +46,14 @@ Each step is released on its own and leaves every install working.
 2. **ENA, PRIDE, MetaboLights, BrAPI.** Move each package with its profile, example and tests. Their registry entries leave `metaseed.adapters` and become each plugin's own `Plugin`.
 3. **SEEK.** First give the core the extension points SEEK needs: the vocabulary of the schema's `seek` keys moves into `metaseed.specs.schema`, which owns those keys, and a plugin gains a way to contribute web routes and CLI commands to the local UI and the CLI. Then move the package. This step has the most unknowns and is designed in its own change.
 4. **MIxS**, imported from LinkML, ships in `metaseed-profiles`.
+
+## Mechanism
+
+- The repository is a uv workspace. `metaseed` stays at the root; each plugin distribution is a member under `packages/<distribution>/`, with its package under `src/<package>/` and its tests under `tests/`. `metaseed-profiles` is the package `metaseed_profiles`; its profiles are under `src/metaseed_profiles/specs/` and its examples under `src/metaseed_profiles/examples/`, laid out as the core's.
+- Every distribution takes its version from the same `v*` tag through hatch-vcs. A plugin's dependency on `metaseed` is set at build time by a hatch metadata hook (`packages/<distribution>/hatch_build.py`) to `metaseed==<its own version>`, so the pin needs no edit per release and the lockfile does not change with each commit.
+- The core's extra names the plugin with a range, `metaseed-profiles>=0.78,<1`. The exact pin on the plugin side is what keeps the two in step: a resolver can only pair `metaseed` 0.80 with `metaseed-profiles` 0.80.
+- The plugin declares itself under the entry point group `metaseed.plugins` with a `Plugin` carrying its `specs_dir` and `examples_dir`; nothing in the core names it.
+- The release workflow builds every distribution (`uv build --all-packages`), runs the gates below against the built wheels, and publishes them together.
 
 ## Gates
 

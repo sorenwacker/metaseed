@@ -247,8 +247,8 @@ reason to destroy it.
 ## Persistence
 
 User-created specs are written under the platform data directory
-(`src/metaseed/specs/persistence.py`), separate from the built-in specs shipped
-in `src/metaseed/specs/<profile>/<version>/`. Saving refuses names that collide
+(`src/metaseed/specs/persistence.py`), separate from the specs the installed distributions publish
+(`<package>/specs/<profile>/<version>/`). Saving refuses names that collide
 with a built-in profile. Persistence is independent of both UI and MCP so either
 interface can save a draft.
 
