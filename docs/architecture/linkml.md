@@ -24,6 +24,8 @@ schema = to_linkml(spec)          # a LinkML schema as a dict, ready for yaml.sa
 assert from_linkml(schema) == spec
 ```
 
+`to_linkml_yaml(spec)` gives the schema as YAML text, and `profile_from_document(data)` reads a parsed document in either format into a `ProfileSpec`: a LinkML schema (it has `classes` and no `entities`) through `from_linkml`, anything else as metaseed's own format. The spec builder's **LinkML** download and its import, in the web interface and in metaseed-hub, go through these two.
+
 From the command line, `metaseed profile linkml --profile miappe --version 1.2 > miappe.yaml` writes the schema, which LinkML's own tools read, for example `gen-shacl miappe.yaml` for SHACL shapes or `gen-json-schema miappe.yaml` for JSON Schema.
 
 ## Reading a LinkML profile

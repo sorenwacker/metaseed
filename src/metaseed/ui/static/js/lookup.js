@@ -157,6 +157,17 @@ function scrollIntoViewIfNeeded(element) {
     }
 }
 
+// Only the answer to the latest request counts. Each keystroke sends a search,
+// and a slower answer to an earlier one ("37") must not replace the answer to
+// what is typed now ("3702"). startRequest(kind) returns a check that is true
+// while no newer request of that kind has been sent.
+var latestRequest = {};
+function startRequest(kind) {
+    var number = (latestRequest[kind] || 0) + 1;
+    latestRequest[kind] = number;
+    return function() { return latestRequest[kind] === number; };
+}
+
 // Where to ask for suggestions. The standalone application answers at
 // /api/lookup/; an application that embeds these tables serves its own — the
 // hub's is scoped to a dataset — and says so with data-lookup-url on the input.
@@ -166,14 +177,17 @@ function lookupBase(input) {
 
 // Fetch suggestions from API
 function fetchLookupSuggestions(input, entityType, query) {
+    var current = startRequest('suggestions');
     fetch(lookupBase(input) + encodeURIComponent(entityType) + '?q=' + encodeURIComponent(query))
         .then(function(response) {
             return response.json();
         })
         .then(function(data) {
+            if (!current()) return;
             showAutocomplete(input, data.results, entityType, query);
         })
         .catch(function(error) {
+            if (!current()) return;
             console.error('Lookup error:', error);
             showAutocompleteMessage(input, 'Lookup failed; try again or press Tab to search');
         });
@@ -404,12 +418,14 @@ function removeSelectedValue(value) {
 // Load results into modal
 function loadModalResults(entityType, query) {
     var resultsDiv = document.getElementById('lookup-modal-results');
+    var current = startRequest('entity-modal');
 
     fetch(lookupModalBase + encodeURIComponent(entityType) + '?q=' + encodeURIComponent(query))
         .then(function(response) {
             return response.json();
         })
         .then(function(data) {
+            if (!current()) return;
             if (!data.results || data.results.length === 0) {
                 resultsDiv.innerHTML = '';
                 var empty = document.createElement('div');
@@ -442,6 +458,7 @@ function loadModalResults(entityType, query) {
             });
         })
         .catch(function(error) {
+            if (!current()) return;
             console.error('Modal lookup error:', error);
             resultsDiv.innerHTML = '<div class="lookup-modal-error">Error loading results</div>';
         });
@@ -700,12 +717,14 @@ function loadOntologyModalResults(query) {
     }
 
     resultsDiv.innerHTML = '<div class="lookup-modal-loading">Searching OLS4...</div>';
+    var current = startRequest('ontology-modal');
 
     fetch(url)
         .then(function(response) {
             return response.json();
         })
         .then(function(data) {
+            if (!current()) return;
             // A source left out for being too slow to type against is said out
             // loud: fewer results otherwise looks like there being less to find.
             var notAsked = (data.not_asked || []).length
@@ -776,6 +795,7 @@ function loadOntologyModalResults(query) {
             });
         })
         .catch(function(error) {
+            if (!current()) return;
             console.error('Ontology modal error:', error);
             resultsDiv.innerHTML = '<div class="lookup-modal-error">Error searching ontology</div>';
         });

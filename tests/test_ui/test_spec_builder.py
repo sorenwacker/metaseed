@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from metaseed.specs.schema import (
@@ -620,6 +621,33 @@ class TestSpecBuilderRoutes:
         assert response.status_code == 200
         assert "application/x-yaml" in response.headers["content-type"]
         assert "attachment" in response.headers["content-disposition"]
+
+    def test_export_linkml_round_trips_through_import(self, client):
+        """The LinkML download is a schema the same builder's import reads back."""
+        client.get("/spec-builder/clone/isa/1.0")
+        exported = client.get("/spec-builder/export/linkml")
+        assert exported.status_code == 200
+        assert "attachment" in exported.headers["content-disposition"]
+        assert ".linkml.yaml" in exported.headers["content-disposition"]
+        schema = yaml.safe_load(exported.text)
+        assert "classes" in schema and "entities" not in schema
+
+        client.get("/spec-builder/new")
+        response = client.post(
+            "/spec-builder/import",
+            files={"file": ("isa.linkml.yaml", exported.text, "application/x-yaml")},
+            follow_redirects=False,
+        )
+
+        assert response.status_code == 303
+        preview = client.get("/spec-builder/preview").text
+        assert "Investigation:" in preview
+        assert "classes:" not in preview
+
+    def test_the_builder_offers_the_linkml_download(self, client):
+        client.get("/spec-builder/clone/isa/1.0")
+        page = client.get("/spec-builder").text
+        assert 'href="/spec-builder/export/linkml"' in page
 
     def test_delete_user_spec_builtin_forbidden(self, client):
         """Cannot delete built-in specs."""

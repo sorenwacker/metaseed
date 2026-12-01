@@ -288,7 +288,7 @@ Specs are saved to:
 
 ### Export
 
-Click **Export** to download the specification as a YAML file. **Docs MD** and **Docs XLSX** download its documentation: every entity in containment order with its fields, descriptions, constraints and examples, as described under [Specification Documentation](spec-merge.md#specification-documentation).
+Click **Export** to download the specification as a YAML file, or **LinkML** to download it as a LinkML schema, the format the shipped profiles are stored in and LinkML's generators read (see [LinkML](../architecture/linkml.md)). **Import YAML** on the start page reads either file: a LinkML schema written by metaseed comes back as the same specification. **Docs MD** and **Docs XLSX** download its documentation: every entity in containment order with its fields, descriptions, constraints and examples, as described under [Specification Documentation](spec-merge.md#specification-documentation).
 
 ### Preview
 

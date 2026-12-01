@@ -20,7 +20,7 @@ import json
 import re
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from metaseed.specs.schema import EntityDefSpec, FieldSpec, ProfileSpec
 
@@ -506,3 +506,41 @@ def _profile_from_schema(schema: dict[str, Any]) -> ProfileSpec:
 def from_linkml(schema: dict[str, Any]) -> ProfileSpec:
     """The profile a LinkML schema written by :func:`to_linkml` describes."""
     return _profile_from_schema(schema)
+
+
+def to_linkml_yaml(spec: ProfileSpec) -> str:
+    """The profile as a LinkML schema in YAML text, as a download or ``metaseed profile linkml`` writes it."""
+    import yaml
+
+    text: str = yaml.safe_dump(to_linkml(spec), sort_keys=False, allow_unicode=True)
+    return text
+
+
+def profile_from_document(data: dict[str, Any]) -> ProfileSpec:
+    """The profile a parsed document describes, in metaseed's format or as a LinkML schema.
+
+    A document with ``classes`` and no ``entities`` is a LinkML schema and is
+    read through :func:`from_linkml`; anything else is metaseed's own format.
+    One reader for every place a person hands in a profile -- the spec
+    builder's import, the hub's API and MCP tool -- so none of them decides
+    the format for itself.
+
+    Args:
+        data: The parsed YAML or JSON document.
+
+    Returns:
+        The profile.
+
+    Raises:
+        ValueError: A LinkML schema this module cannot read.
+        pydantic.ValidationError: A document that does not describe a valid
+            profile in either format.
+    """
+    if "classes" in data and "entities" not in data:
+        try:
+            return from_linkml(data)
+        except ValidationError:
+            raise
+        except (KeyError, TypeError, AttributeError, ValueError) as e:
+            raise ValueError(f"Not a LinkML schema metaseed can read: {e}") from e
+    return ProfileSpec.model_validate(data)
