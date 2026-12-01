@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Compatibility
+- **The standard profiles are a separate distribution.** MIAPPE, ISA, Darwin Core, DiSSCo, REMBI and Health-RI core, with their examples, moved from the `metaseed` wheel into `metaseed-profiles`, installed by `pip install 'metaseed[profiles]'` and included in `metaseed[all]` ([ADR 007](docs/architecture/decisions/007-profiles-and-adapters-are-plugins.md), #482). Upgrading with plain `pip install -U metaseed` leaves them out; asking for one then raises `ProfileNotFoundError` naming the extra. The ENA, PRIDE, MetaboLights and SEEK profiles stay in `metaseed` until their adapters move. `metaseed-profiles` requires `metaseed` at exactly its own version. `metaseed.paths.get_builtin_specs_dir` is gone; `metaseed.adapters.specs_dirs()` lists every installed distribution's specs.
+
+### Changed
+- A facade for a missing profile (`metaseed.miappe()`, `ProfileFacade("…")`) raises `ProfileNotFoundError`, which is also a `ValueError`, where it raised a bare `ValueError`.
+- `metaseed example` lists and exports the examples of every installed plugin, not only those inside the `metaseed` package.
+
 ## v0.77.1 (261201)
 
 ### Added
