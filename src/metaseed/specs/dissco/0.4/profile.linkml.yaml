@@ -1,0 +1,2384 @@
+id: urn:metaseed:profile:dissco:0.4
+name: dissco
+version: '0.4'
+title: DiSSCo Digital Specimen
+description: 'FAIR Digital Object specification for natural science collection specimens. Supports biodiversity
+  informatics with Darwin Core terms and DiSSCo extensions.
+
+  '
+prefixes:
+  linkml: https://w3id.org/linkml/
+  dissco: 'urn:metaseed:profile:dissco:0.4:'
+default_prefix: dissco
+default_range: string
+imports:
+- linkml:types
+classes:
+  DigitalSpecimen:
+    description: 'A FAIR Digital Object representing a physical specimen in a natural science collection.
+      Contains administrative metadata, taxonomic identifications, collection events, and linked data.
+
+      '
+    tree_root: true
+    attributes:
+      id:
+        description: DOI-format unique identifier for the digital specimen
+        range: string
+        required: true
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI
+        pattern: ^https://doi\.org/.*$
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the digital object
+        range: DigitalSpecimen_type
+        required: true
+        examples:
+        - value: ods:DigitalSpecimen
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:DigitalSpecimen
+          metaseed_options: null
+      identifier:
+        description: DOI identifier matching the @id
+        range: string
+        required: true
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI
+        pattern: ^https://doi\.org/.*$
+        annotations:
+          metaseed_codename: dcterms:identifier
+      version:
+        description: Version number of the digital specimen record
+        range: integer
+        required: true
+        examples:
+        - value: '1'
+        minimum_value: 1
+        annotations:
+          metaseed_codename: ods:version
+          metaseed_example: 1
+      status:
+        description: Status of the digital specimen
+        range: DigitalSpecimen_status
+        examples:
+        - value: Active
+        annotations:
+          metaseed_codename: ods:status
+          metaseed_constraints:
+            value:
+              enum:
+              - Draft
+              - Active
+              - Tombstone
+          metaseed_options: null
+      created:
+        description: Date and time the record was created (ISO 8601)
+        range: datetime
+        required: true
+        examples:
+        - value: '2024-06-01T12:00:00+00:00'
+        annotations:
+          metaseed_codename: dcterms:created
+      modified:
+        description: Date and time the record was last modified (ISO 8601)
+        range: datetime
+        required: true
+        examples:
+        - value: '2024-06-15T09:30:00+00:00'
+        annotations:
+          metaseed_codename: dcterms:modified
+      fdo_type:
+        description: DOI reference to the FDO type definition
+        range: string
+        required: true
+        examples:
+        - value: https://doi.org/21.T11148/894b1e6cad57e921764e
+        annotations:
+          metaseed_codename: ods:fdoType
+      mids_level:
+        description: Minimum Information about a Digital Specimen level (0-3)
+        range: integer
+        required: true
+        examples:
+        - value: '2'
+        minimum_value: 0
+        maximum_value: 3
+        annotations:
+          metaseed_codename: ods:midsLevel
+          metaseed_example: 2
+      normalised_physical_specimen_id:
+        description: Normalised unique identifier for the physical specimen
+        range: string
+        required: true
+        examples:
+        - value: https://example.org/specimens/L.1234567
+        annotations:
+          metaseed_codename: ods:normalisedPhysicalSpecimenID
+      physical_specimen_id:
+        description: Main identifier for the physical specimen
+        range: string
+        required: true
+        examples:
+        - value: L.1234567
+        annotations:
+          metaseed_codename: ods:physicalSpecimenID
+      physical_specimen_id_type:
+        description: Type of the physical specimen identifier
+        range: DigitalSpecimen_physical_specimen_id_type
+        required: true
+        examples:
+        - value: Local
+        annotations:
+          metaseed_codename: ods:physicalSpecimenIDType
+          metaseed_constraints:
+            value:
+              enum:
+              - Resolvable
+              - Global
+              - Local
+          metaseed_options: null
+      source_system_id:
+        description: Handle URL of the source system
+        range: uri
+        required: true
+        examples:
+        - value: https://hdl.handle.net/20.5000.1025/ABC-123
+        annotations:
+          metaseed_codename: ods:sourceSystemID
+      source_system_name:
+        description: Name of the source system
+        range: string
+        examples:
+        - value: Example Herbarium collection management system
+        annotations:
+          metaseed_codename: ods:sourceSystemName
+      organisation_id:
+        description: ROR or Wikidata identifier for the holding organisation
+        range: string
+        required: true
+        examples:
+        - value: https://ror.org/0566bfb96
+        pattern: ^https://ror\.org/.*$|^https://www\.wikidata\.org/wiki/Q.*$
+        annotations:
+          metaseed_codename: ods:organisationID
+      organisation_code:
+        description: Code for the holding organisation
+        range: string
+        examples:
+        - value: L
+        annotations:
+          metaseed_codename: ods:organisationCode
+      organisation_name:
+        description: Name of the holding organisation
+        range: string
+        examples:
+        - value: Example Natural History Museum
+        annotations:
+          metaseed_codename: ods:organisationName
+      owner_organisation_code:
+        description: Code for the owning organisation
+        range: string
+        examples:
+        - value: L
+        annotations:
+          metaseed_codename: ods:ownerOrganisationCode
+      collection_code:
+        description: Collection code within the organisation
+        range: string
+        examples:
+        - value: Herbarium
+        annotations:
+          metaseed_codename: dwc:collectionCode
+      collection_id:
+        description: Globally unique identifier for the collection
+        range: uri
+        examples:
+        - value: https://example.org/collections/herbarium
+        annotations:
+          metaseed_codename: dwc:collectionID
+      topic_origin:
+        description: Origin classification of the specimen
+        range: DigitalSpecimen_topic_origin
+        examples:
+        - value: Natural
+        annotations:
+          metaseed_codename: ods:topicOrigin
+          metaseed_constraints:
+            value:
+              enum:
+              - Natural
+              - Human-made
+              - Mixed origin
+              - Unclassified
+          metaseed_options: null
+      topic_domain:
+        description: Domain classification of the specimen
+        range: DigitalSpecimen_topic_domain
+        examples:
+        - value: Life
+        annotations:
+          metaseed_codename: ods:topicDomain
+          metaseed_constraints:
+            value:
+              enum:
+              - Life
+              - Environment
+              - Earth System
+              - Extraterrestrial
+              - Cultural Artefacts
+              - Archive Material
+              - Unclassified
+          metaseed_options: null
+      topic_discipline:
+        description: Discipline classification of the specimen
+        range: DigitalSpecimen_topic_discipline
+        examples:
+        - value: Botany
+        annotations:
+          metaseed_codename: ods:topicDiscipline
+          metaseed_constraints:
+            value:
+              enum:
+              - Anthropology
+              - Botany
+              - Astrogeology
+              - Geology
+              - Microbiology
+              - Palaeontology
+              - Zoology
+              - Ecology
+              - Other Biodiversity
+              - Other Geodiversity
+              - Unclassified
+          metaseed_options: null
+      topic_category:
+        description: Detailed category classification
+        range: string
+        examples:
+        - value: Vascular plants
+        annotations:
+          metaseed_codename: ods:topicCategory
+      specimen_name:
+        description: Human-readable name for the specimen
+        range: string
+        examples:
+        - value: Arabidopsis thaliana (L.) Heynh.
+        annotations:
+          metaseed_codename: ods:specimenName
+      basis_of_record:
+        description: Nature of the specimen record
+        range: string
+        examples:
+        - value: PreservedSpecimen
+        annotations:
+          metaseed_codename: dwc:basisOfRecord
+      living_or_preserved:
+        description: Whether the specimen is living or preserved
+        range: DigitalSpecimen_living_or_preserved
+        examples:
+        - value: Preserved
+        annotations:
+          metaseed_codename: ods:livingOrPreserved
+          metaseed_constraints:
+            value:
+              enum:
+              - Living
+              - Preserved
+          metaseed_options: null
+      preparations:
+        description: Preparation methods applied to the specimen
+        range: string
+        examples:
+        - value: pressed and dried herbarium sheet
+        annotations:
+          metaseed_codename: dwc:preparations
+      disposition:
+        description: Current state of the specimen in the collection
+        range: string
+        examples:
+        - value: in collection
+        annotations:
+          metaseed_codename: dwc:disposition
+      is_marked_as_type:
+        description: Whether the specimen is marked as a nomenclatural type
+        range: boolean
+        examples:
+        - value: 'False'
+        annotations:
+          metaseed_codename: ods:isMarkedAsType
+          metaseed_example: false
+      is_known_to_contain_media:
+        description: Whether digital media exists for this specimen
+        range: boolean
+        examples:
+        - value: 'True'
+        annotations:
+          metaseed_codename: ods:isKnownToContainMedia
+          metaseed_example: true
+      organism_id:
+        description: Identifier for the organism
+        range: uri
+        examples:
+        - value: https://example.org/organisms/ORG-001
+        annotations:
+          metaseed_codename: dwc:organismID
+      organism_name:
+        description: Name or label for the organism
+        range: string
+        examples:
+        - value: Plant 1 of population Exampleton-North
+        annotations:
+          metaseed_codename: dwc:organismName
+      organism_scope:
+        description: Scope of the organism (colony, pack, etc.)
+        range: string
+        examples:
+        - value: individual
+        annotations:
+          metaseed_codename: dwc:organismScope
+      organism_quantity:
+        description: Number of organisms represented
+        range: string
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_codename: dwc:organismQuantity
+      organism_quantity_type:
+        description: Type of quantity measurement
+        range: string
+        examples:
+        - value: individuals
+        annotations:
+          metaseed_codename: dwc:organismQuantityType
+      organism_remarks:
+        description: Comments about the organism
+        range: string
+        examples:
+        - value: Collected with seed
+        annotations:
+          metaseed_codename: dwc:organismRemarks
+      license:
+        description: Rights documentation for the record
+        range: uri
+        examples:
+        - value: https://creativecommons.org/publicdomain/zero/1.0/
+        annotations:
+          metaseed_codename: dcterms:license
+      access_rights:
+        description: Access rights information
+        range: string
+        examples:
+        - value: open
+        annotations:
+          metaseed_codename: dcterms:accessRights
+      rights_holder:
+        description: Rights holder for the record
+        range: string
+        examples:
+        - value: Example Natural History Museum
+        annotations:
+          metaseed_codename: dcterms:rightsHolder
+      information_withheld:
+        description: Description of information withheld
+        range: string
+        examples:
+        - value: Exact coordinates withheld for a protected site
+        annotations:
+          metaseed_codename: dwc:informationWithheld
+      data_generalizations:
+        description: Description of data modifications
+        range: string
+        examples:
+        - value: Coordinates rounded to 0.1 degree
+        annotations:
+          metaseed_codename: dwc:dataGeneralizations
+      verbatim_label:
+        description: Original label transcription
+        range: string
+        examples:
+        - value: Arabidopsis thaliana, roadside near Exampleton, 15 May 2023, leg. E. Collector 1234
+        annotations:
+          metaseed_codename: dwc:verbatimLabel
+      dynamic_properties:
+        description: JSON-encoded additional properties
+        range: string
+        examples:
+        - value: '{"soil": "sandy loam"}'
+        annotations:
+          metaseed_codename: dwc:dynamicProperties
+      metadata_languages:
+        description: Languages used in the metadata
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_codename: ods:metadataLanguages
+          metaseed_example:
+            value:
+            - en
+      dataset_name:
+        description: Name of the dataset
+        range: string
+        examples:
+        - value: Example Herbarium vascular plants
+        annotations:
+          metaseed_codename: dwc:datasetName
+      dataset_id:
+        description: UUID identifier for the dataset
+        range: string
+        examples:
+        - value: 123e4567-e89b-12d3-a456-426614174000
+        annotations:
+          metaseed_codename: dwc:datasetID
+      identifications:
+        description: Taxonomic identifications of the specimen
+        multivalued: true
+        range: Identification
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasIdentifications
+      events:
+        description: Events associated with the specimen (collecting, etc.)
+        multivalued: true
+        range: Event
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasEvents
+      agents:
+        description: People and organisations associated with the specimen
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasAgents
+      assertions:
+        description: Measurements, facts, and assertions about the specimen
+        multivalued: true
+        range: Assertion
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasAssertions
+      citations:
+        description: Publication citations mentioning the specimen
+        multivalued: true
+        range: Citation
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasCitations
+      identifiers:
+        description: Additional identifiers for the specimen
+        multivalued: true
+        range: Identifier
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasIdentifiers
+      entity_relationships:
+        description: Relationships to other entities
+        multivalued: true
+        range: EntityRelationship
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasEntityRelationships
+      specimen_parts:
+        description: Parts of the specimen
+        multivalued: true
+        range: SpecimenPart
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasSpecimenParts
+      chronometric_ages:
+        description: Age determinations for the specimen
+        multivalued: true
+        range: ChronometricAge
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasChronometricAges
+      tombstone_metadata:
+        description: Metadata about tombstoned (deleted) specimens
+        range: TombstoneMetadata
+        inlined: true
+        annotations:
+          metaseed_codename: ods:hasTombstoneMetadata
+    annotations:
+      metaseed_ontology_term: ods:DigitalSpecimen
+  Identification:
+    description: A taxonomic identification of the specimen
+    attributes:
+      id:
+        description: Identifier for the identification
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/identification/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: Identification_type
+        required: true
+        examples:
+        - value: ods:Identification
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:Identification
+          metaseed_options: null
+      identification_id:
+        description: Identifier for the identification
+        range: string
+        examples:
+        - value: ID-001
+        annotations:
+          metaseed_codename: dwc:identificationID
+      identification_type:
+        description: Type of identification
+        range: Identification_identification_type
+        examples:
+        - value: TaxonIdentification
+        annotations:
+          metaseed_codename: ods:identificationType
+          metaseed_constraints:
+            value:
+              enum:
+              - TaxonIdentification
+          metaseed_options: null
+      verbatim_identification:
+        description: Original identification string
+        range: string
+        examples:
+        - value: Arabidopsis thaliana
+        annotations:
+          metaseed_codename: dwc:verbatimIdentification
+      type_status:
+        description: Nomenclatural type status
+        range: string
+        examples:
+        - value: isotype
+        annotations:
+          metaseed_codename: dwc:typeStatus
+      date_identified:
+        description: Date the identification was made
+        range: string
+        examples:
+        - value: '2023-06-01'
+        annotations:
+          metaseed_codename: dwc:dateIdentified
+      is_verified_identification:
+        description: Whether this is the accepted identification
+        range: boolean
+        required: true
+        examples:
+        - value: 'True'
+        annotations:
+          metaseed_codename: ods:isVerifiedIdentification
+          metaseed_example: true
+      identification_remarks:
+        description: Comments about the identification
+        range: string
+        examples:
+        - value: Confirmed against the reference collection
+        annotations:
+          metaseed_codename: dwc:identificationRemarks
+      identification_qualifier:
+        description: Uncertainty qualifier (cf., aff., etc.)
+        range: string
+        examples:
+        - value: cf.
+        annotations:
+          metaseed_codename: dwc:identificationQualifier
+      agents:
+        description: Agents who made the identification
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasAgents
+      citations:
+        description: Citations supporting the identification
+        multivalued: true
+        range: Citation
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasCitations
+      taxon_identifications:
+        description: Taxonomic details of the identification
+        multivalued: true
+        range: TaxonIdentification
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasTaxonIdentifications
+    annotations:
+      metaseed_ontology_term: ods:Identification
+  TaxonIdentification:
+    description: Taxonomic classification details
+    attributes:
+      id:
+        description: Identifier for the taxon identification
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/taxon/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: TaxonIdentification_type
+        required: true
+        examples:
+        - value: ods:TaxonIdentification
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:TaxonIdentification
+          metaseed_options: null
+      taxon_id:
+        description: Identifier for the taxon
+        range: string
+        examples:
+        - value: https://www.catalogueoflife.org/data/taxon/6JPS5
+        annotations:
+          metaseed_codename: dwc:taxonID
+      scientific_name:
+        description: Full scientific name with authorship
+        range: string
+        required: true
+        examples:
+        - value: Arabidopsis thaliana (L.) Heynh.
+        annotations:
+          metaseed_codename: dwc:scientificName
+      scientific_name_id:
+        description: Identifier for the nomenclatural details
+        range: string
+        examples:
+        - value: urn:lsid:ipni.org:names:30011304-2
+        annotations:
+          metaseed_codename: dwc:scientificNameID
+      scientific_name_authorship:
+        description: Authorship information
+        range: string
+        examples:
+        - value: (L.) Heynh.
+        annotations:
+          metaseed_codename: dwc:scientificNameAuthorship
+      name_published_in_year:
+        description: Year the name was published
+        range: string
+        examples:
+        - value: '1842'
+        annotations:
+          metaseed_codename: dwc:namePublishedInYear
+      taxon_rank:
+        description: Taxonomic rank
+        range: string
+        examples:
+        - value: species
+        annotations:
+          metaseed_codename: dwc:taxonRank
+      verbatim_taxon_rank:
+        description: Original rank as recorded
+        range: string
+        examples:
+        - value: sp.
+        annotations:
+          metaseed_codename: dwc:verbatimTaxonRank
+      taxon_remarks:
+        description: Comments about the taxon
+        range: string
+        examples:
+        - value: Model organism of plant biology
+        annotations:
+          metaseed_codename: dwc:taxonRemarks
+      kingdom:
+        description: Kingdom classification
+        range: string
+        examples:
+        - value: Plantae
+        annotations:
+          metaseed_codename: dwc:kingdom
+      phylum:
+        description: Phylum or division
+        range: string
+        examples:
+        - value: Tracheophyta
+        annotations:
+          metaseed_codename: dwc:phylum
+      class_name:
+        description: Class classification
+        range: string
+        examples:
+        - value: Magnoliopsida
+        annotations:
+          metaseed_codename: dwc:class
+      order_name:
+        description: Order classification
+        range: string
+        examples:
+        - value: Brassicales
+        annotations:
+          metaseed_codename: dwc:order
+      family:
+        description: Family classification
+        range: string
+        examples:
+        - value: Brassicaceae
+        annotations:
+          metaseed_codename: dwc:family
+      subfamily:
+        description: Subfamily classification
+        range: string
+        examples:
+        - value: Brassicoideae
+        annotations:
+          metaseed_codename: dwc:subfamily
+      genus:
+        description: Genus classification
+        range: string
+        examples:
+        - value: Arabidopsis
+        annotations:
+          metaseed_codename: dwc:genus
+      subgenus:
+        description: Subgenus classification
+        range: string
+        examples:
+        - value: Arabidopsis
+        annotations:
+          metaseed_codename: dwc:subgenus
+      specific_epithet:
+        description: Species epithet
+        range: string
+        examples:
+        - value: thaliana
+        annotations:
+          metaseed_codename: dwc:specificEpithet
+      infraspecific_epithet:
+        description: Infraspecific epithet
+        range: string
+        examples:
+        - value: thaliana
+        annotations:
+          metaseed_codename: dwc:infraspecificEpithet
+      cultivar_epithet:
+        description: Cultivar name
+        range: string
+        examples:
+        - value: Columbia
+        annotations:
+          metaseed_codename: dwc:cultivarEpithet
+      taxonomic_status:
+        description: Status of the scientific name
+        range: string
+        examples:
+        - value: accepted
+        annotations:
+          metaseed_codename: dwc:taxonomicStatus
+      nomenclatural_code:
+        description: Nomenclatural code governing the name
+        range: string
+        examples:
+        - value: ICN
+        annotations:
+          metaseed_codename: dwc:nomenclaturalCode
+      nomenclatural_status:
+        description: Nomenclatural status
+        range: string
+        examples:
+        - value: valid
+        annotations:
+          metaseed_codename: dwc:nomenclaturalStatus
+      vernacular_name:
+        description: Common or vernacular name
+        range: string
+        examples:
+        - value: thale cress
+        annotations:
+          metaseed_codename: dwc:vernacularName
+      accepted_name_usage:
+        description: Currently accepted name
+        range: string
+        examples:
+        - value: Arabidopsis thaliana (L.) Heynh.
+        annotations:
+          metaseed_codename: dwc:acceptedNameUsage
+      accepted_name_usage_id:
+        description: Identifier for accepted name
+        range: string
+        examples:
+        - value: https://www.catalogueoflife.org/data/taxon/6JPS5
+        annotations:
+          metaseed_codename: dwc:acceptedNameUsageID
+    annotations:
+      metaseed_ontology_term: ods:TaxonIdentification
+  Event:
+    description: An event in the history of the specimen (collecting, etc.)
+    attributes:
+      id:
+        description: Identifier for the event
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/event/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: Event_type
+        required: true
+        examples:
+        - value: ods:Event
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:Event
+          metaseed_options: null
+      event_type:
+        description: Nature of the event
+        range: string
+        examples:
+        - value: Collecting event
+        annotations:
+          metaseed_codename: dwc:eventType
+      field_number:
+        description: Field identifier for the event
+        range: string
+        examples:
+        - value: EC-1234
+        annotations:
+          metaseed_codename: dwc:fieldNumber
+      event_date:
+        description: Date or interval of the event
+        range: string
+        examples:
+        - value: '2023-05-15'
+        annotations:
+          metaseed_codename: dwc:eventDate
+      event_time:
+        description: Time of the event
+        range: string
+        examples:
+        - value: 10:30:00+02:00
+        annotations:
+          metaseed_codename: dwc:eventTime
+      verbatim_event_date:
+        description: Original date representation
+        range: string
+        examples:
+        - value: 15 May 2023
+        annotations:
+          metaseed_codename: dwc:verbatimEventDate
+      year:
+        description: Four-digit year
+        range: integer
+        examples:
+        - value: '2023'
+        annotations:
+          metaseed_codename: dwc:year
+          metaseed_example: 2023
+      month:
+        description: Month (1-12)
+        range: integer
+        examples:
+        - value: '5'
+        minimum_value: 1
+        maximum_value: 12
+        annotations:
+          metaseed_codename: dwc:month
+          metaseed_example: 5
+      day:
+        description: Day of month (1-31)
+        range: integer
+        examples:
+        - value: '15'
+        minimum_value: 1
+        maximum_value: 31
+        annotations:
+          metaseed_codename: dwc:day
+          metaseed_example: 15
+      start_day_of_year:
+        description: Earliest day of year (1-366)
+        range: integer
+        examples:
+        - value: '135'
+        minimum_value: 1
+        maximum_value: 366
+        annotations:
+          metaseed_codename: dwc:startDayOfYear
+          metaseed_example: 135
+      end_day_of_year:
+        description: Latest day of year (1-366)
+        range: integer
+        examples:
+        - value: '135'
+        minimum_value: 1
+        maximum_value: 366
+        annotations:
+          metaseed_codename: dwc:endDayOfYear
+          metaseed_example: 135
+      habitat:
+        description: Habitat description
+        range: string
+        examples:
+        - value: sandy roadside verge
+        annotations:
+          metaseed_codename: dwc:habitat
+      behavior:
+        description: Behavior at time of event
+        range: string
+        examples:
+        - value: flowering
+        annotations:
+          metaseed_codename: dwc:behavior
+      sex:
+        description: Sex of the organism
+        range: string
+        examples:
+        - value: hermaphrodite
+        annotations:
+          metaseed_codename: dwc:sex
+      life_stage:
+        description: Life stage at time of event
+        range: string
+        examples:
+        - value: flowering adult
+        annotations:
+          metaseed_codename: dwc:lifeStage
+      reproductive_condition:
+        description: Reproductive condition
+        range: string
+        examples:
+        - value: flowering and fruiting
+        annotations:
+          metaseed_codename: dwc:reproductiveCondition
+      caste:
+        description: Caste for eusocial species
+        range: string
+        examples:
+        - value: worker
+        annotations:
+          metaseed_codename: dwc:caste
+      vitality:
+        description: Whether alive or dead at collection
+        range: string
+        examples:
+        - value: alive
+        annotations:
+          metaseed_codename: dwc:vitality
+      establishment_means:
+        description: How the organism came to be at location
+        range: string
+        examples:
+        - value: native
+        annotations:
+          metaseed_codename: dwc:establishmentMeans
+      pathway:
+        description: Process by which organism arrived
+        range: string
+        examples:
+        - value: natural dispersal
+        annotations:
+          metaseed_codename: dwc:pathway
+      degree_of_establishment:
+        description: Degree organism survives at location
+        range: string
+        examples:
+        - value: established
+        annotations:
+          metaseed_codename: dwc:degreeOfEstablishment
+      sampling_protocol:
+        description: Sampling methods used
+        range: string
+        examples:
+        - value: hand collection
+        annotations:
+          metaseed_codename: dwc:samplingProtocol
+      sampling_effort:
+        description: Effort expended during event
+        range: string
+        examples:
+        - value: 1 person-hour
+        annotations:
+          metaseed_codename: dwc:samplingEffort
+      sample_size_value:
+        description: Numeric sample size
+        range: float
+        examples:
+        - value: '10.0'
+        annotations:
+          metaseed_codename: dwc:sampleSizeValue
+          metaseed_example: 10.0
+      sample_size_unit:
+        description: Unit of sample size
+        range: string
+        examples:
+        - value: square metres
+        annotations:
+          metaseed_codename: dwc:sampleSizeUnit
+      field_notes:
+        description: Field notes reference
+        range: string
+        examples:
+        - value: Field book 7, page 12
+        annotations:
+          metaseed_codename: dwc:fieldNotes
+      event_remarks:
+        description: Comments about the event
+        range: string
+        examples:
+        - value: Dense population along 20 m of verge
+        annotations:
+          metaseed_codename: dwc:eventRemarks
+      location:
+        description: Location where the event occurred
+        range: Location
+        inlined: true
+        annotations:
+          metaseed_codename: ods:hasLocation
+      agents:
+        description: Agents involved in the event
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasAgents
+      assertions:
+        description: Assertions about the event
+        multivalued: true
+        range: Assertion
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasAssertions
+    annotations:
+      metaseed_ontology_term: ods:Event
+  Location:
+    description: Geographic location information
+    attributes:
+      id:
+        description: Identifier for the location
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/location/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: Location_type
+        required: true
+        examples:
+        - value: ods:Location
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:Location
+          metaseed_options: null
+      location_id:
+        description: Identifier for the location
+        range: string
+        examples:
+        - value: LOC-001
+        annotations:
+          metaseed_codename: dwc:locationID
+      higher_geography_id:
+        description: Identifier for higher geography
+        range: string
+        examples:
+        - value: http://vocab.getty.edu/tgn/7000084
+        annotations:
+          metaseed_codename: dwc:higherGeographyID
+      higher_geography:
+        description: Higher geography hierarchy
+        range: string
+        examples:
+        - value: Europe; Exampleland; Example Province
+        annotations:
+          metaseed_codename: dwc:higherGeography
+      continent:
+        description: Continent name
+        range: string
+        examples:
+        - value: Europe
+        annotations:
+          metaseed_codename: dwc:continent
+      water_body:
+        description: Water body name
+        range: string
+        examples:
+        - value: Example Lake
+        annotations:
+          metaseed_codename: dwc:waterBody
+      island_group:
+        description: Island group name
+        range: string
+        examples:
+        - value: Example Archipelago
+        annotations:
+          metaseed_codename: dwc:islandGroup
+      island:
+        description: Island name
+        range: string
+        examples:
+        - value: Example Island
+        annotations:
+          metaseed_codename: dwc:island
+      country:
+        description: Country name
+        range: string
+        examples:
+        - value: Exampleland
+        annotations:
+          metaseed_codename: dwc:country
+      country_code:
+        description: ISO country code
+        range: string
+        examples:
+        - value: XX
+        annotations:
+          metaseed_codename: dwc:countryCode
+      state_province:
+        description: State or province
+        range: string
+        examples:
+        - value: Example Province
+        annotations:
+          metaseed_codename: dwc:stateProvince
+      county:
+        description: County or equivalent
+        range: string
+        examples:
+        - value: Example County
+        annotations:
+          metaseed_codename: dwc:county
+      municipality:
+        description: Municipality
+        range: string
+        examples:
+        - value: Exampleton
+        annotations:
+          metaseed_codename: dwc:municipality
+      locality:
+        description: Specific locality description
+        range: string
+        examples:
+        - value: Roadside verge 2 km north of Exampleton
+        annotations:
+          metaseed_codename: dwc:locality
+      verbatim_locality:
+        description: Original locality text
+        range: string
+        examples:
+        - value: roadside nr. Exampleton
+        annotations:
+          metaseed_codename: dwc:verbatimLocality
+      minimum_elevation_in_meters:
+        description: Minimum elevation (meters)
+        range: float
+        examples:
+        - value: '12.0'
+        annotations:
+          metaseed_codename: dwc:minimumElevationInMeters
+          metaseed_example: 12.0
+      maximum_elevation_in_meters:
+        description: Maximum elevation (meters)
+        range: float
+        examples:
+        - value: '15.0'
+        annotations:
+          metaseed_codename: dwc:maximumElevationInMeters
+          metaseed_example: 15.0
+      verbatim_elevation:
+        description: Original elevation text
+        range: string
+        examples:
+        - value: 12-15 m
+        annotations:
+          metaseed_codename: dwc:verbatimElevation
+      minimum_depth_in_meters:
+        description: Minimum depth (meters)
+        range: float
+        examples:
+        - value: '0.0'
+        annotations:
+          metaseed_codename: dwc:minimumDepthInMeters
+          metaseed_example: 0.0
+      maximum_depth_in_meters:
+        description: Maximum depth (meters)
+        range: float
+        examples:
+        - value: '0.1'
+        annotations:
+          metaseed_codename: dwc:maximumDepthInMeters
+          metaseed_example: 0.1
+      verbatim_depth:
+        description: Original depth text
+        range: string
+        examples:
+        - value: surface
+        annotations:
+          metaseed_codename: dwc:verbatimDepth
+      vertical_datum:
+        description: Vertical datum reference
+        range: string
+        examples:
+        - value: EGM96
+        annotations:
+          metaseed_codename: dwc:verticalDatum
+      location_according_to:
+        description: Source of location information
+        range: string
+        examples:
+        - value: Example national topographic map 1:25000
+        annotations:
+          metaseed_codename: dwc:locationAccordingTo
+      location_remarks:
+        description: Comments about the location
+        range: string
+        examples:
+        - value: Sandy soil, full sun
+        annotations:
+          metaseed_codename: dwc:locationRemarks
+      georeference:
+        description: Geographic coordinates
+        range: Georeference
+        inlined: true
+        annotations:
+          metaseed_codename: ods:hasGeoreference
+    annotations:
+      metaseed_ontology_term: ods:Location
+  Georeference:
+    description: Geographic coordinate information
+    attributes:
+      id:
+        description: Identifier for the georeference
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/georeference/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: Georeference_type
+        required: true
+        examples:
+        - value: ods:Georeference
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:Georeference
+          metaseed_options: null
+      decimal_latitude:
+        description: Latitude in decimal degrees
+        range: float
+        examples:
+        - value: '52.1601'
+        minimum_value: -90
+        maximum_value: 90
+        annotations:
+          metaseed_codename: dwc:decimalLatitude
+          metaseed_example: 52.1601
+      decimal_longitude:
+        description: Longitude in decimal degrees
+        range: float
+        examples:
+        - value: '4.497'
+        minimum_value: -180
+        maximum_value: 180
+        annotations:
+          metaseed_codename: dwc:decimalLongitude
+          metaseed_example: 4.497
+      geodetic_datum:
+        description: Geodetic datum (e.g., WGS84)
+        range: string
+        examples:
+        - value: WGS84
+        annotations:
+          metaseed_codename: dwc:geodeticDatum
+      coordinate_uncertainty_in_meters:
+        description: Uncertainty radius in meters
+        range: float
+        examples:
+        - value: '30.0'
+        annotations:
+          metaseed_codename: dwc:coordinateUncertaintyInMeters
+          metaseed_example: 30.0
+      coordinate_precision:
+        description: Decimal precision of coordinates
+        range: float
+        examples:
+        - value: '0.0001'
+        annotations:
+          metaseed_codename: dwc:coordinatePrecision
+          metaseed_example: 0.0001
+      point_radius_spatial_fit:
+        description: Ratio of point-radius area to actual area
+        range: float
+        examples:
+        - value: '1.0'
+        annotations:
+          metaseed_codename: dwc:pointRadiusSpatialFit
+          metaseed_example: 1.0
+      verbatim_coordinates:
+        description: Original coordinate text
+        range: string
+        examples:
+        - value: 52 09 36 N 004 29 49 E
+        annotations:
+          metaseed_codename: dwc:verbatimCoordinates
+      verbatim_latitude:
+        description: Original latitude text
+        range: string
+        examples:
+        - value: 52 09 36 N
+        annotations:
+          metaseed_codename: dwc:verbatimLatitude
+      verbatim_longitude:
+        description: Original longitude text
+        range: string
+        examples:
+        - value: 004 29 49 E
+        annotations:
+          metaseed_codename: dwc:verbatimLongitude
+      verbatim_coordinate_system:
+        description: Original coordinate system
+        range: string
+        examples:
+        - value: degrees minutes seconds
+        annotations:
+          metaseed_codename: dwc:verbatimCoordinateSystem
+      verbatim_srs:
+        description: Original spatial reference system
+        range: string
+        examples:
+        - value: EPSG:4326
+        annotations:
+          metaseed_codename: dwc:verbatimSRS
+      footprint_wkt:
+        description: Well-Known Text representation
+        range: string
+        examples:
+        - value: POINT (4.4970 52.1601)
+        annotations:
+          metaseed_codename: dwc:footprintWKT
+      footprint_srs:
+        description: SRS for footprint WKT
+        range: string
+        examples:
+        - value: EPSG:4326
+        annotations:
+          metaseed_codename: dwc:footprintSRS
+      footprint_spatial_fit:
+        description: Ratio of footprint area to actual area
+        range: float
+        examples:
+        - value: '1.0'
+        annotations:
+          metaseed_codename: dwc:footprintSpatialFit
+          metaseed_example: 1.0
+      georeferenced_by:
+        description: Who georeferenced
+        range: string
+        examples:
+        - value: Example Georeferencer
+        annotations:
+          metaseed_codename: dwc:georeferencedBy
+      georeferenced_date:
+        description: When georeferenced
+        range: string
+        examples:
+        - value: '2024-06-10'
+        annotations:
+          metaseed_codename: dwc:georeferencedDate
+      georeference_protocol:
+        description: Protocol used
+        range: string
+        examples:
+        - value: Georeferencing Quick Reference Guide (Zermoglio et al. 2020)
+        annotations:
+          metaseed_codename: dwc:georeferenceProtocol
+      georeference_sources:
+        description: Sources used
+        range: string
+        examples:
+        - value: GPS reading on the label
+        annotations:
+          metaseed_codename: dwc:georeferenceSources
+      georeference_remarks:
+        description: Comments about georeference
+        range: string
+        examples:
+        - value: Coordinates transcribed from the label
+        annotations:
+          metaseed_codename: dwc:georeferenceRemarks
+    annotations:
+      metaseed_ontology_term: ods:Georeference
+  Assertion:
+    description: A measurement, fact, or assertion
+    attributes:
+      id:
+        description: Identifier for the assertion
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/assertion/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: Assertion_type
+        required: true
+        examples:
+        - value: ods:Assertion
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:Assertion
+          metaseed_options: null
+      measurement_id:
+        description: Identifier for the measurement
+        range: string
+        examples:
+        - value: MEAS-001
+        annotations:
+          metaseed_codename: dwc:measurementID
+      parent_measurement_id:
+        description: Parent measurement identifier
+        range: string
+        examples:
+        - value: MEAS-000
+        annotations:
+          metaseed_codename: dwc:parentMeasurementID
+      measurement_type:
+        description: Nature of the assertion
+        range: string
+        examples:
+        - value: plant height
+        annotations:
+          metaseed_codename: dwc:measurementType
+      measurement_value:
+        description: Value of the assertion
+        range: string
+        examples:
+        - value: '24.5'
+        annotations:
+          metaseed_codename: dwc:measurementValue
+      measurement_accuracy:
+        description: Accuracy description
+        range: string
+        examples:
+        - value: '0.5'
+        annotations:
+          metaseed_codename: dwc:measurementAccuracy
+      measurement_unit:
+        description: Unit of measurement
+        range: string
+        examples:
+        - value: cm
+        annotations:
+          metaseed_codename: dwc:measurementUnit
+      measurement_determined_date:
+        description: Date of measurement
+        range: string
+        examples:
+        - value: '2023-05-15'
+        annotations:
+          metaseed_codename: dwc:measurementDeterminedDate
+      measurement_method:
+        description: Method used
+        range: string
+        examples:
+        - value: ruler, soil surface to tip of inflorescence
+        annotations:
+          metaseed_codename: dwc:measurementMethod
+      measurement_remarks:
+        description: Comments
+        range: string
+        examples:
+        - value: Measured before pressing
+        annotations:
+          metaseed_codename: dwc:measurementRemarks
+      agents:
+        description: Agents who made the assertion
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasAgents
+      citations:
+        description: Supporting citations
+        multivalued: true
+        range: Citation
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasCitations
+    annotations:
+      metaseed_ontology_term: ods:Assertion
+  Citation:
+    description: A bibliographic citation
+    attributes:
+      id:
+        description: Identifier (DOI, ISBN, etc.)
+        range: string
+        examples:
+        - value: https://doi.org/10.1234/example.2024.005
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: Citation_type
+        required: true
+        examples:
+        - value: ods:Citation
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:Citation
+          metaseed_options: null
+      citation_identifier:
+        description: Identifier for the citation
+        range: string
+        examples:
+        - value: https://doi.org/10.1234/example.2024.005
+        annotations:
+          metaseed_codename: dcterms:identifier
+      citation_type:
+        description: Type of citation
+        range: string
+        examples:
+        - value: journal article
+        annotations:
+          metaseed_codename: dcterms:type
+      title:
+        description: Title of the publication
+        range: string
+        examples:
+        - value: Roadside populations of Arabidopsis thaliana in Exampleland
+        annotations:
+          metaseed_codename: dcterms:title
+      date:
+        description: Publication date
+        range: string
+        examples:
+        - value: '2024-03-01'
+        annotations:
+          metaseed_codename: dcterms:date
+      description:
+        description: Abstract or remarks
+        range: string
+        examples:
+        - value: Survey of 40 roadside populations with herbarium vouchers
+        annotations:
+          metaseed_codename: dcterms:description
+      bibliographic_citation:
+        description: Full bibliographic reference
+        range: string
+        required: true
+        examples:
+        - value: Example A, Example B (2024) Roadside populations of Arabidopsis thaliana in Exampleland.
+            J Example Botany 5:12-20
+        annotations:
+          metaseed_codename: dcterms:bibliographicCitation
+      page_number:
+        description: Page number reference
+        range: string
+        examples:
+        - value: '15'
+        annotations:
+          metaseed_codename: ods:pageNumber
+      is_peer_reviewed:
+        description: Whether peer reviewed
+        range: boolean
+        examples:
+        - value: 'True'
+        annotations:
+          metaseed_codename: ods:isPeerReviewed
+          metaseed_example: true
+      agents:
+        description: Authors
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasAgents
+    annotations:
+      metaseed_ontology_term: ods:Citation
+  EntityRelationship:
+    description: A relationship to another entity
+    attributes:
+      id:
+        description: Identifier for the relationship
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/relationship/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: EntityRelationship_type
+        required: true
+        examples:
+        - value: ods:EntityRelationship
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:EntityRelationship
+          metaseed_options: null
+      relationship_type:
+        description: Type of relationship
+        range: string
+        examples:
+        - value: hasDigitalMedia
+        annotations:
+          metaseed_codename: dwc:relationshipOfResource
+      related_resource_id:
+        description: Identifier of related resource
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/JKL-MNO-PQR
+        annotations:
+          metaseed_codename: dwc:relatedResourceID
+      relationship_remarks:
+        description: Comments about the relationship
+        range: string
+        examples:
+        - value: Image of the herbarium sheet
+        annotations:
+          metaseed_codename: dwc:relationshipRemarks
+    annotations:
+      metaseed_ontology_term: ods:EntityRelationship
+  SpecimenPart:
+    description: A part of a specimen
+    attributes:
+      id:
+        description: Identifier for the specimen part
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/part/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: SpecimenPart_type
+        required: true
+        examples:
+        - value: ods:SpecimenPart
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:SpecimenPart
+          metaseed_options: null
+      part_name:
+        description: Name of the part
+        range: string
+        examples:
+        - value: seed packet
+        annotations:
+          metaseed_codename: ods:partName
+      part_type:
+        description: Type of part
+        range: string
+        examples:
+        - value: seeds
+        annotations:
+          metaseed_codename: ods:partType
+      preparations:
+        description: Preparation methods
+        range: string
+        examples:
+        - value: dried seeds in a paper packet
+        annotations:
+          metaseed_codename: dwc:preparations
+      disposition:
+        description: Current state
+        range: string
+        examples:
+        - value: in collection
+        annotations:
+          metaseed_codename: dwc:disposition
+      part_remarks:
+        description: Comments about the part
+        range: string
+        examples:
+        - value: Attached to the sheet
+        annotations:
+          metaseed_codename: ods:partRemarks
+    annotations:
+      metaseed_ontology_term: ods:SpecimenPart
+  ChronometricAge:
+    description: Age determination for a specimen
+    attributes:
+      id:
+        description: Identifier for the age determination
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/age/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: ChronometricAge_type
+        required: true
+        examples:
+        - value: ods:ChronometricAge
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:ChronometricAge
+          metaseed_options: null
+      chronometric_age_id:
+        description: Identifier for the age
+        range: string
+        examples:
+        - value: AGE-001
+        annotations:
+          metaseed_codename: chrono:chronometricAgeID
+      verbatim_chronometric_age:
+        description: Original age text
+        range: string
+        examples:
+        - value: 12,500 +/- 80 BP
+        annotations:
+          metaseed_codename: chrono:verbatimChronometricAge
+      chronometric_age_protocol:
+        description: Dating method used
+        range: string
+        examples:
+        - value: AMS radiocarbon dating
+        annotations:
+          metaseed_codename: chrono:chronometricAgeProtocol
+      uncalibrated_chronometric_age:
+        description: Raw dating result
+        range: string
+        examples:
+        - value: 12500 +/- 80 radiocarbon years BP
+        annotations:
+          metaseed_codename: chrono:uncalibratedChronometricAge
+      chronometric_age_conversion_protocol:
+        description: Calibration method
+        range: string
+        examples:
+        - value: IntCal20 calibration in OxCal 4.4
+        annotations:
+          metaseed_codename: chrono:chronometricAgeConversionProtocol
+      earliest_chronometric_age:
+        description: Earliest age estimate
+        range: string
+        examples:
+        - value: '15000'
+        annotations:
+          metaseed_codename: chrono:earliestChronometricAge
+      earliest_chronometric_age_reference_system:
+        description: Reference system for earliest age
+        range: string
+        examples:
+        - value: cal BP
+        annotations:
+          metaseed_codename: chrono:earliestChronometricAgeReferenceSystem
+      latest_chronometric_age:
+        description: Latest age estimate
+        range: string
+        examples:
+        - value: '14500'
+        annotations:
+          metaseed_codename: chrono:latestChronometricAge
+      latest_chronometric_age_reference_system:
+        description: Reference system for latest age
+        range: string
+        examples:
+        - value: cal BP
+        annotations:
+          metaseed_codename: chrono:latestChronometricAgeReferenceSystem
+      chronometric_age_uncertainty_in_years:
+        description: Uncertainty in years
+        range: integer
+        examples:
+        - value: '80'
+        annotations:
+          metaseed_codename: chrono:chronometricAgeUncertaintyInYears
+          metaseed_example: 80
+      chronometric_age_uncertainty_method:
+        description: How uncertainty was determined
+        range: string
+        examples:
+        - value: 1 sigma counting error
+        annotations:
+          metaseed_codename: chrono:chronometricAgeUncertaintyMethod
+      material_dated:
+        description: Material that was dated
+        range: string
+        examples:
+        - value: bone collagen
+        annotations:
+          metaseed_codename: chrono:materialDated
+      material_dated_id:
+        description: Identifier for dated material
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/part/2
+        annotations:
+          metaseed_codename: chrono:materialDatedID
+      chronometric_age_determined_by:
+        description: Who determined the age
+        range: string
+        examples:
+        - value: Example Radiocarbon Laboratory
+        annotations:
+          metaseed_codename: chrono:chronometricAgeDeterminedBy
+      chronometric_age_determined_date:
+        description: When age was determined
+        range: string
+        examples:
+        - value: '2023-11-20'
+        annotations:
+          metaseed_codename: chrono:chronometricAgeDeterminedDate
+      chronometric_age_references:
+        description: References for the dating
+        range: string
+        examples:
+        - value: https://doi.org/10.1234/example.2023.009
+        annotations:
+          metaseed_codename: chrono:chronometricAgeReferences
+      chronometric_age_remarks:
+        description: Comments about the age
+        range: string
+        examples:
+        - value: Sample pretreated with ultrafiltration
+        annotations:
+          metaseed_codename: chrono:chronometricAgeRemarks
+    annotations:
+      metaseed_ontology_term: ods:ChronometricAge
+  TombstoneMetadata:
+    description: Metadata about a tombstoned (deleted) digital object
+    attributes:
+      type:
+        description: Type of the object
+        range: TombstoneMetadata_type
+        required: true
+        examples:
+        - value: ods:Tombstone
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:Tombstone
+          metaseed_options: null
+      tombstone_date:
+        description: Timestamp when the object was tombstoned
+        range: datetime
+        required: true
+        examples:
+        - value: '2024-09-01T08:00:00+00:00'
+        annotations:
+          metaseed_codename: ods:tombstoneDate
+      tombstone_text:
+        description: Reason why the object was tombstoned
+        range: string
+        required: true
+        examples:
+        - value: Duplicate of https://doi.org/10.3535/STU-VWX-YZA
+        annotations:
+          metaseed_codename: ods:tombstoneText
+      agents:
+        description: Agents who tombstoned the object
+        multivalued: true
+        range: Agent
+        inlined: true
+        inlined_as_list: true
+        required: true
+        annotations:
+          metaseed_codename: ods:hasAgents
+      related_pids:
+        description: PIDs of related objects
+        multivalued: true
+        range: RelatedPid
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasRelatedPids
+    annotations:
+      metaseed_ontology_term: ods:Tombstone
+  Agent:
+    description: A person, organisation, or software agent
+    attributes:
+      id:
+        description: Identifier for the agent
+        range: string
+        examples:
+        - value: https://orcid.org/0000-0002-1825-0097
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of agent
+        range: Agent_type
+        required: true
+        examples:
+        - value: schema:Person
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - schema:Person
+              - schema:Organization
+              - schema:SoftwareApplication
+              - prov:Person
+              - prov:SoftwareAgent
+          metaseed_options: null
+      agent_identifier:
+        description: Primary identifier (ORCID, ROR, etc.)
+        range: string
+        examples:
+        - value: https://orcid.org/0000-0002-1825-0097
+        annotations:
+          metaseed_codename: schema:identifier
+      name:
+        description: Full name of the agent
+        range: string
+        examples:
+        - value: Example Collector
+        annotations:
+          metaseed_codename: schema:name
+      email:
+        description: Email address
+        range: string
+        examples:
+        - value: collector@example.org
+        annotations:
+          metaseed_codename: schema:email
+      url:
+        description: URL for the agent
+        range: uri
+        examples:
+        - value: https://example.org/people/collector
+        annotations:
+          metaseed_codename: schema:url
+      roles:
+        description: Roles of this agent
+        multivalued: true
+        range: AgentRole
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasRoles
+      identifiers:
+        description: Additional identifiers
+        multivalued: true
+        range: Identifier
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_codename: ods:hasIdentifiers
+    annotations:
+      metaseed_ontology_term: ods:Agent
+  AgentRole:
+    description: A role played by an agent
+    attributes:
+      id:
+        description: Identifier for the role
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/role/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: AgentRole_type
+        required: true
+        examples:
+        - value: schema:Role
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - schema:Role
+          metaseed_options: null
+      role_name:
+        description: Name of the role
+        range: string
+        required: true
+        examples:
+        - value: collector
+        annotations:
+          metaseed_codename: schema:roleName
+      start_date:
+        description: When the role began
+        range: string
+        examples:
+        - value: '2023-05-15'
+        annotations:
+          metaseed_codename: schema:startDate
+      end_date:
+        description: When the role ended
+        range: string
+        examples:
+        - value: '2023-05-15'
+        annotations:
+          metaseed_codename: schema:endDate
+      position:
+        description: Order of importance
+        range: integer
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_codename: schema:position
+          metaseed_example: 1
+    annotations:
+      metaseed_ontology_term: schema:Role
+  Identifier:
+    description: An identifier for an object
+    attributes:
+      id:
+        description: Identifier for the identifier object
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/ABC-DEF-GHI/identifier/1
+        annotations:
+          metaseed_codename: '@id'
+      type:
+        description: Type of the object
+        range: Identifier_type
+        required: true
+        examples:
+        - value: ods:Identifier
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:Identifier
+          metaseed_options: null
+      title:
+        description: Name for the identifier
+        range: string
+        required: true
+        examples:
+        - value: catalogue number
+        annotations:
+          metaseed_codename: dcterms:title
+      identifier_type:
+        description: Type of identifier
+        range: Identifier_identifier_type
+        examples:
+        - value: Locally unique identifier
+        annotations:
+          metaseed_codename: dcterms:type
+          metaseed_constraints:
+            value:
+              enum:
+              - ARK
+              - arXiv
+              - bibcode
+              - DOI
+              - EAN13
+              - EISSN
+              - Handle
+              - IGSN
+              - ISBN
+              - ISSN
+              - ISTC
+              - LISSN
+              - LSID
+              - PMID
+              - PURL
+              - UPC
+              - URL
+              - URN
+              - w3id
+              - UUID
+              - Other
+              - Locally unique identifier
+          metaseed_options: null
+      identifier_value:
+        description: The identifier value
+        range: string
+        required: true
+        examples:
+        - value: L.1234567
+        annotations:
+          metaseed_codename: dcterms:identifier
+      is_part_of_label:
+        description: Whether on physical label
+        range: boolean
+        examples:
+        - value: 'True'
+        annotations:
+          metaseed_codename: ods:isPartOfLabel
+          metaseed_example: true
+      gupri_level:
+        description: Persistence level
+        range: Identifier_gupri_level
+        examples:
+        - value: LocallyUniqueStable
+        annotations:
+          metaseed_codename: ods:gupriLevel
+          metaseed_constraints:
+            value:
+              enum:
+              - LocallyUniqueStable
+              - GloballyUniqueStable
+              - GloballyUniqueStableResolvable
+              - GloballyUniqueStablePersistentResolvable
+              - GloballyUniqueStablePersistentResolvableFDOCompliant
+          metaseed_options: null
+      identifier_status:
+        description: Status of the identifier
+        range: Identifier_identifier_status
+        examples:
+        - value: Preferred
+        annotations:
+          metaseed_codename: ods:identifierStatus
+          metaseed_constraints:
+            value:
+              enum:
+              - Preferred
+              - Alternative
+              - Superseded
+          metaseed_options: null
+    annotations:
+      metaseed_ontology_term: ods:Identifier
+  RelatedPid:
+    description: A related persistent identifier for tombstoned objects
+    attributes:
+      type:
+        description: Type of the object
+        range: RelatedPid_type
+        required: true
+        examples:
+        - value: ods:RelatedPid
+        annotations:
+          metaseed_codename: '@type'
+          metaseed_constraints:
+            value:
+              enum:
+              - ods:RelatedPid
+          metaseed_options: null
+      identifier:
+        description: PID for Annotation, DigitalMedia, or DigitalSpecimen
+        range: string
+        examples:
+        - value: https://doi.org/10.3535/STU-VWX-YZA
+        annotations:
+          metaseed_codename: dcterms:identifier
+      schema_identifier:
+        description: PID for DataMapping, SourceSystem, or MachineAnnotationService
+        range: string
+        examples:
+        - value: https://hdl.handle.net/20.5000.1025/ABC-123
+        annotations:
+          metaseed_codename: schema:identifier
+      relationship_type:
+        description: Type of relationship to the tombstoned object
+        range: RelatedPid_relationship_type
+        required: true
+        examples:
+        - value: IsDuplicateOf
+        annotations:
+          metaseed_codename: ods:relationshipType
+          metaseed_constraints:
+            value:
+              enum:
+              - RelatedTo
+              - IsDuplicateOf
+              - IsReplacedWith
+          metaseed_options: null
+    annotations:
+      metaseed_ontology_term: ods:RelatedPid
+enums:
+  DigitalSpecimen_type:
+    permissible_values:
+      ods:DigitalSpecimen: {}
+  DigitalSpecimen_status:
+    permissible_values:
+      Draft: {}
+      Active: {}
+      Tombstone: {}
+  DigitalSpecimen_physical_specimen_id_type:
+    permissible_values:
+      Resolvable: {}
+      Global: {}
+      Local: {}
+  DigitalSpecimen_topic_origin:
+    permissible_values:
+      Natural: {}
+      Human-made: {}
+      Mixed origin: {}
+      Unclassified: {}
+  DigitalSpecimen_topic_domain:
+    permissible_values:
+      Life: {}
+      Environment: {}
+      Earth System: {}
+      Extraterrestrial: {}
+      Cultural Artefacts: {}
+      Archive Material: {}
+      Unclassified: {}
+  DigitalSpecimen_topic_discipline:
+    permissible_values:
+      Anthropology: {}
+      Botany: {}
+      Astrogeology: {}
+      Geology: {}
+      Microbiology: {}
+      Palaeontology: {}
+      Zoology: {}
+      Ecology: {}
+      Other Biodiversity: {}
+      Other Geodiversity: {}
+      Unclassified: {}
+  DigitalSpecimen_living_or_preserved:
+    permissible_values:
+      Living: {}
+      Preserved: {}
+  Identification_type:
+    permissible_values:
+      ods:Identification: {}
+  Identification_identification_type:
+    permissible_values:
+      TaxonIdentification: {}
+  TaxonIdentification_type:
+    permissible_values:
+      ods:TaxonIdentification: {}
+  Event_type:
+    permissible_values:
+      ods:Event: {}
+  Location_type:
+    permissible_values:
+      ods:Location: {}
+  Georeference_type:
+    permissible_values:
+      ods:Georeference: {}
+  Assertion_type:
+    permissible_values:
+      ods:Assertion: {}
+  Citation_type:
+    permissible_values:
+      ods:Citation: {}
+  EntityRelationship_type:
+    permissible_values:
+      ods:EntityRelationship: {}
+  SpecimenPart_type:
+    permissible_values:
+      ods:SpecimenPart: {}
+  ChronometricAge_type:
+    permissible_values:
+      ods:ChronometricAge: {}
+  TombstoneMetadata_type:
+    permissible_values:
+      ods:Tombstone: {}
+  Agent_type:
+    permissible_values:
+      schema:Person: {}
+      schema:Organization: {}
+      schema:SoftwareApplication: {}
+      prov:Person: {}
+      prov:SoftwareAgent: {}
+  AgentRole_type:
+    permissible_values:
+      schema:Role: {}
+  Identifier_type:
+    permissible_values:
+      ods:Identifier: {}
+  Identifier_identifier_type:
+    permissible_values:
+      ARK: {}
+      arXiv: {}
+      bibcode: {}
+      DOI: {}
+      EAN13: {}
+      EISSN: {}
+      Handle: {}
+      IGSN: {}
+      ISBN: {}
+      ISSN: {}
+      ISTC: {}
+      LISSN: {}
+      LSID: {}
+      PMID: {}
+      PURL: {}
+      UPC: {}
+      URL: {}
+      URN: {}
+      w3id: {}
+      UUID: {}
+      Other: {}
+      Locally unique identifier: {}
+  Identifier_gupri_level:
+    permissible_values:
+      LocallyUniqueStable: {}
+      GloballyUniqueStable: {}
+      GloballyUniqueStableResolvable: {}
+      GloballyUniqueStablePersistentResolvable: {}
+      GloballyUniqueStablePersistentResolvableFDOCompliant: {}
+  Identifier_identifier_status:
+    permissible_values:
+      Preferred: {}
+      Alternative: {}
+      Superseded: {}
+  RelatedPid_type:
+    permissible_values:
+      ods:RelatedPid: {}
+  RelatedPid_relationship_type:
+    permissible_values:
+      RelatedTo: {}
+      IsDuplicateOf: {}
+      IsReplacedWith: {}
+annotations:
+  metaseed_annotations: plain
+  metaseed_ontology: dwc
+  metaseed_validation_rules:
+    value:
+    - name: doi_format
+      description: DOI identifiers must follow standard format
+      applies_to:
+      - DigitalSpecimen
+      field: identifier
+      pattern: ^https://doi\.org/.*$
+    - name: ror_or_wikidata_org
+      description: Organisation ID must be ROR or Wikidata identifier
+      applies_to:
+      - DigitalSpecimen
+      field: organisation_id
+      pattern: ^https://ror\.org/.*$|^https://www\.wikidata\.org/wiki/Q.*$
+    - name: mids_level_range
+      description: MIDS level must be 0-3
+      applies_to:
+      - DigitalSpecimen
+      field: mids_level
+      minimum: 0.0
+      maximum: 3.0

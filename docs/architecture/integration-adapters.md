@@ -73,7 +73,7 @@ The entry point names a `metaseed.adapters.Plugin`: its `adapters` (the same
 `AdapterInfo` and `Action` declarations the built-in list uses, with the same
 lazy `"module:function"` refs), and optionally a `specs_dir` and an
 `examples_dir`, laid out as metaseed's own are
-(`specs/<profile>/<version>/profile.yaml`,
+(`specs/<profile>/<version>/profile.yaml` or `profile.linkml.yaml`,
 `examples/<profile>/<version>/*.yaml`). The three parts of one integration —
 the profile, the adapter and the example — travel in one package, and the
 profile loads, the example is offered, and the actions appear in every host

@@ -11,11 +11,9 @@ tests/test_agent/test_mcp_spec_builder.py):
 
 from __future__ import annotations
 
-import glob
 from pathlib import Path
 
 import pytest
-import yaml
 
 from metaseed.specs.builder import (
     FIELD_MARKER_NAMES,
@@ -23,7 +21,8 @@ from metaseed.specs.builder import (
     normalize_markers,
     validate_marker_values,
 )
-from metaseed.specs.schema import FieldSpec, ProfileSpec
+from metaseed.specs.schema import FieldSpec
+from tests.builtin_specs import read_profile_file, shipped_profile_files
 
 _CORE_ARGUMENTS = {
     "name",
@@ -202,9 +201,7 @@ class TestWeakInferredIdentifierWarning:
 
 
 def _shipped_profiles() -> list[tuple[str, Path]]:
-    root = Path(__file__).resolve().parents[2]
-    paths = sorted(glob.glob(str(root / "src/metaseed/specs/*/*/profile.yaml")))
-    return [(f"{Path(p).parts[-3]}/{Path(p).parts[-2]}", Path(p)) for p in paths]
+    return [(f"{p.parts[-3]}/{p.parts[-2]}", p) for p in shipped_profile_files()]
 
 
 _SHIPPED = _shipped_profiles()
@@ -232,7 +229,7 @@ def test_a_declared_identifier_is_the_one_inference_would_pick(
     label: str, path: Path
 ) -> None:
     """Recording an inference, not overriding it."""
-    spec = ProfileSpec.model_validate(yaml.safe_load(path.read_text()))
+    spec = read_profile_file(path)
 
     for entity_name, expected in _DECLARED_IDENTIFIERS.get(label, {}).items():
         fields = spec.entities[entity_name].fields
@@ -251,7 +248,7 @@ def test_a_declared_identifier_is_the_one_inference_would_pick(
 )
 def test_shipped_profile_has_no_blocking_issue(label: str, path: Path) -> None:
     """The advisory must never make a shipped profile invalid."""
-    spec = ProfileSpec.model_validate(yaml.safe_load(path.read_text()))
+    spec = read_profile_file(path)
     assert SpecBuilder(spec).validate() == []
 
 
@@ -260,7 +257,7 @@ def test_shipped_profile_has_no_blocking_issue(label: str, path: Path) -> None:
 )
 def test_shipped_profile_warnings_are_the_recorded_ones(label: str, path: Path) -> None:
     """Pins the advisory across all ten so a profile edit cannot add one unnoticed."""
-    spec = ProfileSpec.model_validate(yaml.safe_load(path.read_text()))
+    spec = read_profile_file(path)
     warnings = SpecBuilder(spec).warnings()
 
     expected = _EXPECTED_WARNING_TARGETS.get(label, set())

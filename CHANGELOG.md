@@ -1,13 +1,22 @@
 # Changelog
 
-## Unreleased
+## v0.77.0 (261201)
+
+### Compatibility
+- The shipped profiles are files named `profile.linkml.yaml`, no longer `profile.yaml`. Loading them through metaseed gives exactly the same profiles and content hashes; code that opened a shipped `profile.yaml` by path, or that parses the file `SpecLoader.find_profile_file()` returns as a YAML profile, has to load through `SpecLoader` instead. LinkML schemas written by this version use plain annotations, which `from_linkml` in 0.76.0 cannot read; this version reads 0.76.0's.
+
+### Changed
+- **Taxa are chosen by name.** ENA `Sample.taxon_id`, PRIDE `Sample.ncbi_taxonomy_id` and `Species.ncbi_taxonomy_id`, REMBI `Biosample.ncbi_taxon` and SEEK `Organism.ncbi_id` are [taxon fields](docs/api/schema-specs.md#taxon-fields): an ontology term from NCBI Taxonomy, picked by organism name and stored as `NCBITaxon:3702`, where they were a number box or free text. Exports still write the bare number ENA and SEEK expect. Existing data stays valid: a stored `3702`, `"3702"`, `NCBITaxon_3702` or OBO IRI is read as `NCBITaxon:3702`, and the ENA, PRIDE and Excel imports store the term. A value that names no taxon, such as an organism name in PRIDE's former free-text field, is now reported by validation. ENA's `taxon_id_positive` rule and REMBI's `ncbi_taxon` pattern are gone; the taxon check covers both.
 
 ### Fixed
+- The REMBI and Health-RI core documentation pages were never checked against their profiles; every shipped profile now needs a checked page in the navigation, and *Adding a built-in profile* lists what a new profile needs and the test that enforces each part.
 - A profile name or version containing `../` could make the loader read a profile file outside the specs directories; names that leave them now load nothing, as saving already refused them.
 
 ### Added
 - **Profiles stored as LinkML.** A profile version directory may hold `profile.linkml.yaml`, a LinkML schema as `to_linkml` writes it, instead of `profile.yaml`; the loader reads it into the same `ProfileSpec`, which a test checks for every shipped profile, and saving keeps the format. A directory holding both is refused with an error naming them. Step 3 of #471; see *Reading a LinkML profile* in the LinkML architecture page.
 - **Presence rules as native LinkML.** A `condition` rule built only from field presence (`doi OR pubmed_id OR title`) is also written onto its classes as a LinkML class expression (`slot_conditions` with `required` or `value_presence: ABSENT`, `all_of`, `any_of`, `none_of`), so LinkML's JSON Schema enforces it; a test checks every combination of each rule's fields against metaseed's own rule engine. Comparisons stay metaseed's only.
+- **The shipped profiles are LinkML.** Every built-in profile is now `profile.linkml.yaml`; each loads into exactly the profile its former `profile.yaml` did, and every shipped example validates the same. Comments moved with the files. Profiles you create, plugins' profiles and the hub keep YAML. See *Editing a shipped profile* in the LinkML architecture page. Step 4 of #471.
+- **Readable LinkML annotations.** `to_linkml` writes annotation values as plain YAML (scalars as they are, lists and mappings under `value:`) instead of JSON text, and marks the schema `metaseed_annotations: plain`; schemas written by 0.76.0 still read.
 
 ## v0.76.0 (261130)
 

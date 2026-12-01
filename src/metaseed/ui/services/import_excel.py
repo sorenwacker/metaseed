@@ -33,6 +33,7 @@ from openpyxl import load_workbook
 
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import FieldType
+from metaseed.specs.taxon import is_taxon_field, taxon_term
 from metaseed.ui.services.belongs_to import (
     BELONGS_TO,
     LEGACY_PARENT,
@@ -99,6 +100,9 @@ def _as_declared(value: str, spec_field: Any) -> Any:
     Keeping the text leaves what the person wrote for validation to report,
     rather than discarding it to satisfy the type.
     """
+    if spec_field is not None and is_taxon_field(spec_field):
+        # Stored as the term the lookup writes; see metaseed.specs.taxon.
+        return taxon_term(value) or value
     convert = _CONVERTERS.get(spec_field.type) if spec_field is not None else None
     if convert is None:
         return value

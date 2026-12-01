@@ -1,0 +1,1001 @@
+id: urn:metaseed:profile:rembi:1.5
+name: rembi
+version: '1.5'
+title: REMBI
+description: 'Recommended Metadata for Biological Images (REMBI 1.5), as the BioImage Archive implements
+  it: a study with its study components, biosamples, specimens and image acquisitions, and the optional
+  image correlation, image analysis and annotation modules. Study components associate one biosample,
+  one specimen and one image acquisition by title, as a BioImage Archive submission does.'
+prefixes:
+  linkml: https://w3id.org/linkml/
+  rembi: 'urn:metaseed:profile:rembi:1.5:'
+default_prefix: rembi
+default_range: string
+imports:
+- linkml:types
+classes:
+  Study:
+    description: 'The dataset as a whole: what was imaged and why, who did it, how it is licensed and
+      funded. One per submission; everything else hangs off it.'
+    tree_root: true
+    attributes:
+      identifier:
+        description: 'The study''s identifier: the BioImage Archive accession once assigned, or a local
+          identifier before submission.'
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: S-BIAD1234
+        annotations:
+          metaseed_tier: required
+      title:
+        description: The title for the dataset, shown when search results including the data are listed.
+          At least 25 characters.
+        range: string
+        required: true
+        examples:
+        - value: Light-sheet imaging of root growth in Arabidopsis thaliana under salt stress
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 25
+          metaseed_is_label: true
+          metaseed_tier: required
+      description:
+        description: Summarises the dataset; the abstract of the associated publication serves. At least
+          25 characters.
+        range: string
+        required: true
+        examples:
+        - value: Time-lapse light-sheet fluorescence microscopy of primary roots of Arabidopsis thaliana
+            seedlings expressing a nuclear marker, imaged every 15 minutes for 24 hours on control and
+            100 mM NaCl medium
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 25
+          metaseed_tier: required
+      keywords:
+        description: Keywords describing the data, used to aid search and classification.
+        multivalued: true
+        range: string
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_example:
+            value:
+            - light-sheet microscopy
+            - root growth
+            - salt stress
+            - Arabidopsis thaliana
+          metaseed_tier: required
+      private_until_date:
+        description: The date until which the dataset stays private in the archive; the release date.
+        range: date
+        required: true
+        examples:
+        - value: '2025-06-01'
+        annotations:
+          metaseed_tier: required
+      rembi_version:
+        description: The REMBI version the metadata follows.
+        range: Study_rembi_version
+        required: true
+        examples:
+        - value: '1.5'
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - '1.5'
+          metaseed_options: null
+          metaseed_tier: required
+      license:
+        description: The license under which the data are available. The BioImage Archive publishes under
+          CC0 by default.
+        range: Study_license
+        examples:
+        - value: CC BY 4.0
+        annotations:
+          metaseed_tier: optional
+      funding_statement:
+        description: A description of how the data generation was funded.
+        range: string
+        examples:
+        - value: Funded by the Example Research Council, grant ERC-0000
+        annotations:
+          metaseed_tier: optional
+      acknowledgements:
+        description: Acknowledgements of people and facilities that are not authors.
+        range: string
+        examples:
+        - value: The Example University imaging facility for instrument access and support
+        annotations:
+          metaseed_tier: optional
+      authors:
+        description: The people who contributed to the study; at least one.
+        multivalued: true
+        range: Author
+        inlined: true
+        inlined_as_list: true
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: required
+      publications:
+        description: Publications associated with the study.
+        multivalued: true
+        range: Publication
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: optional
+      links:
+        description: Links to related content outside the archive.
+        multivalued: true
+        range: Link
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: optional
+      grant_references:
+        description: The grants that funded the data generation.
+        multivalued: true
+        range: GrantReference
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: optional
+      biosamples:
+        description: The biological entities imaged in the study; a study component names the one it used.
+        multivalued: true
+        range: Biosample
+        inlined: true
+        inlined_as_list: true
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: required
+      specimens:
+        description: The specimen preparations used in the study; a study component names the one it used.
+        multivalued: true
+        range: Specimen
+        inlined: true
+        inlined_as_list: true
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: required
+      image_acquisitions:
+        description: The image acquisition set-ups used in the study; a study component names the one
+          it used.
+        multivalued: true
+        range: ImageAcquisition
+        inlined: true
+        inlined_as_list: true
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: required
+      image_correlations:
+        description: How images from different modalities were aligned, where the study correlates them.
+        multivalued: true
+        range: ImageCorrelation
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: optional
+      image_analyses:
+        description: How the images were analysed, where the study includes analysed data.
+        multivalued: true
+        range: ImageAnalysis
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: optional
+      annotations:
+        description: Annotations on the images, where the study includes them.
+        multivalued: true
+        range: Annotation
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: optional
+      study_components:
+        description: 'The study''s components: one per combination of biosample, specimen and image acquisition,
+          each with its image files.'
+        multivalued: true
+        range: StudyComponent
+        inlined: true
+        inlined_as_list: true
+        required: true
+        minimum_cardinality: 1
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: required
+  Publication:
+    description: A publication associated with the study.
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      title:
+        description: Title of the associated publication.
+        range: string
+        required: true
+        examples:
+        - value: Salt stress slows root meristem cell division within hours
+        annotations:
+          metaseed_is_label: true
+          metaseed_tier: required
+      authors:
+        description: The publication's authors, as printed.
+        range: string
+        examples:
+        - value: Example A, Example B, Example C
+        annotations:
+          metaseed_tier: optional
+      doi:
+        description: Digital Object Identifier (DOI), without the resolver prefix.
+        range: string
+        examples:
+        - value: 10.1038/s41592-021-01166-8
+        pattern: ^10\.\d{4,9}/\S+$
+        annotations:
+          metaseed_tier: recommended
+      year:
+        description: Year of publication.
+        range: integer
+        examples:
+        - value: '2024'
+        minimum_value: 1900.0
+        annotations:
+          metaseed_example: 2024
+          metaseed_tier: optional
+      pubmed_id:
+        description: PubMed or PMC identifier.
+        range: string
+        examples:
+        - value: '38123456'
+        annotations:
+          metaseed_tier: optional
+  Link:
+    description: 'A link to related content outside the archive: a repository, a protocol, a related dataset.'
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      link_url:
+        description: The URL of the linked content.
+        range: string
+        required: true
+        examples:
+        - value: https://example.org/protocols/root-light-sheet-imaging
+        pattern: ^https?://\S+$
+        annotations:
+          metaseed_is_label: true
+          metaseed_tier: required
+      link_type:
+        description: The type of the link.
+        range: Link_link_type
+        examples:
+        - value: protocol
+        annotations:
+          metaseed_tier: optional
+      link_description:
+        description: The description of the linked content.
+        range: string
+        examples:
+        - value: Sample mounting and imaging protocol
+        annotations:
+          metaseed_tier: optional
+  GrantReference:
+    description: 'A grant that funded the data generation: its identifier and the funder.'
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      identifier:
+        description: The grant identifier.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: ERC-0000
+        annotations:
+          metaseed_tier: required
+      funder:
+        description: The funding body.
+        range: string
+        required: true
+        examples:
+        - value: Example Research Council
+        annotations:
+          metaseed_is_label: true
+          metaseed_tier: required
+  StudyComponent:
+    description: One combination of biosample, specimen preparation and image acquisition within the study,
+      with the image files it produced. A study has as many components as it has such combinations.
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      name:
+        description: The name of the study component.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Primary root time-lapse, control medium
+        annotations:
+          metaseed_tier: required
+      description:
+        description: 'An explanation of the study component: what distinguishes it from the others.'
+        range: string
+        required: true
+        examples:
+        - value: Seedlings on control medium; the salt-treated seedlings form the second component
+        annotations:
+          metaseed_tier: required
+      rembi_version:
+        description: The REMBI version this component's metadata follows.
+        range: StudyComponent_rembi_version
+        required: true
+        examples:
+        - value: '1.5'
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - '1.5'
+          metaseed_options: null
+          metaseed_tier: required
+      biosample:
+        description: The biosample imaged in this component, by its title.
+        range: string
+        required: true
+        examples:
+        - value: Arabidopsis thaliana root tip
+        annotations:
+          metaseed_reference: Biosample.title
+          metaseed_tier: required
+      specimen:
+        description: The specimen preparation used in this component, by its title.
+        range: string
+        required: true
+        examples:
+        - value: Seedling in agarose on the light-sheet holder
+        annotations:
+          metaseed_reference: Specimen.title
+          metaseed_tier: required
+      image_acquisition:
+        description: The image acquisition set-up used in this component, by its title.
+        range: string
+        required: true
+        examples:
+        - value: Light-sheet time-lapse, 15 minute interval
+        annotations:
+          metaseed_reference: ImageAcquisition.title
+          metaseed_tier: required
+      image_correlation:
+        description: The image correlation this component's images took part in, by its title, where there
+          is one.
+        range: string
+        examples:
+        - value: Bright-field and fluorescence alignment
+        annotations:
+          metaseed_reference: ImageCorrelation.title
+          metaseed_tier: optional
+      image_analysis:
+        description: The analysis applied to this component's images, by its title, where there is one.
+        range: string
+        examples:
+        - value: Nuclear tracking and division counting
+        annotations:
+          metaseed_reference: ImageAnalysis.title
+          metaseed_tier: optional
+      files:
+        description: 'The image files this component produced: its file list.'
+        multivalued: true
+        range: ImageFile
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+          metaseed_tier: recommended
+  ImageFile:
+    description: 'One image file of a study component: its name, where it is, and its format. The file
+      list of a BioImage Archive submission.'
+    attributes:
+      study_component_id:
+        description: Reference to parent StudyComponent
+        range: string
+        required: true
+        examples:
+        - value: Primary root time-lapse, control medium
+        annotations:
+          metaseed_reference: StudyComponent.name
+      file_name:
+        description: The file's name, unique within the study.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: root_control_rep1.ome.tiff
+        annotations:
+          metaseed_tier: required
+      file_location:
+        description: 'Where the file is: its path in the submission, or a URL.'
+        range: string
+        examples:
+        - value: images/control/root_control_rep1.ome.tiff
+        annotations:
+          metaseed_tier: recommended
+      file_format:
+        description: The file's format.
+        range: ImageFile_file_format
+        examples:
+        - value: OME-TIFF
+        annotations:
+          metaseed_tier: recommended
+      description:
+        description: What the file shows, where the name does not say.
+        range: string
+        examples:
+        - value: Primary root of seedling 1 on control medium, 96 time points
+        annotations:
+          metaseed_tier: optional
+  Biosample:
+    description: 'The biological entity that was imaged: the organism, what part or scale of it, and the
+      variables that were altered or varied.'
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      title:
+        description: A short name for the biosample, by which a study component refers to it.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: HeLa cells, wild type
+        annotations:
+          metaseed_tier: required
+      organism_scientific_name:
+        description: Scientific name of the organism.
+        range: string
+        required: true
+        examples:
+        - value: Homo sapiens
+        annotations:
+          metaseed_tier: required
+      organism_common_name:
+        description: Common name of the organism.
+        range: string
+        examples:
+        - value: human
+        annotations:
+          metaseed_tier: optional
+      ncbi_taxon:
+        description: NCBI Taxonomy identifier of the organism.
+        range: uriorcurie
+        required: true
+        examples:
+        - value: NCBITaxon:9606
+        annotations:
+          metaseed_tier: required
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
+      biological_entity:
+        description: 'What is being imaged: the part or scale of the organism, such as a cell line, a
+          tissue or an organelle.'
+        range: string
+        required: true
+        examples:
+        - value: Primary root tip of a 5-day-old seedling
+        annotations:
+          metaseed_tier: required
+      description:
+        description: High-level description of the sample.
+        range: string
+        examples:
+        - value: Arabidopsis thaliana Col-0 seedlings expressing a histone H2B-GFP nuclear marker
+        annotations:
+          metaseed_tier: optional
+      intrinsic_variables:
+        description: Intrinsic, for example genetic, alterations of the sample.
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - H2B-GFP nuclear marker
+          metaseed_tier: optional
+      extrinsic_variables:
+        description: External treatments applied to the sample, such as a reagent.
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - 100 mM NaCl in the growth medium
+          metaseed_tier: optional
+      experimental_variables:
+        description: What is intentionally varied between multiple images.
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - salt concentration
+            - time after transfer
+          metaseed_tier: optional
+  Specimen:
+    description: How a biosample was grown and prepared for imaging.
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      title:
+        description: A short name for the specimen preparation, by which a study component refers to it.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Seedling in agarose on the light-sheet holder
+        annotations:
+          metaseed_tier: required
+      sample_preparation:
+        description: How the sample was prepared for imaging.
+        range: string
+        required: true
+        examples:
+        - value: Seedlings were embedded in 1 percent low-melting agarose in a glass capillary and extruded
+            into the imaging chamber filled with liquid medium
+        annotations:
+          metaseed_tier: required
+      growth_protocol:
+        description: 'How the specimen was grown: cell line culture, crosses, plant growth.'
+        range: string
+        examples:
+        - value: Seeds were surface-sterilised, stratified for 2 days at 4 C and grown vertically on half-strength
+            MS agar for 5 days at 22 C under 16 h light
+        annotations:
+          metaseed_tier: optional
+  ImageAcquisition:
+    description: 'How the images were captured: the imaging method, the instrument and its settings.'
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      title:
+        description: A short name for the image acquisition set-up, by which a study component refers
+          to it.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Light-sheet time-lapse, 15 minute interval
+        annotations:
+          metaseed_tier: required
+      imaging_method:
+        description: What method was used to generate the images, as a term of the Biological Imaging
+          Methods Ontology (FBbi).
+        range: uriorcurie
+        required: true
+        examples:
+        - value: FBbi:00000243
+        annotations:
+          metaseed_ontologies:
+            value:
+            - fbbi
+          metaseed_tier: required
+      imaging_instrument:
+        description: Description of the instrument used to capture the images.
+        range: string
+        required: true
+        examples:
+        - value: Zeiss Lightsheet 7 with a 20x/1.0 water-dipping detection objective
+        annotations:
+          metaseed_tier: required
+      image_acquisition_parameters:
+        description: How the images were acquired, including instrument settings and parameters.
+        range: string
+        required: true
+        examples:
+        - value: 488 nm excitation at 2 percent laser power, 50 ms exposure, 2 micrometre z-step, 150
+            slices, one stack every 15 minutes for 24 hours
+        annotations:
+          metaseed_tier: required
+  ImageCorrelation:
+    description: How images from different modalities were aligned to each other, where the study correlates
+      them.
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      title:
+        description: A short name for the correlation, by which a study component refers to it.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Bright-field and fluorescence alignment
+        annotations:
+          metaseed_tier: required
+      spatial_and_temporal_alignment:
+        description: Method used to correlate images from different modalities.
+        range: string
+        required: true
+        examples:
+        - value: Rigid registration of the bright-field channel onto the fluorescence channel at every
+            time point
+        annotations:
+          metaseed_tier: required
+      fiducials_used:
+        description: Features from the correlated datasets used for colocalisation.
+        range: string
+        required: true
+        examples:
+        - value: Root tip outline and the quiescent centre
+        annotations:
+          metaseed_tier: required
+      transformation_matrix:
+        description: The correlation transforms, or the name of the file that holds them.
+        range: string
+        required: true
+        examples:
+        - value: transforms/root_control_rep1_registration.csv
+        annotations:
+          metaseed_tier: required
+  ImageAnalysis:
+    description: How the images were analysed, where the study includes analysed data.
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      title:
+        description: A short name for the analysis, by which a study component refers to it.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Nuclear tracking and division counting
+        annotations:
+          metaseed_tier: required
+      analysis_overview:
+        description: How image analysis was carried out.
+        range: string
+        required: true
+        examples:
+        - value: Nuclei were segmented with StarDist and tracked with TrackMate; divisions were counted
+            per hour within 300 micrometres of the quiescent centre
+        annotations:
+          metaseed_tier: required
+  Annotation:
+    description: 'Annotations on the images: what was annotated, how, by what criteria and how completely
+      (the MIFA module the BioImage Archive attaches to REMBI).'
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      title:
+        description: A short name for the annotation set.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: Nuclear segmentation masks
+        annotations:
+          metaseed_tier: required
+      annotation_overview:
+        description: What was annotated and why.
+        range: string
+        required: true
+        examples:
+        - value: Segmentation of every nucleus in the meristem at every time point, used to count divisions
+        annotations:
+          metaseed_tier: required
+      annotation_method:
+        description: 'How the annotations were made: manually, by which tool, by which model.'
+        range: string
+        required: true
+        examples:
+        - value: StarDist 3D model trained on 20 manually annotated stacks, then corrected by hand
+        annotations:
+          metaseed_tier: required
+      annotation_type:
+        description: The kinds of annotation in the set.
+        multivalued: true
+        range: Annotation_annotation_type
+        annotations:
+          metaseed_example:
+            value:
+            - segmentation mask
+            - tracks
+          metaseed_tier: recommended
+      annotation_criteria:
+        description: The criteria by which annotations were assigned.
+        range: string
+        examples:
+        - value: A nucleus is one connected H2B-GFP signal above the local background
+        annotations:
+          metaseed_tier: optional
+      annotation_coverage:
+        description: How much of the data is annotated.
+        range: string
+        examples:
+        - value: All time points of all replicates in both components
+        annotations:
+          metaseed_tier: optional
+      annotation_confidence_level:
+        description: How confident the annotations are, and how that was assessed.
+        range: string
+        examples:
+        - value: Manual check of 10 percent of the masks found 97 percent agreement
+        annotations:
+          metaseed_tier: optional
+      authors:
+        description: The people who made the annotations, where they differ from the study's authors.
+        multivalued: true
+        range: Author
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_tier: optional
+      file_metadata:
+        description: Per-file metadata for the annotation files.
+        multivalued: true
+        range: FileLevelMetadata
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_tier: optional
+  Author:
+    description: A person who contributed to the study, with their affiliation. The first author listed
+      is the submitter unless a role says otherwise.
+    attributes:
+      study_id:
+        description: Reference to parent Study
+        range: string
+        required: true
+        examples:
+        - value: S-BIAD0001
+        annotations:
+          metaseed_reference: Study.identifier
+      last_name:
+        description: Last name.
+        range: string
+        required: true
+        examples:
+        - value: Submitter
+        annotations:
+          metaseed_is_label: true
+          metaseed_tier: required
+      first_name:
+        description: First name.
+        range: string
+        required: true
+        examples:
+        - value: Example
+        annotations:
+          metaseed_tier: required
+      email:
+        description: E-mail address.
+        range: string
+        examples:
+        - value: submitter@example.org
+        annotations:
+          metaseed_tier: optional
+      orcid:
+        description: ORCID identifier, if known, as sixteen digits in four groups.
+        range: string
+        examples:
+        - value: 0000-0002-1825-0097
+        pattern: ^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$
+        annotations:
+          metaseed_tier: recommended
+      role:
+        description: The person's role in the study; the submitter by default.
+        range: Author_role
+        examples:
+        - value: submitter
+        annotations:
+          metaseed_tier: optional
+      affiliation_name:
+        description: The name of the organisation the person is affiliated with.
+        range: string
+        required: true
+        examples:
+        - value: Example University, Department of Plant Sciences
+        annotations:
+          metaseed_tier: required
+      affiliation_url:
+        description: The organisation's identifier as a URL; a ROR identifier is recommended.
+        range: string
+        examples:
+        - value: https://ror.org/02e2c7k09
+        annotations:
+          metaseed_tier: recommended
+      affiliation_address:
+        description: The organisation's address, where it has no identifier URL.
+        range: string
+        examples:
+        - value: 1 Example Street, Exampleton, Exampleland
+        annotations:
+          metaseed_tier: optional
+  FileLevelMetadata:
+    description: 'Metadata of one annotation file: which image it annotates, what kind of annotation it
+      holds, and how it was derived.'
+    attributes:
+      annotation_title:
+        description: The title of the annotation this file belongs to.
+        range: string
+        required: true
+        examples:
+        - value: Nuclear segmentation masks
+        annotations:
+          metaseed_reference: Annotation.title
+          metaseed_tier: required
+      annotation_id:
+        description: A unique identifier of this annotation file.
+        range: string
+        required: true
+        identifier: true
+        examples:
+        - value: masks/root_control_rep1_t001.tiff
+        annotations:
+          metaseed_tier: required
+      source_image_id:
+        description: The image the annotation refers to.
+        range: string
+        required: true
+        examples:
+        - value: root_control_rep1.ome.tiff
+        annotations:
+          metaseed_tier: required
+      annotation_type:
+        description: The kinds of annotation the file holds, such as segmentation mask or class label.
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - segmentation mask
+          metaseed_tier: optional
+      transformations:
+        description: Any transformations applied to the source image before annotation.
+        range: string
+        examples:
+        - value: Gaussian blur with sigma 1 before segmentation
+        annotations:
+          metaseed_tier: optional
+      spatial_information:
+        description: Where in the source image the annotation applies, as coordinates or a description.
+        range: string
+        examples:
+        - value: Whole stack, time point 1
+        annotations:
+          metaseed_tier: optional
+      annotation_creation_time:
+        description: When the annotation was created.
+        range: datetime
+        examples:
+        - value: '2024-04-02T14:30:00+00:00'
+        annotations:
+          metaseed_tier: optional
+enums:
+  Study_rembi_version:
+    permissible_values:
+      '1.5': {}
+  Study_license:
+    permissible_values:
+      CC0: {}
+      CC BY 4.0: {}
+  Link_link_type:
+    permissible_values:
+      repository: {}
+      protocol: {}
+      related dataset: {}
+      software: {}
+      other: {}
+  StudyComponent_rembi_version:
+    permissible_values:
+      '1.5': {}
+  ImageFile_file_format:
+    permissible_values:
+      OME-TIFF: {}
+      OME-Zarr: {}
+      TIFF: {}
+      CZI: {}
+      ND2: {}
+      LIF: {}
+      PNG: {}
+      JPEG: {}
+      HDF5: {}
+      other: {}
+  Annotation_annotation_type:
+    permissible_values:
+      class labels: {}
+      bounding boxes: {}
+      counts: {}
+      derived annotations: {}
+      geometrical annotations: {}
+      graphs: {}
+      point annotations: {}
+      segmentation mask: {}
+      tracks: {}
+      weak annotations: {}
+      other: {}
+  Author_role:
+    permissible_values:
+      submitter: {}
+      principal investigator: {}
+      data acquisition: {}
+      data analysis: {}
+      corresponding author: {}
+annotations:
+  metaseed_annotations: plain
+  metaseed_ontology: fbbi

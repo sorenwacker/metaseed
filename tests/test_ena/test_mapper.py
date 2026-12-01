@@ -43,7 +43,7 @@ def test_accessions_and_references_are_mapped():
     samples = {s["alias"]: s for s in _by_type(client, "Sample")}
     assert samples["SAMEA001"]["study_ref"] == "PRJEB10000"
     assert samples["SAMEA001"]["scientific_name"] == "Zea mays"
-    assert samples["SAMEA001"]["taxon_id"] == 4577  # coerced from the string "4577"
+    assert samples["SAMEA001"]["taxon_id"] == "NCBITaxon:4577"  # from the string "4577"
 
     runs = {r["alias"]: r for r in _by_type(client, "Run")}
     assert runs["ERR001"]["experiment_ref"] == "ERX001"

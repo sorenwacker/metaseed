@@ -76,7 +76,8 @@ guess, and one that cannot be read at all is left unset for `validate()` to
 report.
 
 The Portal reports every column as a string, so the six declared fields the
-profile does not type as a string are coerced on the way in: `taxon_id` and
+profile does not type as a string are coerced on the way in: `taxon_id` to the
+NCBI Taxonomy term (`NCBITaxon:3702`, a [taxon field](../api/schema-specs.md#taxon-fields)),
 `insert_size` to integer, `insert_size_stddev` and the two `lat_lon` components
 to float, `environmental_sample` to boolean, and `run_date` to a date. ENA
 writes a run date either as `YYYY-MM-DD` or with a time part

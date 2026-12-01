@@ -1,0 +1,1678 @@
+id: urn:metaseed:profile:darwin-core:1.0
+name: darwin-core
+version: '1.0'
+title: Darwin Core
+description: Biodiversity occurrence data standard for species observations and specimen records
+prefixes:
+  linkml: https://w3id.org/linkml/
+  darwin-core: 'urn:metaseed:profile:darwin-core:1.0:'
+default_prefix: darwin-core
+default_range: string
+imports:
+- linkml:types
+classes:
+  Occurrence:
+    description: Evidence of an organism at a particular place and time
+    tree_root: true
+    attributes:
+      occurrenceID:
+        description: Unique identifier for the occurrence record
+        range: string
+        required: true
+        examples:
+        - value: urn:catalog:UWBM:Bird:89776
+        annotations:
+          metaseed_ontology_term: dwc:occurrenceID
+      basisOfRecord:
+        description: The specific nature of the data record
+        range: Occurrence_basisOfRecord
+        required: true
+        examples:
+        - value: HumanObservation
+        annotations:
+          metaseed_ontology_term: dwc:basisOfRecord
+          metaseed_constraints:
+            value:
+              enum:
+              - PreservedSpecimen
+              - FossilSpecimen
+              - LivingSpecimen
+              - MaterialSample
+              - MaterialCitation
+              - HumanObservation
+              - MachineObservation
+              - Occurrence
+          metaseed_options: null
+      individualCount:
+        description: Number of individuals present
+        range: integer
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_ontology_term: dwc:individualCount
+          metaseed_example: 1
+      organismQuantity:
+        description: Quantity of organisms
+        range: float
+        examples:
+        - value: '12.5'
+        annotations:
+          metaseed_ontology_term: dwc:organismQuantity
+          metaseed_example: 12.5
+      organismQuantityType:
+        description: Type of quantification (individuals, biomass, etc.)
+        range: string
+        examples:
+        - value: percent cover
+        annotations:
+          metaseed_ontology_term: dwc:organismQuantityType
+      sex:
+        description: Sex of the biological individual(s)
+        range: string
+        examples:
+        - value: female
+        annotations:
+          metaseed_ontology_term: dwc:sex
+      lifeStage:
+        description: Age class or life stage
+        range: string
+        examples:
+        - value: adult
+        annotations:
+          metaseed_ontology_term: dwc:lifeStage
+      reproductiveCondition:
+        description: Reproductive condition of the biological individual
+        range: string
+        examples:
+        - value: flowering
+        annotations:
+          metaseed_ontology_term: dwc:reproductiveCondition
+      behavior:
+        description: Behavior shown by the subject
+        range: string
+        examples:
+        - value: foraging
+        annotations:
+          metaseed_ontology_term: dwc:behavior
+      establishmentMeans:
+        description: Process by which organism established (native, introduced, etc.)
+        range: string
+        examples:
+        - value: native
+        annotations:
+          metaseed_ontology_term: dwc:establishmentMeans
+      degreeOfEstablishment:
+        description: Degree to which organism survives and reproduces
+        range: string
+        examples:
+        - value: established
+        annotations:
+          metaseed_ontology_term: dwc:degreeOfEstablishment
+      pathway:
+        description: Process by which organism came to be in location
+        range: string
+        examples:
+        - value: natural dispersal
+        annotations:
+          metaseed_ontology_term: dwc:pathway
+      occurrenceStatus:
+        description: Statement about presence or absence
+        range: Occurrence_occurrenceStatus
+        examples:
+        - value: present
+        annotations:
+          metaseed_ontology_term: dwc:occurrenceStatus
+          metaseed_constraints:
+            value:
+              enum:
+              - present
+              - absent
+          metaseed_options: null
+      preparations:
+        description: Preparation or preservation method for specimen
+        range: string
+        examples:
+        - value: pressed and dried herbarium sheet
+        annotations:
+          metaseed_ontology_term: dwc:preparations
+      disposition:
+        description: Current state of specimen (in collection, lost, etc.)
+        range: string
+        examples:
+        - value: in collection
+        annotations:
+          metaseed_ontology_term: dwc:disposition
+      associatedMedia:
+        description: List of identifiers for associated media
+        range: string
+        examples:
+        - value: https://example.org/media/89776.jpg
+        annotations:
+          metaseed_ontology_term: dwc:associatedMedia
+      associatedReferences:
+        description: List of identifiers for associated literature
+        range: string
+        examples:
+        - value: https://doi.org/10.1234/example.2024.001
+        annotations:
+          metaseed_ontology_term: dwc:associatedReferences
+      associatedSequences:
+        description: List of identifiers for genetic sequence data
+        range: string
+        examples:
+        - value: https://www.ebi.ac.uk/ena/browser/view/ERS123456
+        annotations:
+          metaseed_ontology_term: dwc:associatedSequences
+      associatedTaxa:
+        description: List of identifiers for associated taxa
+        range: string
+        examples:
+        - value: 'host: Quercus robur'
+        annotations:
+          metaseed_ontology_term: dwc:associatedTaxa
+      otherCatalogNumbers:
+        description: Previous or alternate catalog numbers
+        range: string
+        examples:
+        - value: FMNH:Mammal:1234
+        annotations:
+          metaseed_ontology_term: dwc:otherCatalogNumbers
+      occurrenceRemarks:
+        description: Comments about the occurrence
+        range: string
+        examples:
+        - value: Found on the north-facing slope under a fallen log
+        annotations:
+          metaseed_ontology_term: dwc:occurrenceRemarks
+      recordedBy:
+        description: Person(s) responsible for recording the occurrence
+        range: string
+        examples:
+        - value: Example Recorder
+        annotations:
+          metaseed_ontology_term: dwc:recordedBy
+      recordedByID:
+        description: Identifier for the person(s) who recorded
+        range: string
+        examples:
+        - value: https://orcid.org/0000-0002-1825-0097
+        annotations:
+          metaseed_ontology_term: dwc:recordedByID
+      event:
+        description: The sampling event
+        range: Event
+        inlined: true
+      identifications:
+        description: Taxonomic identifications
+        multivalued: true
+        range: Identification
+        inlined: true
+        inlined_as_list: true
+      organism:
+        description: The organism observed
+        range: Organism
+        inlined: true
+    annotations:
+      metaseed_ontology_term: dwc:Occurrence
+      metaseed_example:
+        value:
+          occurrenceID: urn:catalog:UWBM:Bird:89776
+          basisOfRecord: HumanObservation
+          individualCount: 1
+          occurrenceStatus: present
+          recordedBy: John Smith
+  Event:
+    description: An action that occurs at a place and during a period of time
+    attributes:
+      eventID:
+        description: Unique identifier for the sampling event
+        range: string
+        required: true
+        examples:
+        - value: EVT-2024-001
+        annotations:
+          metaseed_ontology_term: dwc:eventID
+      occurrenceID:
+        description: Reference to the parent Occurrence
+        range: string
+        required: true
+        examples:
+        - value: urn:catalog:UWBM:Bird:89776
+        annotations:
+          metaseed_ontology_term: dwc:occurrenceID
+          metaseed_reference: Occurrence.occurrenceID
+      parentEventID:
+        description: Identifier for the parent event
+        range: string
+        examples:
+        - value: EVT-2024
+        annotations:
+          metaseed_ontology_term: dwc:parentEventID
+          metaseed_reference: Event.eventID
+          metaseed_reference_scope: external
+      eventDate:
+        description: Date or date-time of the event (ISO 8601)
+        range: string
+        examples:
+        - value: '2024-06-15'
+        annotations:
+          metaseed_ontology_term: dwc:eventDate
+      eventTime:
+        description: Time of the event
+        range: string
+        examples:
+        - value: 08:30:00+02:00
+        annotations:
+          metaseed_ontology_term: dwc:eventTime
+      startDayOfYear:
+        description: Earliest ordinal day of the year (1-366)
+        range: integer
+        examples:
+        - value: '167'
+        minimum_value: 1
+        maximum_value: 366
+        annotations:
+          metaseed_ontology_term: dwc:startDayOfYear
+          metaseed_example: 167
+      endDayOfYear:
+        description: Latest ordinal day of the year (1-366)
+        range: integer
+        examples:
+        - value: '167'
+        minimum_value: 1
+        maximum_value: 366
+        annotations:
+          metaseed_ontology_term: dwc:endDayOfYear
+          metaseed_example: 167
+      year:
+        description: Four-digit year
+        range: integer
+        examples:
+        - value: '2024'
+        annotations:
+          metaseed_ontology_term: dwc:year
+          metaseed_example: 2024
+      month:
+        description: Ordinal month (1-12)
+        range: integer
+        examples:
+        - value: '6'
+        minimum_value: 1
+        maximum_value: 12
+        annotations:
+          metaseed_ontology_term: dwc:month
+          metaseed_example: 6
+      day:
+        description: Integer day of the month (1-31)
+        range: integer
+        examples:
+        - value: '15'
+        minimum_value: 1
+        maximum_value: 31
+        annotations:
+          metaseed_ontology_term: dwc:day
+          metaseed_example: 15
+      verbatimEventDate:
+        description: Original date-related information
+        range: string
+        examples:
+        - value: 15 June 2024, morning
+        annotations:
+          metaseed_ontology_term: dwc:verbatimEventDate
+      habitat:
+        description: Category or description of habitat
+        range: string
+        examples:
+        - value: oak-hornbeam forest edge
+        annotations:
+          metaseed_ontology_term: dwc:habitat
+      samplingProtocol:
+        description: Names or descriptions of sampling methods
+        range: string
+        examples:
+        - value: point count
+        annotations:
+          metaseed_ontology_term: dwc:samplingProtocol
+      sampleSizeValue:
+        description: Numeric value for sample size measurement
+        range: float
+        examples:
+        - value: '100.0'
+        annotations:
+          metaseed_ontology_term: dwc:sampleSizeValue
+          metaseed_example: 100.0
+      sampleSizeUnit:
+        description: Unit of measurement for sample size
+        range: string
+        examples:
+        - value: meters
+        annotations:
+          metaseed_ontology_term: dwc:sampleSizeUnit
+      samplingEffort:
+        description: Amount of effort expended during the event
+        range: string
+        examples:
+        - value: 40 trap-nights
+        annotations:
+          metaseed_ontology_term: dwc:samplingEffort
+      fieldNumber:
+        description: Identifier given during field work
+        range: string
+        examples:
+        - value: RV-2024-17
+        annotations:
+          metaseed_ontology_term: dwc:fieldNumber
+      fieldNotes:
+        description: Reference to or text of field notes
+        range: string
+        examples:
+        - value: Notebook 12, page 34
+        annotations:
+          metaseed_ontology_term: dwc:fieldNotes
+      eventRemarks:
+        description: Comments about the event
+        range: string
+        examples:
+        - value: Light rain during the second hour
+        annotations:
+          metaseed_ontology_term: dwc:eventRemarks
+      location:
+        description: The geographic location
+        range: Location
+        inlined: true
+    annotations:
+      metaseed_ontology_term: dwc:Event
+      metaseed_example:
+        value:
+          eventID: EVT-2024-001
+          occurrenceID: urn:catalog:UWBM:Bird:89776
+          eventDate: '2024-06-15'
+          samplingProtocol: point count
+          sampleSizeValue: 100
+          sampleSizeUnit: meters
+  Location:
+    description: A spatial region or named place
+    attributes:
+      locationID:
+        description: Unique identifier for the location
+        range: string
+        examples:
+        - value: LOC-001
+        annotations:
+          metaseed_ontology_term: dwc:locationID
+      eventID:
+        description: Reference to the parent Event
+        range: string
+        required: true
+        examples:
+        - value: EVT-2024-001
+        annotations:
+          metaseed_ontology_term: dwc:eventID
+          metaseed_reference: Event.eventID
+      higherGeographyID:
+        description: Identifier for the geographic region
+        range: string
+        examples:
+        - value: http://vocab.getty.edu/tgn/7000084
+        annotations:
+          metaseed_ontology_term: dwc:higherGeographyID
+      higherGeography:
+        description: Geographic names less specific than locality
+        range: string
+        examples:
+        - value: Europe; Exampleland; Example Province
+        annotations:
+          metaseed_ontology_term: dwc:higherGeography
+      continent:
+        description: Name of the continent
+        range: string
+        examples:
+        - value: Europe
+        annotations:
+          metaseed_ontology_term: dwc:continent
+      waterBody:
+        description: Name of the water body
+        range: string
+        examples:
+        - value: Example Lake
+        annotations:
+          metaseed_ontology_term: dwc:waterBody
+      islandGroup:
+        description: Name of the island group
+        range: string
+        examples:
+        - value: Example Archipelago
+        annotations:
+          metaseed_ontology_term: dwc:islandGroup
+      island:
+        description: Name of the island
+        range: string
+        examples:
+        - value: Example Island
+        annotations:
+          metaseed_ontology_term: dwc:island
+      country:
+        description: Name of the country
+        range: string
+        examples:
+        - value: Exampleland
+        annotations:
+          metaseed_ontology_term: dwc:country
+      countryCode:
+        description: Standard country code (ISO 3166-1-alpha-2)
+        range: string
+        examples:
+        - value: XX
+        annotations:
+          metaseed_ontology_term: dwc:countryCode
+          metaseed_constraints:
+            value:
+              min_length: 2
+              max_length: 2
+      stateProvince:
+        description: Name of state, province, or region
+        range: string
+        examples:
+        - value: Example Province
+        annotations:
+          metaseed_ontology_term: dwc:stateProvince
+      county:
+        description: Name of the county or shire
+        range: string
+        examples:
+        - value: Example County
+        annotations:
+          metaseed_ontology_term: dwc:county
+      municipality:
+        description: Name of the municipality
+        range: string
+        examples:
+        - value: Exampleton
+        annotations:
+          metaseed_ontology_term: dwc:municipality
+      locality:
+        description: Specific description of the place
+        range: string
+        examples:
+        - value: Forest Park, 2 km north of Exampleton
+        annotations:
+          metaseed_ontology_term: dwc:locality
+      verbatimLocality:
+        description: Original textual description of the place
+        range: string
+        examples:
+        - value: Forest Park nr. Exampleton
+        annotations:
+          metaseed_ontology_term: dwc:verbatimLocality
+      minimumElevationInMeters:
+        description: Lower limit of elevation range
+        range: float
+        examples:
+        - value: '120.0'
+        annotations:
+          metaseed_ontology_term: dwc:minimumElevationInMeters
+          metaseed_example: 120.0
+      maximumElevationInMeters:
+        description: Upper limit of elevation range
+        range: float
+        examples:
+        - value: '135.0'
+        annotations:
+          metaseed_ontology_term: dwc:maximumElevationInMeters
+          metaseed_example: 135.0
+      verbatimElevation:
+        description: Original elevation description
+        range: string
+        examples:
+        - value: 120-135 m
+        annotations:
+          metaseed_ontology_term: dwc:verbatimElevation
+      minimumDepthInMeters:
+        description: Lesser depth of a range
+        range: float
+        examples:
+        - value: '0.5'
+        annotations:
+          metaseed_ontology_term: dwc:minimumDepthInMeters
+          metaseed_example: 0.5
+      maximumDepthInMeters:
+        description: Greater depth of a range
+        range: float
+        examples:
+        - value: '2.0'
+        annotations:
+          metaseed_ontology_term: dwc:maximumDepthInMeters
+          metaseed_example: 2.0
+      verbatimDepth:
+        description: Original depth description
+        range: string
+        examples:
+        - value: 0.5-2 m
+        annotations:
+          metaseed_ontology_term: dwc:verbatimDepth
+      minimumDistanceAboveSurfaceInMeters:
+        description: Lesser distance above surface
+        range: float
+        examples:
+        - value: '1.5'
+        annotations:
+          metaseed_ontology_term: dwc:minimumDistanceAboveSurfaceInMeters
+          metaseed_example: 1.5
+      maximumDistanceAboveSurfaceInMeters:
+        description: Greater distance above surface
+        range: float
+        examples:
+        - value: '3.0'
+        annotations:
+          metaseed_ontology_term: dwc:maximumDistanceAboveSurfaceInMeters
+          metaseed_example: 3.0
+      locationAccordingTo:
+        description: Source of location information
+        range: string
+        examples:
+        - value: Example national topographic map 1:25000
+        annotations:
+          metaseed_ontology_term: dwc:locationAccordingTo
+      locationRemarks:
+        description: Comments about the location
+        range: string
+        examples:
+        - value: Under the canopy of a single mature oak
+        annotations:
+          metaseed_ontology_term: dwc:locationRemarks
+      decimalLatitude:
+        description: Geographic latitude in decimal degrees
+        range: float
+        examples:
+        - value: '45.5231'
+        minimum_value: -90.0
+        maximum_value: 90.0
+        annotations:
+          metaseed_ontology_term: dwc:decimalLatitude
+          metaseed_example: 45.5231
+      decimalLongitude:
+        description: Geographic longitude in decimal degrees
+        range: float
+        examples:
+        - value: '-122.6765'
+        minimum_value: -180.0
+        maximum_value: 180.0
+        annotations:
+          metaseed_ontology_term: dwc:decimalLongitude
+          metaseed_example: -122.6765
+      geodeticDatum:
+        description: Geodetic datum (e.g., WGS84)
+        range: string
+        examples:
+        - value: WGS84
+        annotations:
+          metaseed_ontology_term: dwc:geodeticDatum
+      coordinateUncertaintyInMeters:
+        description: Horizontal distance from coordinates describing smallest circle containing location
+        range: float
+        examples:
+        - value: '30.0'
+        minimum_value: 0.0
+        annotations:
+          metaseed_ontology_term: dwc:coordinateUncertaintyInMeters
+          metaseed_example: 30.0
+      coordinatePrecision:
+        description: Decimal precision of the coordinates
+        range: float
+        examples:
+        - value: '0.0001'
+        annotations:
+          metaseed_ontology_term: dwc:coordinatePrecision
+          metaseed_example: 0.0001
+      pointRadiusSpatialFit:
+        description: Ratio of area of point-radius to area of true spatial representation
+        range: float
+        examples:
+        - value: '1.0'
+        annotations:
+          metaseed_ontology_term: dwc:pointRadiusSpatialFit
+          metaseed_example: 1.0
+      verbatimCoordinates:
+        description: Original spatial coordinates
+        range: string
+        examples:
+        - value: 45 31 23 N 122 40 35 W
+        annotations:
+          metaseed_ontology_term: dwc:verbatimCoordinates
+      verbatimLatitude:
+        description: Original latitude
+        range: string
+        examples:
+        - value: 45 31 23 N
+        annotations:
+          metaseed_ontology_term: dwc:verbatimLatitude
+      verbatimLongitude:
+        description: Original longitude
+        range: string
+        examples:
+        - value: 122 40 35 W
+        annotations:
+          metaseed_ontology_term: dwc:verbatimLongitude
+      verbatimCoordinateSystem:
+        description: Coordinate system for verbatim coordinates
+        range: string
+        examples:
+        - value: degrees minutes seconds
+        annotations:
+          metaseed_ontology_term: dwc:verbatimCoordinateSystem
+      verbatimSRS:
+        description: Spatial reference system for verbatim coordinates
+        range: string
+        examples:
+        - value: EPSG:4326
+        annotations:
+          metaseed_ontology_term: dwc:verbatimSRS
+      footprintWKT:
+        description: Well-Known Text representation of spatial footprint
+        range: string
+        examples:
+        - value: POLYGON ((-122.68 45.52, -122.67 45.52, -122.67 45.53, -122.68 45.53, -122.68 45.52))
+        annotations:
+          metaseed_ontology_term: dwc:footprintWKT
+      footprintSRS:
+        description: Spatial reference system for footprintWKT
+        range: string
+        examples:
+        - value: EPSG:4326
+        annotations:
+          metaseed_ontology_term: dwc:footprintSRS
+      footprintSpatialFit:
+        description: Ratio of footprint area to actual spatial extent
+        range: float
+        examples:
+        - value: '1.0'
+        annotations:
+          metaseed_ontology_term: dwc:footprintSpatialFit
+          metaseed_example: 1.0
+      georeferencedBy:
+        description: Person(s) who georeferenced the location
+        range: string
+        examples:
+        - value: Example Georeferencer
+        annotations:
+          metaseed_ontology_term: dwc:georeferencedBy
+      georeferencedDate:
+        description: Date on which location was georeferenced
+        range: string
+        examples:
+        - value: '2024-06-20'
+        annotations:
+          metaseed_ontology_term: dwc:georeferencedDate
+      georeferenceProtocol:
+        description: Description of georeferencing methods
+        range: string
+        examples:
+        - value: Georeferencing Quick Reference Guide (Zermoglio et al. 2020)
+        annotations:
+          metaseed_ontology_term: dwc:georeferenceProtocol
+      georeferenceSources:
+        description: Resources used to georeference
+        range: string
+        examples:
+        - value: GPS reading; Example topographic map
+        annotations:
+          metaseed_ontology_term: dwc:georeferenceSources
+      georeferenceRemarks:
+        description: Comments about the georeference
+        range: string
+        examples:
+        - value: Coordinates taken at the trap line midpoint
+        annotations:
+          metaseed_ontology_term: dwc:georeferenceRemarks
+    annotations:
+      metaseed_ontology_term: dcterms:Location
+      metaseed_example:
+        value:
+          locationID: LOC-001
+          eventID: EVT-2024-001
+          decimalLatitude: 45.5231
+          decimalLongitude: -122.6765
+          geodeticDatum: WGS84
+          country: Exampleland
+          stateProvince: Example Province
+          locality: Forest Park
+  Identification:
+    description: A taxonomic determination (assignment of a taxon to an organism)
+    attributes:
+      identificationID:
+        description: Unique identifier for the identification
+        range: string
+        examples:
+        - value: ID-2024-001
+        annotations:
+          metaseed_ontology_term: dwc:identificationID
+      occurrenceID:
+        description: Reference to the parent Occurrence
+        range: string
+        required: true
+        examples:
+        - value: urn:catalog:UWBM:Bird:89776
+        annotations:
+          metaseed_ontology_term: dwc:occurrenceID
+          metaseed_reference: Occurrence.occurrenceID
+      verbatimIdentification:
+        description: String representing the taxonomic identification as it appeared
+        range: string
+        examples:
+        - value: Puma concolor
+        annotations:
+          metaseed_ontology_term: dwc:verbatimIdentification
+      identificationQualifier:
+        description: Expression of uncertainty (cf., aff., etc.)
+        range: string
+        examples:
+        - value: cf.
+        annotations:
+          metaseed_ontology_term: dwc:identificationQualifier
+      typeStatus:
+        description: Nomenclatural type designation
+        range: string
+        examples:
+        - value: holotype of Puma concolor couguar
+        annotations:
+          metaseed_ontology_term: dwc:typeStatus
+      identifiedBy:
+        description: Person(s) who assigned the taxon
+        range: string
+        examples:
+        - value: Example Identifier
+        annotations:
+          metaseed_ontology_term: dwc:identifiedBy
+      identifiedByID:
+        description: Identifier for the person(s) who identified
+        range: string
+        examples:
+        - value: https://orcid.org/0000-0002-1825-0097
+        annotations:
+          metaseed_ontology_term: dwc:identifiedByID
+      dateIdentified:
+        description: Date on which the identification was made
+        range: string
+        examples:
+        - value: '2024-06-15'
+        annotations:
+          metaseed_ontology_term: dwc:dateIdentified
+      identificationReferences:
+        description: References used in the identification
+        range: string
+        examples:
+        - value: Example Field Guide to Mammals, 3rd edition
+        annotations:
+          metaseed_ontology_term: dwc:identificationReferences
+      identificationVerificationStatus:
+        description: Indicator of the extent to which identification has been verified
+        range: string
+        examples:
+        - value: verified by expert
+        annotations:
+          metaseed_ontology_term: dwc:identificationVerificationStatus
+      identificationRemarks:
+        description: Comments about the identification
+        range: string
+        examples:
+        - value: Distinguished from Lynx by the long tail
+        annotations:
+          metaseed_ontology_term: dwc:identificationRemarks
+      taxon:
+        description: The identified taxon
+        range: Taxon
+        inlined: true
+    annotations:
+      metaseed_ontology_term: dwc:Identification
+      metaseed_example:
+        value:
+          identificationID: ID-2024-001
+          occurrenceID: urn:catalog:UWBM:Bird:89776
+          identifiedBy: Jane Doe
+          dateIdentified: '2024-06-15'
+          identificationVerificationStatus: verified by expert
+  Taxon:
+    description: A group of organisms considered by taxonomists to form a homogeneous unit
+    attributes:
+      taxonID:
+        description: Unique identifier for the taxon
+        range: string
+        required: true
+        examples:
+        - value: urn:lsid:catalogueoflife.org:taxon:d79c11aa-29c1-102b-9a4a-00304854f820
+        annotations:
+          metaseed_ontology_term: dwc:taxonID
+      identificationID:
+        description: Reference to the parent Identification
+        range: string
+        required: true
+        examples:
+        - value: ID-2024-001
+        annotations:
+          metaseed_ontology_term: dwc:identificationID
+      scientificNameID:
+        description: Identifier for the nomenclatural details
+        range: string
+        examples:
+        - value: urn:lsid:ipni.org:names:37829-1:1.3
+        annotations:
+          metaseed_ontology_term: dwc:scientificNameID
+      acceptedNameUsageID:
+        description: Identifier for the accepted name usage
+        range: string
+        examples:
+        - value: urn:lsid:catalogueoflife.org:taxon:d79c11aa-29c1-102b-9a4a-00304854f820
+        annotations:
+          metaseed_ontology_term: dwc:acceptedNameUsageID
+          metaseed_reference: Taxon.taxonID
+          metaseed_reference_scope: external
+      parentNameUsageID:
+        description: Identifier for the parent taxon
+        range: string
+        examples:
+        - value: urn:lsid:catalogueoflife.org:taxon:5a5b2a2a-0b6a-11e0-8d27-00304854f820
+        annotations:
+          metaseed_ontology_term: dwc:parentNameUsageID
+          metaseed_reference: Taxon.taxonID
+          metaseed_reference_scope: external
+      originalNameUsageID:
+        description: Identifier for the original name usage
+        range: string
+        examples:
+        - value: urn:lsid:catalogueoflife.org:taxon:d79c11aa-29c1-102b-9a4a-00304854f820
+        annotations:
+          metaseed_ontology_term: dwc:originalNameUsageID
+      nameAccordingToID:
+        description: Identifier for the reference for taxon concept
+        range: string
+        examples:
+        - value: https://doi.org/10.1234/example.2024.004
+        annotations:
+          metaseed_ontology_term: dwc:nameAccordingToID
+      namePublishedInID:
+        description: Identifier for the publication where name was established
+        range: string
+        examples:
+        - value: https://www.biodiversitylibrary.org/page/727013
+        annotations:
+          metaseed_ontology_term: dwc:namePublishedInID
+      taxonConceptID:
+        description: Identifier for the taxonomic concept
+        range: string
+        examples:
+        - value: https://www.catalogueoflife.org/data/taxon/4CGXQ
+        annotations:
+          metaseed_ontology_term: dwc:taxonConceptID
+      scientificName:
+        description: Full scientific name with authorship
+        range: string
+        required: true
+        examples:
+        - value: Puma concolor (Linnaeus, 1771)
+        annotations:
+          metaseed_ontology_term: dwc:scientificName
+      acceptedNameUsage:
+        description: Full name of the accepted taxon
+        range: string
+        examples:
+        - value: Puma concolor (Linnaeus, 1771)
+        annotations:
+          metaseed_ontology_term: dwc:acceptedNameUsage
+      parentNameUsage:
+        description: Full name of the parent taxon
+        range: string
+        examples:
+        - value: Puma Jardine, 1834
+        annotations:
+          metaseed_ontology_term: dwc:parentNameUsage
+      originalNameUsage:
+        description: Original combination for this name
+        range: string
+        examples:
+        - value: Felis concolor Linnaeus, 1771
+        annotations:
+          metaseed_ontology_term: dwc:originalNameUsage
+      nameAccordingTo:
+        description: Reference for taxon concept definition
+        range: string
+        examples:
+        - value: Mammal Species of the World, 3rd edition
+        annotations:
+          metaseed_ontology_term: dwc:nameAccordingTo
+      namePublishedIn:
+        description: Reference where name was originally published
+        range: string
+        examples:
+        - value: Linnaeus, C. (1771). Mantissa Plantarum. Regni Animalis Appendix
+        annotations:
+          metaseed_ontology_term: dwc:namePublishedIn
+      namePublishedInYear:
+        description: Year in which name was published
+        range: integer
+        examples:
+        - value: '1771'
+        annotations:
+          metaseed_ontology_term: dwc:namePublishedInYear
+          metaseed_example: 1771
+      higherClassification:
+        description: Full taxonomic hierarchy
+        range: string
+        examples:
+        - value: Animalia; Chordata; Mammalia; Carnivora; Felidae; Puma
+        annotations:
+          metaseed_ontology_term: dwc:higherClassification
+      kingdom:
+        description: Full scientific name of the kingdom
+        range: string
+        examples:
+        - value: Animalia
+        annotations:
+          metaseed_ontology_term: dwc:kingdom
+      phylum:
+        description: Full scientific name of the phylum
+        range: string
+        examples:
+        - value: Chordata
+        annotations:
+          metaseed_ontology_term: dwc:phylum
+      class:
+        description: Full scientific name of the class
+        range: string
+        examples:
+        - value: Mammalia
+        annotations:
+          metaseed_ontology_term: dwc:class
+      order:
+        description: Full scientific name of the order
+        range: string
+        examples:
+        - value: Carnivora
+        annotations:
+          metaseed_ontology_term: dwc:order
+      family:
+        description: Full scientific name of the family
+        range: string
+        examples:
+        - value: Felidae
+        annotations:
+          metaseed_ontology_term: dwc:family
+      subfamily:
+        description: Full scientific name of the subfamily
+        range: string
+        examples:
+        - value: Felinae
+        annotations:
+          metaseed_ontology_term: dwc:subfamily
+      genus:
+        description: Full scientific name of the genus
+        range: string
+        examples:
+        - value: Puma
+        annotations:
+          metaseed_ontology_term: dwc:genus
+      genericName:
+        description: Genus part of the scientificName
+        range: string
+        examples:
+        - value: Puma
+        annotations:
+          metaseed_ontology_term: dwc:genericName
+      subgenus:
+        description: Full scientific name of the subgenus
+        range: string
+        examples:
+        - value: Puma
+        annotations:
+          metaseed_ontology_term: dwc:subgenus
+      infragenericEpithet:
+        description: Infrageneric part of a binomial name
+        range: string
+        examples:
+        - value: Puma
+        annotations:
+          metaseed_ontology_term: dwc:infragenericEpithet
+      specificEpithet:
+        description: Name of the species epithet
+        range: string
+        examples:
+        - value: concolor
+        annotations:
+          metaseed_ontology_term: dwc:specificEpithet
+      infraspecificEpithet:
+        description: Name of the infraspecific epithet
+        range: string
+        examples:
+        - value: couguar
+        annotations:
+          metaseed_ontology_term: dwc:infraspecificEpithet
+      cultivarEpithet:
+        description: Part of the name for a cultivar or cultivar group
+        range: string
+        examples:
+        - value: King Edward
+        annotations:
+          metaseed_ontology_term: dwc:cultivarEpithet
+      taxonRank:
+        description: Taxonomic rank of the most specific name
+        range: Taxon_taxonRank
+        examples:
+        - value: species
+        annotations:
+          metaseed_ontology_term: dwc:taxonRank
+          metaseed_constraints:
+            value:
+              enum:
+              - kingdom
+              - phylum
+              - class
+              - order
+              - family
+              - subfamily
+              - genus
+              - subgenus
+              - species
+              - subspecies
+              - variety
+              - form
+          metaseed_options: null
+      verbatimTaxonRank:
+        description: Taxonomic rank as it appeared in original record
+        range: string
+        examples:
+        - value: sp.
+        annotations:
+          metaseed_ontology_term: dwc:verbatimTaxonRank
+      scientificNameAuthorship:
+        description: Authorship for scientificName
+        range: string
+        examples:
+        - value: (Linnaeus, 1771)
+        annotations:
+          metaseed_ontology_term: dwc:scientificNameAuthorship
+      vernacularName:
+        description: Common or vernacular name
+        range: string
+        examples:
+        - value: cougar
+        annotations:
+          metaseed_ontology_term: dwc:vernacularName
+      nomenclaturalCode:
+        description: Nomenclatural code under which name is constructed
+        range: string
+        examples:
+        - value: ICZN
+        annotations:
+          metaseed_ontology_term: dwc:nomenclaturalCode
+      taxonomicStatus:
+        description: Status of the use of scientificName (accepted, synonym)
+        range: string
+        examples:
+        - value: accepted
+        annotations:
+          metaseed_ontology_term: dwc:taxonomicStatus
+      nomenclaturalStatus:
+        description: Status related to original publication
+        range: Taxon_nomenclaturalStatus
+        examples:
+        - value: valid
+        annotations:
+          metaseed_ontology_term: dwc:nomenclaturalStatus
+          metaseed_constraints:
+            value:
+              enum:
+              - available
+              - valid
+              - accepted
+              - synonym
+              - homotypicSynonym
+              - heterotypicSynonym
+          metaseed_options: null
+      taxonRemarks:
+        description: Comments about the taxon
+        range: string
+        examples:
+        - value: Also known as the mountain lion or puma
+        annotations:
+          metaseed_ontology_term: dwc:taxonRemarks
+    annotations:
+      metaseed_ontology_term: dwc:Taxon
+      metaseed_example:
+        value:
+          taxonID: urn:lsid:catalogueoflife.org:taxon:d79c11aa-29c1-102b-9a4a-00304854f820
+          identificationID: ID-2024-001
+          scientificName: Puma concolor (Linnaeus, 1771)
+          kingdom: Animalia
+          phylum: Chordata
+          class: Mammalia
+          order: Carnivora
+          family: Felidae
+          genus: Puma
+          specificEpithet: concolor
+          taxonRank: species
+  Organism:
+    description: A particular organism or defined group of organisms
+    attributes:
+      organismID:
+        description: Unique identifier for the organism
+        range: string
+        required: true
+        examples:
+        - value: ORG-2024-001
+        annotations:
+          metaseed_ontology_term: dwc:organismID
+      occurrenceID:
+        description: Reference to the parent Occurrence
+        range: string
+        required: true
+        examples:
+        - value: urn:catalog:UWBM:Bird:89776
+        annotations:
+          metaseed_ontology_term: dwc:occurrenceID
+          metaseed_reference: Occurrence.occurrenceID
+      organismName:
+        description: Textual name or label for the organism
+        range: string
+        examples:
+        - value: Cheeta
+        annotations:
+          metaseed_ontology_term: dwc:organismName
+      organismScope:
+        description: Description of the kind of organism instance
+        range: string
+        examples:
+        - value: individual
+        annotations:
+          metaseed_ontology_term: dwc:organismScope
+      associatedOccurrences:
+        description: List of identifiers for associated occurrence records
+        range: string
+        examples:
+        - value: 'sighting of: urn:catalog:UWBM:Bird:89777'
+        annotations:
+          metaseed_ontology_term: dwc:associatedOccurrences
+      associatedOrganisms:
+        description: Relationships to other organisms
+        range: string
+        examples:
+        - value: 'sibling of: ORG-2024-002'
+        annotations:
+          metaseed_ontology_term: dwc:associatedOrganisms
+      previousIdentifications:
+        description: List of previous taxonomic identifications
+        range: string
+        examples:
+        - value: Felis concolor
+        annotations:
+          metaseed_ontology_term: dwc:previousIdentifications
+      organismRemarks:
+        description: Comments about the organism
+        range: string
+        examples:
+        - value: Radio-collared in 2023
+        annotations:
+          metaseed_ontology_term: dwc:organismRemarks
+    annotations:
+      metaseed_ontology_term: dwc:Organism
+      metaseed_example:
+        value:
+          organismID: ORG-2024-001
+          occurrenceID: urn:catalog:UWBM:Bird:89776
+          organismName: Cheeta
+          organismScope: individual
+  MaterialSample:
+    description: A physical result of a sampling event
+    attributes:
+      materialSampleID:
+        description: Unique identifier for the material sample
+        range: string
+        required: true
+        examples:
+        - value: MAT-2024-001
+        annotations:
+          metaseed_ontology_term: dwc:materialSampleID
+      materialEntityID:
+        description: Identifier for the material entity
+        range: string
+        examples:
+        - value: urn:catalog:UWBM:Mamm:12345
+        annotations:
+          metaseed_ontology_term: dwc:materialEntityID
+      preparations:
+        description: Preparation or preservation method
+        range: string
+        examples:
+        - value: tissue in ethanol
+        annotations:
+          metaseed_ontology_term: dwc:preparations
+      disposition:
+        description: Current state of the material sample
+        range: string
+        examples:
+        - value: in collection
+        annotations:
+          metaseed_ontology_term: dwc:disposition
+      verbatimLabel:
+        description: Original content of the label
+        range: string
+        examples:
+        - value: Puma concolor, Forest Park, 15.vi.2024, leg. Example Recorder
+        annotations:
+          metaseed_ontology_term: dwc:verbatimLabel
+    annotations:
+      metaseed_ontology_term: dwc:MaterialSample
+      metaseed_example:
+        value:
+          materialSampleID: MAT-2024-001
+  MeasurementOrFact:
+    description: A measurement or characteristic of an occurrence
+    attributes:
+      measurementID:
+        description: Unique identifier for the measurement
+        range: string
+        examples:
+        - value: MEAS-001
+        annotations:
+          metaseed_ontology_term: dwc:measurementID
+      parentMeasurementID:
+        description: Identifier for the parent measurement
+        range: string
+        examples:
+        - value: MEAS-000
+        annotations:
+          metaseed_ontology_term: dwc:parentMeasurementID
+      measurementType:
+        description: Nature of the measurement or characteristic
+        range: string
+        required: true
+        examples:
+        - value: body mass
+        annotations:
+          metaseed_ontology_term: dwc:measurementType
+      measurementValue:
+        description: Value of the measurement
+        range: string
+        examples:
+        - value: '45'
+        annotations:
+          metaseed_ontology_term: dwc:measurementValue
+      measurementAccuracy:
+        description: Accuracy of the measurement
+        range: string
+        examples:
+        - value: '0.5'
+        annotations:
+          metaseed_ontology_term: dwc:measurementAccuracy
+      measurementUnit:
+        description: Units for the measurement value
+        range: string
+        examples:
+        - value: kg
+        annotations:
+          metaseed_ontology_term: dwc:measurementUnit
+      measurementDeterminedBy:
+        description: Person(s) who made the measurement
+        range: string
+        examples:
+        - value: Example Recorder
+        annotations:
+          metaseed_ontology_term: dwc:measurementDeterminedBy
+      measurementDeterminedDate:
+        description: Date on which measurement was made
+        range: string
+        examples:
+        - value: '2024-06-15'
+        annotations:
+          metaseed_ontology_term: dwc:measurementDeterminedDate
+      measurementMethod:
+        description: Description of method used for measurement
+        range: string
+        examples:
+        - value: spring scale, animal in a sling
+        annotations:
+          metaseed_ontology_term: dwc:measurementMethod
+      measurementRemarks:
+        description: Comments about the measurement
+        range: string
+        examples:
+        - value: Measured before release
+        annotations:
+          metaseed_ontology_term: dwc:measurementRemarks
+    annotations:
+      metaseed_ontology_term: dwc:MeasurementOrFact
+      metaseed_example:
+        value:
+          measurementID: MEAS-001
+          measurementType: body mass
+          measurementValue: '45'
+          measurementUnit: kg
+  GeologicalContext:
+    description: Geological information for paleontological specimens
+    attributes:
+      geologicalContextID:
+        description: Unique identifier for the geological context
+        range: string
+        examples:
+        - value: GEO-001
+        annotations:
+          metaseed_ontology_term: dwc:geologicalContextID
+      earliestEonOrLowestEonothem:
+        description: Full name of the earliest possible geochronologic eon
+        range: string
+        examples:
+        - value: Phanerozoic
+        annotations:
+          metaseed_ontology_term: dwc:earliestEonOrLowestEonothem
+      latestEonOrHighestEonothem:
+        description: Full name of the latest possible geochronologic eon
+        range: string
+        examples:
+        - value: Phanerozoic
+        annotations:
+          metaseed_ontology_term: dwc:latestEonOrHighestEonothem
+      earliestEraOrLowestErathem:
+        description: Full name of the earliest possible geochronologic era
+        range: string
+        examples:
+        - value: Cenozoic
+        annotations:
+          metaseed_ontology_term: dwc:earliestEraOrLowestErathem
+      latestEraOrHighestErathem:
+        description: Full name of the latest possible geochronologic era
+        range: string
+        examples:
+        - value: Cenozoic
+        annotations:
+          metaseed_ontology_term: dwc:latestEraOrHighestErathem
+      earliestPeriodOrLowestSystem:
+        description: Full name of the earliest possible geochronologic period
+        range: string
+        examples:
+        - value: Quaternary
+        annotations:
+          metaseed_ontology_term: dwc:earliestPeriodOrLowestSystem
+      latestPeriodOrHighestSystem:
+        description: Full name of the latest possible geochronologic period
+        range: string
+        examples:
+        - value: Quaternary
+        annotations:
+          metaseed_ontology_term: dwc:latestPeriodOrHighestSystem
+      earliestEpochOrLowestSeries:
+        description: Full name of the earliest possible geochronologic epoch
+        range: string
+        examples:
+        - value: Pleistocene
+        annotations:
+          metaseed_ontology_term: dwc:earliestEpochOrLowestSeries
+      latestEpochOrHighestSeries:
+        description: Full name of the latest possible geochronologic epoch
+        range: string
+        examples:
+        - value: Holocene
+        annotations:
+          metaseed_ontology_term: dwc:latestEpochOrHighestSeries
+      earliestAgeOrLowestStage:
+        description: Full name of the earliest possible geochronologic age
+        range: string
+        examples:
+        - value: Late Pleistocene
+        annotations:
+          metaseed_ontology_term: dwc:earliestAgeOrLowestStage
+      latestAgeOrHighestStage:
+        description: Full name of the latest possible geochronologic age
+        range: string
+        examples:
+        - value: Meghalayan
+        annotations:
+          metaseed_ontology_term: dwc:latestAgeOrHighestStage
+      lowestBiostratigraphicZone:
+        description: Full name of the lowest possible biostratigraphic zone
+        range: string
+        examples:
+        - value: Rancholabrean
+        annotations:
+          metaseed_ontology_term: dwc:lowestBiostratigraphicZone
+      highestBiostratigraphicZone:
+        description: Full name of the highest possible biostratigraphic zone
+        range: string
+        examples:
+        - value: Rancholabrean
+        annotations:
+          metaseed_ontology_term: dwc:highestBiostratigraphicZone
+      lithostratigraphicTerms:
+        description: Lithostratigraphic names for the rock
+        range: string
+        examples:
+        - value: Example Formation, upper member
+        annotations:
+          metaseed_ontology_term: dwc:lithostratigraphicTerms
+      group:
+        description: Full name of the lithostratigraphic group
+        range: string
+        examples:
+        - value: Example Group
+        annotations:
+          metaseed_ontology_term: dwc:group
+      formation:
+        description: Full name of the lithostratigraphic formation
+        range: string
+        examples:
+        - value: Example Formation
+        annotations:
+          metaseed_ontology_term: dwc:formation
+      member:
+        description: Full name of the lithostratigraphic member
+        range: string
+        examples:
+        - value: Upper Example Member
+        annotations:
+          metaseed_ontology_term: dwc:member
+      bed:
+        description: Full name of the lithostratigraphic bed
+        range: string
+        examples:
+        - value: Bone bed 3
+        annotations:
+          metaseed_ontology_term: dwc:bed
+    annotations:
+      metaseed_ontology_term: dwc:GeologicalContext
+      metaseed_example:
+        value:
+          geologicalContextID: GEO-001
+          earliestEonOrLowestEonothem: Phanerozoic
+          latestEraOrHighestErathem: Cenozoic
+  ResourceRelationship:
+    description: A relationship between two resources
+    attributes:
+      resourceRelationshipID:
+        description: Unique identifier for the relationship
+        range: string
+        examples:
+        - value: REL-001
+        annotations:
+          metaseed_ontology_term: dwc:resourceRelationshipID
+      resourceID:
+        description: Identifier for the subject resource
+        range: string
+        required: true
+        examples:
+        - value: OCC-001
+        annotations:
+          metaseed_ontology_term: dwc:resourceID
+      relationshipOfResourceID:
+        description: Identifier for the relationship type
+        range: string
+        examples:
+        - value: http://rs.tdwg.org/dwc/terms/relationshipOfResource
+        annotations:
+          metaseed_ontology_term: dwc:relationshipOfResourceID
+      relatedResourceID:
+        description: Identifier for the related resource
+        range: string
+        required: true
+        examples:
+        - value: OCC-002
+        annotations:
+          metaseed_ontology_term: dwc:relatedResourceID
+      relationshipOfResource:
+        description: Description of the relationship
+        range: string
+        required: true
+        examples:
+        - value: mother of
+        annotations:
+          metaseed_ontology_term: dwc:relationshipOfResource
+      relationshipAccordingTo:
+        description: Source asserting the relationship
+        range: string
+        examples:
+        - value: Example Recorder
+        annotations:
+          metaseed_ontology_term: dwc:relationshipAccordingTo
+      relationshipEstablishedDate:
+        description: Date on which relationship was established
+        range: string
+        examples:
+        - value: '2024-06-15'
+        annotations:
+          metaseed_ontology_term: dwc:relationshipEstablishedDate
+      relationshipRemarks:
+        description: Comments about the relationship
+        range: string
+        examples:
+        - value: Observed nursing
+        annotations:
+          metaseed_ontology_term: dwc:relationshipRemarks
+    annotations:
+      metaseed_ontology_term: dwc:ResourceRelationship
+      metaseed_example:
+        value:
+          resourceRelationshipID: REL-001
+          resourceID: OCC-001
+          relatedResourceID: OCC-002
+          relationshipOfResource: mother of
+enums:
+  Occurrence_basisOfRecord:
+    permissible_values:
+      PreservedSpecimen: {}
+      FossilSpecimen: {}
+      LivingSpecimen: {}
+      MaterialSample: {}
+      MaterialCitation: {}
+      HumanObservation: {}
+      MachineObservation: {}
+      Occurrence: {}
+  Occurrence_occurrenceStatus:
+    permissible_values:
+      present: {}
+      absent: {}
+  Taxon_taxonRank:
+    permissible_values:
+      kingdom: {}
+      phylum: {}
+      class: {}
+      order: {}
+      family: {}
+      subfamily: {}
+      genus: {}
+      subgenus: {}
+      species: {}
+      subspecies: {}
+      variety: {}
+      form: {}
+  Taxon_nomenclaturalStatus:
+    permissible_values:
+      available: {}
+      valid: {}
+      accepted: {}
+      synonym: {}
+      homotypicSynonym: {}
+      heterotypicSynonym: {}
+annotations:
+  metaseed_annotations: plain
+  metaseed_spec_version: '0.8'
+  metaseed_ontology: dwc
+  metaseed_validation_rules:
+    value:
+    - name: latitude_range
+      description: Latitude must be between -90 and 90
+      applies_to:
+      - Location
+      field: decimalLatitude
+      minimum: -90.0
+      maximum: 90.0
+    - name: longitude_range
+      description: Longitude must be between -180 and 180
+      applies_to:
+      - Location
+      field: decimalLongitude
+      minimum: -180.0
+      maximum: 180.0
+    - name: coordinate_uncertainty_positive
+      description: Coordinate uncertainty must be positive
+      applies_to:
+      - Location
+      field: coordinateUncertaintyInMeters
+      minimum: 0.0
+    - name: depth_range
+      description: Minimum depth cannot exceed maximum depth
+      applies_to:
+      - Location
+      condition: maximumDepthInMeters >= minimumDepthInMeters
+    - name: elevation_range
+      description: Minimum elevation cannot exceed maximum elevation
+      applies_to:
+      - Location
+      condition: maximumElevationInMeters >= minimumElevationInMeters
+    - name: basis_of_record_vocabulary
+      description: Basis of record must use standard vocabulary
+      applies_to:
+      - Occurrence
+      field: basisOfRecord
+      enum:
+      - PreservedSpecimen
+      - FossilSpecimen
+      - LivingSpecimen
+      - MaterialSample
+      - MaterialCitation
+      - HumanObservation
+      - MachineObservation
+      - Occurrence
+    - name: occurrence_status_vocabulary
+      description: Occurrence status vocabulary
+      applies_to:
+      - Occurrence
+      field: occurrenceStatus
+      enum:
+      - present
+      - absent
+    - name: taxon_rank_vocabulary
+      description: Taxonomic rank vocabulary
+      applies_to:
+      - Taxon
+      field: taxonRank
+      enum:
+      - kingdom
+      - phylum
+      - class
+      - order
+      - family
+      - subfamily
+      - genus
+      - subgenus
+      - species
+      - subspecies
+      - variety
+      - form
+    - name: nomenclatural_status_vocabulary
+      description: Nomenclatural status vocabulary
+      applies_to:
+      - Taxon
+      field: nomenclaturalStatus
+      enum:
+      - available
+      - valid
+      - accepted
+      - synonym
+      - homotypicSynonym
+      - heterotypicSynonym

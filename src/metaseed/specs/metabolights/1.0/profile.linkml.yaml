@@ -1,0 +1,732 @@
+id: urn:metaseed:profile:metabolights:1.0
+name: metabolights
+version: '1.0'
+title: MetaboLights
+description: MetaboLights metabolomics data repository format. Based on ISA-Tab with metabolomics-specific
+  extensions for NMR, LC-MS, and GC-MS assays.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  metabolights: 'urn:metaseed:profile:metabolights:1.0:'
+default_prefix: metabolights
+default_range: string
+imports:
+- linkml:types
+classes:
+  Investigation:
+    description: Top-level container for a MetaboLights submission. Contains study metadata and links
+      to studies.
+    tree_root: true
+    attributes:
+      identifier:
+        description: A locally unique identifier for the investigation
+        range: string
+        required: true
+        examples:
+        - value: INV-001
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 1
+              max_length: 100
+          metaseed_dcat: dct:identifier
+      accession:
+        description: MetaboLights accession number (assigned upon submission)
+        range: string
+        examples:
+        - value: MTBLS1
+        annotations:
+          # dct:source, not dct:identifier: see docs/architecture/dcat.md.
+          # A submitted investigation may legitimately be identified by its
+          # accession; a platform that knows it originated it promotes this.
+          metaseed_dcat: dct:source
+      title:
+        description: A concise descriptive title for the investigation
+        range: string
+        required: true
+        examples:
+        - value: Metabolite profiling of Arabidopsis thaliana leaves under drought stress
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 10
+              max_length: 500
+          metaseed_dcat: dct:title
+      description:
+        description: Detailed description of the investigation aims and scope
+        range: string
+        required: true
+        examples:
+        - value: Untargeted LC-MS profiling of rosette leaves from well-watered and drought-stressed plants
+            to identify metabolites that accumulate during dehydration
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 50
+          metaseed_dcat: dct:description
+      submission_date:
+        description: Date the investigation was submitted
+        range: date
+        examples:
+        - value: '2024-06-01'
+        annotations:
+          metaseed_dcat: dct:issued
+      public_release_date:
+        description: Date the investigation becomes publicly available
+        range: date
+        examples:
+        - value: '2025-06-01'
+      contacts:
+        description: People associated with the investigation
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+        required: true
+        annotations:
+          metaseed_dcat: dcat:contactPoint
+      publications:
+        description: Publications associated with the investigation
+        multivalued: true
+        range: Publication
+        inlined: true
+        inlined_as_list: true
+      studies:
+        description: Studies within this investigation
+        multivalued: true
+        range: Study
+        inlined: true
+        inlined_as_list: true
+        required: true
+    annotations:
+      metaseed_ontology_term: mtbls:Investigation
+  Study:
+    description: A study contains information about the subject under study and associated protocols.
+    attributes:
+      identifier:
+        description: Unique identifier for the study
+        range: string
+        required: true
+        examples:
+        - value: MTBLS1
+      title:
+        description: Title of the study
+        range: string
+        required: true
+        examples:
+        - value: Leaf metabolome of Arabidopsis thaliana during progressive drought
+      description:
+        description: Description of the study
+        range: string
+        examples:
+        - value: Plants were grown for four weeks, then water was withheld for 72 hours; leaves were sampled
+            at 0, 24 and 72 hours
+      study_design_descriptors:
+        description: Study design types (ontology terms)
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - untargeted metabolites
+            - time series design
+      factors:
+        description: Experimental factors/variables
+        multivalued: true
+        range: Factor
+        inlined: true
+        inlined_as_list: true
+      protocols:
+        description: Protocols used in the study
+        multivalued: true
+        range: Protocol
+        inlined: true
+        inlined_as_list: true
+        required: true
+      samples:
+        description: Samples used in the study
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+        required: true
+      assays:
+        description: Assays performed in the study
+        multivalued: true
+        range: Assay
+        inlined: true
+        inlined_as_list: true
+        required: true
+    annotations:
+      metaseed_ontology_term: mtbls:Study
+  Assay:
+    description: An assay represents an analytical measurement. MetaboLights supports NMR, LC-MS, GC-MS
+      techniques.
+    attributes:
+      identifier:
+        description: Unique identifier for the assay
+        range: string
+        required: true
+        examples:
+        - value: a_MTBLS1_LC-MS_positive
+      filename:
+        description: Assay file name (a_*.txt)
+        range: string
+        required: true
+        examples:
+        - value: a_MTBLS1_LC-MS_positive_hilic_metabolite_profiling.txt
+      technology_type:
+        description: Technology type (e.g., mass spectrometry, NMR spectroscopy)
+        range: Assay_technology_type
+        required: true
+        examples:
+        - value: mass spectrometry
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - mass spectrometry
+              - NMR spectroscopy
+              - capillary electrophoresis
+          metaseed_options: null
+      technology_platform:
+        description: Technology platform or instrument
+        range: string
+        examples:
+        - value: Thermo Q Exactive HF (LC-ESI-QTOF)
+      measurement_type:
+        description: Measurement type (e.g., metabolite profiling)
+        range: Assay_measurement_type
+        required: true
+        examples:
+        - value: untargeted metabolite profiling
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - metabolite profiling
+              - targeted metabolite profiling
+              - untargeted metabolite profiling
+              - lipidomics
+              - fluxomics
+          metaseed_options: null
+      samples:
+        description: Sample names in this assay
+        multivalued: true
+        range: string
+        required: true
+        annotations:
+          metaseed_example:
+            value:
+            - leaf-drought-72h-rep1
+      data_files:
+        description: Raw and derived data files
+        multivalued: true
+        range: DataFile
+        inlined: true
+        inlined_as_list: true
+      metabolite_assignment_file:
+        description: Metabolite annotation file (m_*.tsv)
+        range: string
+        examples:
+        - value: m_MTBLS1_LC-MS_positive_hilic_metabolite_profiling_v2_maf.tsv
+      metabolites:
+        description: Identified metabolites listed in this assay's MAF (m_*.tsv)
+        multivalued: true
+        range: Metabolite
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: mtbls:Assay
+  Sample:
+    description: A biological sample used in the study.
+    attributes:
+      name:
+        description: Sample name
+        range: string
+        required: true
+        examples:
+        - value: leaf-drought-72h-rep1
+      organism:
+        description: Source organism name
+        range: string
+        required: true
+        examples:
+        - value: Arabidopsis thaliana
+      organism_term:
+        description: Organism ontology accession
+        range: uriorcurie
+        examples:
+        - value: NCBITaxon:3702
+        annotations:
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
+      organism_part:
+        description: Part of organism sampled
+        range: string
+        examples:
+        - value: rosette leaf
+      characteristics:
+        description: Sample characteristics
+        multivalued: true
+        range: Characteristic
+        inlined: true
+        inlined_as_list: true
+      factor_values:
+        description: Factor values for this sample
+        multivalued: true
+        range: FactorValue
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: mtbls:Sample
+  Metabolite:
+    description: An identified or annotated metabolite from the metabolite assignment file.
+    attributes:
+      database_identifier:
+        description: Identifier in external database (e.g., CHEBI:12345)
+        range: string
+        examples:
+        - value: CHEBI:17790
+      metabolite_identification:
+        description: Name or identifier of the metabolite
+        range: string
+        required: true
+        examples:
+        - value: proline
+      chemical_formula:
+        description: Molecular formula
+        range: string
+        examples:
+        - value: C5H9NO2
+      smiles:
+        description: SMILES notation
+        range: string
+        examples:
+        - value: OC(=O)[C@@H]1CCCN1
+      inchi:
+        description: InChI string
+        range: string
+        examples:
+        - value: InChI=1S/C5H9NO2/c7-5(8)4-2-1-3-6-4/h4,6H,1-3H2,(H,7,8)/t4-/m0/s1
+      mass_to_charge:
+        description: Mass to charge ratio (m/z)
+        range: float
+        examples:
+        - value: '116.0706'
+        minimum_value: 0
+        annotations:
+          metaseed_example: 116.0706
+      retention_time:
+        description: Retention time in minutes
+        range: float
+        examples:
+        - value: '7.42'
+        minimum_value: 0
+        annotations:
+          metaseed_example: 7.42
+      charge:
+        description: Charge state
+        range: integer
+        examples:
+        - value: '1'
+        minimum_value: -10
+        maximum_value: 10
+        annotations:
+          metaseed_example: 1
+      reliability:
+        description: Identification reliability level (MSI levels 1-4)
+        range: Metabolite_reliability
+        examples:
+        - value: '1'
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - '1'
+              - '2'
+              - '3'
+              - '4'
+          metaseed_options: null
+    annotations:
+      metaseed_ontology_term: mtbls:Metabolite
+  Protocol:
+    description: A protocol describing a procedure used in the study.
+    attributes:
+      name:
+        description: Protocol name
+        range: string
+        required: true
+        examples:
+        - value: Extraction
+      protocol_type:
+        description: Type of protocol (extraction, chromatography, mass spectrometry, etc.)
+        range: Protocol_protocol_type
+        required: true
+        examples:
+        - value: extraction
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - sample collection
+              - extraction
+              - chromatography
+              - mass spectrometry
+              - NMR spectroscopy
+              - data transformation
+              - metabolite identification
+              - normalization
+          metaseed_options: null
+      description:
+        description: Protocol description
+        range: string
+        examples:
+        - value: 50 mg of frozen leaf powder was extracted in 1 mL of methanol:water (80:20) at 4 C for
+            30 minutes
+      uri:
+        description: URI to protocol documentation
+        range: uri
+        examples:
+        - value: https://example.org/protocols/leaf-metabolite-extraction
+      parameters:
+        description: Protocol parameters
+        multivalued: true
+        range: ProtocolParameter
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: mtbls:Protocol
+  ProtocolParameter:
+    description: A parameter used in a protocol.
+    attributes:
+      name:
+        description: Parameter name
+        range: string
+        required: true
+        examples:
+        - value: Extraction solvent
+      value:
+        description: Parameter value
+        range: string
+        examples:
+        - value: methanol:water 80:20
+      unit:
+        description: Unit of measurement
+        range: string
+        examples:
+        - value: percent
+    annotations:
+      metaseed_ontology_term: mtbls:ProtocolParameter
+  Factor:
+    description: An experimental factor or variable.
+    attributes:
+      name:
+        description: Factor name
+        range: string
+        required: true
+        examples:
+        - value: drought duration
+      factor_type:
+        description: Type of factor (ontology term)
+        range: string
+        required: true
+        examples:
+        - value: time
+    annotations:
+      metaseed_ontology_term: mtbls:Factor
+  FactorValue:
+    description: A specific value for an experimental factor.
+    attributes:
+      factor_name:
+        description: Name of the factor
+        range: string
+        required: true
+        examples:
+        - value: drought duration
+      value:
+        description: The factor value
+        range: string
+        examples:
+        - value: '72'
+      unit:
+        description: Unit for numeric values
+        range: string
+        examples:
+        - value: hour
+    annotations:
+      metaseed_ontology_term: mtbls:FactorValue
+  Characteristic:
+    description: A characteristic of a sample or source.
+    attributes:
+      category:
+        description: Characteristic category
+        range: string
+        required: true
+        examples:
+        - value: Organism part
+      value:
+        description: Characteristic value
+        range: string
+        examples:
+        - value: rosette leaf
+      unit:
+        description: Unit for numeric values
+        range: string
+        examples:
+        - value: milligram
+    annotations:
+      metaseed_ontology_term: mtbls:Characteristic
+  DataFile:
+    description: A data file associated with an assay.
+    attributes:
+      filename:
+        description: Name of the data file
+        range: string
+        required: true
+        examples:
+        - value: leaf-drought-72h-rep1.mzML
+      file_type:
+        description: Type of file (raw, derived, etc.)
+        range: DataFile_file_type
+        required: true
+        examples:
+        - value: Raw Data File
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - Raw Data File
+              - Derived Data File
+              - Acquisition Parameter Data File
+              - Free Induction Decay Data File
+          metaseed_options: null
+      checksum:
+        description: MD5 or SHA256 checksum
+        range: string
+        examples:
+        - value: d41d8cd98f00b204e9800998ecf8427e
+    annotations:
+      metaseed_ontology_term: mtbls:DataFile
+  Person:
+    description: A person associated with the investigation.
+    attributes:
+      first_name:
+        description: First name
+        range: string
+        required: true
+        examples:
+        - value: Example
+      last_name:
+        description: Last name
+        range: string
+        required: true
+        examples:
+        - value: Submitter
+      email:
+        description: Email address
+        range: string
+        required: true
+        examples:
+        - value: submitter@example.org
+      affiliation:
+        description: Institutional affiliation
+        range: string
+        examples:
+        - value: Example University, Department of Plant Sciences
+      orcid:
+        description: ORCID identifier
+        range: string
+        examples:
+        - value: 0000-0002-1825-0097
+      roles:
+        description: Roles in the investigation
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - submitter
+            - principal investigator
+    annotations:
+      metaseed_ontology_term: mtbls:Person
+  Publication:
+    description: A publication associated with the investigation.
+    attributes:
+      title:
+        description: Publication title
+        range: string
+        required: true
+        examples:
+        - value: Proline accumulation in the Arabidopsis thaliana leaf metabolome during progressive drought
+      authors:
+        description: Author list
+        range: string
+        examples:
+        - value: Example A, Example B, Example C
+      doi:
+        description: Digital Object Identifier
+        range: string
+        examples:
+        - value: 10.1234/example.2024.002
+      pubmed_id:
+        description: PubMed ID
+        range: string
+        examples:
+        - value: '38123457'
+      status:
+        description: Publication status
+        range: Publication_status
+        examples:
+        - value: Published
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - Published
+              - Submitted
+              - In Preparation
+              - In Press
+          metaseed_options: null
+    annotations:
+      metaseed_ontology_term: mtbls:Publication
+enums:
+  Assay_technology_type:
+    permissible_values:
+      mass spectrometry: {}
+      NMR spectroscopy: {}
+      capillary electrophoresis: {}
+  Assay_measurement_type:
+    permissible_values:
+      metabolite profiling: {}
+      targeted metabolite profiling: {}
+      untargeted metabolite profiling: {}
+      lipidomics: {}
+      fluxomics: {}
+  Metabolite_reliability:
+    permissible_values:
+      '1': {}
+      '2': {}
+      '3': {}
+      '4': {}
+  Protocol_protocol_type:
+    permissible_values:
+      sample collection: {}
+      extraction: {}
+      chromatography: {}
+      mass spectrometry: {}
+      NMR spectroscopy: {}
+      data transformation: {}
+      metabolite identification: {}
+      normalization: {}
+  DataFile_file_type:
+    permissible_values:
+      Raw Data File: {}
+      Derived Data File: {}
+      Acquisition Parameter Data File: {}
+      Free Induction Decay Data File: {}
+  Publication_status:
+    permissible_values:
+      Published: {}
+      Submitted: {}
+      In Preparation: {}
+      In Press: {}
+annotations:
+  metaseed_annotations: plain
+  metaseed_ontology: mtbls
+  metaseed_validation_rules:
+    value:
+    - name: identifier_pattern
+      description: Identifiers must be alphanumeric with underscores/hyphens
+      field: identifier
+      pattern: ^[A-Za-z0-9_-]+$
+    - name: mtbls_accession_format
+      description: MetaboLights accession must follow MTBLS pattern
+      applies_to:
+      - Investigation
+      field: accession
+      pattern: ^MTBLS[0-9]+$
+    - name: email_format
+      description: Email must be valid format
+      applies_to:
+      - Person
+      field: email
+      pattern: ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$
+    - name: orcid_format
+      description: ORCID must be in standard format
+      applies_to:
+      - Person
+      field: orcid
+      pattern: ^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$
+    - name: inchi_format
+      description: InChI must start with InChI=
+      applies_to:
+      - Metabolite
+      field: inchi
+      pattern: ^InChI=.*$
+    - name: chebi_format
+      description: ChEBI ID must follow CHEBI pattern
+      applies_to:
+      - Metabolite
+      field: database_identifier
+      pattern: ^CHEBI:[0-9]+$
+    - name: doi_format
+      description: DOI must follow standard format
+      applies_to:
+      - Publication
+      field: doi
+      pattern: ^10\.\d{4,}/.*$
+    - name: pubmed_format
+      description: PubMed ID must be numeric
+      applies_to:
+      - Publication
+      field: pubmed_id
+      pattern: ^[0-9]+$
+    - name: assay_filename_pattern
+      description: Assay filename must start with a_ and end with .txt
+      applies_to:
+      - Assay
+      field: filename
+      pattern: ^a_.*\.txt$
+    - name: maf_filename_pattern
+      description: Metabolite assignment filename must start with m_ and end with .tsv
+      applies_to:
+      - Assay
+      field: metabolite_assignment_file
+      pattern: ^m_.*\.tsv$
+    - name: study_design_required
+      description: Study must have at least 3 study design descriptors
+      applies_to:
+      - Study
+      field: study_design_descriptors
+      min_items: 3
+    - name: protocols_required
+      description: Study must have protocols defined
+      applies_to:
+      - Study
+      field: protocols
+      min_items: 1
+    - name: samples_required
+      description: Study must have samples defined
+      applies_to:
+      - Study
+      field: samples
+      min_items: 1
+    - name: assays_required
+      description: Study must have at least one assay
+      applies_to:
+      - Study
+      field: assays
+      min_items: 1
+    - name: contacts_required
+      description: Investigation must have contacts
+      applies_to:
+      - Investigation
+      field: contacts
+      min_items: 1
+    - name: studies_required
+      description: Investigation must have at least one study
+      applies_to:
+      - Investigation
+      field: studies
+      min_items: 1

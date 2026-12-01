@@ -47,6 +47,46 @@ def taxon_number(value: Any) -> int | None:
     return number or None
 
 
+def taxon_term(value: Any) -> str | None:
+    """The NCBI Taxonomy term a value names, as ``NCBITaxon:<number>``.
+
+    Args:
+        value: Any spelling :func:`taxon_number` reads.
+
+    Returns:
+        The term, or ``None`` when the value names no NCBI taxon.
+    """
+    number = taxon_number(value)
+    return None if number is None else f"NCBITaxon:{number}"
+
+
+def read_taxon(value: Any) -> Any:
+    """A taxon field's value as the stored term; the model's reader for the field.
+
+    Data written while the field was an integer or a plain string holds the
+    bare number, so every spelling of a taxon is read as its term. An empty
+    value is left for requiredness to judge.
+
+    Args:
+        value: The value given for the field.
+
+    Returns:
+        ``NCBITaxon:<number>``, or the empty value unchanged.
+
+    Raises:
+        ValueError: When the value names no NCBI taxon.
+    """
+    if value is None or value == "":
+        return value
+    term = taxon_term(value)
+    if term is None:
+        raise ValueError(
+            f"{value!r} is not an NCBI Taxonomy term; choose the organism from "
+            "NCBI Taxonomy, for example NCBITaxon:3702"
+        )
+    return term
+
+
 def export_values(
     fields: Iterable[FieldSpec], values: Mapping[str, Any]
 ) -> dict[str, Any]:

@@ -56,7 +56,9 @@ def test_species_carry_numeric_taxonomy_ids():
         {k: v for k, v in e.items() if not k.startswith("_")}
         for e in _by_type(client, "Species")
     ]
-    assert species == [{"name": "Erwinia carotovora", "ncbi_taxonomy_id": "554"}]
+    assert species == [
+        {"name": "Erwinia carotovora", "ncbi_taxonomy_id": "NCBITaxon:554"}
+    ]
 
 
 def test_instruments_and_modifications_carry_cv_accessions():
@@ -94,7 +96,7 @@ def test_samples_are_synthesized_from_organisms():
 
     sample = _by_type(client, "Sample")[0]
     assert sample["species"] == "Erwinia carotovora"
-    assert sample["ncbi_taxonomy_id"] == "554"
+    assert sample["ncbi_taxonomy_id"] == "NCBITaxon:554"
     assert sample["tissue"] == "whole organism"
 
 

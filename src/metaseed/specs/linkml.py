@@ -61,29 +61,54 @@ def schema_id(spec: ProfileSpec) -> str:
     return f"urn:metaseed:profile:{spec.name}:{spec.version}"
 
 
+#: Says the schema's annotation values are plain YAML; without it they are
+#: JSON text, as metaseed 0.76.0 wrote them.
+ENCODING_TAG = f"{ANNOTATION_PREFIX}annotations"
+
+
+def _encoded(value: Any) -> Any:
+    """An annotation value: a scalar as it is, a list or mapping under ``value``.
+
+    LinkML reads a mapping in an annotation as the expanded ``{tag, value}``
+    form, so anything that is not a scalar goes under ``value``.
+    """
+    return {"value": value} if isinstance(value, dict | list) else value
+
+
 def _remainder(
     original: BaseModel, recovered: BaseModel, skip: set[str]
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """Annotations for every key of ``original`` that ``recovered`` does not reproduce."""
-    found: dict[str, str] = {}
+    found: dict[str, Any] = {}
     for key in type(original).model_fields:
         if key in skip or getattr(original, key) == getattr(recovered, key):
             continue
-        value = original.model_dump(mode="json", include={key})[key]
-        found[f"{ANNOTATION_PREFIX}{key}"] = json.dumps(value)
+        # Defaults left out, so a rule reads as its author wrote it rather than
+        # with every unset key as null; reading back restores them.
+        trimmed = original.model_dump(mode="json", include={key}, exclude_defaults=True)
+        value = (
+            trimmed[key]
+            if key in trimmed
+            else original.model_dump(mode="json", include={key})[key]
+        )
+        found[f"{ANNOTATION_PREFIX}{key}"] = _encoded(value)
     return found
 
 
-def _annotated(element: dict[str, Any]) -> dict[str, Any]:
+def _annotated(element: dict[str, Any], *, plain: bool) -> dict[str, Any]:
     """The decoded ``metaseed_`` annotations of a LinkML element."""
     annotations = element.get("annotations") or {}
     decoded: dict[str, Any] = {}
     for tag, value in annotations.items():
-        if not tag.startswith(ANNOTATION_PREFIX):
+        if not tag.startswith(ANNOTATION_PREFIX) or tag == ENCODING_TAG:
             continue
-        if isinstance(value, dict):  # the expanded {tag, value} form
+        if isinstance(
+            value, dict
+        ):  # under ``value``, or the expanded {tag, value} form
             value = value.get("value")
-        decoded[tag.removeprefix(ANNOTATION_PREFIX)] = json.loads(value)
+        decoded[tag.removeprefix(ANNOTATION_PREFIX)] = (
+            value if plain else json.loads(value)
+        )
     return decoded
 
 
@@ -155,7 +180,12 @@ def _slot(
 
 
 def _field_from_slot(
-    name: str, slot: dict[str, Any], *, classes: set[str], enums: dict[str, Any]
+    name: str,
+    slot: dict[str, Any],
+    *,
+    classes: set[str],
+    enums: dict[str, Any],
+    plain: bool = True,
 ) -> FieldSpec:
     """The field a LinkML attribute describes, read natively, then annotated keys."""
     data: dict[str, Any] = {
@@ -200,7 +230,7 @@ def _field_from_slot(
     }
     if constraints:
         data["constraints"] = constraints
-    data.update(_annotated(slot))
+    data.update(_annotated(slot, plain=plain))
     return FieldSpec.model_validate(data)
 
 
@@ -248,18 +278,24 @@ def _class(
 
 
 def _entity_from_class(
-    cls: dict[str, Any], *, classes: set[str], enums: dict[str, Any]
+    cls: dict[str, Any],
+    *,
+    classes: set[str],
+    enums: dict[str, Any],
+    plain: bool = True,
 ) -> EntityDefSpec:
     data: dict[str, Any] = {
         "description": cls.get("description", ""),
         "fields": [
-            _field_from_slot(name, slot or {}, classes=classes, enums=enums)
+            _field_from_slot(
+                name, slot or {}, classes=classes, enums=enums, plain=plain
+            )
             for name, slot in (cls.get("attributes") or {}).items()
         ],
     }
     if "class_uri" in cls:
         data["ontology_term"] = cls["class_uri"]
-    data.update(_annotated(cls))
+    data.update(_annotated(cls, plain=plain))
     return EntityDefSpec.model_validate(data)
 
 
@@ -433,13 +469,19 @@ def to_linkml(spec: ProfileSpec) -> dict[str, Any]:
     )
     if enums:
         schema["enums"] = enums
-    notes = _remainder(spec, _profile_from_schema(schema), skip={"entities"})
-    if notes:
-        schema["annotations"] = notes
+    # Set before reading back, so the read-back decodes what was just written.
+    schema["annotations"] = {ENCODING_TAG: "plain"}
+    schema["annotations"].update(
+        _remainder(spec, _profile_from_schema(schema), skip={"entities"})
+    )
     return schema
 
 
 def _profile_from_schema(schema: dict[str, Any]) -> ProfileSpec:
+    marker = (schema.get("annotations") or {}).get(ENCODING_TAG)
+    plain = marker == "plain" or (
+        isinstance(marker, dict) and marker.get("value") == "plain"
+    )
     classes = schema.get("classes") or {}
     enums = schema.get("enums") or {}
     names = set(classes)
@@ -448,7 +490,7 @@ def _profile_from_schema(schema: dict[str, Any]) -> ProfileSpec:
         "version": str(schema["version"]),
         "description": schema.get("description", ""),
         "entities": {
-            name: _entity_from_class(cls or {}, classes=names, enums=enums)
+            name: _entity_from_class(cls or {}, classes=names, enums=enums, plain=plain)
             for name, cls in classes.items()
         },
     }
@@ -457,7 +499,7 @@ def _profile_from_schema(schema: dict[str, Any]) -> ProfileSpec:
     roots = [name for name, cls in classes.items() if (cls or {}).get("tree_root")]
     if roots:
         data["root_entity"] = roots[0]
-    data.update(_annotated(schema))
+    data.update(_annotated(schema, plain=plain))
     return ProfileSpec.model_validate(data)
 
 

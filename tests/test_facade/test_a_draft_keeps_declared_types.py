@@ -76,22 +76,24 @@ class TestADraftKeepsItsDeclaredTypes:
             {
                 "alias": "STUDY-1",
                 "title": "T",
-                "samples": [{"alias": "SAMP-1", "taxon_id": "3702"}],
+                "experiments": [{"alias": "EXP-1", "insert_size": "250"}],
             },
             "Study",
         )
 
         node = next(
-            n for n in facade._store._instances.values() if n.entity_type == "Sample"
+            n
+            for n in facade._store._instances.values()
+            if n.entity_type == "Experiment"
         )
-        assert node.instance.taxon_id == 3702
+        assert node.instance.insert_size == 250
 
     def test_an_unparseable_value_is_kept_rather_than_dropped(
         self, facade: ProfileFacade
     ) -> None:
         """Coercion must not delete what a person typed.
 
-        `n/a` in a taxon_id is not an integer. Coercing it to None would drop
+        `n/a` in a taxon_id names no NCBI taxon. Coercing it to None would drop
         their input to satisfy a schema, and refusing the entity would lose the
         rest of the record with it. The value stays as written and
         ``validate()`` reports the mismatch, which leaves something to correct.

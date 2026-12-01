@@ -8,11 +8,8 @@ and full-build validation.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
-import metaseed.specs
 from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.schema import Constraints, FieldType, ProfileSpec
 
@@ -658,19 +655,17 @@ class TestValidation:
 
 
 def _shipped_profiles() -> list[tuple[str, str]]:
-    """Every ``profile.yaml`` shipped in the package, as (profile, version).
+    """Every profile shipped in the package, as (profile, version).
 
     Raises:
         RuntimeError: If none are found, which would leave the gate below
             parametrized with nothing and passing without testing anything.
     """
-    specs_dir = Path(metaseed.specs.__file__).parent
-    profiles = sorted(
-        (path.parent.parent.name, path.parent.name)
-        for path in specs_dir.glob("*/*/profile.yaml")
-    )
+    from tests.builtin_specs import SPECS_DIR, shipped_profiles
+
+    profiles = shipped_profiles()
     if not profiles:
-        raise RuntimeError(f"No shipped profiles found under {specs_dir}")
+        raise RuntimeError(f"No shipped profiles found under {SPECS_DIR}")
     return profiles
 
 

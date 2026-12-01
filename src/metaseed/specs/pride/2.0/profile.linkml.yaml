@@ -1,0 +1,638 @@
+id: urn:metaseed:profile:pride:2.0
+name: pride
+version: '2.0'
+title: PRIDE
+description: PRIDE PRoteomics IDEntifications database submission format. Based on ProteomeXchange PX
+  XML schema for mass spectrometry proteomics data.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pride: 'urn:metaseed:profile:pride:2.0:'
+default_prefix: pride
+default_range: string
+imports:
+- linkml:types
+classes:
+  Dataset:
+    description: Top-level container for a PRIDE/ProteomeXchange submission. Represents a complete proteomics
+      dataset.
+    class_uri: pride:Dataset
+    tree_root: true
+    attributes:
+      identifier:
+        description: A locally unique identifier for the dataset
+        range: string
+        required: true
+        examples:
+        - value: DS-001
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 1
+              max_length: 100
+          metaseed_dcat: dct:identifier
+      accession:
+        description: ProteomeXchange accession number (assigned upon submission)
+        range: string
+        examples:
+        - value: PXD000001
+        annotations:
+          # dct:source, not dct:identifier: see docs/architecture/dcat.md.
+          # A submitted dataset may legitimately be identified by its accession;
+          # a platform that knows it originated the dataset promotes it.
+          metaseed_dcat: dct:source
+      title:
+        description: A concise descriptive title for the dataset
+        range: string
+        required: true
+        examples:
+        - value: Proteome of Arabidopsis thaliana leaves under drought stress
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 10
+              max_length: 500
+          metaseed_dcat: dct:title
+      description:
+        description: Detailed description of the dataset and experimental goals
+        range: string
+        required: true
+        examples:
+        - value: Label-free quantitative proteomics of rosette leaves from well-watered and drought-stressed
+            plants, three biological replicates each
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 50
+          metaseed_dcat: dct:description
+      sample_processing_protocol:
+        description: Description of sample processing and preparation
+        range: string
+        required: true
+        examples:
+        - value: Proteins were extracted with phenol, digested with trypsin and desalted on C18 StageTips
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 50
+      data_processing_protocol:
+        description: Description of data processing and analysis methods
+        range: string
+        required: true
+        examples:
+        - value: Raw files were searched with MaxQuant 2.4 against the TAIR10 proteome at 1% FDR; label-free
+            quantification with match between runs
+        annotations:
+          metaseed_constraints:
+            value:
+              min_length: 50
+      submission_type:
+        description: Type of submission (COMPLETE or PARTIAL)
+        range: Dataset_submission_type
+        required: true
+        examples:
+        - value: COMPLETE
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - COMPLETE
+              - PARTIAL
+          metaseed_options: null
+      experiment_types:
+        description: Experiment type(s), e.g. "Shotgun proteomics" (PX experiment_type)
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - Shotgun proteomics
+      reason_for_partial:
+        description: Why the submission is PARTIAL (required by PX for PARTIAL submissions)
+        range: string
+        examples:
+        - value: Search engine output is in a format PRIDE cannot convert
+      doi:
+        description: DOI assigned to the dataset by ProteomeXchange
+        range: string
+        examples:
+        - value: 10.6019/PXD000001
+      license:
+        description: Terms under which the dataset may be reused
+        range: string
+        examples:
+        - value: CC0 1.0
+        annotations:
+          metaseed_dcat: dct:license
+      submission_date:
+        description: Date the dataset was submitted
+        range: date
+        examples:
+        - value: '2024-06-01'
+      announcement_date:
+        description: Date the dataset was announced
+        range: date
+        examples:
+        - value: '2024-09-15'
+        annotations:
+          metaseed_dcat: dct:issued
+      keywords:
+        description: Keywords describing the dataset
+        multivalued: true
+        range: string
+        required: true
+        annotations:
+          metaseed_dcat: dcat:keyword
+          metaseed_example:
+            value:
+            - Arabidopsis
+            - drought
+            - label-free quantification
+      species:
+        description: Species in the dataset
+        multivalued: true
+        range: Species
+        inlined: true
+        inlined_as_list: true
+        required: true
+      instruments:
+        description: Mass spectrometers used
+        multivalued: true
+        range: Instrument
+        inlined: true
+        inlined_as_list: true
+        required: true
+      modifications:
+        description: Protein/peptide modifications
+        multivalued: true
+        range: Modification
+        inlined: true
+        inlined_as_list: true
+      contacts:
+        description: Contact persons (submitter and lab head required)
+        multivalued: true
+        range: Contact
+        inlined: true
+        inlined_as_list: true
+        required: true
+        annotations:
+          metaseed_dcat: dcat:contactPoint
+      publications:
+        description: Related publications
+        multivalued: true
+        range: Publication
+        inlined: true
+        inlined_as_list: true
+      samples:
+        description: Biological samples
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+        required: true
+      files:
+        description: Data files (raw, result, peak lists)
+        multivalued: true
+        range: DataFile
+        inlined: true
+        inlined_as_list: true
+        required: true
+  Sample:
+    description: A biological sample used in the proteomics experiment.
+    class_uri: pride:Sample
+    attributes:
+      name:
+        description: Sample name
+        range: string
+        required: true
+        examples:
+        - value: leaf-drought-rep1
+      species:
+        description: Source organism name
+        range: string
+        required: true
+        examples:
+        - value: Arabidopsis thaliana
+      ncbi_taxonomy_id:
+        description: NCBI Taxonomy ID
+        range: uriorcurie
+        required: true
+        examples:
+        - value: NCBITaxon:3702
+        annotations:
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
+      tissue:
+        description: Tissue type
+        range: string
+        examples:
+        - value: leaf
+      tissue_accession:
+        description: Tissue ontology accession
+        range: uriorcurie
+        examples:
+        - value: BTO:0000713
+        annotations:
+          metaseed_ontologies:
+            value:
+            - uberon
+      cell_type:
+        description: Cell type
+        range: string
+        examples:
+        - value: mesophyll cell
+      disease:
+        description: Disease state
+        range: string
+        examples:
+        - value: none
+      description:
+        description: Sample description
+        range: string
+        examples:
+        - value: Rosette leaves of a 4-week-old plant after 72 hours without watering
+      custom_attributes:
+        description: Additional sample attributes
+        multivalued: true
+        range: CustomAttribute
+        inlined: true
+        inlined_as_list: true
+  Species:
+    description: Taxonomic species information.
+    class_uri: pride:Species
+    attributes:
+      name:
+        description: Species name
+        range: string
+        required: true
+        examples:
+        - value: Arabidopsis thaliana
+      ncbi_taxonomy_id:
+        description: NCBI Taxonomy ID
+        range: uriorcurie
+        required: true
+        examples:
+        - value: NCBITaxon:3702
+        annotations:
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
+  Instrument:
+    description: Mass spectrometry instrument information.
+    class_uri: pride:Instrument
+    attributes:
+      name:
+        description: Instrument name
+        range: string
+        required: true
+        examples:
+        - value: Q Exactive HF
+      cv_accession:
+        description: PSI-MS controlled vocabulary accession
+        range: string
+        required: true
+        examples:
+        - value: MS:1002523
+      cv_name:
+        description: CV term name
+        range: string
+        examples:
+        - value: Q Exactive HF
+      source:
+        description: Ion source type
+        range: string
+        examples:
+        - value: electrospray ionization
+      analyzer:
+        description: Mass analyzer types
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - quadrupole
+            - orbitrap
+      detector:
+        description: Detector type
+        range: string
+        examples:
+        - value: inductive detector
+  Modification:
+    description: Post-translational or chemical modification.
+    class_uri: pride:Modification
+    attributes:
+      name:
+        description: Modification name
+        range: string
+        required: true
+        examples:
+        - value: Oxidation
+      cv_accession:
+        description: PSI-MOD or UNIMOD accession
+        range: string
+        required: true
+        examples:
+        - value: UNIMOD:35
+      mass_delta:
+        description: Mass delta in Daltons
+        range: float
+        examples:
+        - value: '15.994915'
+        minimum_value: -500
+        maximum_value: 500
+        annotations:
+          metaseed_example: 15.994915
+      residues:
+        description: Target amino acid residues
+        range: string
+        examples:
+        - value: M
+        pattern: ^[ACDEFGHIKLMNPQRSTVWY]+$
+      position:
+        description: Position specificity (anywhere, N-term, C-term)
+        range: Modification_position
+        examples:
+        - value: Anywhere
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - Anywhere
+              - Any N-term
+              - Any C-term
+              - Protein N-term
+              - Protein C-term
+          metaseed_options: null
+  Contact:
+    description: A contact person for the dataset.
+    class_uri: pride:Contact
+    attributes:
+      name:
+        description: Full name
+        range: string
+        required: true
+        examples:
+        - value: Example Submitter
+      email:
+        description: Email address
+        range: string
+        required: true
+        examples:
+        - value: submitter@example.org
+      affiliation:
+        description: Institutional affiliation
+        range: string
+        required: true
+        examples:
+        - value: Example University, Department of Plant Sciences
+      orcid:
+        description: ORCID identifier
+        range: string
+        examples:
+        - value: 0000-0002-1825-0097
+      role:
+        description: Role in the project (submitter, lab head, principal investigator, researcher)
+        range: Contact_role
+        required: true
+        examples:
+        - value: submitter
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - submitter
+              - lab head
+              - principal investigator
+              - researcher
+          metaseed_options: null
+  Publication:
+    description: A publication associated with the dataset.
+    class_uri: pride:Publication
+    attributes:
+      title:
+        description: Publication title
+        range: string
+        examples:
+        - value: Leaf proteome remodelling during progressive drought in Arabidopsis thaliana
+      doi:
+        description: Digital Object Identifier — the publication's identity; title is a display label
+          two submissions can share (#249)
+        range: string
+        identifier: true
+        examples:
+        - value: 10.1234/example.2024.001
+      pubmed_id:
+        description: PubMed ID
+        range: string
+        examples:
+        - value: '38123456'
+      reference:
+        description: Full reference string
+        range: string
+        examples:
+        - value: Example A, Example B (2024) Leaf proteome remodelling during progressive drought in Arabidopsis
+            thaliana. J Example Proteomics 12:345-356
+  DataFile:
+    description: A data file in the submission.
+    class_uri: pride:DataFile
+    attributes:
+      filename:
+        description: Name of the file
+        range: string
+        required: true
+        examples:
+        - value: leaf-drought-rep1.raw
+      file_type:
+        description: Type of file (RAW, PEAK, RESULT, SEARCH, QUANT, etc.)
+        range: DataFile_file_type
+        required: true
+        examples:
+        - value: RAW
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - RAW
+              - PEAK
+              - RESULT
+              - SEARCH
+              - QUANT
+              - GEL
+              - FASTA
+              - SPECTRUM_LIBRARY
+              - MS_IMAGE_DATA
+              - OTHER
+          metaseed_options: null
+      file_format:
+        description: File format (mzML, mzIdentML, etc.)
+        range: string
+        examples:
+        - value: Thermo RAW
+      checksum:
+        description: MD5 checksum
+        range: string
+        examples:
+        - value: d41d8cd98f00b204e9800998ecf8427e
+        pattern: ^[a-fA-F0-9]{32}$
+      file_size:
+        description: File size in bytes
+        range: integer
+        examples:
+        - value: '1073741824'
+        minimum_value: 1
+        annotations:
+          metaseed_example: 1073741824
+      sample_refs:
+        description: Names of associated samples
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - leaf-drought-rep1
+  CustomAttribute:
+    description: A custom key-value attribute.
+    class_uri: pride:CustomAttribute
+    attributes:
+      name:
+        description: Attribute name
+        range: string
+        required: true
+        examples:
+        - value: growth_condition
+      value:
+        description: Attribute value
+        range: string
+        required: true
+        examples:
+        - value: 22 C, 16 h light / 8 h dark
+      cv_accession:
+        description: Controlled vocabulary accession if applicable
+        range: string
+        examples:
+        - value: EFO:0000727
+enums:
+  Dataset_submission_type:
+    permissible_values:
+      COMPLETE: {}
+      PARTIAL: {}
+  Modification_position:
+    permissible_values:
+      Anywhere: {}
+      Any N-term: {}
+      Any C-term: {}
+      Protein N-term: {}
+      Protein C-term: {}
+  Contact_role:
+    permissible_values:
+      submitter: {}
+      lab head: {}
+      principal investigator: {}
+      researcher: {}
+  DataFile_file_type:
+    permissible_values:
+      RAW: {}
+      PEAK: {}
+      RESULT: {}
+      SEARCH: {}
+      QUANT: {}
+      GEL: {}
+      FASTA: {}
+      SPECTRUM_LIBRARY: {}
+      MS_IMAGE_DATA: {}
+      OTHER: {}
+annotations:
+  metaseed_annotations: plain
+  metaseed_spec_version: '0.7'
+  metaseed_ontology: pride
+  metaseed_validation_rules:
+    value:
+    - name: publication_identity
+      description: A publication carries a resolvable identifier
+      type: conditional
+      message: A publication needs a doi or a pubmed_id; a title alone cannot identify it
+      applies_to:
+      - Publication
+      when:
+        field: pubmed_id
+        op: is_not_set
+      require:
+      - doi
+    - name: identifier_pattern
+      description: Identifiers must be alphanumeric with underscores/hyphens
+      field: identifier
+      pattern: ^[A-Za-z0-9_-]+$
+    - name: pxd_accession_format
+      description: ProteomeXchange accession must follow PXD pattern
+      applies_to:
+      - Dataset
+      field: accession
+      pattern: ^PXD[0-9]+$
+    - name: email_format
+      description: Email must be valid format
+      applies_to:
+      - Contact
+      field: email
+      pattern: ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$
+    - name: orcid_format
+      description: ORCID must be in standard format
+      applies_to:
+      - Contact
+      field: orcid
+      pattern: ^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$
+    - name: doi_format
+      description: DOI must follow standard format
+      applies_to:
+      - Publication
+      field: doi
+      pattern: ^10\.\d{4,}/.*$
+    - name: pubmed_format
+      description: PubMed ID must be numeric
+      applies_to:
+      - Publication
+      field: pubmed_id
+      pattern: ^[0-9]+$
+    - name: ncbi_taxonomy_format
+      description: NCBI Taxonomy ID must be numeric
+      applies_to:
+      - Sample
+      - Species
+      field: ncbi_taxonomy_id
+      pattern: ^[0-9]+$
+    - name: cv_accession_format
+      description: CV accession must follow MS or MOD pattern
+      applies_to:
+      - Instrument
+      - Modification
+      field: cv_accession
+      pattern: ^(MS|MOD|UNIMOD):[0-9]+$
+    - name: contacts_required
+      description: Dataset must have submitter and lab head contacts
+      applies_to:
+      - Dataset
+      field: contacts
+      min_items: 2
+    - name: species_required
+      description: Dataset must have at least one species
+      applies_to:
+      - Dataset
+      field: species
+      min_items: 1
+    - name: instruments_required
+      description: Dataset must have at least one instrument
+      applies_to:
+      - Dataset
+      field: instruments
+      min_items: 1
+    - name: files_required
+      description: Dataset must have data files
+      applies_to:
+      - Dataset
+      field: files
+      min_items: 1
+    - name: samples_required
+      description: Dataset must have at least one sample
+      applies_to:
+      - Dataset
+      field: samples
+      min_items: 1

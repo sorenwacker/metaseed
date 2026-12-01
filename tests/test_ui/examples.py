@@ -1,8 +1,4 @@
-"""Load example values from MIAPPE YAML spec for use in tests."""
-
-from pathlib import Path
-
-import yaml
+"""Load example values from a shipped profile for use in tests."""
 
 
 def load_spec_examples(
@@ -17,22 +13,22 @@ def load_spec_examples(
     Returns:
         Dictionary mapping entity names to their example values.
     """
-    spec_dir = Path(__file__).parent.parent.parent / "src" / "metaseed" / "specs"
+    from metaseed.specs.loader import profile_file_in
+    from tests.builtin_specs import SPECS_DIR, read_profile_file
 
     # Default versions
     if version is None:
         version = "1.1" if profile == "miappe" else "1.0"
 
-    # New directory structure: specs/<profile>/<version>/profile.yaml
-    spec_file = spec_dir / profile / version / "profile.yaml"
-
-    with open(spec_file) as f:
-        spec = yaml.safe_load(f)
+    spec_file = profile_file_in(SPECS_DIR / profile / version)
+    if spec_file is None:
+        raise FileNotFoundError(f"No shipped profile {profile} {version}")
+    spec = read_profile_file(spec_file)
 
     examples = {}
-    for entity_name, entity_def in spec.get("entities", {}).items():
-        if "example" in entity_def:
-            examples[entity_name] = entity_def["example"]
+    for entity_name, entity_def in spec.entities.items():
+        if entity_def.example is not None:
+            examples[entity_name] = entity_def.example
 
     return examples
 

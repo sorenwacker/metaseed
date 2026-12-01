@@ -72,11 +72,19 @@ def plugin_package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (package / "__init__.py").write_text("")
     (package / "registry.py").write_text(REGISTRY)
     (package / "heavy.py").write_text(HEAVY)
-    source = ROOT / "specs" / "seek-ready-template" / "1.0" / "profile.yaml"
+    from metaseed.specs.builder import SpecBuilder
+    from tests.builtin_specs import builtin_only_loader
+
+    # A plugin may ship its profile as YAML; the built-ins are LinkML.
+    source = builtin_only_loader("seek-ready-template").load_profile(
+        "1.0", "seek-ready-template"
+    )
     spec_dir = package / "specs" / "demo-profile" / "1.0"
     spec_dir.mkdir(parents=True)
     (spec_dir / "profile.yaml").write_text(
-        source.read_text().replace("name: seek-ready-template", "name: demo-profile", 1)
+        SpecBuilder.from_spec(
+            source.model_copy(update={"name": "demo-profile"})
+        ).to_yaml()
     )
     example_dir = package / "examples" / "demo-profile" / "1.0"
     example_dir.mkdir(parents=True)

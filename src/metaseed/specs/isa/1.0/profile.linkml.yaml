@@ -1,0 +1,1245 @@
+id: urn:metaseed:profile:isa:1.0
+name: isa
+version: '1.0'
+title: ISA
+description: Investigation-Study-Assay framework. General purpose for life science experiments.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  isa: 'urn:metaseed:profile:isa:1.0:'
+default_prefix: isa
+default_range: string
+imports:
+- linkml:types
+classes:
+  Investigation:
+    description: 'An investigation maintains metadata about the project context and links to one or more
+      studies. There can only be one Investigation in an ISA descriptor.
+
+      '
+    tree_root: true
+    attributes:
+      identifier:
+        description: A locally unique identifier or an accession number provided by a repository
+        range: string
+        required: true
+        examples:
+        - value: INV-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: isaterms:identifier
+          metaseed_dcat: dct:identifier
+      title:
+        description: A concise name given to the investigation
+        range: string
+        required: true
+        examples:
+        - value: Drought response of Arabidopsis thaliana ecotypes
+        annotations:
+          metaseed_ontology_term: isaterms:title
+          metaseed_dcat: dct:title
+      description:
+        description: A textual description of the investigation
+        range: string
+        examples:
+        - value: Growth, transcriptome and metabolite measurements of two ecotypes under progressive drought
+        annotations:
+          metaseed_ontology_term: isaterms:description
+          metaseed_dcat: dct:description
+      submission_date:
+        description: Date on which the investigation was reported to the repository (ISO8601)
+        range: date
+        examples:
+        - value: '2024-06-01'
+        annotations:
+          metaseed_ontology_term: isaterms:submission_date
+          metaseed_dcat: dct:issued
+      public_release_date:
+        description: Date on which the investigation should be released publicly (ISO8601)
+        range: date
+        examples:
+        - value: '2025-06-01'
+        annotations:
+          metaseed_ontology_term: isaterms:release_date
+      filename:
+        description: The filename of the investigation file (i_*.txt)
+        range: string
+        examples:
+        - value: i_investigation.txt
+      ontology_source_references:
+        description: Ontology sources referenced by OntologyAnnotations in this descriptor
+        multivalued: true
+        range: OntologySource
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      publications:
+        description: Publications associated with the investigation
+        multivalued: true
+        range: Publication
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_dcat: dct:relation
+          metaseed_owns: true
+      contacts:
+        description: People/contacts associated with the investigation
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_dcat: dcat:contactPoint
+          metaseed_owns: true
+      studies:
+        description: Studies contained in this investigation
+        multivalued: true
+        range: Study
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      comments:
+        description: Comments associated with the investigation
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:investigation
+  Study:
+    description: 'Study is the central unit, containing information on the subject under study, its characteristics
+      and any treatments applied.
+
+      '
+    attributes:
+      identifier:
+        description: A unique identifier or accession number
+        range: string
+        required: true
+        examples:
+        - value: STU-001
+        pattern: ^[A-Za-z0-9_-]+$
+        annotations:
+          metaseed_ontology_term: isaterms:identifier
+      investigation_id:
+        description: Reference to the parent Investigation
+        range: string
+        required: true
+        examples:
+        - value: INV-001
+        annotations:
+          metaseed_reference: Investigation.identifier
+      title:
+        description: A concise phrase used to encapsulate the purpose and goal of the study
+        range: string
+        required: true
+        examples:
+        - value: Progressive drought in the growth chamber
+        annotations:
+          metaseed_ontology_term: isaterms:title
+      description:
+        description: A textual description with components such as objective or goals
+        range: string
+        examples:
+        - value: Plants were grown for four weeks under controlled conditions, then water was withheld
+            for 72 hours
+        annotations:
+          metaseed_ontology_term: isaterms:description
+      submission_date:
+        description: Date on which the study was reported to the repository
+        range: date
+        examples:
+        - value: '2024-06-01'
+        annotations:
+          metaseed_ontology_term: isaterms:submission_date
+      public_release_date:
+        description: Date on which the study should be released publicly
+        range: date
+        examples:
+        - value: '2025-06-01'
+        annotations:
+          metaseed_ontology_term: isaterms:release_date
+      filename:
+        description: The name of the Study file (s_*.txt)
+        range: string
+        examples:
+        - value: s_STU-001.txt
+      design_descriptors:
+        description: Classifications of the study based on overall experimental design
+        multivalued: true
+        range: OntologyAnnotation
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:study_design
+      publications:
+        description: Publications associated with the study
+        multivalued: true
+        range: Publication
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      contacts:
+        description: People/contacts associated with the study
+        multivalued: true
+        range: Person
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      factors:
+        description: Independent variables manipulated by the experimentalist
+        multivalued: true
+        range: StudyFactor
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:factor
+          metaseed_owns: true
+      protocols:
+        description: Protocols used within the study
+        multivalued: true
+        range: Protocol
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      assays:
+        description: Assays (measurements) performed in the study
+        multivalued: true
+        range: Assay
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      sources:
+        description: Source materials in the study (all sources must be declared here)
+        multivalued: true
+        range: Source
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      samples:
+        description: Sample materials in the study (all samples must be declared here)
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      other_materials:
+        description: Other materials (extracts, labeled extracts) in the study
+        multivalued: true
+        range: Extract
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      process_sequence:
+        description: Processes representing the experimental graph at study level
+        multivalued: true
+        range: Process
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      characteristic_categories:
+        description: Characteristic categories used in the study
+        multivalued: true
+        range: OntologyAnnotation
+        inlined: true
+        inlined_as_list: true
+      unit_categories:
+        description: Unit categories used in the study
+        multivalued: true
+        range: OntologyAnnotation
+        inlined: true
+        inlined_as_list: true
+      comments:
+        description: Comments associated with the study
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:study
+  Assay:
+    description: 'An Assay represents a test performed on material taken from a subject or on a whole
+      initial subject, producing qualitative or quantitative measurements.
+
+      '
+    attributes:
+      filename:
+        description: The name of the Assay file (a_*.txt)
+        range: string
+        required: true
+        examples:
+        - value: a_STU-001_metabolite-profiling_mass-spectrometry.txt
+        pattern: ^a_.*\.txt$
+        annotations:
+          metaseed_is_label: true
+      study_id:
+        description: Reference to the parent Study
+        range: string
+        required: true
+        examples:
+        - value: STU-001
+        annotations:
+          metaseed_reference: Study.identifier
+      measurement_type:
+        description: What is being measured (e.g., gene expression, protein identification)
+        range: OntologyAnnotation
+        inlined: true
+        annotations:
+          metaseed_ontology_term: isaterms:measurement
+      technology_type:
+        description: Technology used to perform the measurement
+        range: OntologyAnnotation
+        inlined: true
+        annotations:
+          metaseed_ontology_term: isaterms:technology
+      technology_platform:
+        description: Manufacturer and platform name (e.g., Bruker AVANCE)
+        range: string
+        examples:
+        - value: Thermo Q Exactive HF
+      samples:
+        description: Sample name references (samples declared at study level)
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - SMP-001
+      data_files:
+        description: Data files generated by the assay
+        multivalued: true
+        range: DataFile
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      other_materials:
+        description: Other materials (Extracts, Labeled Extracts) in the assay
+        multivalued: true
+        range: OtherMaterial
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      process_sequence:
+        description: Processes representing the experimental graph at assay level
+        multivalued: true
+        range: Process
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      characteristic_categories:
+        description: Characteristic categories used in the assay
+        multivalued: true
+        range: OntologyAnnotation
+        inlined: true
+        inlined_as_list: true
+      unit_categories:
+        description: Unit categories used in the assay
+        multivalued: true
+        range: OntologyAnnotation
+        inlined: true
+        inlined_as_list: true
+      comments:
+        description: Comments associated with the assay
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:assay
+  Person:
+    description: A person/contact that can be attributed to an Investigation or Study
+    attributes:
+      last_name:
+        description: The last name of the person
+        range: string
+        required: true
+        examples:
+        - value: Submitter
+        annotations:
+          metaseed_ontology_term: isaterms:last_name
+      first_name:
+        description: The first name of the person
+        range: string
+        examples:
+        - value: Example
+        annotations:
+          metaseed_ontology_term: isaterms:first_name
+      mid_initials:
+        description: The middle initials of the person
+        range: string
+        examples:
+        - value: A.
+        annotations:
+          metaseed_ontology_term: isaterms:mid_initials
+      email:
+        description: The email address of the person
+        range: string
+        examples:
+        - value: submitter@example.org
+        pattern: ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$
+        annotations:
+          metaseed_ontology_term: isaterms:email
+      phone:
+        description: The telephone number
+        range: string
+        examples:
+        - value: +00 0 000 00000
+      fax:
+        description: The fax number
+        range: string
+        examples:
+        - value: +00 0 000 00001
+        annotations:
+          metaseed_ontology_term: isaterms:fax_number
+      address:
+        description: The address of the person
+        range: string
+        examples:
+        - value: 1 Example Street, Exampleton, Exampleland
+        annotations:
+          metaseed_ontology_term: isaterms:address
+      affiliation:
+        description: The organization affiliation for the person
+        range: string
+        examples:
+        - value: Example University, Department of Plant Sciences
+        annotations:
+          metaseed_ontology_term: isaterms:affiliation
+      roles:
+        description: Role(s) performed by this person
+        multivalued: true
+        range: OntologyAnnotation
+        inlined: true
+        inlined_as_list: true
+      comments:
+        description: Comments associated with the person
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+      investigation_id:
+        description: Reference to parent Investigation (for investigation contacts)
+        range: string
+        examples:
+        - value: INV-001
+        annotations:
+          metaseed_reference: Investigation.identifier
+      study_id:
+        description: Reference to parent Study (for study contacts)
+        range: string
+        examples:
+        - value: STU-001
+        annotations:
+          metaseed_reference: Study.identifier
+    annotations:
+      metaseed_ontology_term: isaterms:person
+  Publication:
+    description: A publication associated with an investigation or study
+    attributes:
+      pubmed_id:
+        description: The PubMed ID of the publication
+        range: string
+        examples:
+        - value: '38123456'
+        pattern: ^[0-9]+$
+        annotations:
+          metaseed_ontology_term: isaterms:pubmed_identifier
+      doi:
+        description: A Digital Object Identifier (DOI) for the publication
+        range: string
+        examples:
+        - value: 10.1234/example.2024.001
+        pattern: ^10\.[0-9]{4,}/.*$
+        annotations:
+          metaseed_ontology_term: isaterms:doi
+      author_list:
+        description: The list of authors (comma separated)
+        range: string
+        examples:
+        - value: Example A, Example B, Example C
+        annotations:
+          metaseed_ontology_term: isaterms:author
+      title:
+        description: The title of the publication
+        range: string
+        required: true
+        examples:
+        - value: Leaf metabolome of Arabidopsis thaliana during progressive drought
+        annotations:
+          metaseed_ontology_term: isaterms:title
+      status:
+        description: Publication status (submitted, in preparation, published)
+        range: OntologyAnnotation
+        inlined: true
+        annotations:
+          metaseed_ontology_term: isaterms:publication_status
+      comments:
+        description: Comments associated with the publication
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:publication
+    all_of:
+    - any_of:
+      - slot_conditions:
+          doi:
+            required: true
+      - slot_conditions:
+          pubmed_id:
+            required: true
+      - slot_conditions:
+          title:
+            required: true
+  LabeledExtract:
+    description: Represents a Labeled Extract material in an experimental graph
+    attributes:
+      name:
+        description: A name/reference for the labeled extract
+        range: string
+        required: true
+        examples:
+        - value: LEX-001
+        annotations:
+          metaseed_ontology_term: isaterms:name
+      label:
+        description: The label applied to the extract
+        range: OntologyAnnotation
+        inlined: true
+        annotations:
+          metaseed_ontology_term: isaterms:label
+      characteristics:
+        description: Characteristics used to qualify the material properties
+        multivalued: true
+        range: Characteristic
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:characteristic
+          metaseed_owns: true
+      derives_from:
+        description: Reference to extract material(s) the labeled extract derives from
+        multivalued: true
+        range: Extract
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      comments:
+        description: Comments associated with the labeled extract
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:labeled_extract
+  Extract:
+    description: Represents an Extract material in an experimental graph
+    attributes:
+      name:
+        description: A name/reference for the extract material
+        range: string
+        required: true
+        examples:
+        - value: EXT-001
+        annotations:
+          metaseed_ontology_term: isaterms:name
+      characteristics:
+        description: Characteristics used to qualify the material properties
+        multivalued: true
+        range: Characteristic
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:characteristic
+          metaseed_owns: true
+      derives_from:
+        description: Reference to sample material(s) the extract derives from
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      comments:
+        description: Comments associated with the extract
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:extract
+  OtherMaterial:
+    description: 'Represents a material node in ISA that is neither a Source nor a Sample. Used for Extract
+      and Labeled Extract materials at the assay level.
+
+      '
+    attributes:
+      name:
+        description: A unique name/reference for the material
+        range: string
+        required: true
+        examples:
+        - value: EXT-001
+        annotations:
+          metaseed_ontology_term: isaterms:name
+      type:
+        description: Material type (Extract Name or Labeled Extract Name)
+        range: OtherMaterial_type
+        required: true
+        examples:
+        - value: Extract Name
+        annotations:
+          metaseed_constraints:
+            value:
+              enum:
+              - Extract Name
+              - Labeled Extract Name
+          metaseed_options: null
+      characteristics:
+        description: Characteristics used to qualify the material properties
+        multivalued: true
+        range: Characteristic
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:characteristic
+          metaseed_owns: true
+      derives_from:
+        description: References to parent materials (samples or other materials)
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - SMP-001
+      comments:
+        description: Comments associated with the material
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:material
+  Process:
+    description: A process in the experimental graph
+    attributes:
+      name:
+        description: Process name
+        range: string
+        identifier: true
+        examples:
+        - value: metabolite extraction
+        annotations:
+          metaseed_ontology_term: isaterms:name
+      executes_protocol:
+        description: Reference to the protocol being executed
+        range: Protocol
+        inlined: true
+        annotations:
+          metaseed_reference: Protocol.name
+          metaseed_owns: true
+      performer:
+        description: Name of the performer
+        range: string
+        examples:
+        - value: Example University metabolomics facility
+        annotations:
+          metaseed_ontology_term: isaterms:performer
+      date:
+        description: Date the process was performed
+        range: date
+        examples:
+        - value: '2024-03-19'
+        annotations:
+          metaseed_ontology_term: isaterms:date
+      parameter_values:
+        description: Parameter values for this process instance
+        multivalued: true
+        range: ParameterValue
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      inputs:
+        description: 'Input materials for this process (sources, samples, or other materials).
+
+          '
+        multivalued: true
+        range: MaterialRef
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      outputs:
+        description: 'Output materials from this process (samples, extracts, or data files).
+
+          '
+        multivalued: true
+        range: MaterialRef
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      comments:
+        description: Comments associated with the process
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:process
+  Protocol:
+    description: An experimental Protocol used in the study
+    attributes:
+      study_id:
+        description: Reference to the parent Study
+        range: string
+        required: true
+        examples:
+        - value: STU-001
+        annotations:
+          metaseed_reference: Study.identifier
+      name:
+        description: The name of the protocol
+        range: string
+        required: true
+        examples:
+        - value: metabolite extraction
+        annotations:
+          metaseed_ontology_term: isaterms:name
+          metaseed_is_label: true
+      protocol_type:
+        description: Term to classify the protocol
+        range: OntologyAnnotation
+        inlined: true
+      description:
+        description: A free-text description of the protocol
+        range: string
+        examples:
+        - value: 50 mg of frozen leaf powder was extracted in 1 mL of methanol:water (80:20) at 4 C for
+            30 minutes
+        annotations:
+          metaseed_ontology_term: isaterms:description
+      uri:
+        description: URI pointer to protocol resources
+        range: uri
+        examples:
+        - value: https://example.org/protocols/leaf-metabolite-extraction
+      version:
+        description: Identifier for the version to ensure protocol tracking
+        range: string
+        examples:
+        - value: '1.2'
+      parameters:
+        description: Parameters required to execute the protocol
+        multivalued: true
+        range: ProtocolParameter
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:protocol_parameter
+          metaseed_owns: true
+      components:
+        description: Protocol components (instruments, software, reagents)
+        multivalued: true
+        range: OntologyAnnotation
+        inlined: true
+        inlined_as_list: true
+      comments:
+        description: Comments associated with the protocol
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:protocol
+  ParameterValue:
+    description: A parameter value used in a process
+    attributes:
+      category:
+        description: Reference to the protocol parameter
+        range: ProtocolParameter
+        inlined: true
+        required: true
+        annotations:
+          metaseed_owns: true
+      value:
+        description: The parameter value
+        range: string
+        identifier: true
+        examples:
+        - value: methanol:water 80:20
+        annotations:
+          metaseed_is_label: true
+      unit:
+        description: Unit for numeric values
+        range: OntologyAnnotation
+        inlined: true
+        annotations:
+          metaseed_ontology_term: isaterms:unit
+      comments:
+        description: Comments associated with the parameter value
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:parameter_value
+  ProtocolParameter:
+    description: A parameter used in a protocol
+    attributes:
+      parameter_name:
+        description: The name of the protocol parameter
+        range: OntologyAnnotation
+        inlined: true
+        required: true
+        annotations:
+          metaseed_ontology_term: isaterms:parameter
+      comments:
+        description: Comments associated with the parameter
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:protocol_parameter
+  MaterialRef:
+    description: Reference to a material (Source, Sample, Extract, etc.) in a process
+    attributes:
+      name:
+        description: Name of the referenced material
+        range: string
+        required: true
+        examples:
+        - value: SMP-001
+      type:
+        description: Type of material (Source, Sample, Extract, LabeledExtract, DataFile)
+        range: string
+        examples:
+        - value: Sample
+    annotations:
+      metaseed_ontology_term: isaterms:material
+  DataFile:
+    description: Represents a data file in an experimental graph
+    attributes:
+      assay_id:
+        description: Reference to the parent Assay
+        range: string
+        required: true
+        examples:
+        - value: a_STU-001_metabolite-profiling_mass-spectrometry.txt
+        annotations:
+          metaseed_reference: Assay.filename
+      filename:
+        description: A name/reference for the data file
+        range: string
+        required: true
+        examples:
+        - value: SMP-001_leaf_extract.mzML
+        annotations:
+          metaseed_is_label: true
+      label:
+        description: The data file type label (e.g., Raw Data File, Derived Data File)
+        range: string
+        examples:
+        - value: Raw Data File
+      generated_from:
+        description: References to samples the file was generated from
+        multivalued: true
+        range: Sample
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      derives_from:
+        description: Reference to labeled extract(s) the data file derives from
+        multivalued: true
+        range: string
+        annotations:
+          metaseed_example:
+            value:
+            - LEX-001
+      comments:
+        description: Comments associated with the data file
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:file
+  Sample:
+    description: Represents a Sample material in an experimental graph
+    attributes:
+      study_id:
+        description: Reference to the parent Study
+        range: string
+        required: true
+        examples:
+        - value: STU-001
+        annotations:
+          metaseed_reference: Study.identifier
+      name:
+        description: A name/reference for the sample material
+        range: string
+        required: true
+        examples:
+        - value: SMP-001
+        annotations:
+          metaseed_ontology_term: isaterms:name
+          metaseed_is_label: true
+      characteristics:
+        description: Characteristics used to qualify the material properties
+        multivalued: true
+        range: Characteristic
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:characteristic
+          metaseed_owns: true
+      factor_values:
+        description: Factor values qualifying the material in terms of study factors
+        multivalued: true
+        range: FactorValue
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:factor_value
+          metaseed_owns: true
+      derives_from:
+        description: Reference to source material(s) the sample derives from
+        multivalued: true
+        range: Source
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_owns: true
+      comments:
+        description: Comments associated with the sample
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:sample
+  Source:
+    description: Represents a Source material in an experimental graph
+    attributes:
+      study_id:
+        description: Reference to the parent Study
+        range: string
+        required: true
+        examples:
+        - value: STU-001
+        annotations:
+          metaseed_reference: Study.identifier
+      name:
+        description: A name/reference for the source material
+        range: string
+        required: true
+        examples:
+        - value: SRC-001
+        annotations:
+          metaseed_ontology_term: isaterms:name
+          metaseed_is_label: true
+      characteristics:
+        description: Characteristics used to qualify the material properties
+        multivalued: true
+        range: Characteristic
+        inlined: true
+        inlined_as_list: true
+        annotations:
+          metaseed_ontology_term: isaterms:characteristic
+          metaseed_owns: true
+      comments:
+        description: Comments associated with the source
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:source
+  FactorValue:
+    description: A FactorValue represents the value instance of a StudyFactor
+    attributes:
+      factor_name:
+        description: Reference to the relevant StudyFactor
+        range: StudyFactor
+        inlined: true
+        annotations:
+          metaseed_owns: true
+      value:
+        description: The value of the factor (can be numeric or ontology term)
+        range: string
+        identifier: true
+        examples:
+        - value: '72'
+        annotations:
+          metaseed_is_label: true
+      unit:
+        description: Unit qualifier for numeric values
+        range: OntologyAnnotation
+        inlined: true
+        annotations:
+          metaseed_ontology_term: isaterms:unit
+      comments:
+        description: Comments associated with the factor value
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:factor_value
+  StudyFactor:
+    description: 'A Study Factor corresponds to an independent variable manipulated by the experimentalist
+      with the intention to affect biological systems in a way that can be measured by an assay.
+
+      '
+    attributes:
+      study_id:
+        description: Reference to the parent Study
+        range: string
+        required: true
+        examples:
+        - value: STU-001
+        annotations:
+          metaseed_reference: Study.identifier
+      name:
+        description: Study factor name
+        range: string
+        required: true
+        examples:
+        - value: drought duration
+        annotations:
+          metaseed_ontology_term: isaterms:name
+          metaseed_is_label: true
+      factor_type:
+        description: An ontology annotation of the study factor type
+        range: OntologyAnnotation
+        inlined: true
+      comments:
+        description: Comments associated with the factor
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:factor
+  Characteristic:
+    description: A characteristic used to qualify material properties
+    attributes:
+      category:
+        description: The characteristic category
+        range: OntologyAnnotation
+        inlined: true
+        required: true
+      value:
+        description: The characteristic value
+        range: string
+        identifier: true
+        examples:
+        - value: rosette leaf
+        annotations:
+          metaseed_ontology_term: isaterms:characteristic_value
+          metaseed_is_label: true
+      unit:
+        description: Unit for numeric values
+        range: OntologyAnnotation
+        inlined: true
+        annotations:
+          metaseed_ontology_term: isaterms:unit
+      comments:
+        description: Comments associated with the characteristic
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:characteristic
+  OntologyAnnotation:
+    description: An ontology annotation
+    attributes:
+      term:
+        description: A term taken from an ontology or controlled vocabulary
+        range: string
+        required: true
+        examples:
+        - value: leaf
+      term_source:
+        description: Reference to the OntologySource the term is derived from
+        range: OntologySource
+        inlined: true
+      term_accession:
+        description: A URI or resource-specific identifier for the term
+        range: uriorcurie
+        examples:
+        - value: PO:0025034
+      comments:
+        description: Comments associated with the annotation
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:information
+  OntologySource:
+    description: Reference to an ontology source
+    attributes:
+      name:
+        description: The name of the ontology source
+        range: string
+        required: true
+        examples:
+        - value: PO
+        annotations:
+          metaseed_ontology_term: isaterms:name
+      file:
+        description: A file name or URI of the ontology source
+        range: string
+        examples:
+        - value: http://purl.obolibrary.org/obo/po.owl
+      version:
+        description: The version qualifier of the ontology source
+        range: string
+        examples:
+        - value: '2024-02-01'
+      description:
+        description: A description of the ontology source
+        range: string
+        examples:
+        - value: Plant Ontology
+        annotations:
+          metaseed_ontology_term: isaterms:description
+      comments:
+        description: Comments associated with the ontology source
+        multivalued: true
+        range: Comment
+        inlined: true
+        inlined_as_list: true
+    annotations:
+      metaseed_ontology_term: isaterms:information
+  Comment:
+    description: An explanatory information entity
+    attributes:
+      name:
+        description: The name/key of the comment
+        range: string
+        required: true
+        examples:
+        - value: Growth chamber
+      value:
+        description: The value of the comment
+        range: string
+        examples:
+        - value: chamber 3, 22 C, 16 h light / 8 h dark
+    annotations:
+      metaseed_ontology_term: isaterms:comment
+enums:
+  OtherMaterial_type:
+    permissible_values:
+      Extract Name: {}
+      Labeled Extract Name: {}
+annotations:
+  metaseed_annotations: plain
+  metaseed_spec_version: '0.6'
+  metaseed_ontology: isaterms
+  metaseed_validation_rules:
+    value:
+    - name: identifier_pattern
+      description: Identifiers must be alphanumeric with underscores/hyphens
+      field: identifier
+      pattern: ^[A-Za-z0-9_-]+$
+    - name: email_format
+      description: Email must be valid format
+      applies_to:
+      - Person
+      field: email
+      pattern: ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$
+    - name: assay_filename_format
+      description: Assay filename should follow ISA-Tab pattern
+      applies_to:
+      - Assay
+      field: filename
+      pattern: ^a_.*\.txt$
+    - name: doi_format
+      description: DOI must follow standard format
+      applies_to:
+      - Publication
+      field: doi
+      pattern: ^10\.[0-9]{4,}/.*$
+    - name: pubmed_id_format
+      description: PubMed ID must be numeric
+      applies_to:
+      - Publication
+      field: pubmed_id
+      pattern: ^[0-9]+$
+    - name: publication_identifier_required
+      description: Publication must have doi, pubmed_id, or title
+      applies_to:
+      - Publication
+      condition: doi OR pubmed_id OR title
+    - name: person_name_required
+      description: Person must have name OR (first_name AND last_name)
+      applies_to:
+      - Person
+      condition: (first_name AND last_name) OR name
+    - name: investigation_has_studies
+      description: Investigation must have at least one study
+      applies_to:
+      - Investigation
+      field: studies
+      min_items: 1
+    - name: study_has_sources
+      description: Study must have at least one source material
+      applies_to:
+      - Study
+      field: sources
+      min_items: 1
+    - name: study_has_process_sequence
+      description: Study must have at least one process in the sequence
+      applies_to:
+      - Study
+      field: process_sequence
+      min_items: 1
+    - name: study_has_protocols
+      description: Study must have at least one protocol
+      applies_to:
+      - Study
+      field: protocols
+      min_items: 1
+    - name: assay_has_samples
+      description: Assay must have at least one sample
+      applies_to:
+      - Assay
+      field: samples
+      min_items: 1
+    - name: process_protocol_reference
+      description: Process executes_protocol must reference valid Protocol
+      applies_to:
+      - Process
+      field: executes_protocol
+      reference: Protocol.name
+    - name: date_format
+      description: Dates must be ISO 8601 format (YYYY-MM-DD)
+      field: submission_date
+      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+    - name: public_release_date_format
+      description: Public release date must be ISO 8601 format
+      applies_to:
+      - Investigation
+      - Study
+      field: public_release_date
+      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
