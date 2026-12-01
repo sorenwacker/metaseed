@@ -9,6 +9,8 @@ meet the standard is only discovered on import — after two hundred rows.
 
 from __future__ import annotations
 
+import pytest
+
 from metaseed.specs.schema import Constraints, FieldSpec, FieldType
 from metaseed.ui.services.controlled_terms import (
     MAX_EMBEDDED_TERMS,
@@ -160,7 +162,15 @@ class TestTheSheetIsReadable:
         parent = next(cell for cell in ws[1] if cell.value == "Belongs to")
 
         assert parent.comment is not None
-        assert "Type: identifier" in parent.comment.text
+        assert "'STU-1'" in parent.comment.text
+        assert "Study: STU-1" not in parent.comment.text, "the identifier stands alone"
+
+    def test_the_type_column_explains_what_it_is_for(self) -> None:
+        ws = self._sheet()
+        kind = next(cell for cell in ws[1] if cell.value == "Belongs to type")
+
+        assert kind.comment is not None
+        assert "entity type" in kind.comment.text
 
     def test_columns_are_wide_enough_to_read_the_heading(self) -> None:
         ws = self._sheet()
@@ -201,10 +211,11 @@ class TestTheStructuralColumn:
         )
         return build_workbook(state)["Study"]
 
-    def test_it_is_set_apart_from_the_metadata_columns(self) -> None:
+    @pytest.mark.parametrize("heading", ["Belongs to type", "Belongs to"])
+    def test_it_is_set_apart_from_the_metadata_columns(self, heading) -> None:
         ws = self._study_sheet()
         columns = [cell.value for cell in ws[1]]
-        parent_index = columns.index("Belongs to") + 1
+        parent_index = columns.index(heading) + 1
 
         parent_cell = ws.cell(row=2, column=parent_index)
         assert parent_cell.font.italic is True

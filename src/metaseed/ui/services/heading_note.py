@@ -20,17 +20,28 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from metaseed.specs.schema import PRIMITIVE_TYPES, FieldType
-from metaseed.ui.services.belongs_to import BELONGS_TO
+from metaseed.ui.services.belongs_to import BELONGS_TO, BELONGS_TO_TYPE
 
 #: Allowed values listed in the note before it defers to the cell's dropdown.
 MAX_LISTED_VALUES = 10
 
 PARENT_NOTE = (
-    "Where this row belongs: the record that holds it, as 'Type: identifier', "
-    "for example 'Study: STU-1'.\n\n"
+    "Where this row belongs: the identifier of the record that holds it, for "
+    "example 'STU-1'. It matches that record's identifier column, so the sheets "
+    "can be joined on it.\n\n"
     "Written by the export -- leave the existing values alone. For a row you "
     "add, choose the record from the dropdown, or the import cannot place it."
 )
+
+TYPE_NOTE = (
+    "The entity type of the record this row belongs to, for example 'Study'.\n\n"
+    "Written by the export -- leave the existing values alone. For a row you add, "
+    "choose it from the dropdown. It may stay empty where the dropdown offers "
+    "only one type."
+)
+
+#: The notes of the columns that place a row rather than describe it.
+_STRUCTURAL_NOTES = {BELONGS_TO: PARENT_NOTE, BELONGS_TO_TYPE: TYPE_NOTE}
 
 _TYPE_WORDS: dict[Any, str] = {
     FieldType.STRING: "Text",
@@ -65,8 +76,8 @@ def heading_note(column: str, field: Any, rules: Sequence[Any]) -> str:
     Returns:
         The note text, or an empty string when there is nothing to say.
     """
-    if column == BELONGS_TO:
-        return PARENT_NOTE
+    if column in _STRUCTURAL_NOTES:
+        return _STRUCTURAL_NOTES[column]
     if field is None:
         return ""
 
