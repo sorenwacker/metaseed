@@ -1,7 +1,7 @@
 # ADR 008: The Engine Sits Behind MetaseedClient; ProfileFacade Is Built on the Client
 
 **Date:** 261201
-**Status:** Accepted (261201)
+**Status:** Accepted (261201), amended 261201 (schema contract, order of work)
 **Context:** Issue #484; supersedes the layering of [ADR 001](001-facade-as-entity-storage.md), whose single source of truth for the entity graph it keeps
 
 ## Decision
@@ -30,6 +30,24 @@ The hosts use about twenty engine members today (measured 261201 across the loca
 | `facade.linking.choose_parent_field`, `holds_exactly_one`, `facade.children.data_with_children` | Public functions of `metaseed.api` that take the profile, since they describe the profile, not a dataset |
 | `_instances`, `_spec`, `_loader`, `_root_entity` (read by `ui/state.py`, `agent/mcp/tools/datasets.py` and the hub) | Replaced by the public members above; nothing outside the engine reads them |
 
+### Amendment: the schema the hosts read
+
+Decided 261201, after step 1. The hosts depend on the engine most through `EntityHelper`, the per-type schema object, not through the members above: across metaseed's hosts, the adapters and metaseed-hub they read `all_fields` (25 uses), `nested_fields` (20), `field_info` (20), `reference_fields` (14), `identifier_field` (7), `child_fields` (7) and the private `_spec` (7). These become client contracts too:
+
+| Hosts need | Client contract |
+|---|---|
+| `helper.nested_fields`, `child_fields`, `reference_fields`, `identifier_field`, `all_fields`, `field_info` | `client.get_entity_schema(type)`: `EntitySchema` gains `nested_fields`, `child_fields` and `reference_fields` as read-only mappings and `identifier_field`; its `fields` already carry what `field_info` returns |
+| `holds_exactly_one(helper, field)` | `client.holds_exactly_one(entity_type, field)`, deciding by the one shape rule of ADR 005 |
+| `choose_parent_field(helper, child_type, requested)` | `client.choose_parent_field(parent_type, child_type, requested=None)`, raising `ParentFieldError` (a `MetaseedError` that is also a `ValueError`) |
+| `data_with_children(node, graph)` | `client.get_entity_data(entity_id, with_children=True)` |
+| `facade.load_nested(document, entity_type)` | `client.load_nested(document, entity_type=None)` |
+| `facade.to_graph()` | `client.to_graph()` |
+| `facade.profile_spec`, `helper._spec` | `client.profile_spec`, a copy, so a caller cannot change the profile the engine validates against |
+| `facade.to_dict()`, `load_from_dict()` | The existing `client.serialize()["entities"]` and `client.load({"entities": ...})` |
+| `helper.create(...)` | The existing `client.create_entity(...)` |
+
+`EntityHelper` stays an engine class; `ProfileFacade` wraps it for interactive use.
+
 `MetaseedClient.facade` and `MetaseedClient.from_facade` are deprecated for one minor release and then removed; `ProfileFacade(client)` and `facade.client` replace them.
 
 ## Context
@@ -44,10 +62,10 @@ ADR 007 makes the adapters separate distributions; they already take a `Metaseed
 
 Each step keeps the suite green and is released only together with the last one, because the hub moves in the same release.
 
-1. Create `metaseed.engine` by moving the store, linking, children, graph, document and node modules and the engine part of `ProfileFacade` into `EntityGraph`. `MetaseedClient` builds on `EntityGraph`.
-2. Rebuild `ProfileFacade` on the client. The helpers (`EntityHelper`) call client methods.
-3. Add the client contracts in the table above, each with tests of its contract.
-4. Move the local web UI (`AppState` holds a client), the MCP server and the CLI to the client.
+1. Create `metaseed.engine` by moving the store, linking, children, graph, document and node modules and the engine part of `ProfileFacade` into `EntityGraph`. `MetaseedClient` builds on `EntityGraph`. (Done 261201; `ProfileFacade` subclasses `EntityGraph` until step 4.)
+2. Add the client contracts in the tables above, each with tests of its contract.
+3. Move the local web UI (`AppState` holds a client), the MCP server, the CLI, the repositories and the adapters to the client.
+4. Rebuild `ProfileFacade` on the client. Amended order: the hosts move first, because while they use `ProfileFacade` as the engine, rebuilding it first would break every one of them at once.
 5. Move metaseed-hub to the client, in a pull request released with this metaseed release.
 6. Turn on the gates.
 
