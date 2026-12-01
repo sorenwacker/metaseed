@@ -161,3 +161,23 @@ def test_a_rule_is_written_without_its_unset_keys() -> None:
     coordinate = next(r for r in rules if r["name"] == "coordinate_pair")
     assert "message" not in coordinate
     assert None not in coordinate.values()
+
+
+@pytest.mark.parametrize(("profile", "version"), SHIPPED)
+def test_a_document_in_either_format_reads_as_the_profile(
+    profile: str, version: str
+) -> None:
+    """What the spec builder's import and the hub's API read, whichever format was sent."""
+    from metaseed.specs.linkml import profile_from_document, to_linkml_yaml
+
+    spec = builtin_only_loader(profile).load_profile(version, profile)
+
+    assert profile_from_document(yaml.safe_load(to_linkml_yaml(spec))) == spec
+    assert profile_from_document(spec.model_dump(mode="json")) == spec
+
+
+def test_a_document_that_is_neither_format_is_refused() -> None:
+    from metaseed.specs.linkml import profile_from_document
+
+    with pytest.raises(ValueError, match="LinkML"):
+        profile_from_document({"classes": {"A": {"attributes": "not a mapping"}}})

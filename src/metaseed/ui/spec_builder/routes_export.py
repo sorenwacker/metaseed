@@ -19,6 +19,7 @@ from fastapi.responses import (
 )
 from fastapi.templating import Jinja2Templates
 
+from metaseed.specs.linkml import profile_from_document
 from metaseed.specs.schema import ProfileSpec
 
 from ..helpers.spec_builder_helpers import spec_to_yaml
@@ -124,6 +125,21 @@ def register_export_routes(  # noqa: C901
 
         return StreamingResponse(
             iter([yaml_content]),
+            media_type="application/x-yaml",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    @router.get("/export/linkml")
+    async def export_linkml(_request: Request) -> StreamingResponse:
+        """Download the spec as a LinkML schema, for LinkML's own tools."""
+        from metaseed.specs.linkml import to_linkml_yaml
+
+        builder = _require_spec()
+        assert builder.spec is not None  # guaranteed by _require_spec
+        filename = f"{_safe_filename(builder.spec.name or '')}.linkml.yaml"
+
+        return StreamingResponse(
+            iter([to_linkml_yaml(builder.spec)]),
             media_type="application/x-yaml",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
@@ -277,8 +293,8 @@ def register_export_routes(  # noqa: C901
                     detail="Invalid YAML: root must be a mapping",
                 )
 
-            # Parse into ProfileSpec
-            spec = ProfileSpec.model_validate(data)
+            # Either format: metaseed's own, or a LinkML schema.
+            spec = profile_from_document(data)
 
             # Load into builder state. The imported spec is not cloned from a
             # profile template, so clear any previous template_source rather than
