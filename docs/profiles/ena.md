@@ -179,7 +179,7 @@ erDiagram
         string alias PK
         string accession
         string title
-        integer taxon_id
+        ontology_term taxon_id
         string scientific_name
         string collection_date
         string geographic_location_country

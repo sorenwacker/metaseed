@@ -52,7 +52,7 @@ erDiagram
         string study_id
         string title
         string organism_scientific_name
-        string ncbi_taxon
+        ontology_term ncbi_taxon
         string biological_entity
     }
     Specimen {

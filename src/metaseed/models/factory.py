@@ -10,10 +10,19 @@ import contextlib
 import datetime
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Self
 
-from pydantic import AnyUrl, BaseModel, ConfigDict, Field, create_model, model_validator
+from pydantic import (
+    AnyUrl,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    create_model,
+    model_validator,
+)
 
 from metaseed.models.types import OntologyTerm
 from metaseed.specs.schema import PRIMITIVE_TYPES, EntitySpec, FieldSpec, FieldType
+from metaseed.specs.taxon import is_taxon_field, read_taxon
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -494,6 +503,8 @@ def _create_field_definition(field: FieldSpec) -> tuple[Any, Any]:
 
     if enum_values:
         python_type = _build_enum_type(enum_values)
+    elif is_taxon_field(field):
+        python_type = Annotated[str, BeforeValidator(read_taxon)]
 
     # The ENTITY branch that stood here was byte-identical to this, so it
     # decided nothing; an entity field is optional and annotated like the rest.

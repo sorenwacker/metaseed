@@ -514,13 +514,15 @@ classes:
           metaseed_tier: optional
       ncbi_taxon:
         description: NCBI Taxonomy identifier of the organism.
-        range: string
+        range: uriorcurie
         required: true
         examples:
         - value: NCBITaxon:9606
-        pattern: ^(NCBITaxon:)?\d+$
         annotations:
           metaseed_tier: required
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
       biological_entity:
         description: 'What is being imaged: the part or scale of the organism, such as a cell line, a
           tissue or an organelle.'

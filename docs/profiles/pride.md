@@ -43,7 +43,7 @@ erDiagram
     }
     Species {
         string name
-        string ncbi_taxonomy_id
+        ontology_term ncbi_taxonomy_id
     }
     Instrument {
         string name
@@ -67,7 +67,7 @@ erDiagram
     Sample {
         string name
         string species
-        string ncbi_taxonomy_id
+        ontology_term ncbi_taxonomy_id
         string tissue
     }
     DataFile {

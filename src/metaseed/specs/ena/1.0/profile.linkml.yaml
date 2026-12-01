@@ -229,15 +229,16 @@ classes:
               max_length: 4000
       taxon_id:
         description: NCBI taxonomy identifier for the organism.
-        range: integer
+        range: uriorcurie
         required: true
         examples:
-        - value: '3702'
-        minimum_value: 1
+        - value: NCBITaxon:3702
         annotations:
           metaseed_codename: TAXON_ID
           metaseed_ontology_term: SRA:taxon_id
-          metaseed_example: 3702
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
       scientific_name:
         description: Scientific name of the organism (auto-populated from taxon_id).
         range: string
@@ -1339,13 +1340,6 @@ annotations:
       - Analysis
       field: accession
       pattern: ^[EDS]RZ[0-9]{6,}$
-    # Taxon ID validation
-    - name: taxon_id_positive
-      description: Taxon ID must be a positive integer
-      applies_to:
-      - Sample
-      field: taxon_id
-      minimum: 1.0
     # Checksum validation
     - name: md5_checksum_format
       description: MD5 checksum must be 32 hexadecimal characters

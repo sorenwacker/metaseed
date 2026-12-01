@@ -34,6 +34,7 @@ from itertools import zip_longest
 from typing import TYPE_CHECKING, Any
 
 from metaseed.mapping import clean as _clean
+from metaseed.specs.taxon import taxon_term
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -437,7 +438,7 @@ def _date(value: Any) -> dt.date | None:
 
 # Declared fields whose type is not a string.
 FIELD_COERCERS: Mapping[str, Any] = {
-    "taxon_id": _int,
+    "taxon_id": taxon_term,
     "insert_size": _int,
     "insert_size_stddev": _float,
     "lat_lon_latitude": _float,

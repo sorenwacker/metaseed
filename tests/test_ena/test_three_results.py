@@ -23,6 +23,7 @@ import httpx
 from metaseed.ena import build_dataset, import_accession, to_ena_xml
 from metaseed.ena.client import EnaClient
 from metaseed.specs.loader import SpecLoader
+from metaseed.specs.taxon import taxon_number
 
 FIXTURES = Path(__file__).parent / "fixtures"
 STUDY_ROWS = json.loads((FIXTURES / "study_all_fields.json").read_text())
@@ -60,6 +61,9 @@ def _recorded_values(client) -> set[str]:
             if key.startswith("_") or value is None:
                 continue
             values.add(str(value))
+            # A taxon is stored as its term and reaches the dataset as its number.
+            if taxon_number(value) is not None and str(value).startswith("NCBITaxon:"):
+                values.add(str(taxon_number(value)))
             if isinstance(value, list):
                 values.update(str(v) for v in value)
     return values
@@ -151,7 +155,7 @@ def test_a_sample_the_runs_did_not_carry_is_made_from_the_analysis_row():
 
     assert ANALYSIS_ROWS[0]["sample_accession"] in samples
     sample = samples[ANALYSIS_ROWS[0]["sample_accession"]]
-    assert sample["taxon_id"] == int(ANALYSIS_ROWS[0]["tax_id"])
+    assert sample["taxon_id"] == f"NCBITaxon:{ANALYSIS_ROWS[0]['tax_id']}"
     assert _attributes(client, "SampleAttribute")["environment_biome"] == "marine"
 
 

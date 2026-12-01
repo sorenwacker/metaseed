@@ -47,7 +47,7 @@ def test_typed_cells_come_back_as_their_declared_types() -> None:
         )
     )
     sample = rows["Sample"]
-    assert sample["taxon_id"] == 4577
+    assert sample["taxon_id"] == "NCBITaxon:4577"
     assert sample["lat_lon_latitude"] == 52.5
     assert sample["environmental_sample"] is True
     assert rows["Run"]["run_date"] == dt.date(2024, 5, 1)

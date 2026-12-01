@@ -940,11 +940,13 @@ classes:
           metaseed_ontology_term: jerm:title
       ncbi_id:
         description: NCBI Taxonomy ID
-        range: integer
+        range: uriorcurie
         examples:
-        - value: '3702'
+        - value: NCBITaxon:3702
         annotations:
-          metaseed_example: 3702
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
       bioportal_concept:
         description: BioPortal concept URI
         range: uri

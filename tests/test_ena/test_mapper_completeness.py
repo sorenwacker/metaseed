@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from metaseed.ena.mapper import build_dataset
+from metaseed.specs.taxon import taxon_number
 
 FIXTURES = Path(__file__).parent / "fixtures"
 RUN_COLUMNS: list[str] = json.loads((FIXTURES / "read_run_columns.json").read_text())
@@ -88,6 +89,9 @@ def _recorded_values(client) -> set[str]:
             if key.startswith("_") or value is None:
                 continue
             values.add(str(value))
+            # A taxon is stored as its term and reaches the dataset as its number.
+            if taxon_number(value) is not None and str(value).startswith("NCBITaxon:"):
+                values.add(str(taxon_number(value)))
     return values
 
 

@@ -31,7 +31,7 @@ keywords:
 
 species:
   - name: Homo sapiens
-    ncbi_taxonomy_id: "9606"
+    ncbi_taxonomy_id: NCBITaxon:9606
 
 instruments:
   - name: Orbitrap Fusion Lumos
@@ -75,14 +75,14 @@ publications:
 samples:
   - name: HeLa-control-rep1
     species: Homo sapiens
-    ncbi_taxonomy_id: "9606"
+    ncbi_taxonomy_id: NCBITaxon:9606
     tissue: cervix
     cell_type: epithelial
     disease: cervical adenocarcinoma
     description: Untreated HeLa cells maintained at 37 C, biological replicate 1
   - name: HeLa-heatshock-rep1
     species: Homo sapiens
-    ncbi_taxonomy_id: "9606"
+    ncbi_taxonomy_id: NCBITaxon:9606
     tissue: cervix
     cell_type: epithelial
     disease: cervical adenocarcinoma

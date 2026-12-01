@@ -18,17 +18,21 @@ from typing import TYPE_CHECKING, Any
 
 from metaseed.mapping import clean as _clean
 from metaseed.mapping import clean_all as _clean_all
+from metaseed.specs.taxon import taxon_term
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
 
 
 def _taxon_id(accession: Any) -> str | None:
-    """Extract the numeric tax id from a CV accession (e.g. ``NEWT:554``)."""
-    if not isinstance(accession, str) or ":" not in accession:
-        return accession if isinstance(accession, str) and accession else None
-    tail = accession.rsplit(":", 1)[-1]
-    return tail or None
+    """The NCBI Taxonomy term a CV accession names (``NEWT:554`` -> ``NCBITaxon:554``).
+
+    NEWT, the taxonomy PRIDE annotates species with, numbers taxa as NCBI
+    Taxonomy does. A bare number is read the same way.
+    """
+    if not isinstance(accession, (str, int)) or accession == "":
+        return None
+    return taxon_term(str(accession).rsplit(":", 1)[-1])
 
 
 def _cv_names(values: Any) -> list[str]:

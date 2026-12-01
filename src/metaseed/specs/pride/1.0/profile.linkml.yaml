@@ -214,10 +214,14 @@ classes:
         - value: Arabidopsis thaliana
       ncbi_taxonomy_id:
         description: NCBI Taxonomy ID
-        range: string
+        range: uriorcurie
         required: true
         examples:
-        - value: '3702'
+        - value: NCBITaxon:3702
+        annotations:
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
       tissue:
         description: Tissue type
         range: string
@@ -265,10 +269,14 @@ classes:
         - value: Arabidopsis thaliana
       ncbi_taxonomy_id:
         description: NCBI Taxonomy ID
-        range: string
+        range: uriorcurie
         required: true
         examples:
-        - value: '3702'
+        - value: NCBITaxon:3702
+        annotations:
+          metaseed_ontologies:
+            value:
+            - ncbitaxon
   Instrument:
     description: Mass spectrometry instrument information.
     class_uri: pride:Instrument

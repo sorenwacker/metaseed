@@ -119,8 +119,8 @@ This is useful for web forms where:
 Loading a nested document (`load_nested`, `load_yaml`, and so the shipped
 examples and every YAML the exporter writes) is permissive in the same way, but
 it validates first and only falls back when pydantic refuses. A well-formed
-entity therefore gets the profile's declared types: `taxon_id: "3702"` is stored
-as the integer `3702`, and a quoted `run_date` as a `date`. This matters because
+entity therefore gets the profile's declared types: `insert_size: "250"` is stored
+as the integer `250`, and a quoted `run_date` as a `date`. This matters because
 a serialization cannot carry the type — YAML quotes a date, and the Excel export
 writes every cell as text on purpose, since Excel otherwise reads gene names as
 dates and strips leading zeros from identifiers.

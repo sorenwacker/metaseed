@@ -487,6 +487,10 @@ A field of type `ontology_term` whose `ontologies` is exactly `[ncbitaxon]` is a
 
 Why: a taxon typed as an `integer` gets a number box, so a person has to know the NCBI number of their organism, and nothing checks that `3702` names a taxon at all. As an ontology term it is chosen by name from NCBI Taxonomy and validated against it. The repositories that receive the value expect the bare number instead: ENA's `TAXON_ID` is an integer, and a SEEK sample attribute provisioned for a taxon holds an integer. So every export writes a taxon field as the NCBI number (`3702`), and a SEEK attribute for it is provisioned as `Integer`. A value already written as a number, an `NCBITaxon_3702` identifier or the term's OBO IRI exports the same way; a value that names no NCBI taxon is left out of the export rather than sent as text a repository would refuse.
 
+A taxon field reads any of those spellings as the term: `3702`, `"3702"`, `NCBITaxon_3702` and the OBO IRI are stored as `NCBITaxon:3702`, so a dataset written while the field was an integer or a plain string stays valid. A value that names no NCBI taxon, such as `Arabidopsis thaliana`, is refused with a message naming the expected form.
+
+Every shipped field that holds an NCBI Taxonomy identifier is a taxon field: ENA `Sample.taxon_id`, PRIDE `Sample.ncbi_taxonomy_id` and `Species.ncbi_taxonomy_id`, REMBI `Biosample.ncbi_taxon`, SEEK `Organism.ncbi_id` and MetaboLights `Sample.organism_term`. `tests/test_specs/test_taxon_fields.py` fails when a shipped field described as an NCBI Taxonomy identifier is not one.
+
 ### DCAT Mapping
 
 *(spec_version 0.5+)*

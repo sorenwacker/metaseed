@@ -107,7 +107,7 @@ investigations:
             organism:
               identifier: ORG-SCEREVISIAE
               title: Saccharomyces cerevisiae
-              ncbi_id: 4932
+              ncbi_id: NCBITaxon:4932
             strain:
               identifier: STR-CEN-PK113-7D
               title: CEN.PK113-7D
@@ -140,7 +140,7 @@ investigations:
                 organism:
                   identifier: ORG-SCEREVISIAE
                   title: Saccharomyces cerevisiae
-                  ncbi_id: 4932
+                  ncbi_id: NCBITaxon:4932
                 strain:
                   identifier: STR-CEN-PK113-7D
                   title: CEN.PK113-7D
@@ -226,7 +226,7 @@ investigations:
                 organism:
                   identifier: ORG-SCEREVISIAE
                   title: Saccharomyces cerevisiae
-                  ncbi_id: 4932
+                  ncbi_id: NCBITaxon:4932
                 assay_id: ASY-PULSE-METABOLITES
                 version: 1
                 license: CC-BY-4.0
