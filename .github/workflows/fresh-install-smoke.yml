@@ -7,9 +7,10 @@ name: Fresh-install smoke
 # `uv tool install metaseed` resolves dependencies fresh, and mcp 2.0.0 once
 # satisfied an unbounded `mcp>=1.0.0`, removed mcp.server.fastmcp, and crashed
 # every fresh install of v0.21.0 on `metaseed ui` while the suites stayed green.
-# This job does what a user does: builds the wheel from this commit, installs it
-# with a fresh resolution and all feature extras, and runs the entry points and
-# the imports users hit first.
+# This job does what a user does: builds the wheels from this commit, installs
+# them with a fresh resolution and the feature extras, and runs the entry points
+# and the imports users hit first. Every distribution of the workspace is built
+# (ADR 007); the plugin wheels are found in dist/ until they are on PyPI.
 
 on:
   workflow_call:
@@ -25,12 +26,12 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
 
-      - name: Build the wheel from this commit
-        run: uv build
+      - name: Build every distribution from this commit
+        run: uv build --all-packages
 
-      - name: Install the core wheel alone and check it runs without the web stack
+      - name: Install the core wheel alone and check it runs without the web stack or the standards
         run: |
-          WHEEL=$(ls dist/*.whl)
+          WHEEL=$(ls dist/metaseed-[0-9]*.whl)
           uv venv --python 3.12 core
           uv pip install --python core "metaseed @ file://$PWD/$WHEEL"
           core/bin/metaseed --help
@@ -42,12 +43,23 @@ jobs:
           echo "$OUT"
           test "$CODE" = 3
           echo "$OUT" | grep -F "metaseed[ui]"
+          core/bin/metaseed profiles | tee profiles.txt
+          ! grep -qw miappe profiles.txt
+          core/bin/python -c "
+          import metaseed
+          try:
+              metaseed.miappe()
+          except metaseed.ProfileNotFoundError as e:
+              assert 'metaseed[profiles]' in str(e), e
+          else:
+              raise SystemExit('miappe loaded without metaseed[profiles]')
+          "
 
-      - name: Install the wheel with a fresh dependency resolution
+      - name: Install the wheels with a fresh dependency resolution
         run: |
-          WHEEL=$(ls dist/*.whl)
+          WHEEL=$(ls dist/metaseed-[0-9]*.whl)
           uv venv --python 3.12 smoke
-          uv pip install --python smoke "metaseed[ui,dcat,ena,brapi,pride] @ file://$PWD/$WHEEL"
+          uv pip install --python smoke --find-links dist "metaseed[profiles,ui,dcat,ena,brapi,pride] @ file://$PWD/$WHEEL"
 
       - name: Smoke-test the entry point and every import users hit first
         run: |
@@ -57,6 +69,11 @@ jobs:
           smoke/bin/python -c "from metaseed.ui import run_ui"
           smoke/bin/python -c "from metaseed.agent.mcp.server import create_server; create_server()"
           smoke/bin/python -c "from metaseed import MetaseedClient; MetaseedClient('miappe', '1.1')"
+          smoke/bin/python -c "
+          from metaseed import MetaseedClient, adapters
+          for profile in adapters.PROFILE_EXTRAS:
+              MetaseedClient(profile)
+          "
 
       - name: Boot the web UI and probe it
         run: |

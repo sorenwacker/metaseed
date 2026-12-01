@@ -73,8 +73,10 @@ jobs:
           files: ./coverage.xml
           fail_ci_if_error: false
 
-      - name: Build package
-        run: uv build
+      - name: Build every distribution
+        # metaseed and each plugin under packages/ share this tag's version
+        # (ADR 007) and are published together.
+        run: uv build --all-packages
 
       - name: Generate SBOM (CycloneDX, full locked closure)
         # The bill of materials for what this release actually resolves —
@@ -84,7 +86,7 @@ jobs:
         # The SBOM lives outside dist/: the PyPI upload publishes everything
         # in dist/ and refuses a file that is not a distribution.
         run: |
-          uv export --format requirements-txt --no-emit-project --no-hashes --all-extras             > /tmp/requirements-sbom.txt
+          uv export --format requirements-txt --no-emit-workspace --no-hashes --all-extras             > /tmp/requirements-sbom.txt
           uvx --python 3.12 --from cyclonedx-bom cyclonedx-py requirements /tmp/requirements-sbom.txt             --output-file sbom.cdx.json
 
       - name: Create GitHub Release
