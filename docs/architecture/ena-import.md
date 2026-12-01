@@ -91,7 +91,7 @@ fails on export, where the SRA schema types the element.
 Three declared `Sample` fields — `common_name`, `geographic_location_region`
 and `lab_host` — have no column under any Portal result (`read_run`, `sample`,
 `study` or `analysis`; the column lists are recorded from ENA's `returnFields`
-endpoint in `tests/test_ena/fixtures/`). An import leaves them empty; they are
+endpoint in `packages/metaseed-ena/tests/test_ena/fixtures/`). An import leaves them empty; they are
 there for datasets written by hand or exported to ENA, where the SRA schema
 accepts them as sample attributes.
 
@@ -162,7 +162,7 @@ matters beyond fidelity: ENA registers samples against a *checklist*, and a
 checklist's mandatory fields (collection date, geographic location, and so on)
 are carried as sample attributes — a `SAMPLE_SET` without them is rejected. An
 exporter that drops them produces a file that looks complete and cannot be
-submitted, which is why `tests/test_ena/test_export_loses_nothing.py` fails if
+submitted, which is why `packages/metaseed-ena/tests/test_ena/test_export_loses_nothing.py` fails if
 any entity type present in a dataset does not reach the XML.
 
 Attributes are found through the containment the profile declares

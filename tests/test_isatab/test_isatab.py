@@ -8,7 +8,10 @@ from pathlib import Path
 from metaseed.isatab import to_isatab
 from metaseed.metabolights.mapper import build_dataset
 
-FIXTURE = Path(__file__).parent.parent / "test_metabolights" / "fixtures" / "study.json"
+FIXTURE = (
+    Path(__file__).resolve().parents[2]
+    / "packages/metaseed-metabolights/tests/test_metabolights/fixtures/study.json"
+)
 
 
 def _client():

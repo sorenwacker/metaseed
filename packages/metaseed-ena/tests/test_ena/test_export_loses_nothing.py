@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import copy
 from collections import Counter
-from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -27,12 +26,10 @@ import yaml
 
 from metaseed import MetaseedClient
 from metaseed.ena import to_ena_xml
+from metaseed.ena.plugin import PLUGIN
 from metaseed.profiles import ProfileFactory
 
-EXAMPLE = (
-    Path(__file__).resolve().parents[2]
-    / "src/metaseed/examples/ena/1.0/arabidopsis-drought-rnaseq.yaml"
-)
+EXAMPLE = PLUGIN.examples_dir / "ena" / "1.0" / "arabidopsis-drought-rnaseq.yaml"
 
 
 @pytest.fixture(scope="module")

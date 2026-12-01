@@ -28,7 +28,10 @@ from metaseed import MetaseedClient
 from metaseed.isatab import to_isatab
 from metaseed.metabolights.mapper import build_dataset
 
-FIXTURE = Path(__file__).resolve().parents[1] / "test_metabolights/fixtures/study.json"
+FIXTURE = (
+    Path(__file__).resolve().parents[2]
+    / "packages/metaseed-metabolights/tests/test_metabolights/fixtures/study.json"
+)
 
 #: Labels the specification's own reference investigation file carries, which
 #: the writer omitted. Each is a row label, one per line of the file.

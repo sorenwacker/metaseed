@@ -14,7 +14,7 @@ from pathlib import Path
 import httpx
 
 BASE = "https://test-server.brapi.org/brapi/v2"
-OUT = Path("tests/test_brapi/fixtures/brapi_v2_recorded.json")
+OUT = Path("packages/metaseed-brapi/tests/test_brapi/fixtures/brapi_v2_recorded.json")
 PAGE = 10
 
 _PEOPLE = ["Robin Alvarez", "Sam Okafor", "Kit Nakamura", "Lee Fontaine"]

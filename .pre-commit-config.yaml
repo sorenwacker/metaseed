@@ -32,12 +32,12 @@ repos:
         entry: uv run vulture
         language: system
         types: [python]
-        args: [src/, --min-confidence=80]
+        args: [src/, packages/, --min-confidence=80]
         pass_filenames: false
 
       - id: mypy
         name: mypy type check
-        entry: uv run python -m mypy src/metaseed
+        entry: uv run python -m mypy
         language: system
         types: [python]
         pass_filenames: false

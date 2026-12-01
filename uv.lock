@@ -19,6 +19,10 @@ resolution-markers = [
 [manifest]
 members = [
     "metaseed",
+    "metaseed-brapi",
+    "metaseed-ena",
+    "metaseed-metabolights",
+    "metaseed-pride",
     "metaseed-profiles",
 ]
 
@@ -1853,12 +1857,16 @@ all = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "jinja2" },
+    { name = "metaseed-brapi" },
+    { name = "metaseed-ena" },
+    { name = "metaseed-metabolights" },
+    { name = "metaseed-pride" },
     { name = "metaseed-profiles" },
     { name = "python-multipart" },
     { name = "rdflib" },
 ]
 brapi = [
-    { name = "httpx" },
+    { name = "metaseed-brapi" },
 ]
 dcat = [
     { name = "rdflib" },
@@ -1884,16 +1892,16 @@ docs = [
     { name = "pymdown-extensions" },
 ]
 ena = [
-    { name = "httpx" },
+    { name = "metaseed-ena" },
 ]
 hub = [
     { name = "httpx" },
 ]
 metabolights = [
-    { name = "httpx" },
+    { name = "metaseed-metabolights" },
 ]
 pride = [
-    { name = "httpx" },
+    { name = "metaseed-pride" },
 ]
 profiles = [
     { name = "metaseed-profiles" },
@@ -1913,6 +1921,10 @@ dev = [
     { name = "hatchling" },
     { name = "httpx" },
     { name = "jupyterlab" },
+    { name = "metaseed-brapi" },
+    { name = "metaseed-ena" },
+    { name = "metaseed-metabolights" },
+    { name = "metaseed-pride" },
     { name = "metaseed-profiles" },
     { name = "mypy" },
     { name = "pre-commit" },
@@ -1933,12 +1945,8 @@ requires-dist = [
     { name = "fastapi", marker = "extra == 'ui'", specifier = ">=0.110,<1" },
     { name = "httpx", specifier = ">=0.27,<1" },
     { name = "httpx", marker = "extra == 'all'", specifier = ">=0.27,<1" },
-    { name = "httpx", marker = "extra == 'brapi'", specifier = ">=0.27,<1" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27,<1" },
-    { name = "httpx", marker = "extra == 'ena'", specifier = ">=0.27,<1" },
     { name = "httpx", marker = "extra == 'hub'", specifier = ">=0.27,<1" },
-    { name = "httpx", marker = "extra == 'metabolights'", specifier = ">=0.27,<1" },
-    { name = "httpx", marker = "extra == 'pride'", specifier = ">=0.27,<1" },
     { name = "httpx", marker = "extra == 'seek'", specifier = ">=0.27,<1" },
     { name = "jinja2", marker = "extra == 'all'", specifier = ">=3.1,<4" },
     { name = "jinja2", marker = "extra == 'ui'", specifier = ">=3.1,<4" },
@@ -1946,6 +1954,14 @@ requires-dist = [
     { name = "jupyter", marker = "extra == 'dev'", specifier = ">=1.0" },
     { name = "linkml", marker = "extra == 'dev'", specifier = ">=1.9,<2" },
     { name = "mcp", specifier = ">=1.28,<2" },
+    { name = "metaseed-brapi", marker = "extra == 'all'", editable = "packages/metaseed-brapi" },
+    { name = "metaseed-brapi", marker = "extra == 'brapi'", editable = "packages/metaseed-brapi" },
+    { name = "metaseed-ena", marker = "extra == 'all'", editable = "packages/metaseed-ena" },
+    { name = "metaseed-ena", marker = "extra == 'ena'", editable = "packages/metaseed-ena" },
+    { name = "metaseed-metabolights", marker = "extra == 'all'", editable = "packages/metaseed-metabolights" },
+    { name = "metaseed-metabolights", marker = "extra == 'metabolights'", editable = "packages/metaseed-metabolights" },
+    { name = "metaseed-pride", marker = "extra == 'all'", editable = "packages/metaseed-pride" },
+    { name = "metaseed-pride", marker = "extra == 'pride'", editable = "packages/metaseed-pride" },
     { name = "metaseed-profiles", marker = "extra == 'all'", editable = "packages/metaseed-profiles" },
     { name = "metaseed-profiles", marker = "extra == 'profiles'", editable = "packages/metaseed-profiles" },
     { name = "mkdocs", marker = "extra == 'docs'", specifier = ">=1.6,<2.0" },
@@ -1980,6 +1996,10 @@ dev = [
     { name = "hatchling", specifier = ">=1.25,<2" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "jupyterlab", specifier = ">=4.5.6" },
+    { name = "metaseed-brapi", editable = "packages/metaseed-brapi" },
+    { name = "metaseed-ena", editable = "packages/metaseed-ena" },
+    { name = "metaseed-metabolights", editable = "packages/metaseed-metabolights" },
+    { name = "metaseed-pride", editable = "packages/metaseed-pride" },
     { name = "metaseed-profiles", editable = "packages/metaseed-profiles" },
     { name = "mypy", specifier = ">=1.10" },
     { name = "pre-commit", specifier = ">=4.5.1" },
@@ -1992,6 +2012,64 @@ dev = [
     { name = "types-regex", specifier = ">=2024.5.15" },
     { name = "vulture", specifier = ">=2.11" },
     { name = "watchfiles", specifier = ">=1.2.0" },
+]
+
+[[package]]
+name = "metaseed-brapi"
+source = { editable = "packages/metaseed-brapi" }
+dependencies = [
+    { name = "httpx" },
+    { name = "metaseed" },
+    { name = "metaseed-profiles" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "metaseed", editable = "." },
+    { name = "metaseed-profiles", editable = "packages/metaseed-profiles" },
+]
+
+[[package]]
+name = "metaseed-ena"
+source = { editable = "packages/metaseed-ena" }
+dependencies = [
+    { name = "httpx" },
+    { name = "metaseed" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "metaseed", editable = "." },
+]
+
+[[package]]
+name = "metaseed-metabolights"
+source = { editable = "packages/metaseed-metabolights" }
+dependencies = [
+    { name = "httpx" },
+    { name = "metaseed" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "metaseed", editable = "." },
+]
+
+[[package]]
+name = "metaseed-pride"
+source = { editable = "packages/metaseed-pride" }
+dependencies = [
+    { name = "httpx" },
+    { name = "metaseed" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "metaseed", editable = "." },
 ]
 
 [[package]]

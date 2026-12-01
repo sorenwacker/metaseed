@@ -27,22 +27,23 @@ def builtin_only_loader(profile: str = "miappe") -> SpecLoader:
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: The package directory of every distribution published from this repository:
-#: metaseed's own, then each plugin's under ``packages/`` (ADR 007).
-PACKAGE_DIRS: list[Path] = [
-    ROOT / "src" / "metaseed",
-    *sorted(
-        p
-        for p in ROOT.glob("packages/*/src/*")
-        if p.is_dir() and not p.name.endswith(".egg-info")
-    ),
-]
+
+def _data_dirs(name: str) -> list[Path]:
+    """The ``specs`` or ``examples`` directories the distributions publish.
+
+    The core's and ``metaseed_profiles``' sit at the package root; an adapter
+    distribution's inside its ``metaseed.<name>`` package (ADR 007).
+    """
+    found = [ROOT / "src" / "metaseed" / name]
+    found += sorted(
+        d for d in ROOT.glob(f"packages/*/src/**/{name}") if d.parent.name != name
+    )
+    return [d for d in found if d.is_dir()]
+
 
 #: Where those distributions keep their profiles and their examples.
-SPECS_DIRS: list[Path] = [d / "specs" for d in PACKAGE_DIRS if (d / "specs").is_dir()]
-EXAMPLES_DIRS: list[Path] = [
-    d / "examples" for d in PACKAGE_DIRS if (d / "examples").is_dir()
-]
+SPECS_DIRS: list[Path] = _data_dirs("specs")
+EXAMPLES_DIRS: list[Path] = _data_dirs("examples")
 
 
 def shipped_profile_dir(profile: str, version: str) -> Path:

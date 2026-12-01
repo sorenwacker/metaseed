@@ -14,7 +14,8 @@ from pathlib import Path
 from metaseed.metabolights import to_metabolights
 from metaseed.metabolights.mapper import build_dataset
 
-_FIXTURES = Path(__file__).resolve().parents[1] / "test_isatab" / "fixtures"
+# The ISA-Tab reader is the core's; its fixtures are the core suite's.
+_FIXTURES = Path(__file__).resolve().parents[4] / "tests" / "test_isatab" / "fixtures"
 
 
 def _isatab_files() -> dict[str, str]:

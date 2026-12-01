@@ -52,7 +52,7 @@ lint:
 	uv run ruff check src tests
 
 typecheck:
-	uv run python -m mypy src/metaseed
+	uv run python -m mypy
 
 format:
 	uv run ruff format src tests

@@ -139,7 +139,9 @@ class AdapterInfo:
     extra: str
     """The pip extra that installs it (``pip install 'metaseed[<extra>]'``)."""
     requires: tuple[str, ...]
-    """Third-party modules whose presence means the extra is installed."""
+    """Modules whose presence means the extra is installed: third-party
+    libraries, and for an adapter published as its own distribution the
+    package that distribution installs (``metaseed.ena``)."""
     config_fields: tuple[ConfigField, ...] = ()
     """Per-instance configuration this adapter accepts (URLs, keys)."""
     action_path: str | None = None
@@ -181,7 +183,7 @@ ADAPTERS: tuple[AdapterInfo, ...] = (
         description="Import public metadata for a European Nucleotide Archive accession.",
         direction="import",
         extra="ena",
-        requires=("httpx",),
+        requires=("httpx", "metaseed.ena"),
         # Submitting to ENA needs a Webin account. The credentials are stored so
         # the connection check can answer whether they work -- checked against
         # ENA's test service, so confirming a password never reaches the live
@@ -210,7 +212,7 @@ ADAPTERS: tuple[AdapterInfo, ...] = (
         description="Import a PRIDE Archive proteomics project; export submission.px + SDRF.",
         direction="import",
         extra="pride",
-        requires=("httpx",),
+        requires=("httpx", "metaseed.pride"),
         actions=(
             # One export, not two: the px file and its SDRF table are parts of a
             # single ProteomeXchange submission, so they travel together.
@@ -255,7 +257,7 @@ ADAPTERS: tuple[AdapterInfo, ...] = (
         description="Import a BrAPI v2 plant-breeding server's studies into the miappe profile.",
         direction="import",
         extra="brapi",
-        requires=("httpx",),
+        requires=("httpx", "metaseed.brapi"),
         actions=(
             Action(
                 "import",
@@ -277,7 +279,7 @@ ADAPTERS: tuple[AdapterInfo, ...] = (
         description="Import a MetaboLights metabolomics study document.",
         direction="import",
         extra="metabolights",
-        requires=("httpx",),
+        requires=("httpx", "metaseed.metabolights"),
         actions=(
             Action(
                 "export",
@@ -476,6 +478,9 @@ PROFILE_EXTRAS: dict[str, str] = {
     "isa": "profiles",
     "miappe": "profiles",
     "rembi": "profiles",
+    "ena": "ena",
+    "pride": "pride",
+    "metabolights": "metabolights",
 }
 
 

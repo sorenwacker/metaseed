@@ -10,6 +10,7 @@ import ast
 from pathlib import Path
 
 TESTS = Path(__file__).parent
+ROOT = TESTS.parent
 
 #: Calls that check without an ``assert`` statement.
 _CHECKING_CALLS = frozenset({"raises", "warns", "fail", "deprecated_call"})
@@ -21,14 +22,20 @@ _CHECKED_BY_A_HELPER = {
     "test_cli/test_extract_input_errors.py::test_records_that_are_not_json_are_reported": "_input_error",
     "test_isatab/test_every_term_source_is_declared.py::test_a_characteristic_embedded_in_its_sample_has_its_source_declared": "_check",
     "test_validators/test_uri_field_pattern_constraint.py::test_every_documented_constraint_accepts_a_satisfying_value": "model",
-    "test_ena/test_export.py::test_ena_export_validates_against_official_sra_xsd": "validate",
+    "packages/metaseed-ena/tests/test_ena/test_export.py::test_ena_export_validates_against_official_sra_xsd": "validate",
 }
 
 
 def _tests() -> list[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
     found = []
-    for path in sorted(TESTS.rglob("test_*.py")):
-        rel = path.relative_to(TESTS).as_posix()
+    # The suite's own tests and each plugin distribution's (ADR 007).
+    paths = [*TESTS.rglob("test_*.py"), *ROOT.glob("packages/*/tests/**/test_*.py")]
+    for path in sorted(paths):
+        rel = (
+            path.relative_to(TESTS).as_posix()
+            if path.is_relative_to(TESTS)
+            else path.relative_to(ROOT).as_posix()
+        )
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 found.append((rel, node))

@@ -39,7 +39,7 @@ tests/
 
 The suite runs on the machine a person also uses metaseed on, so anything it
 writes to a default location lands in their real work. Two directories are
-therefore redirected for every test by an autouse fixture in `tests/conftest.py`:
+therefore redirected for every test by an autouse fixture in the repository's root `conftest.py`, which also covers the plugin distributions' tests under `packages/*/tests/`:
 
 | Directory | Redirected by | Default it must never reach |
 | --- | --- | --- |

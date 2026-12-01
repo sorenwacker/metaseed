@@ -39,7 +39,7 @@ def _ci() -> str:
         (
             "release gate",
             lambda: _markers(
-                (ROOT / ".github/workflows/release.yml").read_text(), "pytest tests/"
+                (ROOT / ".github/workflows/release.yml").read_text(), "python -m pytest"
             ),
         ),
         (
