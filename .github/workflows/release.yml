@@ -127,10 +127,51 @@ jobs:
           name: dist
           path: dist/
 
+      - name: Keep the distributions this environment publishes
+        # metaseed and metaseed-profiles; each adapter distribution is
+        # published by publish-adapter from its own environment (ADR 007).
+        run: |
+          find dist -type f ! -name 'metaseed-[0-9]*' ! -name 'metaseed_profiles-*' -delete
+          ls dist
+
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
         with:
           # Explicit, though it is the default under Trusted Publishing:
           # PEP 740 attestations are generated and uploaded with the
           # distributions, so a consumer can verify what CI built.
+          attestations: true
+
+  publish-adapter:
+    # Each adapter distribution publishes from a GitHub environment of its own,
+    # pypi-<adapter>. PyPI accepts one pending trusted publisher per repository,
+    # workflow and environment, so distributions not yet on PyPI cannot share
+    # the pypi environment (ADR 007). fail-fast is off: an adapter whose
+    # pending publisher is not registered yet fails alone, and its job is
+    # re-run once it is.
+    needs: [release, fresh-install-smoke]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: [ena, pride, metabolights, brapi]
+    environment: pypi-${{ matrix.adapter }}
+    permissions:
+      id-token: write  # mint the short-lived OIDC token PyPI verifies
+    steps:
+      - name: Download the built distributions
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Keep this adapter's distribution
+        run: |
+          find dist -type f ! -name 'metaseed_${{ matrix.adapter }}-*' -delete
+          ls dist
+          test -n "$(ls dist)"
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
+        with:
           attestations: true
