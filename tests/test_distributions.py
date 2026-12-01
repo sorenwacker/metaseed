@@ -251,3 +251,24 @@ def test_mypy_checks_every_plugin_package() -> None:
         package = directory / "src" / _importable(directory).replace(".", "/")
         assert package.relative_to(ROOT).as_posix() in mypy["files"]
         assert (directory / "src").relative_to(ROOT).as_posix() in mypy["mypy_path"]
+
+
+def test_every_distribution_is_published_from_its_environment() -> None:
+    import yaml
+
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    adapters_job = jobs["publish-adapter"]
+    adapters_published = adapters_job["strategy"]["matrix"]["adapter"]
+    keep = "\n".join(step.get("run", "") for step in jobs["publish"]["steps"])
+
+    assert jobs["publish"]["environment"] == "pypi"
+    assert adapters_job["environment"] == "pypi-${{ matrix.adapter }}"
+    assert adapters_job["strategy"]["fail-fast"] is False
+    for directory in PACKAGES:
+        if _importable(directory).startswith("metaseed."):
+            assert _extra(directory) in adapters_published, _name(directory)
+        else:
+            wheel_prefix = _name(directory).replace("-", "_")
+            assert f"{wheel_prefix}-" in keep, _name(directory)
