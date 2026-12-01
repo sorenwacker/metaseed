@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.77.0 (261201)
 
 ### Compatibility
 - The shipped profiles are files named `profile.linkml.yaml`, no longer `profile.yaml`. Loading them through metaseed gives exactly the same profiles and content hashes; code that opened a shipped `profile.yaml` by path, or that parses the file `SpecLoader.find_profile_file()` returns as a YAML profile, has to load through `SpecLoader` instead. LinkML schemas written by this version use plain annotations, which `from_linkml` in 0.76.0 cannot read; this version reads 0.76.0's.
