@@ -60,7 +60,7 @@ if TYPE_CHECKING:
 
 # Core fields emitted as native schema.org triples (or the identifier), so they
 # do not get a property definition of their own.
-from metaseed.seek.values import is_seek_attribute, profile_of, title_of
+from metaseed.seek.values import is_seek_attribute, title_of
 
 logger = logging.getLogger(__name__)
 
@@ -221,7 +221,7 @@ def _profile_index(
     module docstring), so declaring ``role=ObservationUnit`` re-types but does not
     itself insert an ObservationUnit level.
     """
-    profile = profile_of(client)
+    profile = client.profile_spec
     fields = {
         name: {f.name: f for f in entity.fields}
         for name, entity in profile.entities.items()
@@ -278,7 +278,7 @@ def to_fair_data_station_rdf(client: MetaseedClient) -> str:  # noqa: C901
         A Turtle string SEEK's "Import from FAIR Data Station" accepts.
     """
     fields, roles = _profile_index(client)
-    profile_entities = profile_of(client).entities
+    profile_entities = client.profile_spec.entities
     values_by_node = {
         e.get("_node_id"): e for e in client.serialize().get("entities", [])
     }

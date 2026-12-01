@@ -34,7 +34,6 @@ from metaseed.seek.values import (
     UNMARKED_TITLE_FIELDS,
     base_url,
     file_fields,
-    profile_of,
 )
 
 if TYPE_CHECKING:
@@ -304,7 +303,7 @@ def sync_dataset_to_seek(
         A :class:`SyncResult` mapping each source node to its created SEEK id,
         plus any skipped/errored/unlinked nodes.
     """
-    profile = profile_of(metaseed_client)
+    profile = metaseed_client.profile_spec
     roles = {
         name: entity.seek.role
         for name, entity in profile.entities.items()

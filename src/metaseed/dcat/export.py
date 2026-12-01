@@ -41,16 +41,12 @@ def build_card(
         nothing to describe, and an empty card would look like a real one.
     """
     from metaseed.dcat.resolver import build_dcat_dataset_from_entities
-    from metaseed.specs.loader import SpecLoader
 
-    facade = client.facade
-    entities = facade.to_dict()
+    entities = client.serialize()["entities"]
     if not entities:
         return None
 
-    spec = SpecLoader(profile=facade.profile).load_profile(
-        facade.version, facade.profile
-    )
+    spec = client.profile_spec
     root_def = spec.entities.get(spec.root_entity)
 
     return build_dcat_dataset_from_entities(
