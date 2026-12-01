@@ -92,10 +92,10 @@ extras and MUST import without pulling in the web framework:
 | Extra | Adds |
 |-------|------|
 | `metaseed[profiles]` | The `metaseed-profiles` distribution: MIAPPE, ISA, Darwin Core, DiSSCo, REMBI and Health-RI core, with their examples |
-| `metaseed[ena]` | ENA import/export |
-| `metaseed[brapi]` | BrAPI v2 import/export |
-| `metaseed[pride]` | PRIDE / ProteomeXchange import/export |
-| `metaseed[metabolights]` | MetaboLights import/export |
+| `metaseed[ena]` | The `metaseed-ena` distribution: ENA import/export and the `ena` profile |
+| `metaseed[brapi]` | The `metaseed-brapi` distribution: BrAPI v2 import/export into MIAPPE; installs `metaseed-profiles` |
+| `metaseed[pride]` | The `metaseed-pride` distribution: PRIDE / ProteomeXchange import/export and the `pride` profiles |
+| `metaseed[metabolights]` | The `metaseed-metabolights` distribution: MetaboLights import/export and the `metabolights` profile |
 | `metaseed[seek]` | FAIRDOM-SEEK provisioning/export |
 | `metaseed[dcat]` | DCAT catalog export |
 | `metaseed[hub]` | metaseed-hub push/pull client |

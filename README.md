@@ -34,7 +34,7 @@ Metaseed requires Python 3.11 or later.
 uv tool install 'metaseed[profiles]'
 ```
 
-This installs the Python library, the command line, the MCP server, and the profiles of the standards. `metaseed` without an extra holds the engine and the profiles of the services it has adapters for (ENA, PRIDE, MetaboLights, FAIRDOM-SEEK); the standards come with the `profiles` extra. The web interface is an optional extra:
+This installs the Python library, the command line, the MCP server, and the profiles of the standards. `metaseed` without an extra holds the engine and the FAIRDOM-SEEK profiles; the standards come with the `profiles` extra, and an archive's profile with its adapter's extra. The web interface is an optional extra:
 
 ```bash
 uv tool install 'metaseed[profiles,ui]'
@@ -60,9 +60,9 @@ These profiles are published with metaseed. *Install* names what provides each o
 | ISA | `isa` | `metaseed[profiles]` | 1.0 | 22 | 139 | Life science investigations |
 | Darwin Core | `darwin-core` | `metaseed[profiles]` | 1.0 | 10 | 189 | Biodiversity |
 | DiSSCo | `dissco` | `metaseed[profiles]` | 0.4 | 16 | 261 | Digital specimens |
-| ENA | `ena` | `metaseed` | 1.0 | 12 | 113 | Nucleotide archive submissions |
-| MetaboLights | `metabolights` | `metaseed` | 1.0 | 13 | 71 | Metabolomics |
-| PRIDE | `pride` | `metaseed` | 1.0, 2.0 | 9 | 61 | Proteomics |
+| ENA | `ena` | `metaseed[ena]` | 1.0 | 12 | 113 | Nucleotide archive submissions |
+| MetaboLights | `metabolights` | `metaseed[metabolights]` | 1.0 | 13 | 71 | Metabolomics |
+| PRIDE | `pride` | `metaseed[pride]` | 1.0, 2.0 | 9 | 61 | Proteomics |
 | REMBI | `rembi` | `metaseed[profiles]` | 1.5 | 14 | 101 | Biological imaging |
 | Health-RI core | `health-ri-core` | `metaseed[profiles]` | 2.0 | 13 | 156 | Health data catalogues (DCAT-AP) |
 | SEEK | `seek` | `metaseed` | 1.0 | 24 | 229 | The FAIRDOM-SEEK data model |

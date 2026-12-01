@@ -13,7 +13,7 @@ uv tool install 'metaseed[profiles,ui]'   # the same plus the web interface
 uv tool install 'metaseed[all]'           # every profile, the web interface, and every adapter
 ```
 
-`metaseed` without an extra installs the engine and the profiles of the services it has adapters for (ENA, PRIDE, MetaboLights, FAIRDOM-SEEK). The profiles of the standards (MIAPPE, ISA, Darwin Core, DiSSCo, REMBI, Health-RI core) are a separate distribution, `metaseed-profiles`, installed by the `profiles` extra; until it is installed, asking for one of them fails with an error naming `metaseed[profiles]`. A profile you build yourself, or one from another plugin, needs no extra.
+`metaseed` without an extra installs the engine and the FAIRDOM-SEEK profiles. The profiles of the standards (MIAPPE, ISA, Darwin Core, DiSSCo, REMBI, Health-RI core) are a separate distribution, `metaseed-profiles`, installed by the `profiles` extra, and the ENA, PRIDE and MetaboLights profiles come with their adapters' extras (`metaseed[ena]`, `metaseed[pride]`, `metaseed[metabolights]`); until the distribution is installed, asking for one of them fails with an error naming `metaseed[profiles]`. A profile you build yourself, or one from another plugin, needs no extra.
 
 In a virtual environment, use `pip install 'metaseed[profiles]'` or `pip install 'metaseed[profiles,ui]'`. The `ui` extra adds FastAPI, Jinja2 and python-multipart; the core does not import them. Run without the extra, `metaseed ui` exits with code 3 and prints the install command for `metaseed[ui]`.
 
@@ -44,7 +44,7 @@ make test
 
 ### Upgrading to 0.78
 
-The standard profiles moved out of the `metaseed` distribution into `metaseed-profiles` ([ADR 007](../architecture/decisions/007-profiles-and-adapters-are-plugins.md)). Upgrading with `pip install -U metaseed` removes them; install them with the extra:
+The standard profiles moved out of the `metaseed` distribution into `metaseed-profiles`, and the ENA, PRIDE, MetaboLights and BrAPI adapters into distributions of their own ([ADR 007](../architecture/decisions/007-profiles-and-adapters-are-plugins.md)). Upgrading with `pip install -U metaseed` removes them; install them with the extras you use, or `metaseed[all]`:
 
 ```bash
 uv tool install --reinstall 'metaseed[profiles]'
