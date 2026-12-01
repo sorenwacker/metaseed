@@ -105,7 +105,7 @@ class MemoryEntityRepository(EntityRepository):
             parent = self._state.nodes_by_id[parent_id]
 
             # Validate parent-child relationship
-            parent_helper = getattr(facade, parent.entity_type, None)
+            parent_helper = facade.get_helper(parent.entity_type)
             if parent_helper:
                 valid_child_types = list(parent_helper.child_fields.values())
                 if entity_type not in valid_child_types:
@@ -148,7 +148,7 @@ class MemoryEntityRepository(EntityRepository):
             raise ValueError(f"Entity not found: {entity_id}")
 
         facade = self._state.get_or_create_facade()
-        helper = getattr(facade, node.entity_type, None)
+        helper = facade.get_helper(node.entity_type)
         if not helper:
             raise ValueError(f"Unknown entity type: {node.entity_type}")
 
@@ -278,7 +278,7 @@ class MemoryEntityRepository(EntityRepository):
 
         if updated_field:
             # Recreate parent instance with updated data
-            parent_helper = getattr(facade, parent_node.entity_type, None)
+            parent_helper = facade.get_helper(parent_node.entity_type)
             if parent_helper:
                 new_instance = parent_helper.create(**parent_data)
                 self._state.update_node(parent_node.id, new_instance)

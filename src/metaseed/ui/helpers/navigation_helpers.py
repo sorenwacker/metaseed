@@ -211,7 +211,7 @@ def build_breadcrumb(state: AppState) -> list[dict[str, Any]]:
             if isinstance(item, dict):
                 # Use the first field from spec as label (convention)
                 facade = state.get_or_create_facade()
-                helper = getattr(facade, ctx.entity_type, None)
+                helper = facade.get_helper(ctx.entity_type)
                 if helper and helper.identifier_field:
                     value = item.get(helper.identifier_field)
                     if value:

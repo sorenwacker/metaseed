@@ -79,7 +79,7 @@ def _client() -> MetaseedClient:
 def test_a_bare_entity_reference_names_the_targets_identifier() -> None:
     client = _client()
 
-    assert client.facade.Unit.reference_fields == {
+    assert client.facade.get_helper("Unit").reference_fields == {
         "Input": ("Source", "Source Name"),
         "study_ref": ("Study", "study_id"),
     }

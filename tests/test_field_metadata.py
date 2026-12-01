@@ -45,7 +45,7 @@ _META_KEYS = ("example", "options", "unit", "label", "tier")
 
 
 def _helper():
-    return MetaseedClient.from_spec(_SPEC)._facade.Thing
+    return MetaseedClient.from_spec(_SPEC)._graph.get_helper("Thing")
 
 
 def test_field_info_carries_declared_metadata():

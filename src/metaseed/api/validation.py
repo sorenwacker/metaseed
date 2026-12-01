@@ -12,13 +12,13 @@ from metaseed.api.errors import EntityNotFoundError
 from metaseed.api.schema import ValidationIssue, ValidationResult
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
+    from metaseed.engine import EntityGraph
 
 
 class ValidationMixin(InstanceDataMixin):
     """Mixin providing validation capabilities for MetaseedClient."""
 
-    _facade: ProfileFacade
+    _graph: EntityGraph
 
     def _data_with_children(self: Self, node: Any) -> dict[str, Any]:
         """Return a node's data with its child nodes embedded in nested fields.
@@ -31,7 +31,7 @@ class ValidationMixin(InstanceDataMixin):
         child's own content is still validated when the traversal reaches it.
 
         Which field a child goes into is decided in one place,
-        :func:`metaseed.facade.children.field_holding`, shared with the MCP
+        :func:`metaseed.engine.children.field_holding`, shared with the MCP
         tool and the web application so all three count the same records.
 
         Args:
@@ -40,9 +40,9 @@ class ValidationMixin(InstanceDataMixin):
         Returns:
             The node's JSON data dict, with children embedded in nested fields.
         """
-        from metaseed.facade.children import data_with_children
+        from metaseed.engine.children import data_with_children
 
-        return data_with_children(node, self._facade)
+        return data_with_children(node, self._graph)
 
     def _nested_document(self: Self, node: Any) -> dict[str, Any]:
         """A node's data with its whole subtree embedded, each record naming its node.
@@ -61,9 +61,9 @@ class ValidationMixin(InstanceDataMixin):
         """
         data = self._get_instance_data(node.instance)
         data["_node_id"] = node.id
-        from metaseed.facade.children import field_holding
+        from metaseed.engine.children import field_holding
 
-        helper = self._facade.get_helper(node.entity_type)
+        helper = self._graph.get_helper(node.entity_type)
         for child in node.children:
             target_field = field_holding(child, helper)
             if target_field is None:
@@ -84,10 +84,10 @@ class ValidationMixin(InstanceDataMixin):
         on disk to resolve, so passing what it holds is the only way its
         entities can be validated at all rather than reported unknown.
         """
-        profile_spec = getattr(self._facade, "_spec", None)
+        profile_spec = self._graph.profile_spec
         if profile_spec is None:
             return {}
-        helper = getattr(self._facade, entity_type, None)
+        helper = self._graph.get_helper(entity_type)
         entity_spec = getattr(helper, "spec", None)
         if entity_spec is None:
             return {}
@@ -114,8 +114,8 @@ class ValidationMixin(InstanceDataMixin):
             errors = validate_entity(
                 data,
                 entity_type=node.entity_type,
-                profile=self._facade.profile,
-                version=self._facade.version,
+                profile=self._graph.profile,
+                version=self._graph.version,
                 **self._supplied_specs(node.entity_type),
             )
 
@@ -134,7 +134,7 @@ class ValidationMixin(InstanceDataMixin):
             for child in node.children:
                 validate_node(child)
 
-        roots = self._facade.get_roots()
+        roots = self._graph.get_roots()
         for root in roots:
             validate_node(root)
 
@@ -148,9 +148,9 @@ class ValidationMixin(InstanceDataMixin):
             from metaseed.validators import DatasetValidator
 
             validator = DatasetValidator(
-                self._facade.profile,
-                self._facade.version,
-                profile_spec=self._facade.profile_spec,
+                self._graph.profile,
+                self._graph.version,
+                profile_spec=self._graph.profile_spec,
             )
             records = [
                 (self._nested_document(root), to_snake_case(root.entity_type))
@@ -187,7 +187,7 @@ class ValidationMixin(InstanceDataMixin):
         """
         from metaseed.validators import validate_entity as validate_fn
 
-        node = self._facade.get_entity(entity_id)
+        node = self._graph.get_entity(entity_id)
         if node is None:
             raise EntityNotFoundError(entity_id)
 
@@ -196,8 +196,8 @@ class ValidationMixin(InstanceDataMixin):
         errors = validate_fn(
             data,
             entity_type=node.entity_type,
-            profile=self._facade.profile,
-            version=self._facade.version,
+            profile=self._graph.profile,
+            version=self._graph.version,
             **self._supplied_specs(node.entity_type),
         )
 

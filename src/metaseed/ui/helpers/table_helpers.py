@@ -31,7 +31,7 @@ def infer_entity_type_from_field(
         not a nested field of the parent. Resolution is spec-driven only - field
         names are never guessed into entity types.
     """
-    parent_helper = getattr(facade, parent_entity_type, None)
+    parent_helper = facade.get_helper(parent_entity_type)
     if not parent_helper:
         return None
 
@@ -41,7 +41,7 @@ def infer_entity_type_from_field(
 
 def get_table_columns(facade: ProfileFacade, entity_type: str) -> list[str]:
     """Get table columns for a nested entity type."""
-    helper = getattr(facade, entity_type, None)
+    helper = facade.get_helper(entity_type)
     if not helper:
         return ["value"]
 
@@ -56,7 +56,7 @@ def get_table_column_info(facade: ProfileFacade, entity_type: str) -> dict[str, 
     Returns dict with keys: columns, column_types, column_constraints,
     column_ontologies, required_columns, has_nested_children.
     """
-    helper = getattr(facade, entity_type, None)
+    helper = facade.get_helper(entity_type)
     if not helper:
         return {
             "columns": ["value"],
@@ -122,12 +122,12 @@ def build_inline_tables(
         }
     """
     # Import here to avoid circular imports
-    from metaseed.facade.linking import holds_exactly_one
+    from metaseed.engine.linking import holds_exactly_one
     from metaseed.ui.services.heading_note import field_notes
 
     from .navigation_helpers import get_parent_id_fields, get_reference_fields
 
-    helper = getattr(facade, entity_type, None)
+    helper = facade.get_helper(entity_type)
     if not helper:
         return {}
 
@@ -194,9 +194,9 @@ def build_inline_tables(
             "nested_entity_type": nested_type,
             # What a heading shows on hover: the note a form label shows.
             "column_notes": field_notes(
-                getattr(facade, nested_type, None), facade.profile_spec
+                facade.get_helper(nested_type), facade.profile_spec
             )
-            if getattr(facade, nested_type, None) is not None
+            if facade.get_helper(nested_type) is not None
             else {},
             # The table is the only place the field appears (ADR 006), so it
             # carries whether the field is required and holds exactly one.

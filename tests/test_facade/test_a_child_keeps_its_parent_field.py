@@ -166,7 +166,7 @@ def test_an_older_child_no_field_names_is_kept_with_a_warning(
         {"_type": "Agent", "_parent_unique_id": CATALOG, "email": "who@example.org"},
     ]
     facade = _facade()
-    with caplog.at_level("WARNING", logger="metaseed.facade.store"):
+    with caplog.at_level("WARNING", logger="metaseed.engine.store"):
         facade.load_from_dict(older)
 
     assert _field_of(facade, "who@example.org") is None

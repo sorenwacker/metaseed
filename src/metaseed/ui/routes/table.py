@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
-from metaseed.facade.linking import holds_exactly_one
+from metaseed.engine.linking import holds_exactly_one
 
 from ..helpers import (
     build_breadcrumb,
@@ -46,7 +46,7 @@ def _refuse_a_second_entity(
         HTTPException: 409 when ``field_name`` holds exactly one entity and
             already has a row.
     """
-    parent_helper = getattr(facade, parent_entity_type, None)
+    parent_helper = facade.get_helper(parent_entity_type)
     if parent_helper and items and holds_exactly_one(parent_helper, field_name):
         raise HTTPException(
             status_code=409,
@@ -264,7 +264,7 @@ def register_table_routes(  # noqa: C901
         )
         valid_fields: set[str] = set()
         if entity_type:
-            child_helper = getattr(facade, entity_type, None)
+            child_helper = facade.get_helper(entity_type)
             if child_helper:
                 valid_fields = set(child_helper.all_fields)
 
@@ -327,7 +327,7 @@ def register_table_routes(  # noqa: C901
         # Same valid-field gate as the cell editor: all three routes mutate
         # the same items store, so a bulk edit must not write a field name
         # the cell editor would refuse.
-        child_helper = getattr(facade, nested_entity_type, None)
+        child_helper = facade.get_helper(nested_entity_type)
         valid_fields = set(child_helper.all_fields) if child_helper else set()
         if field.startswith("_") or (valid_fields and field not in valid_fields):
             return error_response(
@@ -416,7 +416,7 @@ def register_table_routes(  # noqa: C901
         )
         valid_fields: set[str] = set()
         if entity_type:
-            child_helper = getattr(facade, entity_type, None)
+            child_helper = facade.get_helper(entity_type)
             if child_helper:
                 valid_fields = set(child_helper.all_fields)
 

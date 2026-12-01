@@ -20,6 +20,7 @@ from metaseed.api.errors import (
     EntityTypeNotFoundError,
     InvalidSpecError,
     MetaseedError,
+    ParentFieldError,
     ProfileNotFoundError,
     ValidationError,
 )
@@ -41,6 +42,7 @@ __all__ = [
     "InvalidSpecError",
     "MetaseedClient",
     "MetaseedError",
+    "ParentFieldError",
     "ProfileNotFoundError",
     "SkippedNode",
     "ValidationError",

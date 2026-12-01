@@ -7,8 +7,14 @@ internal implementation details.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any
+
+
+def _no_fields() -> Mapping[str, Any]:
+    return MappingProxyType({})
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +69,14 @@ class EntitySchema:
         fields: Tuple of field information objects.
         required_fields: Tuple of required field names.
         optional_fields: Tuple of optional field names.
+        nested_fields: Read-only map of each field holding entities of another
+            type (a list of them or exactly one) to that type.
+        child_fields: Read-only map of the nested fields whose entities are
+            this entity's children in the tree, to their type.
+        reference_fields: Read-only map of each field that refers to another
+            entity by identifier, to ``(entity type, its identifier field)``.
+        identifier_field: The field that identifies an entity of this type,
+            or ``None`` when the type declares none.
     """
 
     name: str
@@ -71,6 +85,10 @@ class EntitySchema:
     fields: tuple[FieldInfo, ...]
     required_fields: tuple[str, ...]
     optional_fields: tuple[str, ...]
+    nested_fields: Mapping[str, str] = field(default_factory=_no_fields)
+    child_fields: Mapping[str, str] = field(default_factory=_no_fields)
+    reference_fields: Mapping[str, tuple[str, str]] = field(default_factory=_no_fields)
+    identifier_field: str | None = None
 
     @property
     def all_field_names(self) -> tuple[str, ...]:

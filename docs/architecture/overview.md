@@ -13,12 +13,13 @@ graph TB
 
     subgraph PublicAPI["Public API"]
         Client[MetaseedClient]
+        Facade[ProfileFacade - conveniences]
     end
 
     subgraph Core["Core Layer"]
+        Engine[EntityGraph - engine]
         Factory[Model Factory]
         Validators
-        Facade[ProfileFacade]
         Repos[Entity Repository]
     end
 
@@ -33,8 +34,11 @@ graph TB
         Extract[Extraction Context]
     end
 
-    Interfaces --> PublicAPI
-    PublicAPI --> Core
+    Interfaces --> Client
+    Facade --> Client
+    Client --> Engine
+    Engine --> Factory
+    Engine --> Validators
     Core --> Data
     MCP --> Agent
     Agent --> Core
@@ -48,7 +52,8 @@ graph TB
 | **Schema Specs** | YAML files defining fields, types, and ontology references |
 | **Model Factory** | Generates Pydantic models from specs at runtime |
 | **Validators** | Cross-field validation, ontology checks, referential integrity |
-| **ProfileFacade** | Fluent API for entity discovery and creation (internal) |
+| **EntityGraph** (`metaseed.engine`) | The entities of one dataset: store, parent and reference links, tree and graph views, reading and writing documents. Reached only through `MetaseedClient` ([ADR 008](decisions/008-engine-behind-the-client.md)) |
+| **[ProfileFacade](../api/facade.md)** | Conveniences for interactive use, built on `MetaseedClient`: attribute helpers, help, search, the profile accessors |
 | **[Entity Repository](entity-repository.md)** | Unified API for entity CRUD with pluggable backends |
 | **[Metadata Agent](metadata-agent.md)** | AI-assisted metadata extraction via MCP |
 | **CLI** | Command-line interface (Typer) |
@@ -71,7 +76,7 @@ Dependencies point one way: the interfaces (CLI, web UI, REST API, MCP server) d
 
 The `MetaseedClient` class provides a clean public API boundary that:
 
-- Wraps `ProfileFacade` to hide internal implementation details
+- Is the one way into the engine (`EntityGraph`) for every interface: the web UI, the MCP server, the CLI, the adapters and metaseed-hub ([ADR 008](decisions/008-engine-behind-the-client.md))
 - Returns immutable domain objects (`Entity`, `EntityNode`, `FieldInfo`) instead of internal types
 - Uses a dedicated exception hierarchy (`MetaseedError` and subclasses)
 - Supports both installed profiles and custom spec dictionaries
@@ -84,7 +89,7 @@ inv = client.create_entity("Investigation", {"unique_id": "INV-001", "title": "M
 result = client.validate()
 ```
 
-For interactive use (Jupyter notebooks), the `ProfileFacade` convenience functions remain available:
+For interactive use (Jupyter notebooks), `ProfileFacade` wraps a client and adds tab completion and help:
 
 ```python
 from metaseed import miappe

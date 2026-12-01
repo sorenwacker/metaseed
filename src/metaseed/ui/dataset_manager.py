@@ -181,7 +181,7 @@ class DatasetManager:
         from metaseed.ui.helpers.entity_helpers import get_nested_items_for_edit
 
         facade = self._state.get_or_create_facade()
-        helper = getattr(facade, node.entity_type, None)
+        helper = facade.get_helper(node.entity_type)
         if helper is None:
             return {}
         return get_nested_items_for_edit(node, helper, facade)

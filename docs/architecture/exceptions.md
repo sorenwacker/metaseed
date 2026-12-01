@@ -21,6 +21,7 @@ except ProfileNotFoundError as e:
 | `InvalidSpecError` | A specification cannot be parsed or is inconsistent |
 | `EntityNotFoundError` | Entity ID not found in the store |
 | `EntityTypeNotFoundError` | Entity type not in the profile schema |
+| `ParentFieldError` | No single field of the parent holds a child of the given type: the named one does not, or several do. Also a `ValueError`. |
 | `ValidationError` | Entity data fails validation |
 
 ## Module-local exceptions

@@ -117,7 +117,7 @@ def register_validation_tools(  # noqa: C901
             facade = state.get_or_create_facade()
 
             # Validate via Pydantic
-            helper = getattr(facade, node.entity_type, None)
+            helper = facade.get_helper(node.entity_type)
             if not helper:
                 return json.dumps({"error": f"Unknown entity type: {node.entity_type}"})
 
@@ -196,7 +196,7 @@ def register_validation_tools(  # noqa: C901
             # Which (consumer_type, field) reference each target type.
             consumers_of: dict[str, list[str]] = {}
             for etype in facade.entities:
-                helper = getattr(facade, etype, None)
+                helper = facade.get_helper(etype)
                 if not helper:
                     continue
                 for field, (target_type, _tf) in helper.reference_fields.items():
@@ -205,7 +205,7 @@ def register_validation_tools(  # noqa: C901
             # Identifier values referenced by any entity, per target type.
             referenced: dict[str, set[str]] = {}
             for node in nodes:
-                helper = getattr(facade, node.entity_type, None)
+                helper = facade.get_helper(node.entity_type)
                 if not helper or not node.instance:
                     continue
                 data = node.instance.model_dump(exclude_none=True)
@@ -221,7 +221,7 @@ def register_validation_tools(  # noqa: C901
             warnings = []
             for node in nodes:
                 etype = node.entity_type
-                helper = getattr(facade, etype, None)
+                helper = facade.get_helper(etype)
                 if not helper:
                     continue
                 data = (
@@ -298,7 +298,7 @@ def _node_checks(
     Returns:
         The checks run, and the errors among them, as the tools report them.
     """
-    from metaseed.facade.children import data_with_children
+    from metaseed.engine.children import data_with_children
     from metaseed.validators import validate_entity_with_report
 
     checks: list[dict[str, Any]] = []

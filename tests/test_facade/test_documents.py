@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from metaseed.facade.documents import DocumentLoader, is_serialized
+from metaseed.engine.documents import DocumentLoader, is_serialized
 
 
 @dataclass

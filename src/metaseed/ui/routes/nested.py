@@ -129,7 +129,7 @@ def register_nested_routes(  # noqa: C901
             )
 
         nested_entity_type = parent_helper.nested_fields[field_name]
-        nested_helper = getattr(facade, nested_entity_type, None)
+        nested_helper = facade.get_helper(nested_entity_type)
         _, items = get_items_store(state, parent_type, field_name)
 
         if idx < 0 or idx >= len(items):
@@ -225,12 +225,12 @@ def register_nested_routes(  # noqa: C901
         form_data = await request.form()
         go_back = form_data.get("_action") == "back"
 
-        parent_helper = getattr(facade, parent_type, None)
+        parent_helper = facade.get_helper(parent_type)
         nested_entity_type = (
             parent_helper.nested_fields.get(field_name) if parent_helper else None
         )
         nested_helper = (
-            getattr(facade, nested_entity_type, None) if nested_entity_type else None
+            facade.get_helper(nested_entity_type) if nested_entity_type else None
         )
 
         item = items[idx]

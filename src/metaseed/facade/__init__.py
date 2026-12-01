@@ -26,9 +26,10 @@ Convenience functions:
     >>> e = ena()
 """
 
+from metaseed.engine.helper import EntityHelper, validate_ontology_term
+from metaseed.engine.node import IDENTIFIER_FIELDS, EntityNode
+from metaseed.engine.store import EntityStore
 from metaseed.facade.core import ProfileFacade
-from metaseed.facade.helper import EntityHelper, validate_ontology_term
-from metaseed.facade.node import IDENTIFIER_FIELDS, EntityNode
 from metaseed.facade.profiles import (
     darwin_core,
     dissco,
@@ -40,7 +41,6 @@ from metaseed.facade.profiles import (
     pride,
     rembi,
 )
-from metaseed.facade.store import EntityStore
 
 __all__ = [
     "IDENTIFIER_FIELDS",

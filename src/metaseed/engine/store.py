@@ -13,8 +13,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
 
-from metaseed.facade.linking import link_child, unlink_child
-from metaseed.facade.node import IDENTIFIER_FIELDS, EntityNode
+from metaseed.engine.linking import link_child, unlink_child
+from metaseed.engine.node import IDENTIFIER_FIELDS, EntityNode
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ def _generate_node_id() -> str:
 
 
 if TYPE_CHECKING:
-    from metaseed.facade.helper import EntityHelper
+    from metaseed.engine.helper import EntityHelper
 
 __all__ = ["EntityStore"]
 
@@ -170,7 +170,7 @@ class EntityStore:
         self: Self, parent_id: str, child_type: str, requested: str | None
     ) -> str | None:
         """The field of ``parent_id`` a new ``child_type`` goes into (ADR 006)."""
-        from metaseed.facade.linking import choose_parent_field
+        from metaseed.engine.linking import choose_parent_field
 
         parent = self._instances.get(parent_id)
         if parent is None:
@@ -195,7 +195,7 @@ class EntityStore:
         self: Self, parent: EntityNode, child: EntityNode
     ) -> None:
         """Fill ``child.parent_field`` for data saved before it was recorded."""
-        from metaseed.facade.linking import field_naming_child
+        from metaseed.engine.linking import field_naming_child
 
         if child.parent_field is not None or parent.instance is None:
             return
@@ -484,7 +484,7 @@ class EntityStore:
         child is a duplicate record rather than a reference, and the loader no
         longer produces one — see ``DocumentLoader._split_embedded``.
         """
-        from metaseed.facade.linking import NO_CHANGE, unlinked_reference_value
+        from metaseed.engine.linking import NO_CHANGE, unlinked_reference_value
 
         if parent.instance is None or child.instance is None:
             return
@@ -504,7 +504,7 @@ class EntityStore:
             if (v := child_data.get(f))
         } or {child.id}
 
-        # The decision is facade.linking's (ADR 005); this applier lands it
+        # The decision is engine.linking's (ADR 005); this applier lands it
         # via model_copy, since the instance is immutable-by-convention.
         new_value = unlinked_reference_value(
             helper,

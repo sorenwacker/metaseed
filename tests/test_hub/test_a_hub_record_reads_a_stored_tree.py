@@ -53,7 +53,7 @@ def test_a_tree_row_flattens_into_loadable_entities() -> None:
 
     client = MetaseedClient("miappe", "1.2")
     client.load({"entities": record.entities}, on_skip=lambda skip: None)
-    roots = client._facade.get_roots()
+    roots = client._graph.get_roots()
 
     assert [r.entity_type for r in roots] == ["Investigation"]
     assert [(c.entity_type, c.parent_field) for c in roots[0].children] == [

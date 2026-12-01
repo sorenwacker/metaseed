@@ -67,7 +67,7 @@ def _cell(sheet, header_row, column_name, data_row=2):
 
 
 def _workbook():
-    facade = MetaseedClient.from_spec(_SPEC)._facade
+    facade = MetaseedClient.from_spec(_SPEC)._graph
     facade.load_nested(_DOC, "Investigation")
     return build_workbook_from_facade(facade)
 
@@ -83,7 +83,7 @@ def test_an_investigations_nested_study_column_shows_the_child_count() -> None:
 
 
 def test_a_parent_with_no_children_of_a_type_shows_zero() -> None:
-    facade = MetaseedClient.from_spec(_SPEC)._facade
+    facade = MetaseedClient.from_spec(_SPEC)._graph
     facade.load_nested(
         {"identifier": "INV-1", "studies": [{"study_id": "STU-1"}]}, "Investigation"
     )

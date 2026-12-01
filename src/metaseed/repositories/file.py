@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Self
 
-from metaseed.facade.linking import choose_parent_field, link_child, unlink_child
+from metaseed.engine.linking import choose_parent_field, link_child, unlink_child
 from metaseed.repositories.base import EntityData, EntityRepository
 from metaseed.repositories.helpers import (
     derive_label,
@@ -351,7 +351,7 @@ class FileEntityRepository(EntityRepository):
                 raise ValueError(f"Parent entity not found: {parent_id}")
 
             # Validate parent-child relationship
-            parent_helper = getattr(facade, parent.entity_type, None)
+            parent_helper = facade.get_helper(parent.entity_type)
             if parent_helper:
                 valid_child_types = list(parent_helper.child_fields.values())
                 if entity_type not in valid_child_types:
@@ -419,7 +419,7 @@ class FileEntityRepository(EntityRepository):
             raise ValueError(f"Entity not found: {entity_id}")
 
         facade = self._get_facade()
-        helper = getattr(facade, entity.entity_type, None)
+        helper = facade.get_helper(entity.entity_type)
         if not helper:
             raise ValueError(f"Unknown entity type: {entity.entity_type}")
 

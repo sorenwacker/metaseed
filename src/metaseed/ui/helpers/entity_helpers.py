@@ -54,7 +54,7 @@ def walk_nested_entities(
     results: list[tuple[str, dict[str, Any]]] = []
 
     def _walk(current_data: dict[str, Any], current_type: str) -> None:
-        helper = getattr(facade, current_type, None)
+        helper = facade.get_helper(current_type)
         if not helper:
             return
 
@@ -145,7 +145,7 @@ def extract_nested_from_tree(
             # Check if child has a reference field pointing to this parent —
             # through the public reference_fields property (the same one
             # validation.py uses), not by hand-parsing the private _spec.
-            child_helper = getattr(facade, child.entity_type, None)
+            child_helper = facade.get_helper(child.entity_type)
             if child_helper:
                 for target_type, _target in child_helper.reference_fields.values():
                     if target_type == parent_type:
@@ -394,7 +394,7 @@ def collect_entities_by_type(  # noqa: C901
     if state.editing_node_id:
         editing_node = state.nodes_by_id.get(state.editing_node_id)
         if editing_node:
-            helper = getattr(facade, editing_node.entity_type, None)
+            helper = facade.get_helper(editing_node.entity_type)
             if helper:
                 for field_name, items in state.current_nested_items.items():
                     if field_name in helper.nested_fields:

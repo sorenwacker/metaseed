@@ -3,7 +3,7 @@
 Three components hand-maintained the parent-child invariant, and the 260814
 triage fixed three bugs that were all the same bug: a reference written on
 create and forgotten on delete, and the LIST-vs-ENTITY shape decided
-differently per component. The decisions live in facade/linking.py; a
+differently per component. The decisions live in engine/linking.py; a
 repository or store that starts deciding shapes again turns this red.
 """
 
@@ -16,8 +16,8 @@ SRC = Path(__file__).parent.parent / "src" / "metaseed"
 #: Where the shape discriminator may appear: its definition, and the one
 #: module allowed to decide with it.
 ALLOWED = {
-    Path("facade") / "helper.py",
-    Path("facade") / "linking.py",
+    Path("engine") / "helper.py",
+    Path("engine") / "linking.py",
 }
 
 
@@ -30,7 +30,7 @@ def test_the_shape_rule_has_one_home() -> None:
         if "single_entity_fields" in path.read_text():
             offenders.append(str(relative))
     assert not offenders, (
-        f"the LIST-vs-ENTITY shape rule is decided outside facade/linking.py "
+        f"the LIST-vs-ENTITY shape rule is decided outside engine/linking.py "
         f"in: {offenders} (ADR 005)"
     )
 
@@ -38,8 +38,8 @@ def test_the_shape_rule_has_one_home() -> None:
 #: Where the field-selection rule may be decided: its definition, and the
 #: helper that exposes the map it reads.
 FIELD_SELECTION_ALLOWED = {
-    Path("facade") / "helper.py",
-    Path("facade") / "linking.py",
+    Path("engine") / "helper.py",
+    Path("engine") / "linking.py",
 }
 
 
@@ -143,7 +143,7 @@ def test_the_field_selection_rule_has_one_home() -> None:
 
     assert not offenders, (
         "which parent field references a child type is decided outside "
-        f"facade/linking.py in: {offenders}. Call "
+        f"engine/linking.py in: {offenders}. Call "
         "`linking.choose_parent_field` or read the child's recorded "
         "`parent_field` instead (ADR 006)."
     )

@@ -158,7 +158,7 @@ def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
 
 
 def _identifier_of(facade: Any, entity_type: str, data: dict[str, Any]) -> str:
-    helper = getattr(facade, entity_type, None)
+    helper = facade.get_helper(entity_type)
     field = getattr(helper, "identifier_field", None) if helper else None
     return str(data.get(field, "")) if field else ""
 
@@ -191,7 +191,7 @@ def collect_rows_by_type(facade: Any) -> dict[str, list[dict[str, Any]]]:
         emitted.setdefault((entity_type, parent), []).append(data)
 
     def walk_embedded(entity_type: str, data: dict[str, Any]) -> None:
-        helper = getattr(facade, entity_type, None)
+        helper = facade.get_helper(entity_type)
         if helper is None:
             return
         parent = _identifier_of(facade, entity_type, data)
@@ -253,7 +253,7 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
     fields_by_entity: dict[str, dict[str, Any]] = {}
 
     for entity_type in facade.entities:
-        helper = getattr(facade, entity_type, None)
+        helper = facade.get_helper(entity_type)
         if not helper:
             continue
 

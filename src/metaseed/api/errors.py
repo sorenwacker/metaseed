@@ -77,6 +77,17 @@ class ProfileNotFoundError(MetaseedError, ValueError):
         super().__init__(f"{message}. {hint}" if hint else message)
 
 
+class ParentFieldError(MetaseedError, ValueError):
+    """No single parent field can hold a child of the given type.
+
+    Raised when the field a caller names does not hold the child's type, or
+    when none is named and the parent holds that type in several fields (a
+    DCAT catalogue's ``creator`` and ``publisher`` are both Agents). The
+    message names the fields that would. Also a ``ValueError``, which the
+    engine raised for this before.
+    """
+
+
 class InvalidSpecError(MetaseedError):
     """A provided profile spec (dict or YAML file) is invalid or unreadable.
 

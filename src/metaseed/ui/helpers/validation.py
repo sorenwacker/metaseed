@@ -193,7 +193,7 @@ def materialize_nested_children(
         if not child_type:
             continue
 
-        child_helper = getattr(facade, child_type, None)
+        child_helper = facade.get_helper(child_type)
         if not child_helper:
             continue
 

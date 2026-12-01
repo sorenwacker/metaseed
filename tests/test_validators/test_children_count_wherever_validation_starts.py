@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from metaseed import MetaseedClient
-from metaseed.facade.children import data_with_children, field_holding
+from metaseed.engine.children import data_with_children, field_holding
 from tests.builtin_specs import example_dir
 
 EXAMPLE = example_dir("ena", "1.0") / "arabidopsis-drought-rnaseq.yaml"

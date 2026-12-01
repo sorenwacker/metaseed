@@ -243,7 +243,7 @@ def register_profile_tools(  # noqa: C901
         hierarchy: dict[str, Any] = {}
         for entity_name in spec.list_entities():
             entity_def = spec.entities[entity_name]
-            helper = getattr(facade, entity_name, None)
+            helper = facade.get_helper(entity_name)
 
             # The hierarchy this tool is the authority on is the one
             # create_entity enforces: child_fields honours `owns:`.
@@ -313,7 +313,7 @@ def register_profile_tools(  # noqa: C901
 
         entities = []
         for entity_name in spec.list_entities():
-            helper = getattr(facade, entity_name, None)
+            helper = facade.get_helper(entity_name)
             if not helper:
                 continue
             identifier = helper.identifier_field
@@ -367,7 +367,7 @@ def register_profile_tools(  # noqa: C901
         try:
             facade = session.get_or_create_facade()
 
-            helper = getattr(facade, entity_type, None)
+            helper = facade.get_helper(entity_type)
             if not helper:
                 return json.dumps({"error": f"Unknown entity type: {entity_type}"})
 

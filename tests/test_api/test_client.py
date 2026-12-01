@@ -78,7 +78,7 @@ class TestMetaseedClientInit:
         client = MetaseedClient("miappe", "1.2")
         client.create_entity("Investigation", {"unique_id": "INV-1", "title": "T"})
 
-        wrapped = MetaseedClient.from_facade(client._facade)
+        wrapped = MetaseedClient.from_facade(client._graph)
 
         assert wrapped.profile == client.profile
         assert wrapped.serialize(format="tree") == client.serialize(format="tree")
@@ -441,7 +441,7 @@ class TestValidation:
         )
 
         # Simulate an empty/structural parent node (instance-less).
-        client._facade.get_roots()[0].instance = None
+        client._graph.get_roots()[0].instance = None
 
         result = client.validate()
 
