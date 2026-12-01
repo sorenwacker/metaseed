@@ -190,13 +190,13 @@ def update_parent_reference(
     Raises:
         ValueError: If the field is ambiguous or does not hold the child's type.
     """
-    from metaseed.facade.linking import (
+    from metaseed.engine.linking import (
         NO_CHANGE,
         choose_parent_field,
         linked_reference_value,
     )
 
-    parent_helper = getattr(facade, parent_type, None)
+    parent_helper = facade.get_helper(parent_type)
     if not parent_helper:
         return None
 
@@ -205,7 +205,7 @@ def update_parent_reference(
         return None
 
     # Get child's identifier using spec
-    child_helper = getattr(facade, child_type, None)
+    child_helper = facade.get_helper(child_type)
     child_ref = get_identifier(child_data, child_helper) or child_id
 
     # The decision — including the LIST-vs-ENTITY shape rule — is owned by
@@ -237,17 +237,17 @@ def remove_parent_reference(
     Returns:
         Name of the field the reference was removed from, or None.
     """
-    from metaseed.facade.linking import (
+    from metaseed.engine.linking import (
         NO_CHANGE,
         field_naming_child,
         unlinked_reference_value,
     )
 
-    parent_helper = getattr(facade, parent_type, None)
+    parent_helper = facade.get_helper(parent_type)
     if not parent_helper:
         return None
 
-    child_helper = getattr(facade, child_type, None)
+    child_helper = facade.get_helper(child_type)
     child_ref = get_identifier(child_data, child_helper) or child_id
 
     target_field = parent_field or field_naming_child(
@@ -296,7 +296,7 @@ def normalize_reference_fields(
             continue
 
         # Get target entity helper for identifier lookup
-        target_helper = getattr(facade, target_type, None) if facade else None
+        target_helper = facade.get_helper(target_type) if facade else None
 
         # Handle list fields
         if isinstance(value, list):

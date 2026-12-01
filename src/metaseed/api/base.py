@@ -10,13 +10,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Self
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
+    from metaseed.engine import EntityGraph
 
 
 class InstanceDataMixin:
     """Provides instance-data extraction shared by the client mixins."""
 
-    _facade: ProfileFacade
+    _graph: EntityGraph
 
     def _get_instance_data(self: Self, instance: Any) -> dict[str, Any]:
         """Extract a JSON-compatible data dictionary from a model instance.

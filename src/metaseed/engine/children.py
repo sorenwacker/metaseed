@@ -47,7 +47,7 @@ def instance_data(instance: Any) -> dict[str, Any]:
     return {}
 
 
-def data_with_children(node: Any, facade: Any) -> dict[str, Any]:
+def data_with_children(node: Any, graph: Any) -> dict[str, Any]:
     """A node's data with its child nodes in the fields that hold them.
 
     One level deep: each child's own content is validated when the traversal
@@ -55,7 +55,7 @@ def data_with_children(node: Any, facade: Any) -> dict[str, Any]:
 
     Args:
         node: The entity node.
-        facade: The profile facade the node belongs to.
+        graph: The entity graph the node belongs to.
 
     Returns:
         The node's JSON data, each child added to the field
@@ -65,7 +65,7 @@ def data_with_children(node: Any, facade: Any) -> dict[str, Any]:
     data = instance_data(node.instance)
     if not node.children:
         return data
-    helper = facade.get_helper(node.entity_type)
+    helper = graph.get_helper(node.entity_type)
     if helper is None:
         return data
     for child in node.children:

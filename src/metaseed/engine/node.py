@@ -1,7 +1,7 @@
 """Entity node representation for the entity graph.
 
 This module defines the EntityNode dataclass used to represent entity
-instances and their relationships in the profile facade.
+instances and their relationships in the entity graph.
 """
 
 from __future__ import annotations

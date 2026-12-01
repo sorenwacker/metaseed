@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Self
 from metaseed.api.base import InstanceDataMixin
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
+    from metaseed.engine import EntityGraph
 
 __all__ = ["SerializationMixin", "SkippedNode"]
 
@@ -77,7 +77,7 @@ logger = logging.getLogger(__name__)
 class SerializationMixin(InstanceDataMixin):
     """Mixin providing serialization capabilities for MetaseedClient."""
 
-    _facade: ProfileFacade
+    _graph: EntityGraph
 
     def serialize(self: Self, format: str = "flat") -> dict[str, Any]:
         """Serialize all entities to a dictionary.
@@ -101,25 +101,25 @@ class SerializationMixin(InstanceDataMixin):
             ...     json.dump(data, f)
         """
         base: dict[str, Any] = {
-            "profile": self._facade.profile,
-            "version": self._facade.version,
+            "profile": self._graph.profile,
+            "version": self._graph.version,
         }
 
         if format == "tree":
             base["tree"] = self._serialize_tree()
         else:
-            base["entities"] = self._facade.to_dict()
+            base["entities"] = self._graph.to_dict()
 
         return base
 
     def _serialize_tree(self: Self) -> list[dict[str, Any]]:
         """Serialize entities as nested tree structure."""
-        roots = self._facade.get_roots()
+        roots = self._graph.get_roots()
 
         def node_to_tree(node: Any) -> dict[str, Any]:
             data = self._get_instance_data(node.instance)
 
-            helper = self._facade.get_helper(node.entity_type)
+            helper = self._graph.get_helper(node.entity_type)
             if helper and node.instance:
                 label = helper.get_label(node.instance)
             else:
@@ -190,7 +190,7 @@ class SerializationMixin(InstanceDataMixin):
                 "replace the loaded dataset with it."
             )
 
-        return self._facade.load_from_dict(entities)
+        return self._graph.load_from_dict(entities)
 
     def _load_tree(
         self: Self,
@@ -210,8 +210,8 @@ class SerializationMixin(InstanceDataMixin):
         # before loading — so without this the caller's dataset was destroyed
         # by a payload that was then rejected. `load()` guards the empty-payload
         # case for the same reason; this is the same guard for the tree path.
-        previous = self._facade.to_dict() if on_skip is None else None
-        self._facade.clear()
+        previous = self._graph.to_dict() if on_skip is None else None
+        self._graph.clear()
         count = 0
 
         def load_node(node: dict[str, Any], parent_id: str | None = None) -> None:
@@ -223,7 +223,7 @@ class SerializationMixin(InstanceDataMixin):
                     return
 
             try:
-                created = self._facade.add_entity(
+                created = self._graph.add_entity(
                     node["entity_type"],
                     node.get("data", {}),
                     node_id=node.get("id"),
@@ -249,9 +249,9 @@ class SerializationMixin(InstanceDataMixin):
                 load_node(root)
         except Exception:
             if previous is not None:
-                self._facade.clear()
+                self._graph.clear()
                 try:
-                    self._facade.load_from_dict(previous)
+                    self._graph.load_from_dict(previous)
                 except Exception:  # pragma: no cover - restoring must not mask
                     logger.exception(
                         "could not restore the dataset after a rejected load"
@@ -275,7 +275,7 @@ class SerializationMixin(InstanceDataMixin):
         entity_type = node.get("entity_type")
         if not isinstance(entity_type, str) or not entity_type.strip():
             return "node has no 'entity_type'"
-        if self._facade.get_helper(entity_type) is None:
+        if self._graph.get_helper(entity_type) is None:
             return f"unknown entity type '{entity_type}'"
         return None
 
@@ -318,8 +318,8 @@ class SerializationMixin(InstanceDataMixin):
         Example:
             >>> client.load_yaml("my-dataset.yaml")
         """
-        return self._facade.load_yaml(path)
+        return self._graph.load_yaml(path)
 
     def clear(self: Self) -> None:
         """Clear all entities from the client."""
-        self._facade.clear()
+        self._graph.clear()

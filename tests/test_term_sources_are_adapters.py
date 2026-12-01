@@ -55,7 +55,7 @@ MUST_ROUTE = {
     ],
     "services/term_check.py": ["check_term"],
     "validators/cv.py": ["validate_cv_terms"],
-    "facade/helper.py": ["validate_ontology_term"],
+    "engine/helper.py": ["validate_ontology_term"],
 }
 
 #: Either of these means the call reaches whatever adapters are configured.

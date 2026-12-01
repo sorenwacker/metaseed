@@ -106,7 +106,7 @@ def test_a_shipped_example_loads_each_entity_once() -> None:
     """The path that matters: every shipped example goes through load_yaml."""
     from tests.builtin_specs import example_dir
 
-    from metaseed.facade.documents import read_yaml
+    from metaseed.engine.documents import read_yaml
 
     examples = sorted(example_dir("miappe", "1.2").glob("*.yaml"))
     assert examples, "no shipped miappe 1.2 example to load"

@@ -1,8 +1,9 @@
 """Public API client for metaseed.
 
 This module provides MetaseedClient, a clean entry point for working with
-metadata schemas and entities. It wraps ProfileFacade and provides a
-stable public interface.
+metadata schemas and entities. It is the one way into the engine
+(:class:`~metaseed.engine.EntityGraph`) and gives it a stable public interface
+(ADR 008).
 
 Example:
     >>> from metaseed import MetaseedClient
@@ -35,8 +36,8 @@ from metaseed.api.serialization import SerializationMixin
 from metaseed.api.validation import ValidationMixin
 
 if TYPE_CHECKING:
-    from metaseed.facade import EntityNode as InternalEntityNode
-    from metaseed.facade import ProfileFacade
+    from metaseed.engine import EntityGraph
+    from metaseed.engine.node import EntityNode as InternalEntityNode
     from metaseed.provenance import ImportOrigin
     from metaseed.specs.schema import ProfileSpec
 
@@ -45,8 +46,8 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
     """Clean public API for metaseed metadata management.
 
     MetaseedClient provides a single entry point for working with metadata
-    schemas, creating entities, and validating data. It wraps the internal
-    ProfileFacade to provide a stable, documented public interface.
+    schemas, creating entities, and validating data. It is built on the engine
+    (``EntityGraph``) and gives it a stable, documented public interface.
 
     This is the recommended way to use metaseed programmatically. For
     interactive use in Jupyter notebooks, the ProfileFacade convenience
@@ -81,7 +82,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         version: Version of the loaded profile.
     """
 
-    _facade: ProfileFacade
+    _graph: EntityGraph
 
     #: The public record this dataset was imported from; set by importers, and
     #: ``None`` for a dataset built any other way. A class default, so the
@@ -98,11 +99,11 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Raises:
             ProfileNotFoundError: If profile or version not found.
         """
-        from metaseed.facade import ProfileFacade
+        from metaseed.engine import EntityGraph
         from metaseed.specs.loader import SpecLoadError
 
         try:
-            self._facade = ProfileFacade(profile, version)
+            self._graph = EntityGraph(profile, version)
         except (SpecLoadError, ValueError) as e:
             raise ProfileNotFoundError(profile, version) from e
 
@@ -133,7 +134,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             ... }
             >>> client = MetaseedClient.from_spec(spec)
         """
-        from metaseed.facade import ProfileFacade
+        from metaseed.engine import EntityGraph
         from metaseed.specs.loader import SpecLoadError
         from metaseed.specs.schema import ProfileSpec as ProfileSpecCls
 
@@ -143,14 +144,17 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
                     **spec
                 )  # pydantic ValidationError is a ValueError
             instance = cls.__new__(cls)
-            instance._facade = ProfileFacade(spec.name, spec=spec)
+            instance._graph = EntityGraph(spec.name, spec=spec)
         except (ValueError, SpecLoadError) as e:
             raise InvalidSpecError(str(e)) from e
         return instance
 
     @classmethod
-    def from_facade(cls, facade: ProfileFacade) -> MetaseedClient:
-        """Wrap an already-configured ``ProfileFacade`` in a client.
+    def from_facade(cls, facade: EntityGraph) -> MetaseedClient:
+        """Wrap an already-configured ``ProfileFacade`` (or ``EntityGraph``) in a client.
+
+        Deprecated (ADR 008): ``ProfileFacade(client)`` replaces it once the
+        facade is built on the client.
 
         Lets a consumer that already holds a facade (for example metaseed-hub's
         ``AppState.facade``) reuse the client's serialization and validation
@@ -163,7 +167,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             A :class:`MetaseedClient` backed by the given facade.
         """
         instance = cls.__new__(cls)
-        instance._facade = facade
+        instance._graph = facade
         return instance
 
     @classmethod
@@ -181,12 +185,12 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         """
         import yaml
 
-        from metaseed.facade import ProfileFacade
+        from metaseed.engine import EntityGraph
         from metaseed.specs.loader import SpecLoadError
 
         try:
             instance = cls.__new__(cls)
-            instance._facade = ProfileFacade.from_yaml(path)
+            instance._graph = EntityGraph.from_yaml(path)
         except (OSError, ValueError, SpecLoadError, yaml.YAMLError) as e:
             raise InvalidSpecError(str(e)) from e
         return instance
@@ -228,7 +232,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         """
         entity_type = self._validate_entity_type(entity_type)
         try:
-            node = self._facade.add_entity(
+            node = self._graph.add_entity(
                 entity_type, data, parent_id=parent_id, skip_validation=skip_validation
             )
         except PydanticValidationError as e:
@@ -247,7 +251,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Raises:
             EntityNotFoundError: If entity not found.
         """
-        node = self._facade.get_entity(entity_id)
+        node = self._graph.get_entity(entity_id)
         if node is None:
             raise EntityNotFoundError(entity_id)
         return self._convert_node(node)
@@ -281,7 +285,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             ... })
         """
         try:
-            node = self._facade.update_entity(entity_id, data, skip_validation)
+            node = self._graph.update_entity(entity_id, data, skip_validation)
         except PydanticValidationError as e:
             raise self._translate_validation_error(e) from e
         if node is None:
@@ -297,7 +301,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Raises:
             EntityNotFoundError: If entity not found.
         """
-        if not self._facade.delete_entity(entity_id):
+        if not self._graph.delete_entity(entity_id):
             raise EntityNotFoundError(entity_id)
 
     # ========================================================================
@@ -310,7 +314,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Returns:
             List of root EntityNodes with their children.
         """
-        tree_dicts = self._facade.get_tree()
+        tree_dicts = self._graph.get_tree()
         return [self._dict_to_node(d) for d in tree_dicts]
 
     def get_children(self: Self, entity_id: str) -> list[EntityNode]:
@@ -322,7 +326,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Returns:
             List of child EntityNodes.
         """
-        nodes = self._facade.get_children(entity_id)
+        nodes = self._graph.get_children(entity_id)
         return [self._convert_to_entity_node(n) for n in nodes]
 
     def get_roots(self: Self) -> list[EntityNode]:
@@ -331,7 +335,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Returns:
             List of root EntityNodes.
         """
-        nodes = self._facade.get_roots()
+        nodes = self._graph.get_roots()
         return [self._convert_to_entity_node(n) for n in nodes]
 
     def get_entity_label(self: Self, entity_id: str) -> str:
@@ -346,11 +350,11 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Raises:
             EntityNotFoundError: If entity not found.
         """
-        node = self._facade.get_entity(entity_id)
+        node = self._graph.get_entity(entity_id)
         if node is None:
             raise EntityNotFoundError(entity_id)
 
-        helper = self._facade.get_helper(node.entity_type)
+        helper = self._graph.get_helper(node.entity_type)
         if helper and node.instance:
             return helper.get_label(node.instance)
         return node.label
@@ -369,7 +373,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             >>> client.list_entity_types()
             ['Investigation', 'Study', 'Person', 'Sample', ...]
         """
-        return self._facade.entities
+        return self._graph.entities
 
     def get_entity_fields(self: Self, entity_type: str) -> list[FieldInfo]:
         """Get field information for an entity type.
@@ -389,7 +393,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             ...     print(f"{f.name}: {f.type}")
         """
         entity_type = self._validate_entity_type(entity_type)
-        helper = getattr(self._facade, entity_type)
+        helper = self._graph.require_helper(entity_type)
 
         fields = []
         for field_name in helper.all_fields:
@@ -425,7 +429,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             EntityTypeNotFoundError: If entity type not found.
         """
         entity_type = self._validate_entity_type(entity_type)
-        helper = getattr(self._facade, entity_type)
+        helper = self._graph.require_helper(entity_type)
 
         fields = tuple(self.get_entity_fields(entity_type))
 
@@ -445,21 +449,24 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
     @property
     def profile(self: Self) -> str:
         """Profile name."""
-        return self._facade.profile
+        return self._graph.profile
 
     @property
     def version(self: Self) -> str:
         """Profile version."""
-        return self._facade.version
+        return self._graph.version
 
     @property
     def facade(self: Self) -> Any:
-        """Access to underlying ProfileFacade for advanced use cases.
+        """The engine this client is built on.
+
+        Deprecated (ADR 008): a host uses the client's own methods; this is
+        removed once they cover what hosts need.
 
         Returns:
-            The underlying ProfileFacade instance.
+            The underlying ``EntityGraph``.
         """
-        return self._facade
+        return self._graph
 
     def get_model(self: Self, entity_type: str) -> Any:
         """Get the Pydantic model class for an entity type.
@@ -474,7 +481,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             EntityTypeNotFoundError: If entity type not found.
         """
         entity_type = self._validate_entity_type(entity_type)
-        helper = getattr(self._facade, entity_type)
+        helper = self._graph.require_helper(entity_type)
         return helper.model
 
     # ========================================================================
@@ -520,12 +527,12 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Raises:
             EntityTypeNotFoundError: If no entity type matches, ignoring case.
         """
-        if entity_type in self._facade.entities:
+        if entity_type in self._graph.entities:
             return entity_type
-        for name in self._facade.entities:
+        for name in self._graph.entities:
             if name.lower() == entity_type.lower():
                 return name
-        raise EntityTypeNotFoundError(entity_type, self._facade.profile)
+        raise EntityTypeNotFoundError(entity_type, self._graph.profile)
 
     def _convert_node(self: Self, node: InternalEntityNode) -> Entity:
         """Convert internal EntityNode to public Entity."""
@@ -560,4 +567,4 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
 
     def __repr__(self: Self) -> str:
         """Return string representation."""
-        return f"<MetaseedClient: {self._facade.profile} v{self._facade.version}>"
+        return f"<MetaseedClient: {self._graph.profile} v{self._graph.version}>"

@@ -779,7 +779,7 @@ class TestEntityStoreIndex:
         """Build an EntityStore whose helper exposes no extra identifier field."""
         from pydantic import BaseModel
 
-        from metaseed.facade.store import EntityStore
+        from metaseed.engine.store import EntityStore
 
         class _Model(BaseModel):
             alias: str | None = None

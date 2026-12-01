@@ -159,7 +159,7 @@ def test_validate_and_check_report_the_same_issues(tmp_path: Path) -> None:
     )
 
     document = _strip_node_ids(
-        copy.deepcopy(client._nested_document(client._facade.get_roots()[0]))
+        copy.deepcopy(client._nested_document(client._graph.get_roots()[0]))
     )
     path = tmp_path / "investigation.yaml"
     path.write_text(yaml.safe_dump(document, sort_keys=False))

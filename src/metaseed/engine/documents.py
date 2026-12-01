@@ -11,8 +11,8 @@ skipped every entity for want of a ``_type`` and returned zero — silently, whi
 is why nobody noticed the shipped examples could not be loaded by a consumer
 (#246).
 
-This lives apart from :class:`~metaseed.facade.core.ProfileFacade` because it is
-one job with one dependency — somewhere to put entities — and the facade had
+This lives apart from :class:`~metaseed.engine.entity_graph.EntityGraph` because it is
+one job with one dependency — somewhere to put entities — and the graph had
 grown to thirty-odd methods that change for unrelated reasons.
 """
 
@@ -25,8 +25,8 @@ from pydantic import ValidationError
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from metaseed.facade.helper import EntityHelper
-    from metaseed.facade.node import EntityNode
+    from metaseed.engine.helper import EntityHelper
+    from metaseed.engine.node import EntityNode
 
 
 class EntitySink(Protocol):

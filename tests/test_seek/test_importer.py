@@ -312,7 +312,7 @@ def test_import_preserves_attribute_types_from_sample_type():
     # ``string``: a Date stays a date and a Controlled Vocabulary List stays a
     # list (so its array value survives the FDS re-export rather than being
     # dropped as a non-scalar in a string field).
-    profile = _imported()._facade._spec
+    profile = _imported()._graph.profile_spec
     fields = {f.name: f for f in profile.entities["Sample"].fields}
     assert fields["collection_date"].type.value == "date"
     assert fields["traits"].type.value == "list"

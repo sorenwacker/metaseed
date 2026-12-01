@@ -55,7 +55,7 @@ def holders(facade: Any, child_type: str) -> list[Holder]:
     """Every field, of any entity type, that holds ``child_type``, in profile order."""
     found: list[Holder] = []
     for entity_type in getattr(facade, "entities", []) or []:
-        helper = getattr(facade, entity_type, None)
+        helper = facade.get_helper(entity_type)
         for field, target in (getattr(helper, "child_fields", {}) or {}).items():
             if target == child_type:
                 found.append(Holder(entity_type, field))
@@ -144,7 +144,7 @@ def apply_belongs_to_validation(
         child_holders = holders(facade, child_type)
         sources = []
         for holder in child_holders:
-            helper = getattr(facade, holder.entity_type, None)
+            helper = facade.get_helper(holder.entity_type)
             identifier = getattr(helper, "identifier_field", None)
             holder_columns = columns_by_entity.get(holder.entity_type) or []
             if holder.entity_type in sheets and identifier in holder_columns:

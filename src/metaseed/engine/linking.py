@@ -1,6 +1,6 @@
 """The parent-child invariant of the entity tree, decided once (ADR 005).
 
-Three components maintain the tree — the facade's :class:`EntityStore` and
+Three components maintain the tree — the engine's :class:`EntityStore` and
 the file and memory repositories — over two data representations (a plain
 ``data`` dict versus an immutable-by-convention pydantic instance). The
 *decisions* of the invariant are representation-free and live here; each
@@ -24,7 +24,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from metaseed.facade.helper import EntityHelper
+    from metaseed.engine.helper import EntityHelper
 
 __all__ = [
     "NO_CHANGE",

@@ -56,7 +56,7 @@ class TreeNode:
         Returns:
             TreeNode wrapping the EntityNode.
         """
-        helper = getattr(facade, entity_node.entity_type, None)
+        helper = facade.get_helper(entity_node.entity_type)
         if helper and entity_node.instance:
             label = helper.get_label(entity_node.instance)
         else:
@@ -306,7 +306,7 @@ class AppState:
         )
 
         # Create TreeNode wrapper for backward compatibility
-        helper = getattr(facade, entity_type, None)
+        helper = facade.get_helper(entity_type)
         if helper:
             label = helper.get_label(entity_node.instance)
         else:
@@ -369,7 +369,7 @@ class AppState:
         self._invalidate_cache()
 
         # Return TreeNode wrapper
-        helper = getattr(facade, entity_node.entity_type, None)
+        helper = facade.get_helper(entity_node.entity_type)
         if helper:
             label = helper.get_label(entity_node.instance)
         else:

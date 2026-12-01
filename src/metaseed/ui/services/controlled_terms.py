@@ -224,7 +224,7 @@ def apply_reference_validations(
     instead of retyping its name.
     """
     for entity, columns in columns_by_entity.items():
-        helper = getattr(facade, entity, None)
+        helper = facade.get_helper(entity)
         ws = sheets.get(entity)
         if helper is None or ws is None:
             continue
@@ -295,7 +295,7 @@ def flag_invalid_cells(
     """
     for entity, columns in columns_by_entity.items():
         ws = sheets.get(entity)
-        helper = getattr(facade, entity, None)
+        helper = facade.get_helper(entity)
         if ws is None or helper is None:
             continue
 
@@ -369,7 +369,7 @@ def key_columns(facade: Any, entity: str, fields: dict[str, Any]) -> set[str]:
     }
 
     for other in getattr(facade, "entities", []) or []:
-        helper = getattr(facade, other, None)
+        helper = facade.get_helper(other)
         for target_entity, target_field in (
             getattr(helper, "reference_fields", {}) or {}
         ).values():
@@ -398,7 +398,7 @@ def apply_uniqueness_validations(
     """
     for entity, columns in columns_by_entity.items():
         ws = sheets.get(entity)
-        helper = getattr(facade, entity, None)
+        helper = facade.get_helper(entity)
         if ws is None or helper is None:
             continue
 

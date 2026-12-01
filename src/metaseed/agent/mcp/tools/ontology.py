@@ -397,7 +397,7 @@ def register_ontology_tools(  # noqa: C901
             source = get_term_source()
             results = []
             for node in session.nodes_by_id.values():
-                helper = getattr(facade, node.entity_type, None)
+                helper = facade.get_helper(node.entity_type)
                 if not helper or not node.instance:
                     continue
                 data = node.instance.model_dump(exclude_none=True)

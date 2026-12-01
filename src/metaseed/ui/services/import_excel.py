@@ -156,7 +156,7 @@ class _Reading:
             return
         columns = [str(c) if c is not None else "" for c in header]
         identifier_field = getattr(
-            getattr(self.facade, entity_type, None), "identifier_field", None
+            self.facade.get_helper(entity_type), "identifier_field", None
         )
         for row_number, row in enumerate(rows, start=2):
             data: dict[str, Any] = {"_type": entity_type}

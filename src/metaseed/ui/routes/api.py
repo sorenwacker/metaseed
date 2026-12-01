@@ -150,7 +150,7 @@ def register_api_routes(  # noqa: C901
         Returns:
             JSON with validation summary and per-entity results.
         """
-        from metaseed.facade.children import data_with_children
+        from metaseed.engine.children import data_with_children
         from metaseed.ui.datasets import get_current_dataset_name
         from metaseed.validators import validate_entity
 

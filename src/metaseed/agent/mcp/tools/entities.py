@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import ValidationError
 
 from metaseed.agent.mcp.ui_session import ui_datasets
-from metaseed.facade.linking import choose_parent_field
+from metaseed.engine.linking import choose_parent_field
 from metaseed.utils.json import DateAwareEncoder
 
 if TYPE_CHECKING:
@@ -85,7 +85,7 @@ def _get_entity_field_info(state: AppState, entity_type: str) -> dict[str, Any] 
     """
     try:
         facade = state.get_or_create_facade()
-        helper = getattr(facade, entity_type, None)
+        helper = facade.get_helper(entity_type)
         if not helper:
             return None
 
@@ -121,7 +121,7 @@ def _creation_hints(state: AppState, entity_type: str) -> dict[str, Any] | None:
     """
     try:
         facade = state.get_or_create_facade()
-        helper = getattr(facade, entity_type, None)
+        helper = facade.get_helper(entity_type)
         if not helper:
             return None
 
@@ -131,7 +131,7 @@ def _creation_hints(state: AppState, entity_type: str) -> dict[str, Any] | None:
         children = sorted(set(helper.child_fields.values()))
         consumers = []
         for other in facade.entities:
-            other_helper = getattr(facade, other, None)
+            other_helper = facade.get_helper(other)
             if not other_helper:
                 continue
             for field, (
@@ -208,7 +208,7 @@ def _auto_fill_reference_fields(
     logger = logging.getLogger(__name__)
     try:
         facade = state.get_or_create_facade()
-        helper = getattr(facade, entity_type, None)
+        helper = facade.get_helper(entity_type)
         if not helper:
             return entity_data
 
@@ -266,7 +266,7 @@ def _find_parent_from_references(
     """
     try:
         facade = state.get_or_create_facade()
-        helper = getattr(facade, entity_type, None)
+        helper = facade.get_helper(entity_type)
         if not helper:
             return None, None
 
@@ -291,7 +291,7 @@ def _find_parent_from_references(
                 # Check if this entity's target field matches the reference value
                 if data.get(target_field) == ref_value:
                     # Found the parent! Also find which field on parent holds children of this type
-                    parent_helper = getattr(facade, target_entity_type, None)
+                    parent_helper = facade.get_helper(target_entity_type)
                     # The parent's field for this child type, when it has
                     # exactly one; linking.py decides (ADR 006).
                     parent_field = None

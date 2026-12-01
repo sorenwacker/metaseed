@@ -1,12 +1,12 @@
-"""Tests for EntityStore load resilience in metaseed.facade.store."""
+"""Tests for EntityStore load resilience in metaseed.engine.store."""
 
 import logging
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from metaseed.engine.store import EntityStore
 from metaseed.facade import ProfileFacade
-from metaseed.facade.store import EntityStore
 
 
 class _FakeHelper:
@@ -63,7 +63,7 @@ def _loading(store, entities):
 
     A handler on the module logger, so capture does not depend on root
     propagation, which configure_logging disables for "metaseed"."""
-    logger = logging.getLogger("metaseed.facade.store")
+    logger = logging.getLogger("metaseed.engine.store")
     handler = _RecordingHandler()
     previous_level = logger.level
     logger.addHandler(handler)

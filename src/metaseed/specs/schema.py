@@ -364,7 +364,7 @@ def identifying_field(fields: Sequence[FieldSpec]) -> FieldSpec | None:
     are built from.
 
     One definition, used by everything that has to agree on it: the facade's
-    :attr:`~metaseed.facade.helper.EntityHelper.identifier_field`, the advisory
+    :attr:`~metaseed.engine.helper.EntityHelper.identifier_field`, the advisory
     that reports a weak one, and the comparator that decides whether a new
     version re-keys existing data. Three copies of an inference rule is three
     chances to disagree about what a dataset is keyed by.
