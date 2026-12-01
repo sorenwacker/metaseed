@@ -28,6 +28,8 @@ Metaseed is a schema-driven metadata management system that creates, edits, and 
 
 All shipped specs live under `src/metaseed/specs/<profile-name>/<version>/profile.linkml.yaml`, as LinkML schemas (see `docs/architecture/linkml.md`, *Editing a shipped profile*). A user's or plugin's spec may still be `profile.yaml`. Either holds the same model, written here in its YAML form.
 
+Adding a built-in profile: follow the checklist in `docs/development/adding-a-profile.md`; each item names the test that enforces it.
+
 A profile contains:
 - `version`, `name`, `display_name`, `description`
 - `root_entity` - the top-level entity

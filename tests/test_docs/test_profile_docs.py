@@ -39,6 +39,8 @@ PROFILE_DOCS: dict[str, tuple[str, str]] = {
     "metabolights.md": ("metabolights", "1.0"),
     "miappe.md": ("miappe", "1.2"),  # library default; page targets 1.2
     "pride.md": ("pride", "1.0"),
+    "rembi.md": ("rembi", "1.5"),
+    "health-ri-core.md": ("health-ri-core", "2.0"),
 }
 
 _FENCE = re.compile(r"```(\w+)\n(.*?)```", re.DOTALL)
@@ -107,6 +109,22 @@ def _parse_edges(text: str) -> list[tuple[str, str, str, str]]:
                 if edge and edge.group(2).startswith("||"):
                     edges.append(edge.groups())  # type: ignore[arg-type]
     return edges
+
+
+def test_every_shipped_profile_has_a_checked_page_in_the_nav() -> None:
+    """A new profile cannot ship without a page these gates read and a reader can reach.
+
+    The pages are listed by hand above, so a profile added without an entry was
+    never checked: REMBI and Health-RI core went unchecked from 261001 to 261201.
+    """
+    from tests.builtin_specs import shipped_profiles
+
+    documented = {profile for profile, _version in PROFILE_DOCS.values()}
+    assert {profile for profile, _version in shipped_profiles()} <= documented
+
+    nav = (_DOCS.parent / "mkdocs.yml").read_text(encoding="utf-8")
+    for filename in PROFILE_DOCS:
+        assert f"profiles/{filename}" in nav, filename
 
 
 def _doc_ids() -> list[str]:
