@@ -1,7 +1,7 @@
 # ADR 008: The Engine Sits Behind MetaseedClient; ProfileFacade Is Built on the Client
 
 **Date:** 261201
-**Status:** Proposed
+**Status:** Accepted (261201)
 **Context:** Issue #484; supersedes the layering of [ADR 001](001-facade-as-entity-storage.md), whose single source of truth for the entity graph it keeps
 
 ## Decision
