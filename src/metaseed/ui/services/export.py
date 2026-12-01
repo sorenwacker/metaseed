@@ -14,11 +14,12 @@ from openpyxl import Workbook
 from metaseed.ui.helpers import to_dict
 from metaseed.ui.services.belongs_to import (
     BELONGS_TO,
+    BELONGS_TO_TYPE,
     Placement,
     apply_belongs_to_validation,
     holders,
+    type_for,
 )
-from metaseed.ui.services.belongs_to import value_for as belongs_to_value
 from metaseed.ui.services.controlled_terms import (
     apply_reference_validations,
     apply_uniqueness_validations,
@@ -93,7 +94,7 @@ def _stated_values(data: dict[str, Any]) -> dict[str, str]:
     return {
         key: str(value)
         for key, value in data.items()
-        if key not in ("_parent", "_belongs_to")
+        if key not in ("_parent", "_belongs_to_type")
         and not isinstance(value, list | dict)
         and value not in (None, "")
     }
@@ -117,10 +118,10 @@ def _is_contained_in(candidate: dict[str, Any], rows: list[dict[str, Any]]) -> b
 def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
     """Every stored entity as ``(type, data)``, carrying where it sits.
 
-    ``_parent`` is the holding record's identifier, which the counts and the
-    copy check key on; ``_belongs_to`` is the **Belongs to** cell, which names
-    the holding record's type as well, because an identifier alone cannot tell
-    an investigation's contact from a study's person.
+    ``_parent`` is the holding record's identifier, which the counts, the copy
+    check and the **Belongs to** cell use; ``_belongs_to_type`` is the
+    **Belongs to type** cell, because an identifier alone cannot tell an
+    investigation's contact from a study's person.
     """
     from metaseed import MetaseedClient
 
@@ -148,7 +149,7 @@ def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
             identifier = _identifier_of(facade, parent.entity_type, parent.data)
             data["_parent"] = identifier
             if identifier and node.parent_field:
-                data["_belongs_to"] = belongs_to_value(
+                data["_belongs_to_type"] = type_for(
                     facade,
                     entity_type,
                     Placement(parent.entity_type, identifier, node.parent_field),
@@ -262,7 +263,7 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
         nested_types = helper.nested_fields  # field name -> contained entity type
         columns = list(helper.all_fields)
         if holders(facade, entity_type):
-            columns.append(BELONGS_TO)
+            columns += [BELONGS_TO_TYPE, BELONGS_TO]
         columns_by_entity[entity_type] = columns
         fields_by_entity[entity_type] = _field_specs(spec, entity_type)
 
@@ -272,8 +273,19 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
         for row_offset, entity_data in enumerate(entities, start=2):
             parent_id = _identifier_of(facade, entity_type, entity_data)
             for col_offset, col in enumerate(columns, start=1):
-                if col == BELONGS_TO:
-                    text = _format_cell_value(entity_data.get("_belongs_to", ""), False)
+                if col == BELONGS_TO_TYPE:
+                    text = _format_cell_value(
+                        entity_data.get("_belongs_to_type", ""), False
+                    )
+                elif col == BELONGS_TO:
+                    # Written with its type or not at all: a row whose
+                    # holding field is unknown has an identifier the import
+                    # could not place.
+                    text = (
+                        _format_cell_value(entity_data.get("_parent", ""), False)
+                        if entity_data.get("_belongs_to_type")
+                        else ""
+                    )
                 elif col in nested_types:
                     # How many children of this type hang from this row.
                     text = _format_cell_value(

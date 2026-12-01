@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from openpyxl.styles import Alignment, Font
 
-from metaseed.ui.services.belongs_to import BELONGS_TO
+from metaseed.ui.services.belongs_to import BELONGS_TO, BELONGS_TO_TYPE
 
 if TYPE_CHECKING:
     from openpyxl import Workbook
@@ -30,11 +30,13 @@ STEPS = (
         "include the row, and its dropdowns and checks apply to it.",
     ),
     (
-        f"Say where it belongs: {BELONGS_TO}",
-        f"The {BELONGS_TO} column places the row in the dataset. Choose the record that "
-        "holds it from the dropdown, for example 'Study: STU-1'. A record added in the "
-        "same edit appears in the list once its identifier is filled in. Leave the cell "
-        "empty only on the sheet of the top-level record.",
+        f"Say where it belongs: {BELONGS_TO_TYPE} and {BELONGS_TO}",
+        f"These two columns place the row in the dataset. Choose the type of the record "
+        f"that holds it in {BELONGS_TO_TYPE}, for example 'Study', and its identifier in "
+        f"{BELONGS_TO}, for example 'STU-1'. The type may stay empty where its dropdown "
+        "offers only one. A record added in the same edit appears in the list once its "
+        "identifier is filled in. Leave both empty only on the sheet of the top-level "
+        "record.",
     ),
     (
         "Fill in the fields",

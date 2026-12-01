@@ -5,11 +5,11 @@ one sheet per entity type, a header row of field names, every cell text — back
 into the dataset payload :func:`metaseed.ui.datasets.import_payload` loads, so
 Excel and JSON imports share one loading path.
 
-The tree comes from the **Belongs to** column the export writes, ``Type:
-identifier`` (:mod:`metaseed.ui.services.belongs_to`): no profile declares
-``parent_ref`` fields, so without that column the linkage would not survive the
-round trip. Workbooks exported before 0.67.0 carry ``_parent``, the identifier
-alone, which is still read.
+The tree comes from the **Belongs to type** and **Belongs to** columns the
+export writes (:mod:`metaseed.ui.services.belongs_to`): no profile declares
+``parent_ref`` fields, so without them the linkage would not survive the round
+trip. A sheet without the type column is read in an earlier layout: **Belongs
+to** holding ``Type: identifier``, or ``_parent`` holding the identifier alone.
 
 Nested list fields (a parent's embedded children) are skipped on import: the
 children arrive as rows on their own sheet, and the export flattens the list to
@@ -36,9 +36,11 @@ from metaseed.specs.schema import FieldType
 from metaseed.specs.taxon import is_taxon_field, taxon_term
 from metaseed.ui.services.belongs_to import (
     BELONGS_TO,
+    BELONGS_TO_TYPE,
     LEGACY_PARENT,
     PARENTS_SHEET,
-    parse,
+    parse_joined,
+    resolve,
 )
 from metaseed.ui.services.controlled_terms import TERMS_SHEET
 from metaseed.ui.services.export import FORMULA_TRIGGERS
@@ -158,8 +160,12 @@ class _Reading:
         identifier_field = getattr(
             self.facade.get_helper(entity_type), "identifier_field", None
         )
+        # The heading row, not the cell text, says how Belongs to is read, so an
+        # identifier containing ": " is never split.
+        joined = BELONGS_TO_TYPE not in columns
         for row_number, row in enumerate(rows, start=2):
             data: dict[str, Any] = {"_type": entity_type}
+            belongs_to = {BELONGS_TO_TYPE: "", BELONGS_TO: ""}
             for column, cell in zip(columns, row, strict=False):
                 if cell is None or cell == "" or not column:
                     continue
@@ -168,25 +174,37 @@ class _Reading:
                     # An unedited template row leaves `data` at just its
                     # `_type`, which the row-level check below drops.
                     continue
-                if column == BELONGS_TO:
-                    self._place(data, entity_type, row_number, value)
+                if column in belongs_to:
+                    belongs_to[column] = value
                 elif column == LEGACY_PARENT:
                     data["_parent_unique_id"] = value
                 elif column in scalar_lists:
                     data[column] = [v.strip() for v in value.split(",") if v.strip()]
                 elif column not in nested:
                     data[column] = _as_declared(value, fields.get(column))
+            if any(belongs_to.values()):
+                self._place(data, entity_type, row_number, joined, belongs_to)
             if len(data) > 1:  # a row of empties is not an entity
                 self.entities.append(data)
                 if identifier_field and data.get(identifier_field):
                     self.identifiers.add((entity_type, str(data[identifier_field])))
 
     def _place(
-        self, data: dict[str, Any], entity_type: str, row_number: int, value: str
+        self,
+        data: dict[str, Any],
+        entity_type: str,
+        row_number: int,
+        joined: bool,
+        cells: dict[str, str],
     ) -> None:
-        """Read a **Belongs to** cell into the row's parent reference."""
+        """Read a row's **Belongs to type** and **Belongs to** into its parent reference."""
+        value = cells[BELONGS_TO]
         try:
-            placement = parse(self.facade, entity_type, value)
+            placement = (
+                parse_joined(self.facade, entity_type, value)
+                if joined
+                else resolve(self.facade, entity_type, cells[BELONGS_TO_TYPE], value)
+            )
         except ValueError as exc:
             self.problems.append(f"{entity_type} row {row_number}: {exc}")
             return
