@@ -14,13 +14,13 @@ def load_spec_examples(
         Dictionary mapping entity names to their example values.
     """
     from metaseed.specs.loader import profile_file_in
-    from tests.builtin_specs import SPECS_DIR, read_profile_file
+    from tests.builtin_specs import read_profile_file, shipped_profile_dir
 
     # Default versions
     if version is None:
         version = "1.1" if profile == "miappe" else "1.0"
 
-    spec_file = profile_file_in(SPECS_DIR / profile / version)
+    spec_file = profile_file_in(shipped_profile_dir(profile, version))
     if spec_file is None:
         raise FileNotFoundError(f"No shipped profile {profile} {version}")
     spec = read_profile_file(spec_file)

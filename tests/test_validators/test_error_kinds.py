@@ -10,13 +10,12 @@ Its mirror is #217, absence going unchecked entirely.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import yaml
 
 from metaseed.validators.base import Kind
 from metaseed.validators.dataset import DatasetValidator
 from metaseed.validators.rules import ListCardinalityRule, RequiredFieldsRule
+from tests.builtin_specs import shipped_example_files
 
 
 class _NoService:
@@ -120,7 +119,7 @@ def test_the_shipped_examples_are_finished_but_may_be_incomplete() -> None:
     Reported per example so a change in either number is visible rather than
     averaged away.
     """
-    examples = sorted(Path("src/metaseed/examples").glob("*/*/*.yaml"))
+    examples = shipped_example_files()
     assert examples, "no examples found"
 
     for path in examples:

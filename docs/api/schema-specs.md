@@ -1139,7 +1139,7 @@ Behaviors that affect how specs are interpreted but are easy to miss:
 Specs are stored as YAML files, `profile.yaml`, or as LinkML schemas, `profile.linkml.yaml` (one or the other per version directory; see [LinkML](../architecture/linkml.md#reading-a-linkml-profile)). The profiles metaseed ships are LinkML; a profile you create, and a plugin's, may be either. This page describes the model both formats hold, written in the YAML form:
 
 ```
-src/metaseed/specs/
+packages/metaseed-profiles/src/metaseed_profiles/specs/
 ├── miappe/
 │   └── 1.2/
 │       └── profile.linkml.yaml
@@ -1157,7 +1157,7 @@ User-created specs are saved to:
 - Linux/macOS: `~/.local/share/metaseed/specs/`
 - Windows: `%LOCALAPPDATA%/metaseed/specs/`
 
-A user spec takes precedence over a built-in spec with the same profile name and version.
+A user spec takes precedence over a published spec with the same profile name and version. Published specs come from the installed distributions that declare a `metaseed.plugins` entry point: `metaseed` itself, `metaseed-profiles` and any other plugin.
 
 ### Loading and caching
 

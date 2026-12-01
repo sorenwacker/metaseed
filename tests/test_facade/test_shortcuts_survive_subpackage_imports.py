@@ -16,9 +16,12 @@ from pathlib import Path
 
 import pytest
 
+import metaseed
 from metaseed.facade import profiles
 
-SRC_ROOT = Path(__file__).resolve().parents[2] / "src" / "metaseed"
+#: Every directory the metaseed package spans: the core's and each adapter
+#: distribution's (ADR 007).
+PACKAGE_PATHS = [Path(p) for p in metaseed.__path__]
 
 SHORTCUTS = [
     name
@@ -26,7 +29,9 @@ SHORTCUTS = [
     if obj.__module__ == profiles.__name__
 ]
 COLLIDING = sorted(
-    name for name in SHORTCUTS if (SRC_ROOT / name / "__init__.py").is_file()
+    name
+    for name in SHORTCUTS
+    if any((path / name / "__init__.py").is_file() for path in PACKAGE_PATHS)
 )
 
 

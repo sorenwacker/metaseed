@@ -17,9 +17,7 @@ from pydantic import ValidationError
 from metaseed.models import get_model
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType
-from tests.builtin_specs import builtin_only_loader
-
-EXAMPLES_DIR = Path(__file__).parent.parent / "src" / "metaseed" / "examples"
+from tests.builtin_specs import builtin_only_loader, shipped_example_files
 
 TITLE_FIELDS = frozenset({"title", "study_title", "investigation_title"})
 
@@ -54,22 +52,10 @@ def get_all_example_files() -> list[tuple[str, str, Path]]:
     Returns:
         List of (profile_name, version, file_path) tuples.
     """
-    examples = []
-    if not EXAMPLES_DIR.exists():
-        return examples
-
-    for profile_dir in EXAMPLES_DIR.iterdir():
-        if not profile_dir.is_dir():
-            continue
-        profile_name = profile_dir.name
-
-        for version_dir in profile_dir.iterdir():
-            if not version_dir.is_dir():
-                continue
-            version = version_dir.name
-
-            for yaml_file in version_dir.glob("*.yaml"):
-                examples.append((profile_name, version, yaml_file))
+    examples = [
+        (path.parent.parent.name, path.parent.name, path)
+        for path in shipped_example_files()
+    ]
 
     return examples
 
@@ -119,9 +105,13 @@ def test_every_shipped_profile_version_has_an_example(
     "Load Example" control in the UI and the ``metaseed example`` command. Four
     profiles shipped without one, and a profile added later could too.
     """
-    version_dir = EXAMPLES_DIR / profile / version
-    assert version_dir.is_dir() and any(version_dir.glob("*.yaml")), (
-        f"{profile} {version} ships no example under src/metaseed/examples/"
+    found = [
+        p
+        for p in shipped_example_files()
+        if (p.parent.parent.name, p.parent.name) == (profile, version)
+    ]
+    assert found, (
+        f"{profile} {version} ships no example under examples/{profile}/{version}/"
     )
 
 

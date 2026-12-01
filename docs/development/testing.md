@@ -39,7 +39,7 @@ tests/
 
 The suite runs on the machine a person also uses metaseed on, so anything it
 writes to a default location lands in their real work. Two directories are
-therefore redirected for every test by an autouse fixture in `tests/conftest.py`:
+therefore redirected for every test by an autouse fixture in the repository's root `conftest.py`, which also covers the plugin distributions' tests under `packages/*/tests/`:
 
 | Directory | Redirected by | Default it must never reach |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ whatever the developer happens to have installed. `test_marker_roundtrip.py` did
 exactly that: locally it generated cases for the maintainer's own cropxr
 profiles and on CI it did not, so the two runs were not testing the same thing.
 
-Enumerate from `get_builtin_specs_dir()` instead. What such a test asserts is a
+Enumerate through `tests/builtin_specs.py` instead (`shipped_profile_files()`, `shipped_example_files()`), which reads the specs and examples of every distribution in this repository. What such a test asserts is a
 promise about what the library ships; a person's own specification is not the
 library's to guarantee, and cannot be, since it is not there to check.
 

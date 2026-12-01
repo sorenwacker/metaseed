@@ -36,12 +36,12 @@ def _all_profile_versions() -> list[tuple[str, str]]:
     about the specs the library ships. A person's own specification is not the
     library's to guarantee, and cannot be, since it is not here to check.
     """
-    from tests.builtin_specs import SPECS_DIR, shipped_profiles
+    from tests.builtin_specs import SPECS_DIRS, shipped_profiles
 
     pairs = shipped_profiles()
     if not pairs:
         # An empty parametrization skips silently; a format change once did.
-        raise RuntimeError(f"No shipped profiles found under {SPECS_DIR}")
+        raise RuntimeError(f"No shipped profiles found under {SPECS_DIRS}")
     return pairs
 
 

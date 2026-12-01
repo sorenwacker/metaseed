@@ -16,22 +16,14 @@ from fastapi.testclient import TestClient
 
 from metaseed.ui.app import create_app
 from metaseed.ui.state import AppState
-
-_EXAMPLES_DIR = Path(__file__).resolve().parents[2] / "src" / "metaseed" / "examples"
+from tests.builtin_specs import shipped_example_files
 
 
 def _bundled_examples() -> list[tuple[str, str]]:
     """(profile, version) pairs that ship at least one example YAML."""
-    pairs: list[tuple[str, str]] = []
-    if not _EXAMPLES_DIR.is_dir():
-        return pairs
-    for profile_dir in sorted(_EXAMPLES_DIR.iterdir()):
-        if not profile_dir.is_dir():
-            continue
-        for version_dir in sorted(profile_dir.iterdir()):
-            if version_dir.is_dir() and any(version_dir.glob("*.yaml")):
-                pairs.append((profile_dir.name, version_dir.name))
-    return pairs
+    return sorted(
+        {(p.parent.parent.name, p.parent.name) for p in shipped_example_files()}
+    )
 
 
 _EXAMPLE_CASES = _bundled_examples()

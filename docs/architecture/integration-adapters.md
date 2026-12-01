@@ -14,7 +14,7 @@ Every adapter follows one seam, in one of two directions:
 - **Import:** `accession/server → fetch metadata → map (spec-driven) → validate → dataset`
 - **Export:** `dataset → render → submission documents`
 
-Each repository lives in its own package (`metaseed.<repo>`) with at most three
+Each repository lives in its own distribution, `metaseed-<repo>` under `packages/`, importable as `metaseed.<repo>` and installed by the extra `metaseed[<repo>]` ([ADR 007](decisions/007-profiles-and-adapters-are-plugins.md)); the distribution also carries the repository's profile and example. The package has at most three
 parts: a `client` (network I/O), a `mapper` (pure import logic), and an `export`
 (pure render logic). ENA, BrAPI, PRIDE, and MetaboLights all implement this; ENA
 was built first as the reference and the rest mirror it.
@@ -167,9 +167,9 @@ page to leave the result sitting on.
 
 ## Decisions (and why)
 
-- **Optional extras, not core deps.** Each adapter installs with
-  `metaseed[<repo>]` (its network/parse deps), so core stays lean and
-  single-user-foundation-focused. Importing `metaseed.<repo>` pulls in **no web
+- **Optional distributions, not core code.** Each adapter is its own distribution installed with
+  `metaseed[<repo>]`, so core stays lean and
+  single-user-foundation-focused. Its declaration stays in `metaseed.adapters` and names the package in `requires`, so a host lists an adapter that is not installed together with the extra that installs it. Importing `metaseed.<repo>` pulls in **no web
   stack** — a guard test enforces this. Consumers take only what they need.
 - **Spec-driven mapping.** The existing profiles *are* the contract; adapters map
   to/from profile entities rather than inventing a parallel schema. The

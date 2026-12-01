@@ -91,18 +91,24 @@ extras and MUST import without pulling in the web framework:
 
 | Extra | Adds |
 |-------|------|
-| `metaseed[ena]` | ENA import/export |
-| `metaseed[brapi]` | BrAPI v2 import/export |
-| `metaseed[pride]` | PRIDE / ProteomeXchange import/export |
-| `metaseed[metabolights]` | MetaboLights import/export |
+| `metaseed[profiles]` | The `metaseed-profiles` distribution: MIAPPE, ISA, Darwin Core, DiSSCo, REMBI and Health-RI core, with their examples |
+| `metaseed[ena]` | The `metaseed-ena` distribution: ENA import/export and the `ena` profile |
+| `metaseed[brapi]` | The `metaseed-brapi` distribution: BrAPI v2 import/export into MIAPPE; installs `metaseed-profiles` |
+| `metaseed[pride]` | The `metaseed-pride` distribution: PRIDE / ProteomeXchange import/export and the `pride` profiles |
+| `metaseed[metabolights]` | The `metaseed-metabolights` distribution: MetaboLights import/export and the `metabolights` profile |
 | `metaseed[seek]` | FAIRDOM-SEEK provisioning/export |
 | `metaseed[dcat]` | DCAT catalog export |
 | `metaseed[hub]` | metaseed-hub push/pull client |
-| `metaseed[all]` | Every adapter extra above; excludes `docs` and `dev` |
+| `metaseed[all]` | Every extra above; excludes `docs` and `dev` |
 | `metaseed[docs]`, `metaseed[dev]` | Documentation and development tooling |
 
 Importing an adapter without its extra MUST fail with a clear message naming the
-extra to install, not an opaque `ModuleNotFoundError`.
+extra to install, not an opaque `ModuleNotFoundError`. Asking for a profile that
+a distribution publishes but is not installed (for example `miappe()` without
+`metaseed[profiles]`) MUST raise `ProfileNotFoundError` naming that extra.
+
+A plugin distribution published from this repository requires `metaseed` at
+exactly its own version ([ADR 007](../architecture/decisions/007-profiles-and-adapters-are-plugins.md)).
 
 ## Versioning and compatibility
 

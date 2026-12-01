@@ -8,12 +8,14 @@
 ## Install from PyPI
 
 ```bash
-uv tool install metaseed          # core: library, command line, MCP server
-uv tool install 'metaseed[ui]'    # core plus the web interface
-uv tool install 'metaseed[all]'   # core, web interface, and every adapter
+uv tool install 'metaseed[profiles]'      # library, command line, MCP server, and the standard profiles
+uv tool install 'metaseed[profiles,ui]'   # the same plus the web interface
+uv tool install 'metaseed[all]'           # every profile, the web interface, and every adapter
 ```
 
-In a virtual environment, use `pip install metaseed` or `pip install 'metaseed[ui]'`. The `ui` extra adds FastAPI, Jinja2 and python-multipart; the core does not import them. Run without the extra, `metaseed ui` exits with code 3 and prints the install command for `metaseed[ui]`.
+`metaseed` without an extra installs the engine and the FAIRDOM-SEEK profiles. The profiles of the standards (MIAPPE, ISA, Darwin Core, DiSSCo, REMBI, Health-RI core) are a separate distribution, `metaseed-profiles`, installed by the `profiles` extra, and the ENA, PRIDE and MetaboLights profiles come with their adapters' extras (`metaseed[ena]`, `metaseed[pride]`, `metaseed[metabolights]`); until the distribution is installed, asking for one of them fails with an error naming `metaseed[profiles]`. A profile you build yourself, or one from another plugin, needs no extra.
+
+In a virtual environment, use `pip install 'metaseed[profiles]'` or `pip install 'metaseed[profiles,ui]'`. The `ui` extra adds FastAPI, Jinja2 and python-multipart; the core does not import them. Run without the extra, `metaseed ui` exits with code 3 and prints the install command for `metaseed[ui]`.
 
 ## Install from Source
 
@@ -39,6 +41,17 @@ make test
 ```
 
 ## Upgrading
+
+### Upgrading to 0.78
+
+The standard profiles moved out of the `metaseed` distribution into `metaseed-profiles`, and the ENA, PRIDE, MetaboLights and BrAPI adapters into distributions of their own ([ADR 007](../architecture/decisions/007-profiles-and-adapters-are-plugins.md)). Upgrading with `pip install -U metaseed` removes them; install them with the extras you use, or `metaseed[all]`:
+
+```bash
+uv tool install --reinstall 'metaseed[profiles]'
+pip install -U 'metaseed[profiles]'
+```
+
+Datasets and your own profiles are not affected.
 
 ### Upgrading to 0.22
 

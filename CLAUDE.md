@@ -15,10 +15,10 @@ Metaseed is a schema-driven metadata management system that creates, edits, and 
 - `src/metaseed/models/registry.py` - Model caching and retrieval
 
 ### Example Specifications
-- `src/metaseed/specs/miappe/1.2/profile.linkml.yaml` - MIAPPE profile
-- `src/metaseed/specs/dissco/0.4/profile.linkml.yaml` - DiSSCo profile
-- `src/metaseed/specs/isa/1.0/profile.linkml.yaml` - ISA profile
-- `src/metaseed/specs/darwin-core/1.0/profile.linkml.yaml` - Darwin Core profile
+- `packages/metaseed-profiles/src/metaseed_profiles/specs/miappe/1.2/profile.linkml.yaml` - MIAPPE profile
+- `packages/metaseed-profiles/src/metaseed_profiles/specs/dissco/0.4/profile.linkml.yaml` - DiSSCo profile
+- `packages/metaseed-profiles/src/metaseed_profiles/specs/isa/1.0/profile.linkml.yaml` - ISA profile
+- `packages/metaseed-profiles/src/metaseed_profiles/specs/darwin-core/1.0/profile.linkml.yaml` - Darwin Core profile
 
 ### Documentation
 - `docs/api/schema-specs.md` - Complete spec format reference
@@ -26,7 +26,7 @@ Metaseed is a schema-driven metadata management system that creates, edits, and 
 
 ## Specification Structure
 
-All shipped specs live under `src/metaseed/specs/<profile-name>/<version>/profile.linkml.yaml`, as LinkML schemas (see `docs/architecture/linkml.md`, *Editing a shipped profile*). A user's or plugin's spec may still be `profile.yaml`. Either holds the same model, written here in its YAML form.
+The repository is a uv workspace (ADR 007): the core `metaseed` at the root, plugin distributions under `packages/`. The standards' specs live in `metaseed-profiles` under `packages/metaseed-profiles/src/metaseed_profiles/specs/<profile-name>/<version>/profile.linkml.yaml`; the profiles of services metaseed has adapters for live with their adapter (for now `src/metaseed/specs/`). All are LinkML schemas (see `docs/architecture/linkml.md`, *Editing a shipped profile*). A user's or plugin's spec may still be `profile.yaml`. Either holds the same model, written here in its YAML form.
 
 Adding a built-in profile: follow the checklist in `docs/development/adding-a-profile.md`; each item names the test that enforces it.
 

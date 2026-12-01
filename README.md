@@ -31,13 +31,13 @@ You work with it from a command line, a web interface, a Python API, or an MCP s
 Metaseed requires Python 3.11 or later.
 
 ```bash
-uv tool install metaseed
+uv tool install 'metaseed[profiles]'
 ```
 
-This installs the core: the Python library, the command line, and the MCP server. The web interface is an optional extra:
+This installs the Python library, the command line, the MCP server, and the profiles of the standards. `metaseed` without an extra holds the engine and the FAIRDOM-SEEK profiles; the standards come with the `profiles` extra, and an archive's profile with its adapter's extra. The web interface is an optional extra:
 
 ```bash
-uv tool install 'metaseed[ui]'
+uv tool install 'metaseed[profiles,ui]'
 ```
 
 Without it, `metaseed ui` exits and prints that install command. To include the web interface and every integration, install `metaseed[all]`. To pick individual integrations, name their extras: for example, `metaseed[seek,dcat]` adds the FAIRDOM-SEEK and DCAT adapters. The **Plugins** page in the web interface lists which adapters are available.
@@ -52,21 +52,21 @@ make setup
 
 ## Profiles
 
-The package ships these profiles. Counts refer to each profile's latest version.
+These profiles are published with metaseed. *Install* names what provides each one. Counts refer to each profile's latest version.
 
-| Profile | `--profile` | Versions | Entities | Fields | Domain |
-|---------|-------------|----------|----------|--------|--------|
-| MIAPPE | `miappe` | 1.1, 1.2 | 14 | 163 | Plant phenotyping |
-| ISA | `isa` | 1.0 | 22 | 139 | Life science investigations |
-| Darwin Core | `darwin-core` | 1.0 | 10 | 189 | Biodiversity |
-| DiSSCo | `dissco` | 0.4 | 16 | 261 | Digital specimens |
-| ENA | `ena` | 1.0 | 12 | 113 | Nucleotide archive submissions |
-| MetaboLights | `metabolights` | 1.0 | 13 | 71 | Metabolomics |
-| PRIDE | `pride` | 1.0, 2.0 | 9 | 61 | Proteomics |
-| REMBI | `rembi` | 1.5 | 14 | 101 | Biological imaging |
-| Health-RI core | `health-ri-core` | 2.0 | 13 | 156 | Health data catalogues (DCAT-AP) |
-| SEEK | `seek` | 1.0 | 24 | 229 | The FAIRDOM-SEEK data model |
-| SEEK-ready template | `seek-ready-template` | 1.0, 2.0, 3.0, 4.0, 5.0 | 7 | 40 | Minimal ISA shape for a SEEK upload |
+| Profile | `--profile` | Install | Versions | Entities | Fields | Domain |
+| --------- | ------------- | --------- | ---------- | ---------- | -------- | -------- |
+| MIAPPE | `miappe` | `metaseed[profiles]` | 1.1, 1.2 | 14 | 163 | Plant phenotyping |
+| ISA | `isa` | `metaseed[profiles]` | 1.0 | 22 | 139 | Life science investigations |
+| Darwin Core | `darwin-core` | `metaseed[profiles]` | 1.0 | 10 | 189 | Biodiversity |
+| DiSSCo | `dissco` | `metaseed[profiles]` | 0.4 | 16 | 261 | Digital specimens |
+| ENA | `ena` | `metaseed[ena]` | 1.0 | 12 | 113 | Nucleotide archive submissions |
+| MetaboLights | `metabolights` | `metaseed[metabolights]` | 1.0 | 13 | 71 | Metabolomics |
+| PRIDE | `pride` | `metaseed[pride]` | 1.0, 2.0 | 9 | 61 | Proteomics |
+| REMBI | `rembi` | `metaseed[profiles]` | 1.5 | 14 | 101 | Biological imaging |
+| Health-RI core | `health-ri-core` | `metaseed[profiles]` | 2.0 | 13 | 156 | Health data catalogues (DCAT-AP) |
+| SEEK | `seek` | `metaseed` | 1.0 | 24 | 229 | The FAIRDOM-SEEK data model |
+| SEEK-ready template | `seek-ready-template` | `metaseed` | 1.0, 2.0, 3.0, 4.0, 5.0 | 7 | 40 | Minimal ISA shape for a SEEK upload |
 
 Profiles you write yourself go under `~/.local/share/metaseed/specs/`. The web interface's spec builder and the `metaseed spec` commands author them; the explorer compares them; `metaseed merge` combines them.
 

@@ -17,7 +17,7 @@ except ProfileNotFoundError as e:
 
 | Exception | When raised |
 |-----------|-------------|
-| `ProfileNotFoundError` | Profile or version does not exist |
+| `ProfileNotFoundError` | Profile or version does not exist; names the extra to install where an uninstalled distribution publishes it. Also a `ValueError`. |
 | `InvalidSpecError` | A specification cannot be parsed or is inconsistent |
 | `EntityNotFoundError` | Entity ID not found in the store |
 | `EntityTypeNotFoundError` | Entity type not in the profile schema |

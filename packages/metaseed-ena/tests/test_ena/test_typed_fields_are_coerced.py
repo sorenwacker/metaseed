@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import datetime as dt
 import warnings
-from pathlib import Path
 
 from metaseed.ena.mapper import (
     EXPERIMENT_FIELDS,
@@ -23,8 +22,9 @@ from metaseed.ena.mapper import (
     STUDY_FIELDS,
     build_dataset,
 )
+from metaseed.ena.plugin import PLUGIN
 
-PROFILE = Path(__file__).parents[2] / "src/metaseed/specs/ena/1.0/profile.linkml.yaml"
+PROFILE = PLUGIN.specs_dir / "ena" / "1.0" / "profile.linkml.yaml"
 
 # ``list`` is the profile's nesting type: those fields hold child entities, not a
 # scalar the mapper coerces.

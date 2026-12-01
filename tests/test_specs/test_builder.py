@@ -661,11 +661,11 @@ def _shipped_profiles() -> list[tuple[str, str]]:
         RuntimeError: If none are found, which would leave the gate below
             parametrized with nothing and passing without testing anything.
     """
-    from tests.builtin_specs import SPECS_DIR, shipped_profiles
+    from tests.builtin_specs import SPECS_DIRS, shipped_profiles
 
     profiles = shipped_profiles()
     if not profiles:
-        raise RuntimeError(f"No shipped profiles found under {SPECS_DIR}")
+        raise RuntimeError(f"No shipped profiles found under {SPECS_DIRS}")
     return profiles
 
 

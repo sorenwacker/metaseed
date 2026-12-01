@@ -77,12 +77,3 @@ def get_datasets_dir() -> Path:
     datasets_dir = default_datasets_dir()
     datasets_dir.mkdir(parents=True, exist_ok=True)
     return datasets_dir
-
-
-def get_builtin_specs_dir() -> Path:
-    """Get the directory for built-in specifications.
-
-    Returns:
-        Path to built-in specs directory.
-    """
-    return Path(__file__).parent / "specs"

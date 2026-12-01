@@ -238,33 +238,23 @@ def export_example(  # noqa: C901
         metaseed example miappe -o out.xlsx  # Export MIAPPE example to Excel
         metaseed example isa -o out.yaml     # Export ISA example to YAML
     """
-    import importlib.resources
     import json
 
-    # Find examples directory (in src/metaseed/examples/)
-    try:
-        examples_dir = Path(str(importlib.resources.files("metaseed"))) / "examples"
-        if not examples_dir.exists():
-            # Try relative to package (from cli/commands/example.py -> metaseed/examples)
-            examples_dir = Path(__file__).parent.parent.parent / "examples"
-    except (TypeError, FileNotFoundError):
-        examples_dir = Path(__file__).parent.parent.parent / "examples"
+    from metaseed import adapters
 
-    if not examples_dir.exists():
-        echo_error(f"Examples directory not found at {examples_dir}")
-        raise typer.Exit(ExitCode.CONFIG_ERROR)
-
-    # Get available examples (profile/version/example.yaml structure)
+    # Every installed distribution's examples (profile/version/example.yaml),
+    # metaseed's own first; the first one found for a profile version wins.
     example_files: dict[str, Path] = {}
-    if examples_dir.exists():
-        for profile_dir in examples_dir.iterdir():
-            if profile_dir.is_dir() and not profile_dir.name.startswith("."):
-                for version_dir in profile_dir.iterdir():
-                    if version_dir.is_dir():
-                        yaml_files = list(version_dir.glob("*.yaml"))
-                        if yaml_files:
-                            key = f"{profile_dir.name}/{version_dir.name}"
-                            example_files[key] = yaml_files[0]
+    for examples_dir in adapters.examples_dirs():
+        for version_dir in sorted(examples_dir.glob("*/*")):
+            yaml_files = sorted(version_dir.glob("*.yaml"))
+            if (
+                version_dir.is_dir()
+                and yaml_files
+                and not version_dir.parent.name.startswith(".")
+            ):
+                key = f"{version_dir.parent.name}/{version_dir.name}"
+                example_files.setdefault(key, yaml_files[0])
 
     if list_examples or profile is None:
         typer.echo("Available example datasets:")

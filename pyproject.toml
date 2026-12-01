@@ -100,26 +100,36 @@ hub = [
     "httpx>=0.27,<1",
 ]
 ena = [
-    "httpx>=0.27,<1",
+    "metaseed-ena>=0.77,<1",
 ]
 brapi = [
-    "httpx>=0.27,<1",
+    "metaseed-brapi>=0.77,<1",
 ]
 pride = [
-    "httpx>=0.27,<1",
+    "metaseed-pride>=0.77,<1",
 ]
 metabolights = [
-    "httpx>=0.27,<1",
+    "metaseed-metabolights>=0.77,<1",
 ]
 seek = [
     "httpx>=0.27,<1",
     "rdflib>=7.0,<8",
 ]
-# The web interface and every adapter extra, so one install enables the whole
-# Plugins page. A test
-# fails when an adapter is added to the registry but not listed here.
+# ena, brapi, pride and metabolights above are distributions of their own
+# under packages/ as well (ADR 007), each pinned to metaseed's version.
+# The standards' profiles, published as their own distribution from
+# packages/metaseed-profiles (ADR 007). That distribution pins metaseed to its
+# own version, so this range cannot pair an engine with another release's
+# profiles. Its lower bound admits the development builds of the release in
+# progress, which the fresh-install smoke installs from dist/.
+profiles = [
+    "metaseed-profiles>=0.77,<1",
+]
+# Every profile, the web interface and every adapter extra, so one install
+# enables the whole Plugins page. A test fails when an adapter or a plugin
+# distribution is added but not listed here.
 all = [
-    "metaseed[ui,dcat,hub,ena,brapi,pride,metabolights,seek]",
+    "metaseed[profiles,ui,dcat,hub,ena,brapi,pride,metabolights,seek]",
 ]
 
 [project.urls]
@@ -131,6 +141,16 @@ Issues = "https://github.com/sorenwacker/metaseed/issues"
 
 [project.scripts]
 metaseed = "metaseed.cli:app"
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+metaseed-profiles = { workspace = true }
+metaseed-ena = { workspace = true }
+metaseed-pride = { workspace = true }
+metaseed-metabolights = { workspace = true }
+metaseed-brapi = { workspace = true }
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
@@ -220,7 +240,8 @@ ignore = [
 max-complexity = 15
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = [
+# The suite's tests and each plugin distribution's under packages/*/tests.
+"**/tests/**/*.py" = [
     "S101",    # assert allowed in tests
     "S110",    # try-except-pass - used in test setup
     "S310",    # URL open audit - tests use localhost URLs
@@ -290,6 +311,26 @@ warn_redundant_casts = true
 warn_unused_configs = true
 show_error_codes = true
 exclude = ["tests/", "docs/"]
+# The core and every plugin distribution's package, checked as one program:
+# the adapter packages are portions of metaseed (ADR 007), so each src/ is a
+# package base. `mypy` with no arguments checks them all.
+explicit_package_bases = true
+mypy_path = [
+    "src",
+    "packages/metaseed-profiles/src",
+    "packages/metaseed-ena/src",
+    "packages/metaseed-pride/src",
+    "packages/metaseed-metabolights/src",
+    "packages/metaseed-brapi/src",
+]
+files = [
+    "src/metaseed",
+    "packages/metaseed-profiles/src/metaseed_profiles",
+    "packages/metaseed-ena/src/metaseed/ena",
+    "packages/metaseed-pride/src/metaseed/pride",
+    "packages/metaseed-metabolights/src/metaseed/metabolights",
+    "packages/metaseed-brapi/src/metaseed/brapi",
+]
 
 [[tool.mypy.overrides]]
 module = [
@@ -300,8 +341,10 @@ module = [
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+testpaths = ["tests", "packages/*/tests"]
+# "." makes the shared test helpers (tests.builtin_specs) importable from the
+# plugin distributions' tests under packages/*/tests as well.
+pythonpath = ["src", "."]
 addopts = "-v --tb=short"
 asyncio_mode = "auto"
 markers = [
@@ -311,7 +354,9 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["src/metaseed"]
+# By package, so the adapter distributions installed as metaseed.<name>
+# (ADR 007) are measured with the core.
+source = ["metaseed", "metaseed_profiles"]
 branch = true
 
 [tool.coverage.report]
@@ -322,7 +367,16 @@ exclude_lines = [
 ]
 
 [dependency-groups]
+# uv syncs this group by default, so every development environment and CI job
+# has the workspace's plugin distributions installed (editable, ADR 007).
 dev = [
+    "metaseed-profiles",
+    "metaseed-ena",
+    "metaseed-pride",
+    "metaseed-metabolights",
+    "metaseed-brapi",
+    # tests/test_distributions.py runs each plugin's build hook.
+    "hatchling>=1.25,<2",
     "httpx>=0.28.1",
     "jupyterlab>=4.5.6",
     "mypy>=1.10",

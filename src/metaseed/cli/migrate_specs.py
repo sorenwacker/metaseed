@@ -160,14 +160,15 @@ def normalize_profile_version(value: str) -> NormalizedVersion:
 
 
 def get_spec_dirs() -> list[Path]:
-    """Return the spec trees to scan: built-in specs, then user specs.
+    """Return the spec trees to scan: every installed plugin's, then user specs.
 
     Returns:
         Existing spec root directories.
     """
-    from metaseed.paths import get_builtin_specs_dir, get_user_specs_dir
+    from metaseed.adapters import specs_dirs
+    from metaseed.paths import get_user_specs_dir
 
-    candidates = [get_builtin_specs_dir(), get_user_specs_dir()]
+    candidates = [*specs_dirs(), get_user_specs_dir()]
     return [d for d in candidates if d.exists()]
 
 

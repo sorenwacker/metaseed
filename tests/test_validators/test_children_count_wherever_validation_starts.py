@@ -17,8 +17,9 @@ import pytest
 
 from metaseed import MetaseedClient
 from metaseed.facade.children import data_with_children, field_holding
+from tests.builtin_specs import example_dir
 
-EXAMPLE = "src/metaseed/examples/ena/1.0/arabidopsis-drought-rnaseq.yaml"
+EXAMPLE = example_dir("ena", "1.0") / "arabidopsis-drought-rnaseq.yaml"
 SRC = Path("src/metaseed")
 
 

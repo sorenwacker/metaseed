@@ -25,6 +25,13 @@ Legacy model usage:
     >>> errors = validate(inv)
 """
 
+from pkgutil import extend_path
+
+# The adapter distributions (metaseed-ena, ...) install their packages as
+# metaseed.<name> (ADR 007). From wheels they share this directory; in the
+# editable workspace each has its own path entry, which this adds.
+__path__ = extend_path(__path__, __name__)
+
 # Public API (recommended)
 from metaseed.api import (
     Entity,

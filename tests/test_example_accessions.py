@@ -23,8 +23,9 @@ from pathlib import Path
 import pytest
 
 from metaseed.validators.dataset import DatasetValidator
+from tests.builtin_specs import shipped_example_files
 
-EXAMPLES = sorted(Path("src/metaseed/examples").glob("*/*/*.yaml"))
+EXAMPLES = shipped_example_files()
 
 
 def _cases() -> list[tuple[str, str, Path]]:
