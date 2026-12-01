@@ -44,7 +44,9 @@ jobs:
           test "$CODE" = 3
           echo "$OUT" | grep -F "metaseed[ui]"
           core/bin/metaseed profiles | tee profiles.txt
-          ! grep -qw miappe profiles.txt
+          ! grep -qwE "miappe|ena|pride|metabolights" profiles.txt
+          core/bin/metaseed plugin list | tee plugins.txt
+          python3 -c "import json; listed = {a['key']: a['installed'] for a in json.load(open('plugins.txt'))}; assert not any(listed[k] for k in ('ena', 'pride', 'metabolights', 'brapi')), listed"
           core/bin/python -c "
           import metaseed
           try:
@@ -59,7 +61,7 @@ jobs:
         run: |
           WHEEL=$(ls dist/metaseed-[0-9]*.whl)
           uv venv --python 3.12 smoke
-          uv pip install --python smoke --find-links dist "metaseed[profiles,ui,dcat,ena,brapi,pride] @ file://$PWD/$WHEEL"
+          uv pip install --python smoke --find-links dist "metaseed[all] @ file://$PWD/$WHEEL"
 
       - name: Smoke-test the entry point and every import users hit first
         run: |
@@ -73,6 +75,10 @@ jobs:
           from metaseed import MetaseedClient, adapters
           for profile in adapters.PROFILE_EXTRAS:
               MetaseedClient(profile)
+          for info in adapters.all_adapters():
+              assert adapters.is_available(info), info.key
+              for action in info.actions:
+                  action.resolve()
           "
 
       - name: Boot the web UI and probe it
