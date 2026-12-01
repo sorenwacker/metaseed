@@ -15,7 +15,6 @@ from pathlib import Path
 import pytest
 import yaml
 
-import metaseed.specs
 from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import (
@@ -32,7 +31,6 @@ from metaseed.specs.versioning import (
 )
 from tests.builtin_specs import read_profile_file, shipped_profile_files
 
-_SPECS_DIR = Path(metaseed.specs.__file__).resolve().parent
 _SHIPPED = shipped_profile_files()
 
 
@@ -92,7 +90,7 @@ class TestVersionFormat:
 
 
 @pytest.mark.parametrize(
-    "path", _SHIPPED, ids=[str(p.parent.relative_to(_SPECS_DIR)) for p in _SHIPPED]
+    "path", _SHIPPED, ids=[f"{p.parent.parent.name}/{p.parent.name}" for p in _SHIPPED]
 )
 def test_every_shipped_profile_declares_a_major_minor_version(path: Path) -> None:
     """CI gate: a shipped profile with a non-conforming version fails here.

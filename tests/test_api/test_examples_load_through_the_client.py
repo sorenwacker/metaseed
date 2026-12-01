@@ -20,19 +20,11 @@ from pathlib import Path
 import pytest
 
 from metaseed.api.client import MetaseedClient
-
-EXAMPLES = Path("src/metaseed/examples")
+from tests.builtin_specs import example_dir, shipped_example_files
 
 
 def _examples() -> list[tuple[str, str, Path]]:
-    found = []
-    for profile_dir in sorted(EXAMPLES.iterdir()):
-        if not profile_dir.is_dir():
-            continue
-        for version_dir in sorted(profile_dir.iterdir()):
-            for path in sorted(version_dir.glob("*.yaml")):
-                found.append((profile_dir.name, version_dir.name, path))
-    return found
+    return [(p.parent.parent.name, p.parent.name, p) for p in shipped_example_files()]
 
 
 @pytest.mark.parametrize(
@@ -56,7 +48,7 @@ def test_an_example_loads_with_its_whole_tree(
 def test_the_children_are_reachable_from_the_root() -> None:
     """Loaded is not the same as connected: a flat pile of entities is no use."""
     client = MetaseedClient(profile="miappe", version="1.1")
-    client.load_yaml("src/metaseed/examples/miappe/1.1/wheat-drought-study.yaml")
+    client.load_yaml(example_dir("miappe", "1.1") / "wheat-drought-study.yaml")
 
     root = client.get_roots()[0]
     children = client.get_children(root.id)

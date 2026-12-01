@@ -51,7 +51,7 @@ Each step is released on its own and leaves every install working.
 
 - The repository is a uv workspace. `metaseed` stays at the root; each plugin distribution is a member under `packages/<distribution>/`, with its package under `src/<package>/` and its tests under `tests/`. `metaseed-profiles` is the package `metaseed_profiles`; its profiles are under `src/metaseed_profiles/specs/` and its examples under `src/metaseed_profiles/examples/`, laid out as the core's.
 - Every distribution takes its version from the same `v*` tag through hatch-vcs. A plugin's dependency on `metaseed` is set at build time by a hatch metadata hook (`packages/<distribution>/hatch_build.py`) to `metaseed==<its own version>`, so the pin needs no edit per release and the lockfile does not change with each commit.
-- The core's extra names the plugin with a range, `metaseed-profiles>=0.78,<1`. The exact pin on the plugin side is what keeps the two in step: a resolver can only pair `metaseed` 0.80 with `metaseed-profiles` 0.80.
+- The core's extra names the plugin with a range, `metaseed-profiles>=0.77,<1`, whose lower bound admits the development builds (`0.77.2.devN`) the fresh-install smoke installs before the first release. The exact pin on the plugin side is what keeps the two in step: a resolver can only pair `metaseed` 0.80 with `metaseed-profiles` 0.80.
 - The plugin declares itself under the entry point group `metaseed.plugins` with a `Plugin` carrying its `specs_dir` and `examples_dir`; nothing in the core names it.
 - The release workflow builds every distribution (`uv build --all-packages`), runs the gates below against the built wheels, and publishes them together.
 

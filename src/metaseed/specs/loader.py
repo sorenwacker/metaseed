@@ -57,6 +57,14 @@ class SpecLoadError(Exception):
     """Raised when a specification file cannot be loaded or parsed."""
 
 
+def _not_found(message: str, profile: str) -> str:
+    """``message``, followed by the extra that installs ``profile`` if one does."""
+    from metaseed.adapters import install_hint
+
+    hint = install_hint(profile)
+    return f"{message}. {hint}" if hint else message
+
+
 def _rule_target_fields(
     profile: ProfileSpec, rule: ValidationRuleSpec
 ) -> list[FieldSpec]:
@@ -504,7 +512,11 @@ class SpecLoader:
         profile_name = profile or self._default_profile
         loaded = self._load_profile_following_renames(version, profile)
         if loaded is None:
-            raise SpecLoadError(f"Profile not found: {profile_name} version {version}")
+            raise SpecLoadError(
+                _not_found(
+                    f"Profile not found: {profile_name} version {version}", profile_name
+                )
+            )
         return loaded
 
     def load_entity(
@@ -537,7 +549,9 @@ class SpecLoader:
                     f"Entity not found: {entity} ({profile_name} v{version})"
                 ) from None
 
-        raise SpecLoadError(f"Profile not found: {profile_name} v{version}")
+        raise SpecLoadError(
+            _not_found(f"Profile not found: {profile_name} v{version}", profile_name)
+        )
 
     def list_entities(
         self: Self,

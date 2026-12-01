@@ -17,11 +17,9 @@ import yaml
 
 from metaseed import MetaseedClient, health_ri_core
 from metaseed.profiles import ProfileFactory
-from tests.builtin_specs import builtin_only_loader
+from tests.builtin_specs import builtin_only_loader, example_dir
 
-EXAMPLE = (
-    Path(__file__).resolve().parents[1] / "src/metaseed/examples/health-ri-core/2.0"
-)
+EXAMPLE = example_dir("health-ri-core", "2.0")
 
 
 def test_the_profile_is_built_in_with_catalog_as_its_root() -> None:

@@ -18,14 +18,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.builtin_specs import EXAMPLES_DIRS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # The data a reader could mistake for a real record: recorded API responses and
-# the example datasets that ship inside the package.
-DATA_ROOTS = (
-    REPO_ROOT / "tests",
-    REPO_ROOT / "src" / "metaseed" / "examples",
-)
+# the example datasets every distribution of this repository publishes.
+DATA_ROOTS = (REPO_ROOT / "tests", *EXAMPLES_DIRS)
 
 # RFC 2606 reserves these for documentation; nothing routes to them.
 RESERVED_EMAIL_DOMAINS = ("example.org", "example.com", "example.net")

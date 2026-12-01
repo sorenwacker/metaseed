@@ -10,6 +10,7 @@ from metaseed.repositories.helpers import normalize_reference_fields
 from metaseed.ui.app import create_app
 from metaseed.ui.helpers import collect_entities_by_type, get_reference_fields
 from metaseed.ui.state import AppState
+from tests.builtin_specs import example_dir
 
 
 @pytest.fixture
@@ -447,7 +448,6 @@ class TestEveryOptionIsOfferedOnce:
     """
 
     def _options(self):
-        from pathlib import Path
 
         import yaml
 
@@ -456,7 +456,7 @@ class TestEveryOptionIsOfferedOnce:
 
         state = AppState(profile="miappe", version="1.1")
         facade = state.get_or_create_facade()
-        example = Path("src/metaseed/examples/miappe/1.1/wheat-drought-study.yaml")
+        example = example_dir("miappe", "1.1") / "wheat-drought-study.yaml"
         document = yaml.safe_load(example.read_text())
         facade.load_nested(document, "Investigation")
         return collect_entities_by_type(state, facade)

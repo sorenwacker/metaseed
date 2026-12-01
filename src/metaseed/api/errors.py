@@ -43,11 +43,14 @@ class MetaseedError(Exception):
     """
 
 
-class ProfileNotFoundError(MetaseedError):
+class ProfileNotFoundError(MetaseedError, ValueError):
     """Profile or version not found.
 
-    Raised when attempting to create a client with a profile name
-    or version that does not exist.
+    Raised when attempting to create a client or a facade with a profile name
+    or version that does not exist. Where a distribution publishes the profile
+    but is not installed, the message names the extra that installs it. It is
+    also a ``ValueError``, which ``ProfileFacade`` raised for a missing profile
+    before it raised this.
 
     Attributes:
         profile: The profile name that was not found.
@@ -64,11 +67,14 @@ class ProfileNotFoundError(MetaseedError):
         self.profile = profile
         self.version = version
 
+        from metaseed.adapters import install_hint
+
         if version:
             message = f"Profile '{profile}' version '{version}' not found"
         else:
             message = f"Profile '{profile}' not found"
-        super().__init__(message)
+        hint = install_hint(profile)
+        super().__init__(f"{message}. {hint}" if hint else message)
 
 
 class InvalidSpecError(MetaseedError):

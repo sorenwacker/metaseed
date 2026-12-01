@@ -9,15 +9,14 @@ the way in.
 from __future__ import annotations
 
 import copy
-from pathlib import Path
 
 import yaml
 
 from metaseed import MetaseedClient, rembi
 from metaseed.profiles import ProfileFactory
-from tests.builtin_specs import builtin_only_loader
+from tests.builtin_specs import builtin_only_loader, example_dir
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "src/metaseed/examples/rembi/1.5"
+EXAMPLE = example_dir("rembi", "1.5")
 
 
 def test_the_profile_is_built_in_with_study_as_its_root() -> None:

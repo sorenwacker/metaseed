@@ -465,6 +465,33 @@ def broken_plugins() -> tuple[BrokenPlugin, ...]:
     return _discover()[1]
 
 
+#: The profiles a plugin distribution published from this repository
+#: provides, each with the metaseed extra that installs it (ADR 007). The core
+#: names them only to say what to install when one is asked for and missing; a
+#: test fails when this disagrees with what the distributions publish.
+PROFILE_EXTRAS: dict[str, str] = {
+    "darwin-core": "profiles",
+    "dissco": "profiles",
+    "health-ri-core": "profiles",
+    "isa": "profiles",
+    "miappe": "profiles",
+    "rembi": "profiles",
+}
+
+
+def install_hint(profile: str) -> str:
+    """What to install to get ``profile``, as a sentence, or ``""`` if unknown.
+
+    Args:
+        profile: The profile name that was asked for and not found.
+
+    Returns:
+        For example ``"Install metaseed[profiles] to use it."`` for ``miappe``.
+    """
+    extra = PROFILE_EXTRAS.get(profile.lower())
+    return f"Install metaseed[{extra}] to use it." if extra else ""
+
+
 def all_adapters() -> tuple[AdapterInfo, ...]:
     """Every adapter of every loadable plugin, built-in ones first."""
     return tuple(info for plugin in plugins() for info in plugin.adapters)

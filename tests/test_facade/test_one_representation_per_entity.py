@@ -104,16 +104,12 @@ def test_a_mixed_field_keeps_its_names_and_loads_its_objects() -> None:
 
 def test_a_shipped_example_loads_each_entity_once() -> None:
     """The path that matters: every shipped example goes through load_yaml."""
+    from tests.builtin_specs import example_dir
+
     from metaseed.facade.documents import read_yaml
-    from metaseed.paths import get_builtin_specs_dir
 
-    examples = sorted(
-        (get_builtin_specs_dir().parent / "examples" / "miappe" / "1.2").glob("*.yaml")
-    )
-    if not examples:
-        import pytest
-
-        pytest.skip("no shipped miappe 1.2 example to load")
+    examples = sorted(example_dir("miappe", "1.2").glob("*.yaml"))
+    assert examples, "no shipped miappe 1.2 example to load"
 
     facade = ProfileFacade("miappe", "1.2")
     facade.load_nested(read_yaml(examples[0]))

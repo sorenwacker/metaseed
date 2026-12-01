@@ -89,7 +89,9 @@ class ProfileFacade:
         else:
             versions = self._loader.list_versions()
             if not versions:
-                raise ValueError(f"No versions found for profile: {profile}")
+                from metaseed.api.errors import ProfileNotFoundError
+
+                raise ProfileNotFoundError(profile)
             self._version = versions[-1]
 
         self._entities: dict[str, EntityHelper] = {}

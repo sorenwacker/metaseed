@@ -29,17 +29,28 @@ def _table(heading: str) -> list[list[str]]:
 
 
 def test_the_profile_table_matches_the_shipped_profiles() -> None:
+    from metaseed import adapters
     from metaseed.specs.loader import SpecLoader
 
     loader = SpecLoader()
-    documented: dict[str, tuple[list[str], int, int]] = {}
-    for _name, key, versions, entities, fields, _domain in _table("Profiles"):
+    documented: dict[str, tuple[str, list[str], int, int]] = {}
+    for _name, key, install, versions, entities, fields, _domain in _table("Profiles"):
         documented[key.strip("`")] = (
+            install.strip("`"),
             [v.strip() for v in versions.split(",")],
             int(entities),
             int(fields),
         )
-    shipped: dict[str, tuple[list[str], int, int]] = {}
+
+    def installed_by(profile: str) -> str:
+        plugin = next(
+            p
+            for p in adapters.plugins()
+            if p.specs_dir and (p.specs_dir / profile).is_dir()
+        )
+        return "metaseed" if plugin is adapters.BUILTIN else f"metaseed[{plugin.name}]"
+
+    shipped: dict[str, tuple[str, list[str], int, int]] = {}
     for profile in loader.list_profiles():
         if loader.is_user_defined(profile):
             continue
@@ -48,6 +59,7 @@ def test_the_profile_table_matches_the_shipped_profiles() -> None:
             continue
         spec = loader.load_profile(version=versions[-1], profile=profile)
         shipped[profile] = (
+            installed_by(profile),
             versions,
             len(spec.entities),
             sum(len(e.fields) for e in spec.entities.values()),

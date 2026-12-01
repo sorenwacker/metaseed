@@ -7,6 +7,7 @@ from metaseed.validators.dataset import (
     DatasetValidator,
     IdRegistry,
 )
+from tests.builtin_specs import shipped_example_files
 
 
 class TestIdRegistry:
@@ -511,7 +512,6 @@ class TestAReferenceFieldNeedNotHoldOneString:
         assert _referenced_ids(["STU-1", {"unique_id": "STU-2"}]) == ["STU-1"]
 
     def test_every_shipped_example_validates_without_crashing(self) -> None:
-        from pathlib import Path
 
         from metaseed.validators.dataset import DatasetValidator
 
@@ -522,7 +522,7 @@ class TestAReferenceFieldNeedNotHoldOneString:
             def has_ontology_sync(self, ontology_id: str) -> bool | None:
                 return False
 
-        examples = sorted(Path("src/metaseed/examples").glob("*/*/*.yaml"))
+        examples = shipped_example_files()
         assert len(examples) >= 7
 
         for path in examples:

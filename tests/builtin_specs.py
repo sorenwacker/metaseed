@@ -25,7 +25,45 @@ def builtin_only_loader(profile: str = "miappe") -> SpecLoader:
         return SpecLoader(profile=profile)
 
 
-SPECS_DIR = Path(__file__).resolve().parents[1] / "src" / "metaseed" / "specs"
+ROOT = Path(__file__).resolve().parents[1]
+
+#: The package directory of every distribution published from this repository:
+#: metaseed's own, then each plugin's under ``packages/`` (ADR 007).
+PACKAGE_DIRS: list[Path] = [
+    ROOT / "src" / "metaseed",
+    *sorted(
+        p
+        for p in ROOT.glob("packages/*/src/*")
+        if p.is_dir() and not p.name.endswith(".egg-info")
+    ),
+]
+
+#: Where those distributions keep their profiles and their examples.
+SPECS_DIRS: list[Path] = [d / "specs" for d in PACKAGE_DIRS if (d / "specs").is_dir()]
+EXAMPLES_DIRS: list[Path] = [
+    d / "examples" for d in PACKAGE_DIRS if (d / "examples").is_dir()
+]
+
+
+def shipped_profile_dir(profile: str, version: str) -> Path:
+    """The directory of a published profile version, in whichever distribution."""
+    for specs in SPECS_DIRS:
+        if (specs / profile / version).is_dir():
+            return specs / profile / version
+    raise FileNotFoundError(f"No published profile {profile} {version}")
+
+
+def example_dir(profile: str, version: str) -> Path:
+    """The examples of a published profile version, in whichever distribution."""
+    for examples in EXAMPLES_DIRS:
+        if (examples / profile / version).is_dir():
+            return examples / profile / version
+    raise FileNotFoundError(f"No published example for {profile} {version}")
+
+
+def shipped_example_files() -> list[Path]:
+    """Every published example dataset, across the distributions."""
+    return sorted(path for d in EXAMPLES_DIRS for path in d.glob("*/*/*.yaml"))
 
 
 def shipped_profile_files() -> list[Path]:
@@ -40,7 +78,8 @@ def shipped_profile_files() -> list[Path]:
     return sorted(
         path
         for name in (LINKML_PROFILE, YAML_PROFILE)
-        for path in SPECS_DIR.glob(f"*/*/{name}")
+        for specs in SPECS_DIRS
+        for path in specs.glob(f"*/*/{name}")
     )
 
 

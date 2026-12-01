@@ -1,0 +1,47 @@
+[project]
+name = "metaseed-profiles"
+# The version comes from the repository's v* tag, shared with metaseed; the
+# dependency on metaseed is pinned to that same version by hatch_build.py
+# (ADR 007), so a resolver can only pair a profile release with its engine.
+dynamic = ["version", "dependencies"]
+description = "The metadata standards for metaseed: MIAPPE, ISA, Darwin Core, DiSSCo, REMBI and Health-RI core profiles with example datasets"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Sören Wacker" }]
+keywords = ["metadata", "fair-data", "miappe", "isa-tab", "darwin-core", "dissco", "rembi", "health-ri", "linkml"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "https://sorenwacker.github.io/metaseed/"
+Repository = "https://github.com/sorenwacker/metaseed"
+
+[project.entry-points."metaseed.plugins"]
+profiles = "metaseed_profiles:PLUGIN"
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+root = "../.."
+local_scheme = "no-local-version"
+
+[tool.hatch.metadata.hooks.custom]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metaseed_profiles"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/metaseed_profiles", "README.md", "pyproject.toml", "hatch_build.py"]
+
+[tool.uv.sources]
+metaseed = { workspace = true }
