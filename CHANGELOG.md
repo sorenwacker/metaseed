@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.77.1 (261201)
 
 ### Added
 - **Specifications as LinkML, out and in.** The spec builder's **LinkML** button downloads the specification as a LinkML schema (`<name>.linkml.yaml`), and **Import YAML** reads either metaseed's YAML or a LinkML schema metaseed wrote. `metaseed.specs.linkml.to_linkml_yaml` writes the schema text and `profile_from_document` reads a parsed document in either format, for every place that takes a profile; a test reads every shipped profile both ways through it. A LinkML schema written elsewhere, such as MIxS, cannot be read yet (#471).
