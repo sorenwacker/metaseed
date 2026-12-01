@@ -30,7 +30,7 @@ print(metaseed.__all__)
 | `SkippedNode` | class | A payload node a permissive `MetaseedClient.load` dropped, passed to its `on_skip` callback. |
 | `ValidationResult`, `ValidationIssue` | classes | Structured validation output. |
 | `JsonStorage`, `YamlStorage` | classes | Default storage adapters. |
-| `MetaseedError`, `EntityNotFoundError`, `EntityTypeNotFoundError`, `ProfileNotFoundError` | exceptions | The exception hierarchy; all library errors derive from `MetaseedError`. |
+| `MetaseedError`, `EntityNotFoundError`, `EntityTypeNotFoundError`, `ProfileNotFoundError`, `ParentFieldError` | exceptions | The exception hierarchy; all library errors derive from `MetaseedError`. |
 | `list_profiles` | function | Discover installed profile names. |
 | `miappe`, `isa`, `darwin_core`, `dissco`, `ena`, `pride`, `metabolights`, `rembi`, `health_ri_core` | functions | Convenience constructors for a profile facade. The SEEK profile has none: `metaseed.seek` is the adapter that talks to a SEEK instance, so a facade named `seek` would shadow it. Use `ProfileFacade("seek")`. |
 | `__version__` | attribute | The installed version string. |
@@ -57,6 +57,7 @@ from metaseed import (
     EntityNotFoundError,
     EntityTypeNotFoundError,
     ProfileNotFoundError,
+    ParentFieldError,
     list_profiles,
 )
 ```

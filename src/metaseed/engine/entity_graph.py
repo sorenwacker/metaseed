@@ -522,6 +522,16 @@ class EntityGraph:
         """
         return self._spec
 
+    def resolve_profile_spec(self: Self) -> ProfileSpec:
+        """The profile this graph was built from, whichever way it was given.
+
+        The supplied spec where there is one (``profile_spec``), otherwise the
+        one this graph's loader reads for its profile version.
+        """
+        if self._spec is not None:
+            return self._spec
+        return self._loader.load_profile(self._version, self._profile)
+
     @property
     def profile(self: Self) -> str:
         """Profile name."""

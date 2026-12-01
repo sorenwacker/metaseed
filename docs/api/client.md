@@ -365,6 +365,30 @@ print(f"Entity: {schema.name}")
 print(f"Description: {schema.description}")
 print(f"Required fields: {schema.required_fields}")
 print(f"Optional fields: {schema.optional_fields}")
+print(f"Holds: {dict(schema.nested_fields)}")      # {"studies": "Study", ...}
+print(f"Refers to: {dict(schema.reference_fields)}")
+print(f"Identified by: {schema.identifier_field}")
+```
+
+### Containment: where a child goes
+
+The shape of a containment field decides how many entities it holds and which field a new child lands in ([ADR 005](../architecture/decisions/005-the-tree-owns-link-and-unlink.md), [ADR 006](../architecture/decisions/006-relationships-are-recorded-edges.md)):
+
+```python
+client.holds_exactly_one("Study", "contact")        # True for a `type: entity` field
+client.choose_parent_field("Investigation", "Study")  # "studies"
+# Several fields holding the type and none named raises ParentFieldError,
+# which names them: choose_parent_field("Catalog", "Agent", "publisher").
+```
+
+### Documents, entity data and the graph
+
+```python
+client.load_nested(document)                      # root values with children embedded
+data = client.get_entity_data(entity_id)          # one entity's values
+full = client.get_entity_data(entity_id, with_children=True)  # and its children's, one level
+graph = client.to_graph()                         # {"nodes": [...], "edges": [...]}
+spec = client.profile_spec                        # a copy of the profile it validates against
 ```
 
 ## Error Handling
@@ -457,6 +481,10 @@ schema.fields         # Tuple of FieldInfo
 schema.required_fields   # Tuple of required field names
 schema.optional_fields   # Tuple of optional field names
 schema.all_field_names   # All field names
+schema.nested_fields     # Read-only {field: entity type} for fields holding entities
+schema.child_fields      # Read-only {field: entity type} for the tree's children
+schema.reference_fields  # Read-only {field: (entity type, identifier field)}
+schema.identifier_field  # The identifying field, or None
 ```
 
 ### ValidationResult

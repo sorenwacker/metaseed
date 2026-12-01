@@ -19,6 +19,7 @@ Example:
 
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Self
 
 from pydantic import ValidationError as PydanticValidationError
@@ -28,6 +29,7 @@ from metaseed.api.errors import (
     EntityNotFoundError,
     EntityTypeNotFoundError,
     InvalidSpecError,
+    ParentFieldError,
     ProfileNotFoundError,
     ValidationError,
 )
@@ -440,7 +442,97 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             fields=fields,
             required_fields=tuple(helper.required_fields),
             optional_fields=tuple(helper.optional_fields),
+            nested_fields=MappingProxyType(dict(helper.nested_fields)),
+            child_fields=MappingProxyType(dict(helper.child_fields)),
+            reference_fields=MappingProxyType(dict(helper.reference_fields)),
+            identifier_field=helper.identifier_field,
         )
+
+    def holds_exactly_one(self: Self, entity_type: str, field: str) -> bool:
+        """Whether ``field`` of ``entity_type`` holds exactly one entity.
+
+        The shape rule of ADR 005: a field declared ``type: entity`` holds one
+        child, so a form must not offer a second and a route must not add one.
+
+        Raises:
+            EntityTypeNotFoundError: If entity type not found.
+        """
+        from metaseed.engine.linking import holds_exactly_one
+
+        entity_type = self._validate_entity_type(entity_type)
+        return holds_exactly_one(self._graph.require_helper(entity_type), field)
+
+    def choose_parent_field(
+        self: Self, parent_type: str, child_type: str, requested: str | None = None
+    ) -> str | None:
+        """The field of ``parent_type`` a new child of ``child_type`` goes into.
+
+        ``requested`` is used when it holds the child's type. Without one, the
+        parent's single field for that type is used (ADR 006).
+
+        Returns:
+            The field name, or ``None`` when the parent holds no such type.
+
+        Raises:
+            EntityTypeNotFoundError: If the parent type is not found.
+            ParentFieldError: If ``requested`` does not hold the child's type,
+                or none is requested and several fields do.
+        """
+        from metaseed.engine.linking import choose_parent_field
+
+        parent_type = self._validate_entity_type(parent_type)
+        try:
+            return choose_parent_field(
+                self._graph.require_helper(parent_type), child_type, requested
+            )
+        except ValueError as e:
+            raise ParentFieldError(str(e)) from e
+
+    def get_entity_data(
+        self: Self, entity_id: str, *, with_children: bool = False
+    ) -> dict[str, Any]:
+        """An entity's field values as plain data.
+
+        Args:
+            entity_id: The entity's id.
+            with_children: Also put each child's values into the field that
+                holds it, one level deep.
+
+        Raises:
+            EntityNotFoundError: If no entity has this id.
+        """
+        from metaseed.engine.children import data_with_children, instance_data
+
+        node = self._graph.get_entity(entity_id)
+        if node is None:
+            raise EntityNotFoundError(entity_id)
+        if with_children:
+            return data_with_children(node, self._graph)
+        return instance_data(node.instance)
+
+    def load_nested(
+        self: Self, document: dict[str, Any], entity_type: str | None = None
+    ) -> int:
+        """Load a document whose children are embedded in their parents.
+
+        Args:
+            document: The root entity's values, with its children nested in
+                the fields that hold them.
+            entity_type: What the root is; the profile's root entity when
+                omitted.
+
+        Returns:
+            How many entities were loaded.
+        """
+        return self._graph.load_nested(document, entity_type)
+
+    def to_graph(self: Self) -> dict[str, Any]:
+        """The dataset as nodes and edges: containment and references.
+
+        Returns:
+            ``{"nodes": [...], "edges": [...]}``, as a host draws them.
+        """
+        return self._graph.to_graph()
 
     # ========================================================================
     # Properties
@@ -455,6 +547,15 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
     def version(self: Self) -> str:
         """Profile version."""
         return self._graph.version
+
+    @property
+    def profile_spec(self: Self) -> ProfileSpec:
+        """The profile this client validates against, as a copy.
+
+        A copy, so a caller cannot change the profile the engine checks
+        entities against.
+        """
+        return self._graph.resolve_profile_spec().model_copy(deep=True)
 
     @property
     def facade(self: Self) -> Any:
