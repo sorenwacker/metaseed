@@ -1,0 +1,77 @@
+# ADR 007: Shipped Profiles and Archive Adapters Are Plugin Packages
+
+**Date:** 261201
+**Status:** Proposed
+**Context:** Issue #482
+
+## Decision
+
+`pip install metaseed` installs the core and nothing domain-specific: no profiles, no examples, no archive adapters. Profiles and adapters are separate distributions that register through the existing entry point group `metaseed.plugins` (see [Integration Adapters](../integration-adapters.md)), exactly as a third-party plugin does. Each is installed by an extra of the same name.
+
+| Distribution | Contains | Extra |
+|---|---|---|
+| `metaseed` | Engine (spec loader, model factory, validators, term sources), `MetaseedClient`, CLI, MCP server, spec builder, local web UI (extra `ui`), LinkML converter, DCAT writer (extra `dcat`), ISA-Tab writer, hub client (extra `hub`) | — |
+| `metaseed-profiles` | The standards no adapter owns: MIAPPE, ISA, Darwin Core, DiSSCo, REMBI, Health-RI core, with their examples | `metaseed[profiles]` |
+| `metaseed-ena` | The `ena` profile and example, the ENA importer and SRA XML exporter | `metaseed[ena]` |
+| `metaseed-pride` | The `pride` profiles and examples, the PRIDE importer and `submission.px` + SDRF exporter | `metaseed[pride]` |
+| `metaseed-metabolights` | The `metabolights` profile and example, the MetaboLights importer and ISA-Tab + MAF exporter | `metaseed[metabolights]` |
+| `metaseed-brapi` | The BrAPI importer and exporter; depends on `metaseed-profiles`, because it fills the MIAPPE profile | `metaseed[brapi]` |
+| `metaseed-seek` | The `seek` and `seek-ready-template` profiles and examples, SEEK provisioning, sync and export | `metaseed[seek]` |
+
+`metaseed[all]` installs every distribution above. An archive's profile travels with its adapter because the two change together: a mapper reads and writes the profile's field names, and a profile change that breaks the mapper is caught by the same package's tests.
+
+DCAT and ISA-Tab stay in the core. Neither describes one archive: DCAT describes any dataset (the local UI, the CLI and the hub's public records use it, and every importer records its origin through it), and ISA-Tab is a file format the ISA and MetaboLights profiles share.
+
+## Context
+
+Today every profile and every adapter ships inside the `metaseed` wheel. The extras only add the adapters' network and parsing dependencies; the code and 1.9 MB of specs and examples are always installed. A deployment that uses one profile, as plan07 does, carries all seventeen profile versions, and a profile cannot be released without releasing the engine.
+
+The plugin mechanism needed for the split exists: a `Plugin` can contribute adapters, a `specs_dir` and an `examples_dir`, and `SpecLoader`, the example lookup and the action registry already read all plugins through one list. What does not exist yet is a core that works with none of them installed.
+
+Coupling measured on 261201, by which modules outside an adapter package import it:
+
+| Package | Imported from outside by |
+|---|---|
+| `metaseed.ena`, `metaseed.pride`, `metaseed.brapi` | only the registry in `metaseed.adapters` |
+| `metaseed.metabolights` | only the registry |
+| `metaseed.isatab` | `metaseed.metabolights` |
+| `metaseed.dcat` | the CLI `dcat` command, the local UI's DCAT route, the ENA, PRIDE and MetaboLights importers; metaseed-hub's public records and release routes |
+| `metaseed.seek` | `metaseed.specs.schema` (the `seek` entity key validates its role against `metaseed.seek.roles`), the spec builder's entity form, the local UI's SEEK routes, the CLI `seek` command; metaseed-hub's SEEK routes and spec builder |
+
+## Order of work
+
+Each step is released on its own and leaves every install working.
+
+1. **Packaging.** Make the repository a uv workspace with one directory per distribution under `packages/`. All distributions release together from one `v*` tag with one version number, and each plugin requires `metaseed` at exactly that version; this avoids a compatibility matrix until there is a reason for independent versions. Move the standards into `metaseed-profiles` and add the `profiles` extra.
+2. **ENA, PRIDE, MetaboLights, BrAPI.** Move each package with its profile, example and tests. Their registry entries leave `metaseed.adapters` and become each plugin's own `Plugin`.
+3. **SEEK.** First give the core the extension points SEEK needs: the vocabulary of the schema's `seek` keys moves into `metaseed.specs.schema`, which owns those keys, and a plugin gains a way to contribute web routes and CLI commands to the local UI and the CLI. Then move the package. This step has the most unknowns and is designed in its own change.
+4. **MIxS**, imported from LinkML, ships in `metaseed-profiles`.
+
+## Gates
+
+- An import-scanning test fails when a module in `metaseed` imports a plugin distribution's package, at module level, in a function body or under `TYPE_CHECKING`, as the gate of [ADR 004](004-core-does-not-import-the-web-app.md) does for the web app.
+- The release workflow installs the built `metaseed` wheel alone into a clean environment with a fresh resolution and checks that it imports, that `metaseed --help` and `metaseed profile list` run, that the profile list is empty, and that `metaseed.miappe()` raises an error naming `metaseed[profiles]`.
+- The same workflow installs `metaseed[all]` from the built wheels and checks that every profile listed in the docs loads.
+- A test fails when an extra named in the [API contract](../../specification/api-contract.md) has no distribution behind it, or a distribution under `packages/` has no extra.
+
+## Consequences
+
+- A bare install lists no profiles. `miappe()`, `isa()`, `ena()` and every lookup of a missing profile raise `ProfileNotFoundError` naming the distribution and extra that provide it. The CLI, the MCP server and the local web UI say the same where they list profiles.
+- metaseed-hub depends on `metaseed[all]` and stays unchanged in what it offers.
+- Code that imports `metaseed.ena`, `metaseed.pride`, `metaseed.metabolights`, `metaseed.brapi` or `metaseed.seek` keeps working: the distributions keep those import paths. A user upgrading with a plain `pip install -U metaseed` loses the profiles until they add the extra; the changelog of the first release says so.
+- The core test suite runs with the workspace installed, so tests that load shipped profiles keep working; each plugin's tests live with the plugin.
+- A profile can be fixed and released with the engine unchanged, though while versions are shared the release still carries every distribution.
+
+## Considered Alternatives
+
+### One `metaseed-profiles` distribution for every profile, adapters left in the core
+
+Smaller change. **Rejected because** the ENA, PRIDE and MetaboLights mappers are written against their profiles' field names; splitting the profile from its adapter puts the two halves of one contract in different packages with different tests.
+
+### Independent versions per distribution
+
+**Deferred.** It lets a profile release without the others, at the cost of a compatibility range per plugin and a test matrix over them. Shared versions can be relaxed later without breaking anyone; the reverse cannot.
+
+### Separate repositories
+
+**Rejected for now.** A change that touches the engine and a profile, such as the taxon fields of 261201, would need coordinated pull requests and releases in two repositories.
