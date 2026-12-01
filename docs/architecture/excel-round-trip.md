@@ -23,7 +23,9 @@ leading zeros from identifiers. `_format_cell_value` in `ui/services/export.py` 
 
 Some columns are structural rather than data:
 
-- **`Belongs to`** names the record that holds the row, as `Type: identifier`, for example `Study: STU-1`. No profile declares a `parent_ref` field, so without this column the tree would not survive the round trip. It is written on the sheet of every entity type that some field can hold, and on no other sheet. See [Adding a row](#adding-a-row).
+- **`Belongs to type`** and **`Belongs to`** name the record that holds the row: its entity type, for example `Study`, and its identifier alone, for example `STU-1`. No profile declares a `parent_ref` field, so without these columns the tree would not survive the round trip. Both are written on the sheet of every entity type that some field can hold, and on no other sheet, `Belongs to type` directly before `Belongs to`. See [Adding a row](#adding-a-row).
+
+    The identifier stands alone so that the column is a join key: in pandas, `persons.merge(studies, left_on="Belongs to", right_on="unique_id")` matches a person to the study that holds it without first removing a prefix. The type is a column of its own, and not dropped, because on some sheets a row can belong to records of several types: a MIAPPE Person belongs to an Investigation or to a Study, and an identifier does not say which. Where that is so, a join filters on `Belongs to type` first. The type is written on sheets with one possible holder too, so that every sheet reads the same way.
 - **A containment column per nested field** (`studies` on Investigation,
   `observation_units` on Study) holds *how many* children of that type hang from
   the row. The children themselves are rows on their own sheet, so the column is
@@ -43,11 +45,13 @@ The dropdowns, heading notes and rules come from the dataset's specification. A 
 
 A row is added by typing in the first empty row below a sheet's table: Excel and LibreOffice extend the table to it, and its dropdowns and checks apply to the new row.
 
-**Belongs to** says where the row goes. Its dropdown lists every record that can hold the sheet's entity type, as `Type: identifier`: on the MIAPPE Sample sheet, every observation unit; on the Person sheet, every investigation and every study, because both hold persons. The list is read from the sheets as they are, so a parent added in the same edit can be chosen for a new child. When one type holds the entity in two fields, as a DCAT catalogue holds an agent as `creator` and as `publisher`, the entry names the field: `Catalog.creator: CAT-1`. The dropdown warns rather than refuses, as every dropdown in the workbook does; what a value may be is decided by the import.
+**Belongs to type** and **Belongs to** say where the row goes. The **Belongs to type** dropdown lists every entity type that can hold the sheet's entity type: on the MIAPPE Sample sheet, `ObservationUnit`; on the Person sheet, `Investigation` and `Study`, because both hold persons. When one type holds the entity in two fields, as a DCAT catalogue holds an agent as `creator` and as `publisher`, the entry names the field: `Catalog.creator`. The **Belongs to** dropdown lists the identifier of every record of those types. It is read from the sheets as they are, so a parent added in the same edit can be chosen for a new child. Both dropdowns warn rather than refuse, as every dropdown in the workbook does; what a value may be is decided by the import.
+
+**Belongs to type** may be left empty where only one entry is possible, as on the MIAPPE Sample sheet; the import takes that one. Where several are possible it must be filled in, because an identifier alone can name records of two types.
 
 A row leaves **Belongs to** empty when it is not contained in anything: the root entity, or a record placed by a reference field it carries, as a Darwin Core Event is by `parentEventID`.
 
-Workbooks exported before 0.67.0 carry a `_parent` column with the parent's identifier alone. The import still reads it, choosing among the records with that identifier one whose type holds the row.
+Two earlier layouts still import. Workbooks exported from 0.67.0 up to this change carry **Belongs to** alone, holding `Type: identifier`; a sheet with no **Belongs to type** column is read that way, so the heading row, not the cell text, decides how a cell is read, and an identifier containing `: ` is never split. Workbooks exported before 0.67.0 carry a `_parent` column with the parent's identifier alone. The import still reads it, choosing among the records with that identifier one whose type holds the row.
 
 ## What the import does
 
@@ -61,7 +65,7 @@ must not be reimplemented:
 - **A typed field is read back as its declared type.** The export writes every cell as text, but a profile declares fields such as `insert_size` an integer, `insert_size_stddev` a float and `run_date` a date. Kept as text, each would hold a string where its type says otherwise, which the dataset stores without complaint. Each cell is converted to the type the specification declares for its field: `integer`, `float`, `boolean`, `date` and `datetime`. A value that does not convert, such as `n/a` in an integer field, keeps the text the person wrote, and validating the dataset reports it, so nothing typed into the workbook is discarded and no workbook that imports today stops importing.
 - **Scalar lists are split** on the separator the export joined them with.
 - **Formula-escaped cells are unescaped**, or a round trip changes the data.
-- **`Belongs to` becomes `_parent_unique_id` and `_parent_field`**: `Study: STU-1` is read as identifier `STU-1` and the one field of Study that holds the row, `persons` on the Person sheet; `Catalog.creator: CAT-1` names the field itself. A legacy `_parent` cell becomes `_parent_unique_id` alone.
+- **`Belongs to type` and `Belongs to` become `_parent_field` and `_parent_unique_id`**: `Study` and `STU-1` are read as identifier `STU-1` and the one field of Study that holds the row, `persons` on the Person sheet; `Catalog.creator` names the field itself. A single **Belongs to** cell from an earlier workbook, `Study: STU-1`, is read the same way. A legacy `_parent` cell becomes `_parent_unique_id` alone.
 - **Placeholder rows** — the `<field>` cells a downloaded template carries — are
   not entities and are skipped.
 - **A workbook that yields no row is refused**, because an empty import is never what was meant, and the message says which of the two causes it found: no sheet is named after an entity type of the profile (the workbook was exported from a different profile; the message lists the sheets it holds), or the matching sheets hold no rows (the message names them, so the person sees where a row was expected).
@@ -70,8 +74,9 @@ must not be reimplemented:
 
 A workbook is imported whole or not at all. Each of the following refuses it, with a message naming every sheet and row concerned, because an import that places what it can leaves a dataset the person has to repair by comparing it with the workbook:
 
-- A **Belongs to** value that is not `Type: identifier` or `Type.field: identifier`.
+- A **Belongs to type** that is empty on a sheet whose rows may belong to more than one type, or filled in while **Belongs to** is empty.
 - A type that does not hold the sheet's entity type, or a type holding it in more than one field when the value names none. The message lists what may be written.
+- In a workbook with a single **Belongs to** column, a value that is not `Type: identifier` or `Type.field: identifier`.
 - An identifier that names no record of that type in the workbook.
 
 ## Installing the entities

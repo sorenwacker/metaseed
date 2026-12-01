@@ -20,19 +20,33 @@ Type in the first empty row directly below a sheet's table. The table extends to
 
 ## Say where the row belongs
 
-Every sheet whose records sit inside another record has a **Belongs to** column. It names the record that holds the row, as `Type: identifier`:
+Every sheet whose records sit inside another record has two columns that name the record holding the row: **Belongs to type**, its entity type, and **Belongs to**, its identifier:
 
-| Sheet | Belongs to | Meaning |
-| --- | --- | --- |
-| Sample | `ObservationUnit: OU-2` | The sample was taken from observation unit OU-2. |
-| Person | `Study: STU-1` | The person is listed on study STU-1. |
-| Person | `Investigation: INV-1` | The person is a contact of investigation INV-1. |
+| Sheet | Belongs to type | Belongs to | Meaning |
+| --- | --- | --- | --- |
+| Sample | `ObservationUnit` | `OU-2` | The sample was taken from observation unit OU-2. |
+| Person | `Study` | `STU-1` | The person is listed on study STU-1. |
+| Person | `Investigation` | `INV-1` | The person is a contact of investigation INV-1. |
 
-Choose the value from the cell's dropdown. It lists every record that can hold the row, read from the sheets as they currently are: a parent added in the same edit appears in the list once its identifier cell is filled in. When one entity type holds the row in two fields, the entry names the field, for example `Catalog.creator: CAT-1`.
+Choose both values from the cells' dropdowns. **Belongs to type** lists the entity types that can hold the row; when one type holds it in two fields, the entry names the field, for example `Catalog.creator`. **Belongs to** lists the identifiers of the records of those types, read from the sheets as they currently are: a parent added in the same edit appears in the list once its identifier cell is filled in.
+
+**Belongs to type** may be left empty on a sheet where only one type can hold the row, such as Sample. On a sheet such as Person it is required, because an identifier alone does not say whether it names an investigation or a study.
+
+Because **Belongs to** holds the identifier alone, it joins directly with the holding sheet's identifier column, for example in pandas:
+
+```python
+import pandas as pd
+
+sheets = pd.read_excel("dataset.xlsx", sheet_name=None, dtype=str)
+samples = sheets["Sample"].merge(
+    sheets["ObservationUnit"], left_on="Belongs to", right_on="unique_id", suffixes=("", "_unit")
+)
+study_persons = sheets["Person"].query("`Belongs to type` == 'Study'")
+```
 
 Leave **Belongs to** empty only for the top-level record (for example the Investigation) and for records that are placed by a reference field of their own.
 
-To add a new branch of the tree, add the parent first and then its children: for example a Study row with identifier `STU-2`, then ObservationUnit rows with **Belongs to** `Study: STU-2`.
+To add a new branch of the tree, add the parent first and then its children: for example a Study row with identifier `STU-2`, then ObservationUnit rows with **Belongs to type** `Study` and **Belongs to** `STU-2`.
 
 ## Import
 
@@ -40,7 +54,7 @@ Save the workbook and choose **Import** in the dataset toolbar or on the dataset
 
 The workbook is read as a whole. If any row cannot be placed, nothing is imported and the message lists every problem with its sheet and row, for example:
 
-- a **Belongs to** value that is not `Type: identifier`;
+- an empty **Belongs to type** on a sheet where more than one type can hold the row;
 - a type that cannot hold the row (`Study does not hold Sample`), with the values that are allowed;
 - an identifier that matches no record in the workbook.
 
@@ -50,4 +64,4 @@ Correct the listed rows and import again. After a successful import, run **Valid
 
 - Do not rename sheets or change the heading row: the import uses them to map each value to its field.
 - Every record keeps its identifier column filled in; other rows refer to it by that identifier.
-- Workbooks exported before metaseed 0.67.0 have a `_parent` column holding the parent's identifier only. They still import.
+- Workbooks with a single **Belongs to** column holding `Type: identifier` (exported from metaseed 0.67.0 until the two columns were introduced) still import, and so do workbooks exported before 0.67.0, which have a `_parent` column holding the parent's identifier only.
