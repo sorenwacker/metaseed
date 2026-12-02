@@ -124,14 +124,22 @@ def _open_dataset(manager: Any, state: Any, name: str) -> str | None:
 
     set_current_dataset_name(state, name)
     state.editing_node_id = None
-    if not loaded.skipped_count:
-        return None
-    total = loaded.entity_count + loaded.skipped_count
-    return (
-        f"{loaded.skipped_count} of {total} entities could not be "
-        "loaded: their type is not in the profile or their values "
-        "do not fit it."
-    )
+    warnings = []
+    if loaded.skipped_count:
+        total = loaded.entity_count + loaded.skipped_count
+        warnings.append(
+            f"{loaded.skipped_count} of {total} entities could not be "
+            "loaded: their type is not in the profile or their values "
+            "do not fit it."
+        )
+    if loaded.undeclared:
+        fields = ", ".join(f"{key} ({n})" for key, n in loaded.undeclared.items())
+        warnings.append(
+            f"{sum(loaded.undeclared.values())} stored values are under fields "
+            f"{loaded.profile} {loaded.version} does not define: {fields}. They "
+            "are kept; Validate lists them, and each entity's form can remove them."
+        )
+    return " ".join(warnings) or None
 
 
 def _missing_profile(datasets: list[Any], name: str | None) -> str | None:

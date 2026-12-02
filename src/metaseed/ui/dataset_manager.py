@@ -266,7 +266,17 @@ class DatasetManager:
             modified=data.modified,
             created=data.created,
             skipped_count=max(0, len(data.entities) - loaded_count),
+            undeclared=self._undeclared_counts(),
         )
+
+    def _undeclared_counts(self: Self) -> dict[str, int]:
+        """Stored values per ``Type.field`` the loaded profile does not define."""
+        counts: dict[str, int] = {}
+        for node in self._state.get_or_create_facade().list_entities():
+            for field_name in node.undeclared:
+                key = f"{node.entity_type}.{field_name}"
+                counts[key] = counts.get(key, 0) + 1
+        return dict(sorted(counts.items()))
 
     def delete_dataset(self: Self, name: str) -> bool:
         """Delete a dataset.
