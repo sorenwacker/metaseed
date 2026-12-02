@@ -16,8 +16,24 @@ from metaseed.validators.engine import create_engine_for_entity
 logger = logging.getLogger(__name__)
 
 
+def _pydantic_message(error: Any, entity_type: str) -> str:
+    """The message for one Pydantic error, naming what a bare message leaves out.
+
+    Pydantic reports a key the model does not declare as "Extra inputs are not
+    permitted". That key is a field ``entity_type`` does not have in this
+    profile version, usually one a later version renamed or removed, and the
+    engine keeps its value (docs/api/client.md).
+    """
+    if error["type"] == "extra_forbidden":
+        return (
+            f"{error['loc'][0]} is not a field of {entity_type} in this profile "
+            "version; move the value to a field or remove it"
+        )
+    return str(error["msg"])
+
+
 def _pydantic_constraint_errors(
-    data: dict[str, Any], entity_spec: Any
+    data: dict[str, Any], entity_spec: Any, entity_type: str
 ) -> list[ValidationError]:
     """Return Pydantic constraint errors for an entity's simple fields.
 
@@ -30,6 +46,7 @@ def _pydantic_constraint_errors(
     Args:
         data: Entity data dictionary.
         entity_spec: The loaded entity spec.
+        entity_type: The entity type's name, for the messages.
 
     Returns:
         List of constraint validation errors (empty if none).
@@ -58,7 +75,11 @@ def _pydantic_constraint_errors(
                 continue
             field_path = ".".join(str(loc) for loc in err["loc"])
             errors.append(
-                ValidationError(field=field_path, message=err["msg"], rule="constraint")
+                ValidationError(
+                    field=field_path,
+                    message=_pydantic_message(err, entity_type),
+                    rule="constraint",
+                )
             )
     return errors
 
@@ -125,7 +146,7 @@ def _validate_nested(
         return errors
 
     # Pydantic constraint validation (types/patterns/ranges/enums) for this entity.
-    for error in _pydantic_constraint_errors(data, spec):
+    for error in _pydantic_constraint_errors(data, spec, entity):
         error_field = f"{path}.{error.field}" if path else error.field
         errors.append(
             ValidationError(
@@ -231,7 +252,7 @@ def validate(
         spec = SpecLoader(profile=profile).load_entity(entity, version)
     except (FileNotFoundError, KeyError, ValueError, SpecLoadError):
         return errors
-    errors.extend(_pydantic_constraint_errors(data, spec))
+    errors.extend(_pydantic_constraint_errors(data, spec, entity))
     return errors
 
 
@@ -293,7 +314,7 @@ def validate_entity(
             return errors
 
     # 1. Pydantic validation - checks types, patterns, ranges, etc.
-    errors.extend(_pydantic_constraint_errors(data, entity_spec))
+    errors.extend(_pydantic_constraint_errors(data, entity_spec, entity_type))
 
     # 2. Custom rule validation from profile spec
     if profile_spec is None:
@@ -465,7 +486,7 @@ def validate_entity_with_report(  # noqa: C901
                     field=field_path,
                     check="constraint",
                     passed=False,
-                    message=err["msg"],
+                    message=_pydantic_message(err, entity_type),
                 )
             )
 

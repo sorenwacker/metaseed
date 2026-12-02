@@ -286,6 +286,18 @@ class EntityGraph:
         """
         return self._store.update_entity(node_id, data, skip_validation)
 
+    def remove_undeclared(self: Self, node_id: str, field: str) -> bool:
+        """Remove a value stored under a field the profile does not define.
+
+        Args:
+            node_id: ID of the node.
+            field: The undeclared field name.
+
+        Returns:
+            True if the value was removed, False if the node or value is absent.
+        """
+        return self._store.remove_undeclared(node_id, field)
+
     def delete_entity(self: Self, node_id: str) -> bool:
         """Delete an entity and all its children recursively.
 

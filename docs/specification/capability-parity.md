@@ -35,6 +35,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | Create an entity | `entity create` | `create_entity` | `POST /entity`, `POST /table/{parent_entity_type}/{field_name}/row` |
 | Update an entity | `entity update` | `update_entity` | `PUT /entity/{node_id}`, `POST /nested/{parent_type}/{field_name}/{idx}`, `POST /table/{parent_entity_type}/{field_name}/row/{idx}/cell` |
 | Delete an entity | `entity delete` | `delete_entity` | `DELETE /entity/{node_id}`, `DELETE /table/{parent_entity_type}/{field_name}/row/{idx}` |
+| Remove a stored value the profile has no field for | `entity remove-undeclared` | — | `DELETE /entity/{node_id}/undeclared/{field}` |
 | Update many entities at once | `entity bulk-update` | `bulk_update_entities` | `POST /table/{parent_entity_type}/{field_name}/bulk`, `POST /table/{parent_entity_type}/{field_name}/paste` |
 | Create many entities at once | `entity batch-create` | `batch_create` | — |
 | Validate one entity | `validate` | `validate_entity` | `POST /validate` |

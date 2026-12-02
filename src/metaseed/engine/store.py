@@ -433,6 +433,22 @@ class EntityStore:
 
         return node
 
+    def remove_undeclared(self: Self, node_id: str, field: str) -> bool:
+        """Remove a value stored under a field the profile does not define.
+
+        Args:
+            node_id: ID of the node.
+            field: The undeclared field name.
+
+        Returns:
+            True if the value was removed, False if the node or value is absent.
+        """
+        node = self._instances.get(node_id)
+        if node is None or field not in node.undeclared:
+            return False
+        del node.undeclared[field]
+        return True
+
     def delete_entity(self: Self, node_id: str) -> bool:
         """Delete an entity and all its children recursively.
 
@@ -560,6 +576,8 @@ class EntityStore:
             else:
                 data = {}
 
+            for name, value in node.undeclared.items():
+                data.setdefault(name, value)
             data["_type"] = node.entity_type
             # Persist the node id so it survives a reload verbatim. The graph
             # endpoint reloads the dataset from disk on every poll; without a
@@ -690,12 +708,18 @@ class EntityStore:
             old_parent_id = entity_data.get("_parent_id")
             old_node_id = entity_data.get("_node_id")
 
-            # Filter to valid fields only (lenient loading)
+            # The model takes the declared fields; a value under any other
+            # name is kept beside it, or the next save loses it.
             valid_fields = set(helper.all_fields)
             fields = {
                 k: v
                 for k, v in entity_data.items()
                 if not k.startswith("_") and k in valid_fields
+            }
+            undeclared = {
+                k: v
+                for k, v in entity_data.items()
+                if not k.startswith("_") and k not in valid_fields
             }
 
             try:
@@ -751,6 +775,7 @@ class EntityStore:
                 instance=instance,
                 parent_id=None,
                 parent_field=entity_data.get("_parent_field"),
+                undeclared=undeclared,
             )
             self._instances[node.id] = node
 

@@ -265,6 +265,8 @@ def register_entity_crud_routes(
             field_errors=field_errors,
         )
 
+    _register_remove_undeclared(app, templates, get_state)
+
     @app.delete("/entity/{node_id}", response_class=HTMLResponse)
     async def delete_entity(request: Request, node_id: str) -> HTMLResponse:
         """Delete an entity."""
@@ -307,6 +309,57 @@ def register_entity_crud_routes(
                 "base_url": base_url,
             },
         )
+
+
+def _register_remove_undeclared(
+    app: FastAPI,
+    templates: Jinja2Templates,
+    get_state: Callable[[], AppState],
+) -> None:
+    """Register the route that removes a stored value the profile does not define."""
+    from ..helpers import error_response
+
+    @app.delete("/entity/{node_id}/undeclared/{field}", response_class=HTMLResponse)
+    async def remove_undeclared(
+        request: Request, node_id: str, field: str
+    ) -> HTMLResponse:
+        """Remove a stored value the profile has no field for, and save."""
+        state = get_state()
+        node = state.nodes_by_id.get(node_id)
+        if not node:
+            return error_response(request, templates, f"Node not found: {node_id}")
+
+        facade = state.get_or_create_facade()
+        facade.remove_undeclared(node_id, field)
+
+        from ..datasets import auto_save
+
+        save_error = auto_save(
+            state, getattr(request.app.state, "dataset_factory", None)
+        )
+        message, message_type = _with_save_error(
+            f"Removed {field} from {node.entity_type}: {node.label}",
+            "success",
+            save_error,
+        )
+        return render_entity_form(
+            request,
+            templates,
+            facade,
+            facade.require_helper(node.entity_type),
+            node.entity_type,
+            node_id,
+            node.instance,
+            message,
+            state,
+            message_type=message_type,
+        )
+
+
+def undeclared_values(facade: Any, node_id: str | None) -> dict[str, Any]:
+    """The stored values of an entity under fields its profile does not define."""
+    node = facade.get_entity(node_id) if node_id else None
+    return dict(node.undeclared) if node is not None else {}
 
 
 def _build_form_context(
@@ -406,6 +459,7 @@ def render_entity_form(
             "child_entity_fields": child_entity_fields,
             "field_errors": field_errors or {},
             "export_options": export_options,
+            "undeclared": undeclared_values(facade, node_id),
         },
     )
     response.headers["HX-Trigger"] = "entityCreated" if created else "entityUpdated"

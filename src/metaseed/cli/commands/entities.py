@@ -68,7 +68,14 @@ def show_entity(
     except Exception as exc:
         echo_error(f"No entity '{entity_id}' in '{dataset}': {exc}")
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc
-    emit({"id": entity.id, "type": entity.entity_type, "data": entity.data})
+    shown: dict[str, Any] = {
+        "id": entity.id,
+        "type": entity.entity_type,
+        "data": entity.data,
+    }
+    if entity.undeclared:
+        shown["undeclared"] = entity.undeclared
+    emit(shown)
 
 
 @app.command("tree")
@@ -139,6 +146,30 @@ def delete_entity(
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     save_dataset(dataset, client, data)
     echo_success(f"Deleted {entity_id} from '{dataset}'.")
+
+
+@app.command("remove-undeclared")
+def remove_undeclared(
+    dataset: Annotated[str, typer.Argument(help="Dataset name")],
+    entity_id: Annotated[str, typer.Argument(help="Entity id")],
+    field: Annotated[str, typer.Argument(help="A field the profile does not define")],
+) -> None:
+    """Remove a stored value under a field the entity's profile does not define."""
+    client, data = open_dataset(dataset)
+    try:
+        undeclared = client.get_entity(entity_id).undeclared
+    except Exception as exc:
+        echo_error(f"No entity '{entity_id}' in '{dataset}': {exc}")
+        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
+    if field not in undeclared:
+        echo_error(
+            f"{entity_id} has no value under '{field}' outside its profile; "
+            f"it has: {sorted(undeclared) or 'none'}"
+        )
+        raise typer.Exit(ExitCode.INPUT_ERROR)
+    client.remove_undeclared(entity_id, field)
+    save_dataset(dataset, client, data)
+    echo_success(f"Removed {field} from {entity_id} in '{dataset}'.")
 
 
 @app.command("bulk-update")
