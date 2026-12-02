@@ -160,7 +160,11 @@ def save(
     if problems:
         echo_error("The draft does not build: " + "; ".join(problems))
         raise typer.Exit(ExitCode.VALIDATION_ERROR)
-    path = save_spec(builder.spec, name)
+    try:
+        path = save_spec(builder.spec, name)
+    except ValueError as exc:
+        echo_error(str(exc))
+        raise typer.Exit(ExitCode.VALIDATION_ERROR) from exc
     echo_success(f"Saved {builder.spec.name} {builder.spec.version} to {path}.")
 
 

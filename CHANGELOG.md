@@ -10,6 +10,7 @@
 ### Changed
 - A facade for a missing profile (`metaseed.miappe()`, `ProfileFacade("…")`) raises `ProfileNotFoundError`, which is also a `ValueError`, where it raised a bare `ValueError`.
 - `metaseed example` lists and exports the examples of every installed plugin, not only those inside the `metaseed` package.
+- **Saving a breaking edit to a profile version a saved dataset uses is refused.** A user profile could be changed in place under the same version, and the datasets made with it quietly stopped matching the profile they name. The refusal names the breaking changes, the datasets and the next MAJOR version to save as instead; versions no saved dataset uses stay freely editable, and compatible changes still save in place (`docs/api/schema-specs.md`, *Where the rules are enforced*). `metaseed spec save` reports a refused save instead of a traceback.
 
 ### Fixed
 - **A stored value under a field the profile does not define is kept.** Loading a saved dataset dropped it, so the next save from the web interface, the MCP server or the CLI lost it; a local CropXR dataset lost 540 `CombinedSample.factor_values` that way. It is now kept beside the entity and written back (`Entity.undeclared`, `MetaseedClient.remove_undeclared`), and validation reports it as "… is not a field of <type> in this profile version", so a dataset carrying one is reported invalid where the value used to vanish silently. The entity form lists such values under **Not in this profile** with a Remove control, and `metaseed entity remove-undeclared` removes one from the command line.

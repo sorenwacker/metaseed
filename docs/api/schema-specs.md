@@ -211,10 +211,10 @@ Three rules resolve the cases classification cannot decide by inspection, all er
 |-------|----------|
 | `ProfileSpec` validation | Rejects a `version` that is not `MAJOR.MINOR`. Applies on load, on `model_validate`, and on YAML import. |
 | `SpecBuilder.validate()` | Reports a malformed `version` as an issue alongside structural issues, so an in-progress draft can be edited freely and checked before saving. |
-| `save_spec()` | Refuses to write a spec whose `version` is malformed, since the resulting file could not be loaded back. |
-| [`spec_compare`](spec-builder-mcp.md) MCP tool | Compares the active draft against a released version and reports the required bump. Advisory: it does not block saving. |
+| `save_spec()` | Refuses to write a spec whose `version` is malformed, since the resulting file could not be loaded back, and a breaking change to a version a saved dataset uses (below). |
+| [`spec_compare`](spec-builder-mcp.md) MCP tool | Compares the active draft against a released version and reports the required bump, before a save is attempted. |
 
-Saving is deliberately *not* gated on the comparator. `spec_save` is the only persistence path and is used repeatedly while editing, and a half-finished draft legitimately differs from the released version by removals it will re-add. Enforcing a bump there would block the normal authoring loop, so the check is reported by `spec_compare` and left to the author.
+Saving is gated on the comparator only where data depends on the version. `spec_save` is the only persistence path and is used repeatedly while editing, and a half-finished draft legitimately differs from what was saved before by removals it will re-add, so an edit to a version no saved dataset uses is written as it stands. Once a saved dataset names the profile and version, a breaking change would make that dataset stop matching the profile it names: a value under a removed or renamed field is then [outside the profile](client.md#fields-the-profile-does-not-define), and a newly required field fails. `save_spec()` therefore refuses a breaking change to a version that a saved dataset uses. The refusal names the breaking changes, the datasets, and the next MAJOR version to save the profile as instead; the spec builder, `metaseed spec save` and the `spec_save` tool report it as they report any other refused save. A compatible change is written in place, since every dataset valid before is still valid.
 
 ## Ontologies Section
 
