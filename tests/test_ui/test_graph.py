@@ -102,7 +102,7 @@ class TestGraphAPI:
     async def test_graph_endpoint_returns_json(self, app, state: AppState) -> None:
         """Graph endpoint should return JSON response."""
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
+            transport=ASGITransport(app=app), base_url="http://127.0.0.1"
         ) as client:
             response = await client.get("/api/graph")
 
@@ -113,7 +113,7 @@ class TestGraphAPI:
     async def test_graph_endpoint_empty_state(self, app, state: AppState) -> None:
         """Graph endpoint with empty state returns empty arrays with entity types."""
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
+            transport=ASGITransport(app=app), base_url="http://127.0.0.1"
         ) as client:
             response = await client.get("/api/graph")
 
@@ -134,7 +134,7 @@ class TestGraphAPI:
         state.add_node("Investigation", instance)
 
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
+            transport=ASGITransport(app=app), base_url="http://127.0.0.1"
         ) as client:
             response = await client.get("/api/graph")
 

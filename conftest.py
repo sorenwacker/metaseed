@@ -92,6 +92,9 @@ def _private_datasets_dir(tmp_path_factory: pytest.TempPathFactory, monkeypatch)
     # directory grows -- without inventing a second knob. A test that sets
     # XDG_DATA_HOME itself still wins, because its monkeypatch runs later.
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path_factory.mktemp("data-home")))
+    # TestClient addresses the web interface as "testserver"; the interface
+    # answers only names it is told are its own (docs/api/cli.md, *ui*).
+    monkeypatch.setenv("METASEED_UI_ALLOWED_HOSTS", "testserver")
     # The dataset factory is a session-wide binding whose repository resolves
     # the directory when it is created; a binding left by an earlier test
     # would keep pointing at that test's directory.

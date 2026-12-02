@@ -163,6 +163,8 @@ Options:
 | `--host`, `-h` | Host to bind to (default: 127.0.0.1) |
 | `--port`, `-p` | Port to bind to (default: 8080) |
 
+The web interface has no sign-in: it acts as whoever can send it a request, with the hub token and SEEK key stored in your settings. Two checks keep that to you. A request must name the interface itself as its host: `localhost`, `127.0.0.1` or `[::1]`, the `--host` address, or a name listed, comma-separated, in `METASEED_UI_ALLOWED_HOSTS`. Any other host is refused with 400, which stops a web page that has made its own name resolve to your machine (DNS rebinding). A request that changes something (`POST`, `PUT`, `PATCH`, `DELETE`) or opens the live-update connection, and names a web page as its origin, is refused with 403 unless that page is the interface's own, so a site open in another tab cannot submit forms to it. Binding `--host` to an address other machines can reach lets them in, with your stored credentials; with `0.0.0.0` they also need the machine's name or address in `METASEED_UI_ALLOWED_HOSTS`.
+
 The web interface provides:
 
 - Visual entity browser organized by hierarchy
