@@ -72,6 +72,48 @@ def _normalize_profile_name(name: str) -> str:
     return "".join(c if c.isalnum() or c in "-_" else "-" for c in normalized)
 
 
+class BreakingChangeToUsedVersionError(ValueError):
+    """A breaking edit to a profile version that a saved dataset uses.
+
+    Saved in place, the edit would make those datasets stop matching the
+    profile they name (docs/api/schema-specs.md, *Where the rules are
+    enforced*). The profile is saved as the next MAJOR version instead.
+    """
+
+
+def _refuse_breaking_change_to_used_version(
+    spec: ProfileSpec, name: str, version_dir: Path
+) -> None:
+    """Raise when ``spec`` breaks the stored version and a dataset uses it."""
+    from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+    from metaseed.specs.compare import compare_specs
+    from metaseed.specs.loader import _parse_profile_file, profile_file_in
+
+    stored_path = profile_file_in(version_dir)
+    if stored_path is None:
+        return
+    stored = _parse_profile_file(stored_path, f"{name}:{spec.version}")
+    if stored is None:
+        return
+    breaking = compare_specs(stored, spec).breaking
+    if not breaking:
+        return
+    users = sorted(
+        info.name
+        for info in FilesystemDatasetRepository().list()
+        if _normalize_profile_name(info.profile) == name
+        and info.version == spec.version
+    )
+    if not users:
+        return
+    major = int(spec.version.split(".")[0]) + 1
+    raise BreakingChangeToUsedVersionError(
+        f"{name} {spec.version} is used by {', '.join(users)}, and this edit "
+        f"would stop them matching it: {'; '.join(c.message for c in breaking)}. "
+        f"Save it as version {major}.0 instead."
+    )
+
+
 def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
     """Save a spec to ``specs/<name>/<version>/profile.yaml``.
 
@@ -85,6 +127,8 @@ def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
     Raises:
         ValueError: If the name is empty, the version is not ``MAJOR.MINOR``,
             or the name conflicts with a built-in spec.
+        BreakingChangeToUsedVersionError: If the edit breaks a stored version
+            that a saved dataset uses.
     """
     from metaseed.specs.loader import SpecLoader
     from metaseed.specs.versioning import require_profile_version
@@ -106,6 +150,7 @@ def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
         )
 
     version_dir = _specs_subpath(safe_name, spec.version)
+    _refuse_breaking_change_to_used_version(spec, safe_name, version_dir)
     version_dir.mkdir(parents=True, exist_ok=True)
 
     # The format the profile is stored in is kept: a YAML file written beside
