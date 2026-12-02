@@ -8,6 +8,7 @@ This module assembles routes from domain-specific modules in the routes/ package
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -70,6 +71,11 @@ def create_app(
     from metaseed.ui.services.entities import EntityService
 
     app = FastAPI(title="Metaseed")
+
+    from .request_guard import LocalRequestGuard
+
+    # No sign-in, so who may send a request is the whole access control.
+    app.add_middleware(LocalRequestGuard)
 
     if state is None:
         state = AppState()
@@ -192,6 +198,13 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080) -> None:
 
     from metaseed.logging import configure_logging
 
+    from .request_guard import ALLOWED_HOSTS_VARIABLE, LOOPBACK_HOSTS, host_name
+
     configure_logging(level="INFO")
+    # The address the interface is bound to is one of its own names.
+    bound = host_name(f"[{host}]" if ":" in host else host)
+    if bound not in LOOPBACK_HOSTS and bound not in ("0.0.0.0", "[::]"):  # noqa: S104 - a wildcard names no host
+        listed = os.environ.get(ALLOWED_HOSTS_VARIABLE, "")
+        os.environ[ALLOWED_HOSTS_VARIABLE] = ",".join(filter(None, [listed, bound]))
     logger.info("Starting Metaseed UI at http://%s:%d", host, port)
     uvicorn.run(app, host=host, port=port)

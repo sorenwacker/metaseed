@@ -99,10 +99,11 @@ def test_config_blank_secret_keeps_stored_key(client):
         data={"url": "http://localhost:3001", "api_key": "keepme"},
     )
     # Re-submit with the api_key field blank (the UI never prefills a secret).
-    client.post("/settings/adapters/seek/config", data={"url": "http://elsewhere:3001"})
+    # The URL is unchanged: a changed one drops the key, so it is never sent
+    # to an address it was not entered for (test_a_changed_url_drops_the_stored_secret).
+    client.post("/settings/adapters/seek/config", data={"url": "http://localhost:3001"})
     config = settings.get_adapter_config("seek")
     assert config["api_key"] == "keepme"  # secret retained
-    assert config["url"] == "http://elsewhere:3001"  # plain field updated
 
 
 def test_config_refused_when_adapter_disabled(client):
