@@ -113,12 +113,21 @@ class Settings:
         keys, blank values, and values beginning with a script-executing URL
         scheme are dropped. Empty strings clear a field.
 
+        A changed ``url`` drops every stored secret not given in the same call:
+        a secret is sent only to the address it was entered for, so pointing
+        the adapter elsewhere cannot carry the old token along
+        (docs/guides/hub-sync.md).
+
         Raises:
             KeyError: If ``key`` is not a registered adapter.
         """
         info = adapters.get_adapter(key)  # raises KeyError for unknown keys
         allowed = {f.key for f in info.config_fields}
         current = self.get_adapter_config(key)
+        if "url" in values and str(values["url"]).strip() != current.get("url", ""):
+            for field in info.config_fields:
+                if field.secret and field.key not in values:
+                    current.pop(field.key, None)
         for field_key, value in values.items():
             if field_key not in allowed:
                 continue

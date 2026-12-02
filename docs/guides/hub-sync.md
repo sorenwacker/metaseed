@@ -12,7 +12,7 @@ The hub actions are hidden until the adapter is enabled and pointed at a hub.
    - **Access token** — the token from step 1 (required).
 3. Press **Check connection**. A working connection shows which hub account and tenant the token acts as; a failure names the cause as the hub gave it (unreachable host, a token the hub refused and why, a hub too old for the exchange). A hub that could not check a SRAM token because SRAM was unreachable is reported as *not checked*, not as a refusal.
 
-The token is stored in `settings.json` in your data directory, like the SEEK API key.
+The token is stored in `settings.json` in your data directory, like the SEEK API key. Changing the hub URL deletes the stored token, and changing the SEEK URL deletes the SEEK API key, so a secret is only ever sent to the address it was entered for; enter it again with the new address.
 
 ## Datasets
 
