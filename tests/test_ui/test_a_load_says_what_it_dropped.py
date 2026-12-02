@@ -70,3 +70,27 @@ def test_the_dataset_page_warns_about_dropped_entities() -> None:
 
     assert 'data-testid="dataset-load-warning"' in page
     assert "1 of 2 entities could not be loaded" in page
+
+
+_WITH_UNDECLARED = {**_GOOD, "factor_values": "drought level=40pr"}
+
+
+def test_a_load_counts_values_under_fields_the_profile_lacks() -> None:
+    _write("test-undeclared-load", [_WITH_UNDECLARED])
+
+    body = (
+        _client()
+        .post("/api/datasets/load", json={"name": "test-undeclared-load"})
+        .json()
+    )
+
+    assert body["undeclared"] == {"Investigation.factor_values": 1}
+
+
+def test_the_dataset_page_names_fields_the_profile_lacks() -> None:
+    _write("test-undeclared-page", [_WITH_UNDECLARED])
+
+    page = _client().get("/dataset/test-undeclared-page/edit").text
+
+    assert 'data-testid="dataset-load-warning"' in page
+    assert "Investigation.factor_values (1)" in page

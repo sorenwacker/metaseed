@@ -38,6 +38,10 @@ class DatasetInfo:
     skipped_count: int = 0
     """Entities in the file a load could not build (no ``_type``, a type the
     profile lacks, or values the entity cannot be built from); 0 for a listing."""
+    undeclared: dict[str, int] = field(default_factory=dict)
+    """How many stored values a load found under each field the profile does
+    not define, keyed ``Type.field``; kept, not dropped (docs/api/client.md).
+    Empty for a listing."""
 
     @property
     def load_status(self: Self) -> str:

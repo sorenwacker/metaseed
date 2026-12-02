@@ -14,6 +14,7 @@
 
 ### Fixed
 - **A stored value under a field the profile does not define is kept.** Loading a saved dataset dropped it, so the next save from the web interface, the MCP server or the CLI lost it; a local CropXR dataset lost 540 `CombinedSample.factor_values` that way. It is now kept beside the entity and written back (`Entity.undeclared`, `MetaseedClient.remove_undeclared`), and validation reports it as "… is not a field of <type> in this profile version", so a dataset carrying one is reported invalid where the value used to vanish silently. The entity form lists such values under **Not in this profile** with a Remove control, and `metaseed entity remove-undeclared` removes one from the command line.
+- **Opening a dataset says when it holds values outside its profile.** Such values arrive with whole datasets (a file written by a script, an import, a hub pull, or a profile edited after the data was saved), so the dataset page now names each field and how many values it holds, and the MCP `load_dataset` result carries the same counts as `undeclared`.
 
 ## v0.77.1 (261201)
 

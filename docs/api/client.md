@@ -284,6 +284,8 @@ assert client.get_entity(root.id).undeclared == {}
 
 Validation reports each one as a value issue on that field, with a message naming the entity type it is not a field of, so a dataset carrying one is not valid against its profile until the value is moved to a declared field or removed. In the web interface the entity's form lists these values under **Not in this profile**, each with a control that removes it.
 
+Such values arrive with whole datasets, not through editing, which refuses a field the profile does not define: a dataset file written by a script, an import, a pull from metaseed-hub, or a profile edited after the data was saved. Opening a dataset therefore says so. The web interface names each field and how many values it holds above the dataset's tree, and the MCP `load_dataset` result carries the same counts as `undeclared`, keyed `Type.field`.
+
 The tree format does not carry them: its `data` holds the declared fields only.
 
 ### Serialization Formats

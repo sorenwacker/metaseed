@@ -347,6 +347,41 @@ class TestMCPDatasetTools:
         list_out = json.loads(tools["list_entities"].fn())
         assert list_out["total"] == 2
 
+    def test_load_dataset_counts_values_under_fields_the_profile_lacks(self, tmp_path):
+        """The agent learns what the web page warns about (docs/api/client.md)."""
+        from metaseed.agent.mcp import server as srv
+        from metaseed.repositories.dataset_repository import DatasetData
+        from metaseed.repositories.filesystem_dataset import (
+            FilesystemDatasetRepository,
+        )
+        from metaseed.ui.dataset_manager import DatasetManagerFactory
+        from metaseed.ui.state import AppState
+
+        repo = FilesystemDatasetRepository(datasets_dir=tmp_path)
+        repo.save(
+            "test-undeclared",
+            DatasetData(
+                name="test-undeclared",
+                profile="miappe",
+                version="1.2",
+                entities=[
+                    {
+                        "_type": "Investigation",
+                        "unique_id": "INV-1",
+                        "title": "I",
+                        "factor_values": "drought level=40pr",
+                    }
+                ],
+            ),
+        )
+        srv.set_mcp_state(AppState(profile="miappe", version="1.2"))
+        srv.get_context().dataset_factory = DatasetManagerFactory(sync_repo=repo)
+        tools = create_server()._tool_manager._tools
+
+        load_out = json.loads(tools["load_dataset"].fn(name="test-undeclared"))
+
+        assert load_out["undeclared"] == {"Investigation.factor_values": 1}
+
     def test_create_entity_returns_relational_hints(self):
         """A successful create suggests children and cross-reference consumers."""
         from metaseed.agent.mcp.server import set_mcp_state
