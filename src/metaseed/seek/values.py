@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from metaseed.api.client import MetaseedClient
-    from metaseed.specs.schema import EntityDefSpec, FieldSpec, ProfileSpec
+    from metaseed.specs.schema import EntityDefSpec, FieldSpec
 
 
 # The one definition of SEEK's core fields: which metaseed field names map
@@ -180,17 +179,3 @@ def title_of(entity: EntityDefSpec | None, values: Mapping[str, Any]) -> str | N
         if isinstance(value, (str, int, float)) and str(value).strip():
             return str(value)
     return None
-
-
-def profile_of(client: MetaseedClient) -> ProfileSpec:
-    """The ProfileSpec behind a metaseed client, wherever it lives.
-
-    A dataset built from a derived spec (e.g. imported via
-    :mod:`metaseed.seek.importer`) carries its ProfileSpec in memory and has no
-    installed profile file to load; anything else loads by name. Both the SEEK
-    sync and the FDS export need this fallback, so it lives once, here.
-    """
-    from metaseed.specs.loader import SpecLoader
-
-    in_memory = client.facade.profile_spec
-    return in_memory or SpecLoader().load_profile(client.version, client.profile)

@@ -83,8 +83,7 @@ class _Tree:
         parent = self._by_node.get(node_id)
         if parent is None:
             return []
-        helper = self._client.facade.get_helper(str(parent.get("_type")))
-        nested = getattr(helper, "nested_fields", {}) or {}
+        nested = self._client.get_entity_schema(str(parent.get("_type"))).nested_fields
         field = next((f for f, t in nested.items() if t == entity_type), None)
         if field is None:
             return []

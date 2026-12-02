@@ -113,13 +113,14 @@ def validate_terms(
     client, _data = open_dataset(dataset)
     checked: list[dict[str, object]] = []
     wrong = False
+    profile = client.profile_spec
     for entity in client.serialize()["entities"]:
         entity_type = str(entity.get("_type", "?"))
-        helper = client.facade.get_helper(entity_type)
-        if helper is None:
+        entity_spec = profile.entities.get(entity_type)
+        if entity_spec is None:
             continue
         for field_name, verdict in check_entity_terms(
-            helper.spec.fields, entity
+            entity_spec.fields, entity
         ).items():
             wrong = wrong or verdict.is_problem
             checked.append(
