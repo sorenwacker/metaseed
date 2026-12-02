@@ -263,6 +263,29 @@ A skipped node takes its subtree with it. Re-parenting the orphans to the skippe
 
 `on_skip` applies to the tree format. The flat format is loaded entity by entity and already drops entities it cannot reconstruct, with a warning log.
 
+### Fields the profile does not define
+
+A stored entity can carry a value under a field name its profile does not define, most often a field that a later version of the profile renamed or removed. The flat format keeps such a value: `load()` holds it beside the entity, `serialize()` writes it back unchanged, and updating the entity's declared fields leaves it in place. Dropping it on load lost it at the next save, since the web interface and the MCP server save the dataset they loaded.
+
+`Entity.undeclared` holds them by field name (empty for most entities), and `remove_undeclared(entity_id, field)` removes one:
+
+```python
+from metaseed import MetaseedClient
+
+client = MetaseedClient("miappe", "1.2")
+client.load({"entities": [
+    {"_type": "Investigation", "unique_id": "INV-1", "title": "Drought", "retired_note": "kept"},
+]})
+(root,) = client.get_roots()
+assert client.get_entity(root.id).undeclared == {"retired_note": "kept"}
+client.remove_undeclared(root.id, "retired_note")
+assert client.get_entity(root.id).undeclared == {}
+```
+
+Validation reports each one as a value issue on that field, with a message naming the entity type it is not a field of, so a dataset carrying one is not valid against its profile until the value is moved to a declared field or removed. In the web interface the entity's form lists these values under **Not in this profile**, each with a control that removes it.
+
+The tree format does not carry them: its `data` holds the declared fields only.
+
 ### Serialization Formats
 
 **Flat format** (default):

@@ -678,7 +678,7 @@ class DatasetValidator:
                 spec = self._entity_spec(etype)
             except (FileNotFoundError, KeyError, ValueError, SpecLoadError):
                 return
-            for error in _pydantic_constraint_errors(d, spec):
+            for error in _pydantic_constraint_errors(d, spec, etype):
                 field_path = f"{p}.{error.field}" if p else error.field
                 errors.append(
                     ValidationError(

@@ -62,7 +62,9 @@ def data_with_children(node: Any, graph: Any) -> dict[str, Any]:
         :func:`field_holding` names. A child whose field is unknown is left
         out.
     """
-    data = instance_data(node.instance)
+    # Stored values the profile does not define are part of the record, so
+    # validation sees them and reports them.
+    data = {**getattr(node, "undeclared", {}), **instance_data(node.instance)}
     if not node.children:
         return data
     helper = graph.get_helper(node.entity_type)

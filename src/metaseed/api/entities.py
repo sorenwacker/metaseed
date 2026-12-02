@@ -22,12 +22,15 @@ class Entity:
         entity_type: Type of entity (e.g., "Investigation", "Study").
         data: Entity field values as a dictionary.
         parent_id: ID of parent entity if this entity has a parent.
+        undeclared: Stored values under field names the profile does not
+            define; kept and written back, and reported by validation.
     """
 
     id: str
     entity_type: str
     data: dict[str, Any]
     parent_id: str | None = None
+    undeclared: dict[str, Any] = field(default_factory=dict)
 
     @property
     def label(self) -> str:

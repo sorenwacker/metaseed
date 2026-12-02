@@ -11,6 +11,9 @@
 - A facade for a missing profile (`metaseed.miappe()`, `ProfileFacade("…")`) raises `ProfileNotFoundError`, which is also a `ValueError`, where it raised a bare `ValueError`.
 - `metaseed example` lists and exports the examples of every installed plugin, not only those inside the `metaseed` package.
 
+### Fixed
+- **A stored value under a field the profile does not define is kept.** Loading a saved dataset dropped it, so the next save from the web interface, the MCP server or the CLI lost it; a local CropXR dataset lost 540 `CombinedSample.factor_values` that way. It is now kept beside the entity and written back (`Entity.undeclared`, `MetaseedClient.remove_undeclared`), and validation reports it as "… is not a field of <type> in this profile version", so a dataset carrying one is reported invalid where the value used to vanish silently. The entity form lists such values under **Not in this profile** with a Remove control, and `metaseed entity remove-undeclared` removes one from the command line.
+
 ## v0.77.1 (261201)
 
 ### Added

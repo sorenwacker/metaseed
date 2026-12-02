@@ -24,6 +24,7 @@ from ..helpers import (
     get_nested_items_for_edit,
 )
 from .core import get_profile_display_info, profile_select_context
+from .crud import undeclared_values
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -244,5 +245,6 @@ def register_form_routes(  # noqa: C901
                 "auto_fields": auto_fields,
                 "inline_tables": inline_tables,
                 "child_entity_fields": child_entity_fields,
+                "undeclared": undeclared_values(facade, node_id),
             },
         )

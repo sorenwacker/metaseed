@@ -20,7 +20,7 @@ serves which capability, and a test fails when the three surfaces drift apart.
 | Group | What it covers |
 |---|---|
 | `metaseed dataset` | The saved datasets: list, show, create, delete, import, export, validate |
-| `metaseed entity` | The entities inside one dataset: list, show, tree, create, update, delete, bulk-update, batch-create |
+| `metaseed entity` | The entities inside one dataset: list, show, tree, create, update, delete, bulk-update, batch-create, remove-undeclared |
 | `metaseed profile` | What a profile defines: schema, relationships, fields, required, field |
 | `metaseed ontology` | Terms: search, term, suggest, list, validate |
 | `metaseed extract` | Reading metadata out of files: parse, analyze, run, validate, export |
@@ -57,6 +57,8 @@ Output is JSON, so a script reads what a person reads:
 ```bash
 metaseed dataset list | jq '.[].name'
 ```
+
+`entity show` prints a stored value under a field the profile does not define under `undeclared`, apart from `data`; `entity remove-undeclared <dataset> <entity id> <field>` removes one ([Fields the profile does not define](client.md#fields-the-profile-does-not-define)).
 
 ### Authoring a specification
 

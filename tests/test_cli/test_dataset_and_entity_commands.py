@@ -464,3 +464,49 @@ class TestEntityCommands:
             runner.invoke(app, ["entity", "list", "test-cli-bulk"]).stdout
         )
         assert [e["data"]["title"] for e in listed] == ["After", "After"]
+
+
+class TestValuesOutsideTheProfile:
+    """A stored value under a field the profile does not define (docs/api/client.md)."""
+
+    def _dataset_with_one(self) -> str:
+        name = "test-cli-undeclared"
+        _repo().save(
+            name,
+            DatasetData(
+                name=name,
+                profile="isa",
+                version="1.0",
+                entities=[
+                    {
+                        "_type": "Investigation",
+                        "_node_id": "inv",
+                        "identifier": "I1",
+                        "title": "Drought",
+                        "retired_note": "kept",
+                    }
+                ],
+            ),
+        )
+        return name
+
+    def test_show_names_it_apart_from_the_data(self) -> None:
+        name = self._dataset_with_one()
+
+        result = runner.invoke(app, ["entity", "show", name, "inv"])
+
+        shown = json.loads(result.output)
+        assert shown["undeclared"] == {"retired_note": "kept"}
+        assert "retired_note" not in shown["data"]
+
+    def test_remove_undeclared_takes_it_out_of_the_saved_dataset(self) -> None:
+        name = self._dataset_with_one()
+
+        result = runner.invoke(
+            app, ["entity", "remove-undeclared", name, "inv", "retired_note"]
+        )
+
+        assert result.exit_code == 0, result.output
+        (stored,) = _repo().load(name).entities
+        assert "retired_note" not in stored
+        assert stored["title"] == "Drought"

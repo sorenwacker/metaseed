@@ -19,6 +19,7 @@ Example:
 
 from __future__ import annotations
 
+import copy
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Self
 
@@ -305,6 +306,23 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         """
         if not self._graph.delete_entity(entity_id):
             raise EntityNotFoundError(entity_id)
+
+    def remove_undeclared(self: Self, entity_id: str, field: str) -> None:
+        """Remove a value stored under a field the profile does not define.
+
+        A loaded entity keeps such values (``Entity.undeclared``) so a save
+        does not lose them; this is how one is let go.
+
+        Args:
+            entity_id: ID of the entity.
+            field: The undeclared field name.
+
+        Raises:
+            EntityNotFoundError: If the entity is not found.
+        """
+        if self._graph.get_entity(entity_id) is None:
+            raise EntityNotFoundError(entity_id)
+        self._graph.remove_undeclared(entity_id, field)
 
     # ========================================================================
     # Tree Operations
@@ -642,6 +660,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             entity_type=node.entity_type,
             data=self._get_instance_data(node.instance),
             parent_id=node.parent_id,
+            undeclared=copy.deepcopy(node.undeclared),
         )
 
     def _convert_to_entity_node(self: Self, node: InternalEntityNode) -> EntityNode:

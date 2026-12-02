@@ -28,6 +28,8 @@ class EntityNode:
         instance: The Pydantic model instance.
         parent_id: ID of parent node, derived from reference fields.
         parent_field: The parent field that holds this node (ADR 006).
+        undeclared: Stored values under field names the profile does not
+            define, kept so a save writes them back (docs/api/client.md).
     """
 
     id: str
@@ -36,6 +38,7 @@ class EntityNode:
     parent_id: str | None = None
     parent_field: str | None = None
     children: list[EntityNode] = field(default_factory=list)
+    undeclared: dict[str, Any] = field(default_factory=dict)
 
     @property
     def label(self) -> str:

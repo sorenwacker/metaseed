@@ -106,6 +106,29 @@
 
         {% include "partials/form_sections.html" %}
 
+        {% if undeclared %}
+        {# Stored values under fields this profile version does not define. The
+           engine keeps them so a save does not lose them, and Validate reports
+           them; this is where they are seen and let go. #}
+        <div class="form-section" data-testid="section-undeclared">
+            <h3 class="form-section-title">Not in this profile</h3>
+            <p class="form-hint">Stored under fields {{ entity_type }} does not have in this profile version. They are kept and saved, and Validate reports them until they are moved to a field or removed.</p>
+            {% for name, value in undeclared.items() %}
+            <div class="form-group" data-testid="undeclared-{{ name }}">
+                <span class="form-label">{{ name }}</span>
+                <code>{{ value }}</code>
+                <button type="button" class="btn btn-secondary btn-sm"
+                        hx-delete="/entity/{{ node_id }}/undeclared/{{ name|urlencode }}"
+                        hx-target="#main"
+                        hx-swap="innerHTML"
+                        data-testid="btn-remove-undeclared-{{ name }}">
+                    Remove
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <input type="hidden" name="_action" id="form-action" value="">
 
         <div class="form-actions">
