@@ -287,7 +287,7 @@ class SpecBuilder:
         The clone keeps the source ``version``: it is a derivative *of that
         version*, and the author sets the new name and version with
         :meth:`set_metadata` before saving. A marker suffix is not an option --
-        a profile version is ``MAJOR.MINOR`` (see
+        a profile version is ``MAJOR.MINOR[.PATCH]`` (see
         :mod:`metaseed.specs.versioning`), so a suffixed draft would serialize
         to YAML that could not be loaded back.
 

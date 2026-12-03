@@ -108,7 +108,7 @@ loads `profile` at `version` as the *old* side and the active draft as the
 
 `required_bump` is what the content changes demand, `declared_bump` is what the
 draft's `version` claims relative to `version`, and `bump_satisfied` is whether
-the claim covers the demand. The tool is advisory — it reports, it does not
+the claim covers the demand. Both are one of `none`, `patch`, `minor` and `major`, in that order, and `declared_bump` can also be `downgrade`. The tool is advisory — it reports, it does not
 block `spec_save`. See
 [Profile Versioning](schema-specs.md#profile-versioning) for the classification
 table and the bump rule.

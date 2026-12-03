@@ -563,8 +563,9 @@ class ProfileSpec(BaseModel):
             vocabulary metaseed understands (e.g., "0.1", "0.2"). Changes when
             metaseed adds a construct, never because a profile was edited.
         version: Version of the **profile** itself -- this metadata standard
-            (e.g., "1.1"). Must be ``MAJOR.MINOR``: MAJOR means a dataset valid
-            under the previous version may fail, MINOR means it stays valid.
+            (e.g., "1.1", "1.2.1"). Must be ``MAJOR.MINOR[.PATCH]``: MAJOR means a
+            dataset valid under the previous version may fail, MINOR means it
+            stays valid, PATCH means only editorial text changed.
             Unrelated to ``spec_version``; see metaseed.specs.versioning.
         name: Profile name (e.g., "MIAPPE").
         display_name: Human-friendly name for UI (e.g., "MIAPPE").
@@ -592,7 +593,7 @@ class ProfileSpec(BaseModel):
     @field_validator("version")
     @classmethod
     def _version_must_be_major_minor(cls, value: str) -> str:
-        """Reject a profile version that is not ``MAJOR.MINOR``.
+        """Reject a profile version that is not ``MAJOR.MINOR[.PATCH]``.
 
         Enforced here rather than at the call sites so every entry point --
         ``SpecLoader``, YAML import, direct construction -- agrees, and so a

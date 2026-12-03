@@ -1,6 +1,6 @@
-"""Repair profile specs whose ``version`` is not ``MAJOR.MINOR``.
+"""Repair profile specs whose ``version`` is not ``MAJOR.MINOR[.PATCH]``.
 
-Since 0.22 a ``ProfileSpec.version`` must match ``^\\d+\\.\\d+$`` (see
+Since 0.22 a ``ProfileSpec.version`` must be a profile version (see
 :mod:`metaseed.specs.versioning`). Spec files written by earlier releases can
 violate that rule -- ``SpecBuilder.from_template`` used to mint versions such as
 ``1.2-dev-a1b2c3`` -- and such a file is still listed by ``metaseed profiles``
@@ -30,12 +30,12 @@ import yaml
 
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 
-RULE_CONFORMING = "already MAJOR.MINOR"
+RULE_CONFORMING = "already MAJOR.MINOR or MAJOR.MINOR.PATCH"
 RULE_QUOTED = "quoted the value (YAML parsed it as a number, not a string)"
 RULE_STRIPPED_V = "stripped the leading 'v'"
 RULE_ADDED_MINOR = "added the missing MINOR component '0'"
 RULE_DROPPED_SUFFIX = "dropped the pre-release/build suffix"
-RULE_TRUNCATED = "truncated to the first two components"
+RULE_TRUNCATED = "truncated to the first three components"
 RULE_NOT_DERIVABLE = (
     "no leading integer, so no MAJOR.MINOR version can be derived from it"
 )
@@ -70,9 +70,9 @@ class NormalizedVersion:
     """The result of applying the normalization rules to one value.
 
     Attributes:
-        value: The normalized ``MAJOR.MINOR`` version, or None if the input has
+        value: The normalized ``MAJOR.MINOR[.PATCH]`` version, or None if the input has
             no leading integer and therefore yields nothing derivable.
-        lossy: True when components beyond MAJOR.MINOR were discarded.
+        lossy: True when components beyond MAJOR.MINOR.PATCH were discarded.
         rule: Human-readable description of the rules applied, for the report.
     """
 
@@ -90,7 +90,7 @@ class SpecVersionMigration:
         old_version: The version as the file declares it.
         new_version: The normalized version, or None if none was derivable.
         outcome: Why the file is in the report.
-        lossy: True when normalizing discarded a patch (or later) component.
+        lossy: True when normalizing discarded a component beyond PATCH.
         reason: The rule applied, or the reason no repair was made.
         applied: True once the change has actually been written.
         renamed_to: The version directory the spec was moved to, if any.
@@ -119,8 +119,8 @@ def normalize_profile_version(value: str) -> NormalizedVersion:
 
     The rules, in order and combinable: strip a leading ``v``; take the leading
     run of dot-separated integers and drop any pre-release or build suffix after
-    it; pad a single integer with MINOR ``0``; truncate three or more components
-    to two (lossy, because the patch component is discarded).
+    it; pad a single integer with MINOR ``0``; truncate four or more components
+    to three (lossy, because the components beyond PATCH are discarded).
 
     Args:
         value: The version as declared in the spec file.
@@ -151,8 +151,8 @@ def normalize_profile_version(value: str) -> NormalizedVersion:
     if len(components) == 1:
         components.append("0")
         rules.append(RULE_ADDED_MINOR)
-    elif len(components) > 2:
-        components = components[:2]
+    elif len(components) > 3:
+        components = components[:3]
         lossy = True
         rules.append(RULE_TRUNCATED)
 
@@ -452,7 +452,7 @@ def _apply(migration: SpecVersionMigration) -> None:
 def migrate_spec_versions(
     dry_run: bool = True, dirs: list[Path] | None = None
 ) -> list[SpecVersionMigration]:
-    """Find and (optionally) repair specs whose version is not MAJOR.MINOR.
+    """Find and (optionally) repair specs whose version is not MAJOR.MINOR[.PATCH].
 
     Args:
         dry_run: If True (the default), report without writing anything.

@@ -125,13 +125,14 @@ def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
         Path to the saved ``profile.yaml`` file.
 
     Raises:
-        ValueError: If the name is empty, the version is not ``MAJOR.MINOR``,
+        ValueError: If the name is empty, the version is not ``MAJOR.MINOR[.PATCH]``
+            or another spelling of a version the profile already holds,
             or the name conflicts with a built-in spec.
         BreakingChangeToUsedVersionError: If the edit breaks a stored version
             that a saved dataset uses.
     """
-    from metaseed.specs.loader import SpecLoader
-    from metaseed.specs.versioning import require_profile_version
+    from metaseed.specs.loader import SpecLoader, has_profile_file
+    from metaseed.specs.versioning import other_spelling, require_profile_version
 
     # Checked before touching the filesystem: the version is also the directory
     # name, and a spec written with a malformed version could not be loaded back.
@@ -150,6 +151,14 @@ def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
         )
 
     version_dir = _specs_subpath(safe_name, spec.version)
+    # 1.2 and 1.2.0 are one version; a second directory under the other
+    # spelling would hold two specs that a lookup cannot tell apart.
+    alias = other_spelling(spec.version)
+    if alias is not None and has_profile_file(_specs_subpath(safe_name, alias)):
+        raise ValueError(
+            f"'{safe_name}' {spec.version} is the same version as the saved "
+            f"{alias}. Save it as {alias}, or as a new version."
+        )
     _refuse_breaking_change_to_used_version(spec, safe_name, version_dir)
     version_dir.mkdir(parents=True, exist_ok=True)
 

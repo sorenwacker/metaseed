@@ -63,7 +63,7 @@ def _status(builder: SpecBuilder) -> dict[str, Any]:
     }
 
 
-_BUMP_RANK = {"downgrade": -1, "none": 0, "minor": 1, "major": 2}
+_BUMP_RANK = {"downgrade": -1, "none": 0, "patch": 1, "minor": 2, "major": 3}
 """Orders bump levels so a declared bump can be checked against a required one."""
 
 
@@ -89,7 +89,7 @@ def _comparison_payload(
     """Render a draft-versus-release comparison as the tool's JSON result.
 
     Raises:
-        ValueError: If either version is not ``MAJOR.MINOR``.
+        ValueError: If either version is not ``MAJOR.MINOR[.PATCH]``.
     """
     from metaseed.specs.compare import compare_specs
     from metaseed.specs.versioning import declared_bump

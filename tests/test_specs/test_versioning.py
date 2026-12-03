@@ -28,6 +28,7 @@ from metaseed.specs.versioning import (
     PROFILE_VERSION_PATTERN,
     check_profile_version,
     declared_bump,
+    parse_profile_version,
 )
 from tests.builtin_specs import read_profile_file, shipped_profile_files
 
@@ -55,15 +56,30 @@ def _spec(version: str = "1.0", **overrides: object) -> ProfileSpec:
 
 
 class TestVersionFormat:
-    """`version` is MAJOR.MINOR and nothing else."""
+    """`version` is MAJOR.MINOR or MAJOR.MINOR.PATCH and nothing else."""
 
     @pytest.mark.parametrize("version", ["1.0", "0.4", "1.1", "12.3", "1.11", "10.0"])
     def test_major_minor_is_accepted(self, version: str) -> None:
         assert _spec(version).version == version
 
+    @pytest.mark.parametrize("version", ["1.2.1", "1.0.0", "0.4.10"])
+    def test_major_minor_patch_is_accepted(self, version: str) -> None:
+        assert _spec(version).version == version
+
     @pytest.mark.parametrize(
         "version",
-        ["1", "1.0.0", "1.1-dev", "1.1-dev-a1b2c3", "v1.1", "latest", "", "1.", ".1"],
+        [
+            "1",
+            "1.2.3.4",
+            "1.2.",
+            "1.1-dev",
+            "1.1-dev-a1b2c3",
+            "v1.1",
+            "latest",
+            "",
+            "1.",
+            ".1",
+        ],
     )
     def test_anything_else_is_rejected(self, version: str) -> None:
         with pytest.raises(ValueError):
@@ -75,8 +91,8 @@ class TestVersionFormat:
 
         message = str(excinfo.value)
         assert "1.1-dev-a1b2c3" in message
-        assert "MAJOR.MINOR" in message
-        assert r"^\d+\.\d+$" in message
+        assert "MAJOR.MINOR.PATCH" in message
+        assert PROFILE_VERSION_PATTERN.pattern in message
 
     def test_check_returns_the_message_instead_of_raising(self) -> None:
         assert check_profile_version("1.0") is None
@@ -256,10 +272,25 @@ class TestDeclaredBump:
             ("1.1", "1.0", "downgrade"),
             ("2.0", "1.9", "downgrade"),
             ("1.9", "2.0", "major"),
+            ("1.2", "1.2.1", "patch"),
+            ("1.2.0", "1.2.1", "patch"),
+            ("1.2.1", "1.3", "minor"),
+            ("1.2.1", "2.0.0", "major"),
+            ("1.2", "1.2.0", "none"),
+            ("1.2.1", "1.2", "downgrade"),
         ],
     )
     def test_classification(self, old: str, new: str, expected: str) -> None:
         assert declared_bump(old, new) == expected
+
+    @pytest.mark.parametrize(
+        ("value", "parts"),
+        [("1.2", (1, 2, 0)), ("1.2.0", (1, 2, 0)), ("1.2.1", (1, 2, 1))],
+    )
+    def test_a_missing_patch_is_zero(
+        self, value: str, parts: tuple[int, int, int]
+    ) -> None:
+        assert parse_profile_version(value) == parts
 
     def test_a_malformed_version_is_an_error(self) -> None:
         with pytest.raises(ValueError, match=r"MAJOR\.MINOR"):
@@ -331,6 +362,55 @@ class TestSaveRefusesAnUnloadableVersion:
 
         assert list(tmp_path.iterdir()) == []
 
+    def test_save_spec_refuses_the_other_spelling_of_a_saved_version(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """`1.2` and `1.2.0` are one version, so a profile cannot hold both."""
+        from metaseed.specs import persistence
+
+        monkeypatch.setattr(persistence, "get_custom_specs_dir", lambda: tmp_path)
+        first = _spec("1.2")
+        first.name = "my-cinema"
+        persistence.save_spec(first)
+        second = _spec("1.2.0", description="another edit")
+        second.name = "my-cinema"
+
+        with pytest.raises(ValueError, match=r"1\.2\.0.*1\.2\b"):
+            persistence.save_spec(second)
+
+        assert sorted(p.name for p in (tmp_path / "my-cinema").iterdir()) == ["1.2"]
+
+
+class TestEitherSpellingFindsTheSpec:
+    """A lookup by `1.2.0` finds a spec stored as `1.2`, and the reverse."""
+
+    def _write(self, base: Path, directory: str) -> None:
+        d = base / "metaseed" / "specs" / "spelled" / directory
+        d.mkdir(parents=True)
+        (d / "profile.yaml").write_text(
+            yaml.safe_dump(
+                {
+                    "name": "spelled",
+                    "version": directory,
+                    "root_entity": "Thing",
+                    "entities": {
+                        "Thing": {"fields": [{"name": "id", "type": "string"}]}
+                    },
+                }
+            )
+        )
+
+    @pytest.mark.parametrize(("stored", "asked"), [("1.2", "1.2.0"), ("1.2.0", "1.2")])
+    def test_the_other_spelling_loads_the_stored_spec(
+        self, tmp_path, monkeypatch, stored: str, asked: str
+    ) -> None:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+        self._write(tmp_path, stored)
+
+        spec = SpecLoader().load_profile(version=asked, profile="spelled")
+
+        assert spec.version == stored
+
 
 class TestLoaderConstraintInjection:
     """Loading must not invent an empty constraints block.
@@ -399,6 +479,20 @@ class TestVersionOrdering:
             "1.9",
             "1.10",
         ]
+
+    def test_a_patch_sorts_between_its_minor_and_the_next(self) -> None:
+        from metaseed.specs.versioning import version_sort_key
+
+        assert sorted(["1.10", "1.2.1", "1.2"], key=version_sort_key) == [
+            "1.2",
+            "1.2.1",
+            "1.10",
+        ]
+
+    def test_both_spellings_of_one_version_sort_equal(self) -> None:
+        from metaseed.specs.versioning import version_sort_key
+
+        assert version_sort_key("1.2") == version_sort_key("1.2.0")
 
     def test_a_malformed_version_sorts_first_not_crashes(self) -> None:
         """A stray directory name must not take 'latest' from a real version."""

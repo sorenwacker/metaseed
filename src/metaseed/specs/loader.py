@@ -360,14 +360,22 @@ class SpecLoader:
         Returns:
             Path to profile file or None if not found.
         """
+        from metaseed.specs.versioning import other_spelling
+
         profile = (profile or self._default_profile).lower()
+        # 1.2 and 1.2.0 are one version, stored under whichever spelling the
+        # author used.
+        spellings = [version]
+        if (alias := other_spelling(version)) is not None:
+            spellings.append(alias)
 
         # Search user specs first, then built-in
         for specs_dir in self._specs_dirs:
-            version_dir = _inside(specs_dir, profile, version)
-            profile_path = profile_file_in(version_dir) if version_dir else None
-            if profile_path is not None:
-                return profile_path
+            for spelling in spellings:
+                version_dir = _inside(specs_dir, profile, spelling)
+                profile_path = profile_file_in(version_dir) if version_dir else None
+                if profile_path is not None:
+                    return profile_path
 
         return None
 

@@ -107,22 +107,22 @@ class TestNormalizeProfileVersion:
         """'1.2+build.5' -> '1.2'."""
         assert normalize_profile_version("1.2+build.5").value == "1.2"
 
-    def test_three_components_truncate_and_are_lossy(self):
-        """'1.2.3' -> '1.2', flagged lossy because the patch is discarded."""
+    def test_a_patch_component_is_kept(self):
+        """'1.2.3' is MAJOR.MINOR.PATCH and normalizes to itself."""
         result = normalize_profile_version("1.2.3")
-        assert result.value == "1.2"
-        assert result.lossy is True
+        assert result.value == "1.2.3"
+        assert result.lossy is False
 
     def test_four_components_truncate_and_are_lossy(self):
-        """'1.2.3.4' -> '1.2', also lossy."""
+        """'1.2.3.4' -> '1.2.3', lossy because the fourth component is discarded."""
         result = normalize_profile_version("1.2.3.4")
-        assert result.value == "1.2"
+        assert result.value == "1.2.3"
         assert result.lossy is True
 
     def test_rules_combine(self):
-        """'v1.2.3-rc1' -> '1.2', lossy: strip, truncate and suffix at once."""
-        result = normalize_profile_version("v1.2.3-rc1")
-        assert result.value == "1.2"
+        """'v1.2.3.4-rc1' -> '1.2.3', lossy: strip, truncate and suffix at once."""
+        result = normalize_profile_version("v1.2.3.4-rc1")
+        assert result.value == "1.2.3"
         assert result.lossy is True
 
     @pytest.mark.parametrize("value", ["draft", "latest", "", "v", "release-2"])
@@ -327,18 +327,24 @@ class TestApply:
 class TestLossy:
     """Truncating a patch component is reported, not hidden."""
 
-    def test_three_component_version_is_flagged_lossy(self, tmp_path):
-        """'1.2.3' migrates to '1.2' and the report says information was dropped."""
-        write_spec(tmp_path, "cinema", "1.2.3", "1.2.3")
+    def test_four_component_version_is_flagged_lossy(self, tmp_path):
+        """'1.2.3.4' migrates to '1.2.3' and the report says information was dropped."""
+        write_spec(tmp_path, "cinema", "1.2.3.4", "1.2.3.4")
 
         migration = only(migrate_spec_versions(dry_run=True, dirs=[tmp_path]))
 
-        assert migration.new_version == "1.2"
+        assert migration.new_version == "1.2.3"
         assert migration.lossy is True
+
+    def test_a_patch_version_is_not_reported(self, tmp_path):
+        """'1.2.3' already conforms, so nothing is reported for it."""
+        write_spec(tmp_path, "cinema", "1.2.3", "1.2.3")
+
+        assert migrate_spec_versions(dry_run=True, dirs=[tmp_path]) == []
 
     def test_lossy_is_not_a_failure(self, tmp_path):
         """A lossy repair still succeeds; --apply exits 0."""
-        write_spec(tmp_path, "cinema", "1.2.3", "1.2.3")
+        write_spec(tmp_path, "cinema", "1.2.3.4", "1.2.3.4")
 
         migrations = migrate_spec_versions(dry_run=False, dirs=[tmp_path])
 
@@ -459,14 +465,14 @@ class TestReportOutput:
 
     def test_report_lists_path_versions_and_flags(self, tmp_path, capsys):
         """One line per non-conforming spec plus a summary."""
-        write_spec(tmp_path, "cinema", "1.2.3", "1.2.3")
+        write_spec(tmp_path, "cinema", "1.2.3.4", "1.2.3.4")
         write_spec(tmp_path, "theatre", "draft", "draft")
 
         migrations = migrate_spec_versions(dry_run=True, dirs=[tmp_path])
         print_migration_report(migrations, dry_run=True)
 
         out = capsys.readouterr().out
-        assert "1.2.3" in out
+        assert "1.2.3.4" in out
         assert "LOSSY" in out
         assert "NEEDS MANUAL FIX" in out
         assert "draft" in out
