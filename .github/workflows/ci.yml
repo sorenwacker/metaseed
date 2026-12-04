@@ -108,11 +108,8 @@ jobs:
 
   audit:
     runs-on: ubuntu-latest
-    # Advisory: a newly-disclosed CVE in a transitive dependency must not block
-    # an unrelated PR — the vulnerability DB updates independently of this code.
     # Runs alongside the release suite (version tags) and on manual dispatch.
     if: github.event_name != 'pull_request'
-    continue-on-error: true
     steps:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
 
@@ -124,9 +121,21 @@ jobs:
         # isolated environment.
         run: uv python install 3.12
 
-      - name: Audit dependencies for known vulnerabilities
-        # Audit the full locked closure — base + all extras + dev group — so a CVE
-        # in an optional adapter dep (metaseed[pride], dcat, …) is caught too.
+      - name: Export the third-party dependency pins
+        # The full locked closure -- base, all extras and the dev group -- so a
+        # CVE in an optional adapter dependency is caught too. The workspace's
+        # own distributions are left out: they are not on PyPI at the version a
+        # checkout reports, and pip-audit stopped on them (#504). Not advisory:
+        # an export that fails means nothing was audited.
         run: |
-          uv export --format requirements-txt --no-emit-project --no-hashes --all-extras \
-            | uvx --python 3.12 pip-audit --requirement /dev/stdin
+          uv export --frozen --format requirements-txt --no-emit-workspace --no-hashes \
+            --all-extras --output-file audit-requirements.txt
+
+      - name: Audit dependencies for known vulnerabilities
+        # Advisory: a newly disclosed CVE in a transitive dependency must not
+        # block an unrelated release; the vulnerability database changes
+        # independently of this code. The pins are exact, so they are audited
+        # as listed, without a resolver that could fail first.
+        continue-on-error: true
+        run: |
+          uvx --python 3.12 pip-audit --requirement audit-requirements.txt --no-deps --disable-pip
