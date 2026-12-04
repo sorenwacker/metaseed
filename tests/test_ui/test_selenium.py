@@ -686,6 +686,15 @@ class TestValidation:
 
 
 @pytest.mark.ui
+def _export_button(driver):
+    """Export Excel, once the dataset toolbar that holds it is visible."""
+    return WebDriverWait(driver, 5).until(
+        EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, "[data-testid='btn-export']")
+        )
+    )
+
+
 class TestExcelExport:
     """Test Excel export functionality."""
 
@@ -704,8 +713,8 @@ class TestExcelExport:
         # After creation, we're already in edit mode
         assert element_exists(browser, "btn-update")
 
-        # Verify export button is visible in edit mode
-        assert element_exists(browser, "btn-export")
+        # The toolbar arrives after the save (#505); wait until it is shown.
+        assert _export_button(browser).is_displayed()
 
     def test_export_button_not_in_create_mode(self, browser):
         """Export button should not be visible when creating a new entity."""
@@ -734,8 +743,7 @@ class TestExcelExport:
         assert element_exists(browser, "btn-update")
 
         # Get export button href
-        export_btn = browser.find_element(By.CSS_SELECTOR, "[data-testid='btn-export']")
-        export_url = export_btn.get_attribute("href")
+        export_url = _export_button(browser).get_attribute("href")
 
         # Verify export URL is correct
         assert "/export" in export_url

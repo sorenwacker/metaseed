@@ -44,7 +44,7 @@ A field that holds entities, a list of entities or a single entity, is rendered 
 
 ### Dataset toolbar
 
-The open dataset's toolbar (Validate, List, Graph, the exports, Import) is one partial, `partials/dataset_toolbar.html`, shown on the dataset page and above every record form, so the graph can be switched on beside the record being edited. The form's first crumb, **Entities**, returns to the open dataset's page, `/dataset/<name>/edit`.
+The open dataset's toolbar (Validate, List, Graph, the exports, Import) is one partial, `partials/dataset_toolbar.html`, shown on the dataset page and above every record form, so the graph can be switched on beside the record being edited. The form's first crumb, **Entities**, returns to the open dataset's page, `/dataset/<name>/edit`. **New Dataset** opens the first record's form without a page load, so that page has no toolbar yet; it holds an empty slot instead, which on the first `entityCreated` event loads the toolbar from `/dataset-bar` and replaces itself with it. A toolbar already on the page is not redrawn, so the List and Graph switches keep their state. Before the first record is saved the new dataset has nothing to validate or export, and the slot stays empty.
 
 ### Editing a row's record
 
