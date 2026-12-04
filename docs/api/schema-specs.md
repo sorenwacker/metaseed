@@ -57,7 +57,7 @@ validation_rules:
 |-------|----------|-------------|
 | `spec_version` | no | Specification format version (default: "0.1") |
 | `name` | yes | Profile identifier (lowercase, hyphens) |
-| `version` | yes | Profile version, `MAJOR.MINOR` (e.g., "1.0", "2.1") — see [Profile Versioning](#profile-versioning) |
+| `version` | yes | Profile version, `MAJOR.MINOR` or `MAJOR.MINOR.PATCH` (e.g., "1.0", "2.1", "1.2.1") — see [Profile Versioning](#profile-versioning) |
 | `display_name` | no | Human-friendly name for UI |
 | `description` | no | Profile description |
 | `ontology` | no | Base ontology prefix (e.g., PPEO, OBI) |
@@ -106,18 +106,21 @@ A profile at `version` `1.2` written in `spec_version` `0.6` is normal: the two 
 
 ### Version format
 
-`version` is `MAJOR.MINOR`: exactly two dot-separated runs of digits, matching `^\d+\.\d+$`. `"1.0"`, `"0.4"` and `"12.3"` are valid; `"1"`, `"1.0.0"`, `"1.1-dev"`, `"v1.1"` and `"latest"` are not. A non-conforming value is rejected when the spec is validated, in an error naming the offending value and the rule.
+`version` is `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`: two or three dot-separated runs of digits, matching `^\d+\.\d+(\.\d+)?$`. `"1.0"`, `"0.4"`, `"12.3"` and `"1.2.1"` are valid; `"1"`, `"1.2.3.4"`, `"1.1-dev"`, `"v1.1"` and `"latest"` are not. A non-conforming value is rejected when the spec is validated, in an error naming the offending value and the rule.
+
+A missing PATCH is zero: `1.2` and `1.2.0` are the same version. They sort and compare equal, a lookup by either spelling finds the spec, and a profile cannot hold one spec under each spelling; saving the second is refused.
 
 A spec file written before this rule existed is listed but cannot be loaded. [`metaseed migrate-specs`](cli.md#migrate-specs) finds those files and normalizes the value.
-
-There is no patch component. A spec has no implementation that can be fixed independently of its content: every content change either keeps existing datasets valid or does not.
 
 | Component | Meaning |
 |-----------|---------|
 | MAJOR | **Breaking.** A dataset that validated under the previous version may fail under this one. |
-| MINOR | **Compatible.** Additive: every dataset valid under the previous version is still valid. |
+| MINOR | **Compatible.** Every dataset valid under the previous version is still valid, and the profile accepts, describes or exports something it did not before. |
+| PATCH | **Editorial.** Only text a reader sees changed: a `description`, `display_name`, `label` or `example`. Validation, exports and identifiers behave exactly as under the previous version. |
 
-The bump is a claim about datasets, not about effort. Narrowing `Credit.role` to an enum is a one-line edit and a MAJOR change.
+The bump is a claim about datasets, not about effort. Narrowing `Credit.role` to an enum is a one-line edit and a MAJOR change; correcting a typo in its description is a PATCH. The [comparator](#comparing-versions) states which of the three a pair of specs needs.
+
+A profile that tracks the version of an external model can carry that model's three-part number, for example `1.2.1` for release 1.2.1 of the model, provided the change between the two releases is of the kind the number claims.
 
 ### Content hash
 
@@ -163,7 +166,9 @@ required_bump(old_spec, new_spec)  # same value, without the change list
 
 `compare_specs` returns a `SpecComparison`: `changes` (all of them, in a stable order), `breaking` and `compatible` (the two partitions), and `required_bump`. Each `SpecChange` carries `kind`, `compatibility`, `target` (`Entity` or `Entity.field`), a human-readable `message`, and the `old` / `new` values behind it.
 
-`required_bump` is `"major"` if any change is breaking, `"minor"` if there are only compatible changes, and `"none"` if the two specs have identical content.
+`required_bump` is `"major"` if any change is breaking, `"minor"` if there are only compatible changes and at least one of them is not editorial, `"patch"` if every change is editorial (below), and `"none"` if the two specs have identical content.
+
+A change is **editorial** when it is a `field_metadata_changed`, `entity_metadata_changed` or `profile_metadata_changed` change to `description`, `display_name`, `label` or `example` only. The other attributes in that row of the table (`ontology_term`, `codename`, `unit`, `tier`, `dcat`, `is_label`) stay compatible but not editorial: they change what an export emits or how a record is labelled, so they need a MINOR bump.
 
 #### Classification
 
@@ -209,9 +214,9 @@ Three rules resolve the cases classification cannot decide by inspection, all er
 
 | Point | Behavior |
 |-------|----------|
-| `ProfileSpec` validation | Rejects a `version` that is not `MAJOR.MINOR`. Applies on load, on `model_validate`, and on YAML import. |
+| `ProfileSpec` validation | Rejects a `version` that is not `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`. Applies on load, on `model_validate`, and on YAML import. |
 | `SpecBuilder.validate()` | Reports a malformed `version` as an issue alongside structural issues, so an in-progress draft can be edited freely and checked before saving. |
-| `save_spec()` | Refuses to write a spec whose `version` is malformed, since the resulting file could not be loaded back, and a breaking change to a version a saved dataset uses (below). |
+| `save_spec()` | Refuses to write a spec whose `version` is malformed, since the resulting file could not be loaded back; a spec whose version another spec of the profile already holds under the other spelling (`1.2` beside `1.2.0`); and a breaking change to a version a saved dataset uses (below). |
 | [`spec_compare`](spec-builder-mcp.md) MCP tool | Compares the active draft against a released version and reports the required bump, before a save is attempted. |
 
 Saving is gated on the comparator only where data depends on the version. `spec_save` is the only persistence path and is used repeatedly while editing, and a half-finished draft legitimately differs from what was saved before by removals it will re-add, so an edit to a version no saved dataset uses is written as it stands. Once a saved dataset names the profile and version, a breaking change would make that dataset stop matching the profile it names: a value under a removed or renamed field is then [outside the profile](client.md#fields-the-profile-does-not-define), and a newly required field fails. `save_spec()` therefore refuses a breaking change to a version that a saved dataset uses. The refusal names the breaking changes, the datasets, and the next MAJOR version to save the profile as instead; the spec builder, `metaseed spec save` and the `spec_save` tool report it as they report any other refused save. A compatible change is written in place, since every dataset valid before is still valid.

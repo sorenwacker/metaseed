@@ -275,6 +275,21 @@ class TestSpecBuilderRoutes:
         assert 'name="name"' in response.text
         assert 'name="version"' in response.text
 
+    def test_the_version_field_states_and_checks_the_format(self, client):
+        """The field carries the library's pattern and says which forms it takes."""
+        from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
+
+        client.get("/spec-builder/new")
+        html = client.get("/spec-builder/profile-metadata").text
+
+        field = re.search(r'<input[^>]*name="version"[^>]*>', html)
+        assert field is not None
+        pattern = re.search(r'pattern="([^"]+)"', field.group(0))
+        assert pattern is not None, "the version input has no pattern"
+        assert f"^{pattern.group(1)}$" == PROFILE_VERSION_PATTERN.pattern
+        hint = html[field.end() :].split("</div>", 1)[0]
+        assert "MAJOR.MINOR" in hint and "1.2.1" in hint
+
     def test_profile_metadata_update(self, client):
         """Update profile metadata."""
         client.get("/spec-builder/new")

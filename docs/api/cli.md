@@ -285,7 +285,7 @@ metaseed migrate
 
 ### migrate-specs
 
-Repair profile specs whose `version` is not `MAJOR.MINOR`. Since 0.22 a `version` that does not match `^\d+\.\d+$` is rejected on load (see [Profile Versioning](schema-specs.md#profile-versioning)), so a spec written by an earlier release is listed but cannot be loaded. This command finds those files and rewrites the offending value.
+Repair profile specs whose `version` is not `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`. Since 0.22 a `version` that does not match the format is rejected on load (see [Profile Versioning](schema-specs.md#profile-versioning)), so a spec written by an earlier release is listed but cannot be loaded. This command finds those files and rewrites the offending value.
 
 ```bash
 # Report what would change; writes nothing (default)
@@ -299,21 +299,21 @@ Both the built-in specs directory and the user specs directory (`~/.local/share/
 
 #### Normalization rules
 
-The rules combine: in `v1.2.3-rc1` the `v` is stripped, the `-rc1` suffix dropped and the third component truncated, giving `1.2` (LOSSY).
+The rules combine: in `v1.2.3.4-rc1` the `v` is stripped, the `-rc1` suffix dropped and the fourth component truncated, giving `1.2.3` (LOSSY).
 
 | Stored `version` | Rule | Result |
 |------------------|------|--------|
-| `'1.2'` | already `MAJOR.MINOR` | unchanged, not reported as a change |
+| `'1.2'`, `'1.2.3'` | already `MAJOR.MINOR` or `MAJOR.MINOR.PATCH` | unchanged, not reported as a change |
 | `v1.2` | a leading `v` is not part of the version | `'1.2'` |
 | `1` | a single integer names a MAJOR only; MINOR is `0` | `'1.0'` |
 | `1.2-dev-a1b2c3`, `1.2-rc1`, `1.2+build.5` | a pre-release or build suffix is not a profile version component | `'1.2'` |
-| `1.2.3` | only two components exist; the rest is discarded | `'1.2'`, reported **LOSSY** |
+| `1.2.3.4` | only three components exist; the rest is discarded | `'1.2.3'`, reported **LOSSY** |
 | `1.0` unquoted | YAML reads it as a number, and `version` is a string | `'1.0'` |
 | `draft`, `latest`, `` (empty) | no leading integer, so no version is derivable | unchanged, reported **NEEDS MANUAL FIX** |
 
 The value is always written quoted, which is also what `SpecBuilder.to_yaml()` produces. That is what the unquoted-number row is about: `version: 1` is an integer to YAML and `version: 1.0` a float, and a `version` that is not a string fails to load for that reason alone, digits notwithstanding.
 
-`1.2.3 -> 1.2` is flagged LOSSY because the patch component is discarded: two files that differed only in patch normalize to the same version, and nothing records which was which. A value with no leading integer is never guessed — the file is left alone and the report names it, its path, and the rule it failed.
+`1.2.3.4 -> 1.2.3` is flagged LOSSY because the fourth component is discarded: two files that differed only there normalize to the same version, and nothing records which was which. A value with no leading integer is never guessed — the file is left alone and the report names it, its path, and the rule it failed.
 
 #### What is written
 
@@ -336,7 +336,7 @@ One entry per non-conforming spec — its path, the old version, either the new 
 | Label | Meaning |
 |-------|---------|
 | `[WOULD REPAIR]` / `[REPAIRED]` | the version was normalized; the two words distinguish a dry run from a write |
-| `[LOSSY]` | added to a repair that discarded a patch component |
+| `[LOSSY]` | added to a repair that discarded a component beyond PATCH |
 | `[NEEDS MANUAL FIX]` | no version derivable, or the value is not on a top-level `version:` line and so cannot be replaced without reformatting; file untouched |
 | `[COLLISION]` | repair refused to avoid two specs at one name+version |
 | `[ERROR]` | the file could not be read, parsed, or written |

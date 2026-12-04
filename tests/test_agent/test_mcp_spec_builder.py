@@ -753,6 +753,35 @@ class TestSpecCompare:
         assert result["bump_satisfied"] is True
         assert result["breaking"] == []
 
+    def test_an_editorial_edit_is_satisfied_by_a_patch_bump(self, server):
+        call(server, "spec_clone", profile="miappe", version="1.2")
+        call(
+            server, "spec_set_metadata", description="MIAPPE, reworded", version="1.2.1"
+        )
+
+        result = call(server, "spec_compare", profile="miappe", version="1.2")
+
+        assert result["required_bump"] == "patch"
+        assert result["declared_bump"] == "patch"
+        assert result["bump_satisfied"] is True
+
+    def test_a_patch_bump_does_not_cover_an_added_field(self, server):
+        call(server, "spec_clone", profile="miappe", version="1.2")
+        call(
+            server,
+            "spec_add_field",
+            entity="Investigation",
+            name="funding_statement",
+            field_type="string",
+        )
+        call(server, "spec_set_metadata", version="1.2.1")
+
+        result = call(server, "spec_compare", profile="miappe", version="1.2")
+
+        assert result["required_bump"] == "minor"
+        assert result["declared_bump"] == "patch"
+        assert result["bump_satisfied"] is False
+
     def test_a_malformed_draft_version_is_reported(self, server):
         call(server, "spec_clone", profile="miappe", version="1.2")
         call(server, "spec_set_metadata", version="1.3-dev")

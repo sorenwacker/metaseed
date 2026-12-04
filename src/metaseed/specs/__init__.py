@@ -1,7 +1,7 @@
 """Schema specification module.
 
 This module provides the spec loader, the schema models for parsing profile YAML
-specifications, and the versioning tools built on them: the ``MAJOR.MINOR``
+specifications, and the versioning tools built on them: the ``MAJOR.MINOR[.PATCH]``
 profile version rule, the canonical content hash, and the breaking-change
 comparator that decides which version bump a set of edits requires.
 

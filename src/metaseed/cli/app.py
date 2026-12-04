@@ -497,9 +497,9 @@ def migrate_spec_versions(
         bool, typer.Option("--apply", help="Write changes (default is dry run)")
     ] = False,
 ) -> None:
-    """Repair profile specs whose version is not MAJOR.MINOR.
+    """Repair profile specs whose version is not MAJOR.MINOR[.PATCH].
 
-    Since 0.22 a spec version must match ^\\d+\\.\\d+$, so a spec written by an
+    Since 0.22 a spec version must be MAJOR.MINOR or MAJOR.MINOR.PATCH, so a spec written by an
     earlier release (for example version '1.2-dev-a1b2c3') is listed but cannot
     be loaded. This scans the built-in and user spec directories and normalizes
     those values, rewriting the version and nothing else.

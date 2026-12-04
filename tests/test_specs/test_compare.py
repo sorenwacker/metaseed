@@ -572,6 +572,45 @@ class TestRequiredBump:
 
         assert required_bump(base(), new) == "major"
 
+    def test_editorial_changes_alone_require_a_patch_bump(self) -> None:
+        """Descriptions, display names, labels and examples change no behaviour."""
+        new = base()
+        new.display_name = "Cinema archive"
+        new.entities["Film"].description = "A motion picture, of any length"
+        field_of(new, "Film", "title").description = "The release title"
+        field_of(new, "Film", "title").label = "Title"
+        field_of(new, "Film", "title").example = "Metropolis"
+
+        assert required_bump(base(), new) == "patch"
+
+    @pytest.mark.parametrize(
+        ("attribute", "value"),
+        [("ontology_term", "EFO:0000001"), ("codename", "ttl"), ("unit", "min")],
+    )
+    def test_a_compatible_change_that_is_not_editorial_requires_minor(
+        self, attribute: str, value: str
+    ) -> None:
+        new = base()
+        setattr(field_of(new, "Film", "title"), attribute, value)
+
+        assert required_bump(base(), new) == "minor"
+
+    def test_an_editorial_change_beside_an_added_field_requires_minor(self) -> None:
+        new = base()
+        field_of(new, "Film", "title").description = "The release title"
+        new.entities["Film"].fields.append(
+            FieldSpec(name="tagline", type=FieldType.STRING)
+        )
+
+        assert required_bump(base(), new) == "minor"
+
+    def test_an_editorial_change_beside_a_breaking_one_requires_major(self) -> None:
+        new = base()
+        field_of(new, "Film", "title").description = "The release title"
+        field_of(new, "Credit", "person").required = True
+
+        assert required_bump(base(), new) == "major"
+
 
 class TestComparisonSurface:
     def test_the_comparison_partitions_and_reports_the_bump(self) -> None:

@@ -8,10 +8,11 @@ A profile spec carries two unrelated version fields, and confusing them is easy:
   as MIAPPE. It changes when the standard's entities, fields, or constraints
   change. This module governs that field only.
 
-A profile version is ``MAJOR.MINOR``. MAJOR means a dataset that validated under
-the previous version may fail under this one; MINOR means every dataset valid
-under the previous version is still valid. Whether a given edit forces a MAJOR
-bump is decided by :mod:`metaseed.specs.compare`, not here.
+A profile version is ``MAJOR.MINOR`` or ``MAJOR.MINOR.PATCH``, a missing PATCH
+being zero. MAJOR means a dataset that validated under the previous version may
+fail under this one; MINOR means every dataset valid under the previous version
+is still valid; PATCH means only editorial text changed. Which bump a given edit
+needs is decided by :mod:`metaseed.specs.compare`, not here.
 
 The content hash answers a different question. A version number says how a spec
 relates to its predecessor; it does not identify a spec. Two files can both
@@ -31,12 +32,12 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from metaseed.specs.schema import ProfileSpec
 
-PROFILE_VERSION_PATTERN: re.Pattern[str] = re.compile(r"^\d+\.\d+$")
-"""The only accepted shape of ``ProfileSpec.version``: ``MAJOR.MINOR``.
+PROFILE_VERSION_PATTERN: re.Pattern[str] = re.compile(r"^\d+\.\d+(\.\d+)?$")
+"""The accepted shape of ``ProfileSpec.version``: ``MAJOR.MINOR[.PATCH]``.
 
-There is no patch component. A spec has no implementation that can be fixed
-independently of its content: every content change either keeps existing
-datasets valid or does not, and that is what the two components record.
+PATCH records an editorial change -- descriptions, display names, labels,
+examples -- that leaves validation, exports and identifiers as they were.
+``1.2`` and ``1.2.0`` are the same version.
 """
 
 HASH_ALGORITHM = "sha256"
@@ -50,10 +51,10 @@ def version_sort_key(version: str) -> tuple[int, tuple[int, ...] | str]:
     """A sort key that orders versions numerically: ``1.9`` before ``1.10``.
 
     Both "latest version" answers sorted version strings as text, so releasing
-    1.10 after 1.9 made *latest* step backwards to 1.9. Versions are
-    ``MAJOR.MINOR`` by the format rule; anything unparseable — a stray
-    directory name — sorts before every real version rather than crashing or
-    winning.
+    1.10 after 1.9 made *latest* step backwards to 1.9. A profile version's
+    missing PATCH is zero, so ``1.2`` and ``1.2.0`` get the same key; anything
+    unparseable — a stray directory name — sorts before every real version
+    rather than crashing or winning.
 
     Args:
         version: The version string, usually a spec directory name.
@@ -63,7 +64,9 @@ def version_sort_key(version: str) -> tuple[int, tuple[int, ...] | str]:
     """
     parts = version.split(".")
     if parts and all(part.isdigit() for part in parts):
-        return (1, tuple(int(part) for part in parts))
+        numbers = [int(part) for part in parts]
+        numbers += [0] * (3 - len(numbers))
+        return (1, tuple(numbers))
     return (0, version)
 
 
@@ -88,11 +91,12 @@ def check_profile_version(value: str) -> str | None:
     if PROFILE_VERSION_PATTERN.match(value):
         return None
     return (
-        f"profile version {value!r} is not MAJOR.MINOR: it must match "
-        f"{PROFILE_VERSION_PATTERN.pattern} (for example '1.0' or '2.1'). "
-        "MAJOR means datasets valid under the previous version may fail; MINOR "
-        "means they stay valid. The specification format version is the "
-        "separate 'spec_version' field."
+        f"profile version {value!r} is not MAJOR.MINOR or MAJOR.MINOR.PATCH: it "
+        f"must match {PROFILE_VERSION_PATTERN.pattern} (for example '1.0', '2.1' "
+        "or '1.2.1'). MAJOR means datasets valid under the previous version may "
+        "fail; MINOR means they stay valid; PATCH means only descriptions, "
+        "display names, labels or examples changed. The specification format "
+        "version is the separate 'spec_version' field."
     )
 
 
@@ -106,7 +110,7 @@ def require_profile_version(value: str) -> str:
         The unchanged value.
 
     Raises:
-        ValueError: If the value is not ``MAJOR.MINOR``.
+        ValueError: If the value is not ``MAJOR.MINOR[.PATCH]``.
     """
     problem = check_profile_version(value)
     if problem is not None:
@@ -114,21 +118,41 @@ def require_profile_version(value: str) -> str:
     return value
 
 
-def parse_profile_version(value: str) -> tuple[int, int]:
-    """Split a profile version into its ``(major, minor)`` integers.
+def parse_profile_version(value: str) -> tuple[int, int, int]:
+    """Split a profile version into its ``(major, minor, patch)`` integers.
 
     Args:
         value: A profile version.
 
     Returns:
-        The two components as integers, so versions order numerically
-        (``1.10`` is after ``1.9``, not before it).
+        The three components as integers, a missing PATCH as ``0``, so versions
+        order numerically (``1.10`` is after ``1.9``) and ``1.2`` equals ``1.2.0``.
 
     Raises:
-        ValueError: If the value is not ``MAJOR.MINOR``.
+        ValueError: If the value is not ``MAJOR.MINOR[.PATCH]``.
     """
-    major, minor = require_profile_version(value).split(".")
-    return int(major), int(minor)
+    parts = [int(part) for part in require_profile_version(value).split(".")]
+    major, minor, patch = parts + [0] * (3 - len(parts))
+    return major, minor, patch
+
+
+def other_spelling(value: str) -> str | None:
+    """The other way to write ``value``: ``1.2`` for ``1.2.0`` and the reverse.
+
+    Args:
+        value: A profile version.
+
+    Returns:
+        The alternative spelling, or None when there is none (a non-zero PATCH,
+        or a value that is not a profile version).
+    """
+    if check_profile_version(value):
+        return None
+    major, minor, patch = parse_profile_version(value)
+    if patch:
+        return None
+    short = f"{major}.{minor}"
+    return f"{short}.0" if value == short else short
 
 
 def declared_bump(old_version: str, new_version: str) -> str:
@@ -142,11 +166,12 @@ def declared_bump(old_version: str, new_version: str) -> str:
         new_version: The version superseding it.
 
     Returns:
-        ``"major"``, ``"minor"``, ``"none"`` (identical), or ``"downgrade"``
-        (the new version sorts before the old one).
+        ``"major"``, ``"minor"``, ``"patch"``, ``"none"`` (the same version,
+        however spelled), or ``"downgrade"`` (the new version sorts before the
+        old one).
 
     Raises:
-        ValueError: If either value is not ``MAJOR.MINOR``.
+        ValueError: If either value is not ``MAJOR.MINOR[.PATCH]``.
     """
     old = parse_profile_version(old_version)
     new = parse_profile_version(new_version)
@@ -154,7 +179,9 @@ def declared_bump(old_version: str, new_version: str) -> str:
         return "none"
     if new < old:
         return "downgrade"
-    return "major" if new[0] > old[0] else "minor"
+    if new[0] > old[0]:
+        return "major"
+    return "minor" if new[1] > old[1] else "patch"
 
 
 def canonical_json(spec: ProfileSpec) -> str:

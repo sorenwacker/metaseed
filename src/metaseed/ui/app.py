@@ -135,6 +135,13 @@ def create_app(
     templates.env.globals["base_url"] = base_url
     # The dataset open in this application, for links back to it from a form.
     templates.env.globals["open_dataset"] = lambda: state._current_dataset
+    # The browser checks a profile version against the library's own rule; an
+    # HTML pattern is anchored implicitly, so the anchors are left off.
+    from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
+
+    templates.env.globals["profile_version_pattern"] = (
+        PROFILE_VERSION_PATTERN.pattern.strip("^$")
+    )
 
     def format_display(value: Any) -> str:
         """Format a value for display in table cells."""

@@ -281,6 +281,8 @@ The toolbar above the diagram has two layouts. **Layout** arranges the entities 
 
 Click **Save** to store your specification. Saved specs appear in "Your Specifications" on the start page.
 
+The **Version** field takes `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`, for example `1.2` or `1.2.1`; the hint under the field says so. A value in another form, such as `v1.2` or `1.2-draft`, is marked as you type and the save is refused. Raise MAJOR when a dataset that was valid may now fail, MINOR when the profile only gains or loosens something, and PATCH when only descriptions, display names, labels or examples changed ([Profile Versioning](../api/schema-specs.md#profile-versioning)).
+
 Specs are saved to:
 
 - Linux/macOS: `~/.local/share/metaseed/specs/`

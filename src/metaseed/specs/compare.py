@@ -3,7 +3,7 @@
 Answers the question a version number claims to answer but cannot enforce: is
 this change breaking? A change is **breaking** when a dataset that validated
 under the old spec may fail under the new one, and **compatible** otherwise.
-:func:`required_bump` turns that into the ``MAJOR``/``MINOR`` decision described
+:func:`required_bump` turns that into the ``MAJOR``/``MINOR``/``PATCH`` decision described
 in :mod:`metaseed.specs.versioning`.
 
 Three rules resolve what inspection cannot decide, all erring toward breaking:
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
         ValidationRuleSpec,
     )
 
-BumpLevel = Literal["major", "minor", "none"]
+BumpLevel = Literal["major", "minor", "patch", "none"]
 """The version bump a set of changes requires."""
 
 
@@ -164,6 +164,18 @@ SEMANTIC_FIELD_ATTRIBUTES = (
 ) - COSMETIC_FIELD_ATTRIBUTES
 """Field attributes with no dedicated rule, reported as breaking by default."""
 
+EDITORIAL_ATTRIBUTES = frozenset({"description", "display_name", "label", "example"})
+"""Attributes only a reader sees: changing them alone needs a PATCH bump.
+
+The other cosmetic attributes (``ontology_term``, ``codename``, ``unit`` ...)
+cannot invalidate a dataset either, but they change what an export emits or how
+a record is labelled, so they need MINOR.
+"""
+
+_METADATA_KINDS = frozenset(
+    {"field_metadata_changed", "entity_metadata_changed", "profile_metadata_changed"}
+)
+
 _ENTITY_METADATA_ATTRIBUTES = ("description", "ontology_term", "example", "seek")
 _PROFILE_METADATA_ATTRIBUTES = ("display_name", "description", "ontology", "ontologies")
 _LOWER_BOUNDS = ("minimum", "min_length", "min_items")
@@ -195,6 +207,8 @@ class SpecChange:
         message: A one-line rendering, e.g. ``"Credit.person became required"``.
         old: The previous value, where one exists.
         new: The new value, where one exists.
+        attribute: The attribute a metadata change concerns, e.g.
+            ``"description"``; None for every other kind.
     """
 
     kind: ChangeKind
@@ -203,6 +217,15 @@ class SpecChange:
     message: str
     old: Any = None
     new: Any = None
+    attribute: str | None = None
+
+    @property
+    def editorial(self) -> bool:
+        """Whether only text a reader sees changed (see EDITORIAL_ATTRIBUTES)."""
+        return (
+            self.kind.value in _METADATA_KINDS
+            and self.attribute in EDITORIAL_ATTRIBUTES
+        )
 
     def __str__(self) -> str:
         """Render the change as its human-readable line."""
@@ -264,7 +287,9 @@ class SpecComparison:
         """The smallest honest version bump for these changes."""
         if self.breaking:
             return "major"
-        return "minor" if self.changes else "none"
+        if not self.changes:
+            return "none"
+        return "patch" if all(c.editorial for c in self.changes) else "minor"
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-safe dict of the whole comparison."""
@@ -284,6 +309,7 @@ def _change(
     message: str,
     old: Any = None,
     new: Any = None,
+    attribute: str | None = None,
 ) -> SpecChange:
     """Build a change, taking its classification from :data:`COMPATIBILITY_BY_KIND`."""
     return SpecChange(
@@ -293,6 +319,7 @@ def _change(
         message=message,
         old=old,
         new=new,
+        attribute=attribute,
     )
 
 
@@ -478,6 +505,7 @@ def _attribute_changes(target: str, old: FieldSpec, new: FieldSpec) -> list[Spec
                     f"{target} {name} changed",
                     before,
                     after,
+                    attribute=name,
                 )
             )
     for name in sorted(SEMANTIC_FIELD_ATTRIBUTES):
@@ -581,6 +609,7 @@ def _entity_metadata_changes(
             f"{entity} {name} changed",
             getattr(old, name),
             getattr(new, name),
+            attribute=name,
         )
         for name in _ENTITY_METADATA_ATTRIBUTES
         if getattr(old, name) != getattr(new, name)
@@ -797,6 +826,7 @@ def _profile_changes(old: ProfileSpec, new: ProfileSpec) -> list[SpecChange]:
             f"profile {name} changed",
             getattr(old, name),
             getattr(new, name),
+            attribute=name,
         )
         for name in _PROFILE_METADATA_ATTRIBUTES
         if getattr(old, name) != getattr(new, name)
@@ -833,7 +863,8 @@ def required_bump(old: ProfileSpec, new: ProfileSpec) -> BumpLevel:
         new: The spec superseding it.
 
     Returns:
-        ``"major"`` if any change is breaking, ``"minor"`` if there are only
-        compatible changes, and ``"none"`` if the content is identical.
+        ``"major"`` if any change is breaking, ``"patch"`` if every change is
+        editorial, ``"minor"`` for any other set of compatible changes, and
+        ``"none"`` if the content is identical.
     """
     return compare_specs(old, new).required_bump

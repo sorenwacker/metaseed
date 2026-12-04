@@ -64,7 +64,7 @@ mutations are defined.
 | Constructor | Behavior |
 |-------------|----------|
 | `SpecBuilder.empty(name, version, *, display_name=None, description="", ontology=None)` | New spec with no entities. |
-| `SpecBuilder.from_template(profile, version)` | Deep-copy a built-in or user spec loaded via `SpecLoader`, keeping its `version`. The draft is a derivative of that version; the author sets the new profile name and version with `set_metadata` before saving. Profile versions are `MAJOR.MINOR` ([Profile Versioning](../api/schema-specs.md#profile-versioning)), so a draft cannot carry a marker suffix and stay loadable. |
+| `SpecBuilder.from_template(profile, version)` | Deep-copy a built-in or user spec loaded via `SpecLoader`, keeping its `version`. The draft is a derivative of that version; the author sets the new profile name and version with `set_metadata` before saving. Profile versions are `MAJOR.MINOR` or `MAJOR.MINOR.PATCH` ([Profile Versioning](../api/schema-specs.md#profile-versioning)), so a draft cannot carry a marker suffix and stay loadable. |
 | `SpecBuilder.from_yaml(text)` | Parse YAML and validate with `ProfileSpec.model_validate`. |
 | `SpecBuilder.from_spec(spec)` | Wrap an existing `ProfileSpec` (used by the UI to adopt `SpecBuilderState.spec`). |
 
@@ -163,7 +163,7 @@ same code path a real load uses, so type, constraint, and reference errors
 surface during authoring. The facade accepts a pre-loaded `spec`
 (`facade/core.py`), so validation runs in memory without writing a file.
 
-`validate()` also reports a `version` that is not `MAJOR.MINOR`. `ProfileSpec`
+`validate()` also reports a `version` that is not `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`. `ProfileSpec`
 rejects such a value when a spec is *loaded*, but attribute assignment on an
 existing draft is not re-validated, so `set_metadata(version=…)` can leave a
 draft that would not load back. Reporting it as an issue keeps the draft
@@ -220,7 +220,7 @@ two were not one problem:
   did counted as a breaking change.
 - `pride` 1.0 `Publication` is identified by its `doi`, not by the `title`
   inference picks. Moving it is a real change to what datasets are keyed by, so
-  it belongs in a MAJOR version rather than in a patch.
+  it belongs in a MAJOR version rather than in a MINOR or PATCH one.
 
 A test pins the expected set per profile, so a profile edit cannot introduce a
 new weak identifier unnoticed.
