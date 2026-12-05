@@ -16,6 +16,10 @@
         {{ header('datasets') }}
         {% if current_dataset is defined and current_dataset and not standalone_graph %}
         {% include "partials/dataset_toolbar.html" %}
+        {% elif not standalone_graph %}
+        {# New Dataset opens the first form without a page load: this slot
+           brings in the toolbar once the first record exists, and goes. #}
+        <div id="dataset-bar-slot" hx-get="{{ base_url }}/dataset-bar" hx-trigger="entityCreated from:body" hx-swap="outerHTML"></div>
         {% endif %}
 
         {# The graph and the list share the workspace; each is switched on or

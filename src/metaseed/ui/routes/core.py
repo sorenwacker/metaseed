@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
@@ -259,12 +259,8 @@ def register_core_routes(
             return _datasets_page(request, profile_missing=missing)
         load_warning = None if already_open else _open_dataset(manager, state, name)
 
-        from .import_export import (
-            export_options_for_profile,
-            import_options_for_profile,
-        )
+        from .import_export import import_options_for_profile
 
-        facade = state.get_or_create_facade()
         profile_factory = ProfileFactory()
 
         editing_node = None
@@ -275,22 +271,19 @@ def register_core_routes(
             request,
             "base.html",
             {
+                **dataset_bar_context(state, name, base_url),
                 "profiles": profile_factory.list_profiles(),
-                "current_profile": state.profile,
                 "dataset_load_warning": load_warning,
-                "version": facade.version,
                 "root_types": state.get_root_entity_types()[:3],
-                "tree_nodes": state.get_tree_data(),
                 "editing_node_id": state.editing_node_id,
                 "editing_node_type": (
                     editing_node.entity_type if editing_node else None
                 ),
-                "current_dataset": name,
-                "export_options": export_options_for_profile(state.profile),
                 "import_options": import_options_for_profile(state.profile),
-                "base_url": base_url,
             },
         )
+
+    _register_dataset_bar(app, templates, get_state, base_url)
 
     @app.get("/graph", response_class=HTMLResponse)
     async def graph_window(request: Request) -> HTMLResponse:
@@ -362,3 +355,55 @@ def register_core_routes(
         state.reset()
         resolve_dataset_manager(app, state).current_dataset = None
         return HTMLResponse(content="OK")
+
+
+def dataset_bar_context(state: AppState, name: str, base_url: str) -> dict[str, Any]:
+    """What partials/dataset_toolbar.html draws for the open dataset.
+
+    Args:
+        state: The application state with the dataset open.
+        name: The open dataset's name.
+        base_url: Base URL prefix for the application.
+
+    Returns:
+        The template context of the toolbar.
+    """
+    from .import_export import export_options_for_profile
+
+    return {
+        "current_dataset": name,
+        "current_profile": state.profile,
+        "version": state.get_or_create_facade().version,
+        "tree_nodes": state.get_tree_data(),
+        "export_options": export_options_for_profile(state.profile),
+        "base_url": base_url,
+    }
+
+
+def _register_dataset_bar(
+    app: FastAPI,
+    templates: Jinja2Templates,
+    get_state: Callable[[], AppState],
+    base_url: str,
+) -> None:
+    """Register the route a page drawn before its dataset existed loads the toolbar from."""
+
+    @app.get("/dataset-bar", response_class=HTMLResponse)
+    async def dataset_bar(request: Request) -> Response:
+        """The open dataset's toolbar, for a page drawn before the dataset existed.
+
+        New Dataset opens the first form without a page load; the page's slot
+        fetches this on the first ``entityCreated`` and replaces itself with it.
+        With no dataset open, 204 leaves the slot for the next record.
+        """
+        from ..datasets import get_current_dataset_name
+
+        state = get_state()
+        name = get_current_dataset_name(state)
+        if not name:
+            return Response(status_code=204)
+        return templates.TemplateResponse(
+            request,
+            "partials/dataset_toolbar.html",
+            dataset_bar_context(state, name, base_url),
+        )
