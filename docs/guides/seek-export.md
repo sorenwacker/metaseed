@@ -89,8 +89,8 @@ existing Templates are kept.
 
 The file holds every Template the sync looks up. For a profile whose entities name installed Templates (below), that is one Template per such entity, plus the generated `<profile> assay - data file (<version>)` when the profile has an Assay: SEEK gives every assay that is not an assay stream a Sample Type ("The assay is missing a sample type"), and for an Assay record with no template-bound material or data file under it the sync builds that Sample Type from the generated Template.
 
-Without this step, *Sync* refuses with an error naming the missing Template
-(e.g. `no ISA Template titled '<profile> study source (<version>)'`). One upload per
+Without this step, *Sync* stops before creating anything and names every missing Template
+(e.g. `no ISA Template titled '<profile> study source (<version>)'`). It looks up each Template the dataset's records need first, so a missing one leaves no Investigation or Sample Type behind on the instance. One upload per
 profile and version is enough; every later sync reuses the installed Templates.
 
 Each Template's title ends in the profile version, `<profile> <level> (<version>)`, because SEEK lists a Template's version only on its web page, not through its API, and does not let anyone delete a Template that *Populate Templates* installed. With the version in the title, installing a corrected version of a profile's Templates adds new titles next to the old ones, and the sync finds the ones for the dataset's profile version. Templates installed from a download made before the version was in the title keep working: where `<profile> <level> (<version>)` is not installed, the sync uses `<profile> <level>`.
