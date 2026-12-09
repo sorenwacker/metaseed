@@ -235,6 +235,8 @@ Where a profile declares containment with `owns` markers, only owned fields
 become entities of their own; an embedded value-object stays inline. A plain
 string in a child field is a reference, not a child, and is left alone.
 
+An entity in the `entities:` list may hold children written inside its fields, as a saved-dataset file built by hand from an example does. `load()` makes each such child an entity of its own under that parent, recursively, and takes it out of the parent's field so a save writes it once. The exception is a field in which the list already stores children of that parent as records of their own: there, the objects written inside the parent are an old copy of those records, which may be out of date (a renamed record keeps its old name in the copy), and the records count, as everywhere else. Before, every child written inside its parent stayed there, where validation, link checks and the SEEK sync did not see it, and nothing reported it (#500).
+
 A tree node without an `id` is loaded under a generated one, and its children are attached to that generated id — a stored id is not required to keep a subtree together.
 
 ### Permissive loading

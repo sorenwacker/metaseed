@@ -100,16 +100,35 @@ def delete_dataset(name: Annotated[str, typer.Argument(help="Dataset name")]) ->
 
 @app.command("import")
 def import_dataset(
-    name: Annotated[str, typer.Argument(help="Dataset name to write")],
+    name: Annotated[
+        str,
+        typer.Argument(
+            help="Name to save the dataset under, as `dataset list` shows it; "
+            "a dataset of that name is replaced"
+        ),
+    ],
     source: Annotated[Path, typer.Argument(help="JSON or YAML file of entities")],
-    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
-    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
+    profile: Annotated[
+        str | None,
+        typer.Option("--profile", "-p", help="Profile of a bare list of entities"),
+    ] = None,
+    version: Annotated[
+        str | None,
+        typer.Option(
+            "--version", "-v", help="Profile version; the latest when omitted"
+        ),
+    ] = None,
 ) -> None:
-    """Write the entities of a JSON or YAML file into a dataset.
+    """Save the entities of a JSON or YAML file as a dataset.
 
-    The file may be a whole saved dataset (with ``profile`` and ``version``) or
-    a bare list of entities, in which case the profile has to be named. A
-    profile given without a version takes its latest version.
+    The file is a dataset saved earlier (with ``profile``, ``version`` and an
+    ``entities`` list) or a bare list of entities, for which ``--profile`` names
+    the profile. A profile given without a version takes its latest version.
+
+    The file is loaded through the client and what loaded is stored, in the
+    flat form ``serialize()`` writes. An Investigation with its Studies and
+    Samples written inside it is stored as one entity each, and the count
+    reported includes them.
     """
     import yaml
 
@@ -138,11 +157,22 @@ def import_dataset(
     profile_name, profile_version = resolve_profile_version(
         str(profile_name), str(profile_version) if profile_version else None
     )
+    from metaseed.api.client import MetaseedClient
+
+    # Stored as loaded, so the file holds the flat form every reader expects:
+    # an Investigation saved with its Studies inside it was stored as written
+    # and stayed one entity for every later command (#500).
+    client = MetaseedClient(profile_name, profile_version)
+    try:
+        client.load({"entities": entities})
+    except ValueError as exc:
+        echo_error(f"{source}: {exc}")
+        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     data = DatasetData(
         name=name,
         profile=profile_name,
         version=profile_version,
-        entities=entities,
+        entities=client.serialize()["entities"],
     )
     try:
         info = repository().save(name, data)
