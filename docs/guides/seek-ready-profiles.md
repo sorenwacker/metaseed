@@ -96,6 +96,28 @@ Some fields are hard-coded in SEEK: the title of an Investigation, Study, Assay 
 
 ## Checking a profile
 
+### SEEK's rules for ISA Templates
+
+SEEK accepts a Template, and a Study or Assay built from one, only when its attributes carry the ISA tags it expects at that level. metaseed checks the ISA Templates a profile produces (the file *Download ISA Templates* writes) against these rules, taken from SEEK 1.18's own validation:
+
+| Level | Rule |
+|---|---|
+| Study source | Every attribute has an ISA tag; exactly one is tagged `source`. |
+| Study sample | Exactly one attribute is tagged `sample` and exactly one `protocol`; every attribute has an ISA tag except the input; at least one attribute is a Registered Sample List (the input). |
+| Assay | Exactly one attribute is tagged `protocol`; exactly one is tagged `data_file` or `other_material`; every attribute has an ISA tag; there is exactly one input attribute. |
+| Any | An attribute tagged `input` has "input" in its title and is a Registered Sample List. SEEK recognises an input only by these three together; *Populate Templates* fails on one without them ("Linked Sample Type must be set if attribute type is Registered Sample List") and installs none of the Templates after it. |
+
+For an entity bound to an installed Template (`seek: {template: ...}`), a tagged field becomes an attribute titled with the field's name, so a field tagged `input` needs "input" in its name, and the entity needs a field tagged `protocol` at the study sample and assay levels.
+
+Each problem names the entity, the field where there is one, and the rule. They are reported:
+
+- in the SEEK model preview, on the SEEK page and by `metaseed seek preview`;
+- as warnings by `spec validate` (the CLI, the MCP tool and the specification builder), which do not stop a draft from being saved, because the profile is usable without SEEK;
+- as a refusal by *Download ISA Templates* and `metaseed seek isa-templates`, which write no file SEEK would reject;
+- as a refusal by *Sync*, before it creates anything.
+
+### Trying a profile on an instance
+
 Provision and sync a small dataset and read the result banner. If it says
 *"N entities were not uploaded"*, the profile has entities that do not map —
 work through the rules above until the sync leaves nothing behind. See
