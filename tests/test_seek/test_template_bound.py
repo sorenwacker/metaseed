@@ -189,7 +189,8 @@ class TestTheProfileDescribesTheTemplate:
 
     def test_the_template_file_reproduces_the_installed_templates(self) -> None:
         # The same plan renders the download, so a fresh instance can be
-        # provisioned with the templates this profile expects to find.
+        # provisioned with the templates this profile expects to find, plus
+        # the generated assay template an Assay without materials needs (#497).
         doc = to_isa_template_json(_profile())
         by_title = {t["metadata"]["name"]: t for t in doc["data"]}
         assert set(by_title) == {
@@ -197,6 +198,7 @@ class TestTheProfileDescribesTheTemplate:
             "CropXR phenotyping observation unit",
             "CropXR phenotyping assay",
             "CropXR phenotyping data file",
+            "cropxr-mini assay - data file (1.0)",
         }
         assert (
             by_title["CropXR phenotyping assay"]["metadata"]["level"]
