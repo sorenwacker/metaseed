@@ -307,6 +307,13 @@ def templates_by_entity(
             for name in by_level.get(level, []):
                 add(order, level, name)
                 order += 1
+        if any(e.seek and e.seek.role == "Assay" for e in profile.entities.values()):
+            # SEEK gives every assay that is not a stream a Sample Type. An
+            # Assay record with no template-bound material or data file under
+            # it gets one built from the generated assay template, decided per
+            # record (``place_assay``); without it here the download lacked a
+            # Template the sync then asked for (#497).
+            add(order, "assay", None)
         return templates
 
     chain = sample_chain_entities(profile)
