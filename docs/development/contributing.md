@@ -80,6 +80,16 @@ make docs
 4. Update documentation if needed
 5. Submit a pull request
 
+### Linking a pull request to its issue
+
+A pull request's description names its issue in one of three ways:
+
+- `Closes #N` when the pull request finishes issue N. GitHub closes the issue when the pull request merges. `Fixes #N` and `Resolves #N` work the same way.
+- `Part of #N` when it completes one step of a multi-step issue. The issue stays open, and the last step's pull request uses `Closes #N`.
+- `No issue` on a line of its own when there is none, for example a release or a changelog date.
+
+The workflow `.github/workflows/issue-link.yml` runs `scripts/check_pr_issue_link.py` and fails a pull request whose description contains none of these; it re-runs when the description is edited. Pull requests from the `renovate/` and `dependabot/` branches are exempt, because their bots do not write descriptions; Renovate pushes with a personal token, so its pull requests cannot be told apart by author, only by branch. `tests/test_pr_issue_link.py` pins the check and the job.
+
 ## Project Structure
 
 ```
