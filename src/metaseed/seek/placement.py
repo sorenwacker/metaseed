@@ -16,7 +16,6 @@ from metaseed.seek.isa_types import (
     input_field_of,
     is_template_bound,
     protocol_attribute_of,
-    sample_type_attribute_plans,
     sample_type_attributes,
     title_attribute_of,
 )
@@ -27,6 +26,12 @@ from metaseed.seek.metadata import (
 )
 from metaseed.seek.payloads import ASSAY_CLASS_IDS, sample_attribute
 from metaseed.seek.provision import cv_ids_for_entity
+from metaseed.seek.required_templates import (
+    assay_kind,
+    bound_assay_entities,
+    lookup_titles,
+    missing_template_message,
+)
 from metaseed.seek.roles import jerm_class_in_profile
 from metaseed.seek.streams import (
     chain_stream,
@@ -40,8 +45,6 @@ from metaseed.seek.templates import (
     LEVEL_ORDER,
     AmbiguousTemplateError,
     find_template_id,
-    seek_level_for,
-    template_titles,
 )
 from metaseed.seek.values import sample_data, title_of
 from metaseed.specs.taxon import export_values
@@ -226,8 +229,7 @@ def template_id_for(
     Reported rather than skipped: without a Template the push still succeeds and
     the export then fails inside SEEK, naming nothing useful.
     """
-    plans = sample_type_attribute_plans(entity, level=level, linked=level != "source")
-    titles = template_titles(ctx.profile, seek_level_for(level, plans), entity)
+    titles = lookup_titles(ctx.profile, level, entity)
     title = titles[0]
     try:
         template_id = find_template_id(ctx.template_ids, titles)
@@ -235,14 +237,7 @@ def template_id_for(
         ctx.result.errors.append((f"template:{level}", str(exc)))
         return None
     if template_id is None:
-        ctx.result.errors.append(
-            (
-                f"template:{level}",
-                f"no ISA Template titled {title!r} on this SEEK — download the "
-                "profile's templates from the SEEK page and have an "
-                "administrator upload them under Templates, then re-run",
-            )
-        )
+        ctx.result.errors.append((f"template:{level}", missing_template_message(title)))
     return template_id
 
 
@@ -418,23 +413,6 @@ def _assay_chains(ctx: SyncContext, entity_names: list[str]) -> list[list[str]]:
     return chains
 
 
-def assay_level_entities_under(ctx: SyncContext, node: Any) -> list[str]:
-    """Template-bound assay-level entities with nodes under this Assay, chain order.
-
-    Each becomes its own SEEK Assay: SEEK gives an Assay exactly one Sample
-    Type, so a profile Assay holding both a material and a data-file entity is
-    two chained SEEK Assays. Empty for an untagged profile.
-    """
-    present = sorted({child.entity_type for child in node.children})
-    ordered: list[str] = []
-    for level in ("material", "assay"):
-        for name in present:
-            entity = ctx.profile.entities.get(name)
-            if is_template_bound(entity) and entity_level(entity) == level:
-                ordered.append(name)
-    return ordered
-
-
 def _create_assay(
     ctx: SyncContext,
     title: str,
@@ -506,7 +484,7 @@ def _reuse_assay(
         if marker:
             ctx.assay_id_by_identifier.setdefault(str(marker), existing)
     collection_id = ctx.study_collection_type.get(study_id)
-    entity_names = assay_level_entities_under(ctx, node)
+    entity_names = bound_assay_entities(ctx.profile, node)
     if not entity_names:
         owned = ctx.client.assay_sample_type_ids(existing).get(f"{title} - Sample Type")
         if owned is not None:
@@ -562,20 +540,6 @@ def _reuse_assay(
             last_type_at[level] = owned
 
 
-def assay_kind(values: Mapping[str, Any]) -> tuple[int, str | None]:
-    """SEEK's assay class id and assay type URI for an Assay record.
-
-    Read from the record's ``assay_class`` (``EXP``, ``MODEL``) and
-    ``assay_type`` fields, which SEEK requires of every assay. A record without
-    them -- a profile older than seek-ready-template 4.0 -- is experimental, of
-    SEEK's default type, as every assay was before.
-    """
-    key = str(values.get("assay_class") or "EXP").upper()
-    class_id = ASSAY_CLASS_IDS.get(key, ASSAY_CLASS_IDS["EXP"])
-    assay_type = values.get("assay_type")
-    return class_id, str(assay_type) if assay_type else None
-
-
 def place_assay(
     ctx: SyncContext,
     node: Any,
@@ -600,7 +564,7 @@ def place_assay(
     parent_stream = profile_stream_of(ctx, parent_assay_id)
     existing = ctx.client.find_assay_id_by_title(title, study_id=study_id)
     if existing is None:
-        for name in assay_level_entities_under(ctx, node)[:1]:
+        for name in bound_assay_entities(ctx.profile, node)[:1]:
             template = ctx.profile.entities[name].seek.template  # type: ignore[union-attr]
             existing = ctx.client.find_assay_id_by_title(
                 f"{title} ({template or name})", study_id=study_id
@@ -610,7 +574,7 @@ def place_assay(
         return existing
 
     collection_id = ctx.study_collection_type.get(study_id)
-    entity_names = assay_level_entities_under(ctx, node)
+    entity_names = bound_assay_entities(ctx.profile, node)
     # The profile Assay's own fields; every SEEK Assay it becomes carries them.
     metadata = extended_metadata_for(ctx, node, values)
     if not entity_names:

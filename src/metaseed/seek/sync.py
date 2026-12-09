@@ -28,6 +28,7 @@ from metaseed.seek.placement import (
     record_title,
     sample_level,
 )
+from metaseed.seek.required_templates import missing_templates
 from metaseed.seek.roles import jerm_class_in_profile
 from metaseed.seek.template_rules import template_problems
 from metaseed.seek.templates import (
@@ -367,6 +368,14 @@ def sync_dataset_to_seek(
     result.errors.extend(
         (f"template:{problem.title}", str(problem))
         for problem in ambiguous_templates(profile, template_ids)
+    )
+    if result.errors:
+        return result
+    # And every Template the records need is installed: found only on reaching
+    # the Study, a missing one left the Investigation and a placeholder Sample
+    # Type behind (#518).
+    result.errors.extend(
+        missing_templates(profile, roles, roots, values_by_node, template_ids)
     )
     if result.errors:
         return result
