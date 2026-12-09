@@ -1,0 +1,38 @@
+name: Issue link
+
+# A pull request's description names its issue: `Closes #N`, `Part of #N` or
+# `No issue` (docs/development/contributing.md). Its own workflow, so editing
+# the description re-runs this check and not the test suite. metaseed-hub
+# calls it (workflow_call) instead of keeping a copy of the script.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  workflow_call:
+    inputs:
+      metaseed-ref:
+        description: The metaseed commit to take the check from; the caller pins the same commit in its `uses:`.
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  issue-link:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          # metaseed's own script, also when another repository calls this
+          # workflow; on metaseed's pull requests the ref is the pull request's.
+          repository: sorenwacker/metaseed
+          ref: ${{ inputs.metaseed-ref }}
+          persist-credentials: false
+
+      - name: Check the description names its issue
+        # Passed through the environment, never interpolated into the script:
+        # the description is text anyone opening a pull request writes.
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: python3 scripts/check_pr_issue_link.py
