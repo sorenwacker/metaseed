@@ -364,13 +364,63 @@ class EntityGraph:
         Handles parent relationships via _parent_id, _parent_unique_id, and
         reference fields.
 
+        A child written inside its parent's field, as a saved-dataset file
+        built from a nested example holds it, becomes an entity of its own
+        under that parent, unless the list also stores children of that parent
+        in that field: then the embedded objects are an old copy of them and
+        the records count. Left in the field, such a child was seen by no
+        validation, link check or sync (#500).
+
         Args:
             entities: List of entity dictionaries with _type metadata.
 
         Returns:
             Number of entities loaded.
         """
-        return self._store.load_from_dict(entities)
+        loaded = self._store.load_from_dict(entities)
+        return loaded + self._load_embedded_children()
+
+    def _load_embedded_children(self: Self) -> int:
+        """Make entities of the children embedded in loaded records.
+
+        Decided per parent and field. Where the parent has children stored as
+        records in the field, the embedded objects are a copy written next to
+        them, which may be out of date (a renamed record keeps its old name in
+        the copy), so they are left as they are. Where it has none, they are
+        its children; they are loaded and taken out of the field, so the next
+        save writes them once.
+
+        Returns:
+            Number of entities added, nested ones included.
+        """
+        loader = self._document_loader()
+        added = 0
+        for node in list(self._store._instances.values()):
+            if node.instance is None:
+                continue
+            data = node.instance.model_dump()
+            embedded = loader.embedded_children(data, node.entity_type)
+            stored_in = {child.parent_field for child in node.children}
+            stored_types = {child.entity_type for child in node.children}
+            new = [
+                (child_type, data, field)
+                for child_type, data, field in embedded
+                if field not in stored_in and child_type not in stored_types
+            ]
+            if not new:
+                continue
+            for field in {field for _, _, field in new}:
+                # Read from the dump: the instance may hold the embedded
+                # objects as models, which are not dicts.
+                value = data.get(field)
+                kept = (
+                    [item for item in value if not isinstance(item, dict)]
+                    if isinstance(value, list)
+                    else None
+                )
+                node.instance = node.instance.model_copy(update={field: kept})
+            added += loader.load_children(new, node.id)
+        return added
 
     def load_nested(
         self: Self, document: dict[str, Any], entity_type: str | None = None

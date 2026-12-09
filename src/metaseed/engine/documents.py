@@ -152,6 +152,36 @@ class DocumentLoader:
         node = _add_coercing(self.sink, root_type, stored)
         return 1 + self._load_children(embedded, node.id)
 
+    def embedded_children(
+        self, data: dict[str, Any], entity_type: str
+    ) -> list[tuple[str, dict[str, Any], str]]:
+        """The child entities an entity's data holds written inside it.
+
+        Args:
+            data: The entity's field values.
+            entity_type: What the entity is.
+
+        Returns:
+            One ``(child type, child data, field)`` per embedded child, as
+            :meth:`load_children` takes them.
+        """
+        return self._split_embedded(data, entity_type)[1]
+
+    def load_children(
+        self, embedded: list[tuple[str, dict[str, Any], str]], parent_id: str
+    ) -> int:
+        """Add embedded children under an entity that is already loaded.
+
+        Args:
+            embedded: ``(child type, child data, field)`` triples, as
+                :meth:`embedded_children` returns them.
+            parent_id: The node they belong under.
+
+        Returns:
+            Number of entities loaded, nested ones included.
+        """
+        return self._load_children(embedded, parent_id)
+
     def _split_embedded(
         self, data: dict[str, Any], entity_type: str
     ) -> tuple[dict[str, Any], list[tuple[str, dict[str, Any], str]]]:
