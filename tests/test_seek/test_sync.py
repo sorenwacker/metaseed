@@ -20,10 +20,10 @@ from metaseed.specs.loader import SpecLoader
 
 
 class _AnyTemplate(dict):
-    """A template map that has whatever title is asked for."""
+    """A template map that has whatever title is asked for, once."""
 
     def get(self, key, default=None):  # type: ignore[override]
-        return f"template-for-{key}"
+        return [f"template-for-{key}"]
 
 
 @dataclass
@@ -38,6 +38,7 @@ class _FakeSeek:
     study_types: dict[str, dict[str, str]] = field(default_factory=dict)
     assay_types: dict[str, dict[str, str]] = field(default_factory=dict)
     templates_installed: bool = True
+    installed_templates: dict[str, list[str]] | None = None
     _n: int = 0
 
     def _next(self) -> str:
@@ -96,12 +97,14 @@ class _FakeSeek:
     ) -> dict[str, tuple[str | None, str]]:
         return dict(self.emt_attributes.get(type_id, {}))
 
-    def template_ids_by_title(self) -> dict[str, str]:
-        """Every ISA Template installed, or none.
+    def template_ids_per_title(self) -> dict[str, list[str]]:
+        """``installed_templates`` when given; else every ISA Template, or none.
 
         Answers any title when ``templates_installed`` -- the sync looks them up
         by a name it derives from the profile, which a double cannot predict.
         """
+        if self.installed_templates is not None:
+            return self.installed_templates
         return _AnyTemplate() if self.templates_installed else {}
 
     def create_investigation(

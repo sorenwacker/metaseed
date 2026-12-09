@@ -20,6 +20,7 @@ title and the title flag is ``title`` rather than ``is_title``.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from metaseed.seek.isa_types import (
@@ -59,7 +60,93 @@ def template_title(
     """
     if entity is not None and entity.seek and entity.seek.template:
         return entity.seek.template
-    return f"{profile.name} {seek_level}"
+    # The version is in the title because SEEK shows a Template's version only
+    # on its web page, and a Template cannot be deleted: corrected Templates
+    # are installed next to the old ones and must be told apart (#499).
+    return f"{profile.name} {seek_level} ({profile.version})"
+
+
+def template_titles(
+    profile: ProfileSpec, seek_level: str, entity: EntityDefSpec | None = None
+) -> tuple[str, ...]:
+    """The titles the sync accepts for one Template, preferred first.
+
+    A generated Template is looked up by its versioned title, then by the
+    title downloads carried before the version was added, so Templates
+    installed from such a download keep working. A template-bound entity's
+    title is the one the instance installed it under.
+    """
+    title = template_title(profile, seek_level, entity)
+    if entity is not None and entity.seek and entity.seek.template:
+        return (title,)
+    return (title, f"{profile.name} {seek_level}")
+
+
+class AmbiguousTemplateError(ValueError):
+    """Several installed Templates carry the title the sync looks up.
+
+    Attributes:
+        title: The title.
+        ids: The ids of the Templates carrying it.
+    """
+
+    def __init__(self, title: str, ids: Sequence[str]) -> None:
+        """Name the title and the Templates that carry it."""
+        self.title = title
+        self.ids = tuple(ids)
+        super().__init__(
+            f"{len(self.ids)} ISA Templates on this SEEK are titled {title!r} "
+            f"(ids {', '.join(self.ids)}); rename all but one under Templates, "
+            "for example by adding the version they belong to, then re-run"
+        )
+
+
+def find_template_id(
+    ids_per_title: Mapping[str, Sequence[str]], titles: Iterable[str]
+) -> str | None:
+    """The id of the installed Template with the first of ``titles`` present.
+
+    Args:
+        ids_per_title: Installed Template ids per title.
+        titles: Acceptable titles, preferred first, as :func:`template_titles`
+            gives them.
+
+    Returns:
+        The Template id, or None when no title is installed.
+
+    Raises:
+        AmbiguousTemplateError: When the first title present belongs to more
+            than one Template. One is never chosen among several.
+    """
+    for title in titles:
+        ids = list(ids_per_title.get(title) or [])
+        if len(ids) > 1:
+            raise AmbiguousTemplateError(title, ids)
+        if ids:
+            return ids[0]
+    return None
+
+
+def ambiguous_templates(
+    profile: ProfileSpec, ids_per_title: Mapping[str, Sequence[str]]
+) -> list[AmbiguousTemplateError]:
+    """The profile's Templates whose lookup would be ambiguous on this instance.
+
+    Checked over the Templates the download writes, so a sync can refuse before
+    it creates anything.
+    """
+    problems: list[AmbiguousTemplateError] = []
+    for template in to_isa_template_json(profile)["data"]:
+        name = template["metadata"]["name"]
+        titles = [name]
+        suffix = f" ({profile.version})"
+        if name.endswith(suffix):
+            titles.append(name.removesuffix(suffix))
+        try:
+            find_template_id(ids_per_title, titles)
+        except AmbiguousTemplateError as exc:
+            problems.append(exc)
+    return problems
 
 
 def sample_chain_entities(profile: ProfileSpec) -> list[str]:

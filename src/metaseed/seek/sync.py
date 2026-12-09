@@ -29,7 +29,11 @@ from metaseed.seek.placement import (
     sample_level,
 )
 from metaseed.seek.roles import jerm_class_in_profile
-from metaseed.seek.templates import LEVEL_ORDER, sample_chain_entities
+from metaseed.seek.templates import (
+    LEVEL_ORDER,
+    ambiguous_templates,
+    sample_chain_entities,
+)
 from metaseed.seek.values import (
     UNMARKED_TITLE_FIELDS,
     base_url,
@@ -344,6 +348,16 @@ def sync_dataset_to_seek(
     if result.errors:
         return result
 
+    # Also before any write: a Template title several installed Templates carry
+    # cannot be resolved, and choosing one picked the oldest (#499).
+    template_ids = client.template_ids_per_title()
+    result.errors.extend(
+        (f"template:{problem.title}", str(problem))
+        for problem in ambiguous_templates(profile, template_ids)
+    )
+    if result.errors:
+        return result
+
     # A column bound to the instance's own vocabulary (``seek_controlled_vocab``)
     # resolves that vocabulary by title here, beside the provisioned ones; a
     # vocabulary the instance lacks is an error, since the column cannot be
@@ -403,7 +417,7 @@ def sync_dataset_to_seek(
         assay_sample_type={},
         assay_protocol={},
         assay_id_by_identifier={},
-        template_ids=client.template_ids_by_title(),
+        template_ids=template_ids,
         sharing=sharing,
         placeholder_type_id=placeholder_sample_type_id(
             client, profile.name, project_id

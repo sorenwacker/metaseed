@@ -31,8 +31,10 @@ from metaseed.seek.roles import jerm_class_in_profile
 from metaseed.seek.templates import (
     CHAIN_LEVELS,
     LEVEL_ORDER,
+    AmbiguousTemplateError,
+    find_template_id,
     seek_level_for,
-    template_title,
+    template_titles,
 )
 from metaseed.seek.values import sample_data, title_of
 from metaseed.specs.taxon import export_values
@@ -218,8 +220,13 @@ def template_id_for(
     the export then fails inside SEEK, naming nothing useful.
     """
     plans = sample_type_attribute_plans(entity, level=level, linked=level != "source")
-    title = template_title(ctx.profile, seek_level_for(level, plans), entity)
-    template_id = ctx.template_ids.get(title)
+    titles = template_titles(ctx.profile, seek_level_for(level, plans), entity)
+    title = titles[0]
+    try:
+        template_id = find_template_id(ctx.template_ids, titles)
+    except AmbiguousTemplateError as exc:
+        ctx.result.errors.append((f"template:{level}", str(exc)))
+        return None
     if template_id is None:
         ctx.result.errors.append(
             (

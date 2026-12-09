@@ -222,18 +222,31 @@ class SeekClient:
             for row in self.get("/isa_tags").get("data", [])
         }
 
-    def template_ids_by_title(self) -> dict[str, str]:
-        """ISA Template title -> id, for attaching a Template to a Sample Type.
+    def template_ids_per_title(self) -> dict[str, list[str]]:
+        """ISA Template title -> the ids of every Template carrying it.
 
         SEEK's ISA-JSON exporter reads a Sample Type's Template to tell an assay
         data file from an assay material, so a Sample Type without one cannot be
-        exported however correct its attributes are.
+        exported however correct its attributes are. All ids are kept: SEEK
+        allows several Templates of one title, and choosing one of them picked
+        the oldest (#499); :func:`~metaseed.seek.templates.find_template_id`
+        refuses such a title instead.
         """
-        return {
-            row["attributes"]["title"]: str(row["id"])
-            for row in self.get("/templates").get("data", [])
-            if (row.get("attributes") or {}).get("title")
-        }
+        ids: dict[str, list[str]] = {}
+        for row in self.get("/templates").get("data", []):
+            title = (row.get("attributes") or {}).get("title")
+            if title:
+                ids.setdefault(title, []).append(str(row["id"]))
+        return ids
+
+    def template_ids_by_title(self) -> dict[str, str]:
+        """ISA Template title -> one id, for a host that asks which are installed.
+
+        Kept for metaseed-hub's SEEK page, which reads only the titles. A title
+        several Templates carry maps to one of them; look a Template up with
+        :meth:`template_ids_per_title` and ``find_template_id`` instead.
+        """
+        return {title: ids[0] for title, ids in self.template_ids_per_title().items()}
 
     def template_attribute_ids(self, template_id: str) -> dict[str, str]:
         """An installed ISA Template's attribute titles -> ids.
