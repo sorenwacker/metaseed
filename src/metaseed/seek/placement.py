@@ -28,6 +28,13 @@ from metaseed.seek.metadata import (
 from metaseed.seek.payloads import ASSAY_CLASS_IDS, sample_attribute
 from metaseed.seek.provision import cv_ids_for_entity
 from metaseed.seek.roles import jerm_class_in_profile
+from metaseed.seek.streams import (
+    chain_stream,
+    place_profile_stream,
+    profile_stream_of,
+    skipped_under_stream,
+    study_stream,
+)
 from metaseed.seek.templates import (
     CHAIN_LEVELS,
     LEVEL_ORDER,
@@ -139,7 +146,7 @@ def place_node(
                 r.skipped.append((node.id, "assay has no study parent"))
             else:
                 next_assay = r.assays[node.id] = place_assay(
-                    ctx, node, title, study_id, values
+                    ctx, node, title, study_id, values, parent_assay_id=assay_id
                 )
         elif jerm_class == "Sample":
             next_sample = place_sample(
@@ -291,7 +298,7 @@ def place_study(
     node: Any,
     values: Mapping[str, Any],
 ) -> str:
-    """Reuse or create a compliant Study plus the assay stream its Assays hang off.
+    """Reuse or create a compliant Study; its stream follows its first Assay.
 
     A Study is ISA-JSON compliant only once it owns a Source and a Sample
     Collection Sample Type, in that order, the second linking back to the first.
@@ -318,20 +325,7 @@ def place_study(
         if collection_id is not None:
             ctx.study_collection_type[existing] = collection_id
             _register_type(ctx, collection_id, collection_entity, source_id)
-        stream_id = ctx.client.find_assay_id_by_title(
-            f"{title} - stream", study_id=existing
-        )
-        if stream_id is None:
-            # A Study whose stream was deleted (its assays with it): an assay
-            # created outside a stream makes SEEK fail with a 500, so the
-            # stream is put back before anything hangs off it.
-            stream_id = ctx.client.create_isa_assay(
-                title=f"{title} - stream",
-                study_id=existing,
-                assay_class_id=ASSAY_CLASS_IDS["STREAM"],
-            )
-        ctx.study_stream[existing] = stream_id
-        ctx.result.assay_streams[existing] = stream_id
+        ctx.study_titles[existing] = title
         return existing
 
     source_title = f"{title} - Source"
@@ -378,13 +372,7 @@ def place_study(
         ctx.study_collection_type[study_id] = collection_id
         ctx.result.sample_types.append(collection_id)
         _register_type(ctx, collection_id, collection_entity, source_id)
-    stream_id = ctx.client.create_isa_assay(
-        title=f"{title} - stream",
-        study_id=study_id,
-        assay_class_id=ASSAY_CLASS_IDS["STREAM"],
-    )
-    ctx.study_stream[study_id] = stream_id
-    ctx.result.assay_streams[study_id] = stream_id
+    ctx.study_titles[study_id] = title
     return study_id
 
 
@@ -471,7 +459,7 @@ def _create_assay(
         study_id=study_id,
         assay_class_id=assay_kind[0],
         assay_type_uri=assay_kind[1],
-        assay_stream_id=stream_id or ctx.study_stream.get(study_id),
+        assay_stream_id=stream_id or study_stream(ctx, study_id),
         input_sample_type_id=input_type_id,
         sample_type_title=sample_type_title,
         sharing=ctx.sharing,
@@ -557,7 +545,7 @@ def _reuse_assay(
                     level,
                     input_type_id,
                     None,
-                    stream_id=ctx.study_stream.get(study_id),
+                    stream_id=study_stream(ctx, study_id),
                 )
             else:
                 owned = ctx.client.assay_sample_type_ids(assay_id).get(
@@ -589,14 +577,27 @@ def assay_kind(values: Mapping[str, Any]) -> tuple[int, str | None]:
 
 
 def place_assay(
-    ctx: SyncContext, node: Any, title: str, study_id: str, values: Mapping[str, Any]
+    ctx: SyncContext,
+    node: Any,
+    title: str,
+    study_id: str,
+    values: Mapping[str, Any],
+    parent_assay_id: str | None = None,
 ) -> str:
-    """Reuse or create an Assay inside its Study's stream, with its Sample Type.
+    """Reuse or create an Assay inside its stream, with its Sample Type.
+
+    The stream is the record's parent when that is a profile-declared stream,
+    else the Study's. A record whose ``assay_class`` is STREAM is itself made
+    a stream (``place_profile_stream``).
 
     Returns the first SEEK Assay's id; a profile Assay that became several
     (one per assay-level entity under it) records the rest in
     ``ctx.assay_entity_types`` under that id.
     """
+    kind = assay_kind(values)
+    if kind[0] == ASSAY_CLASS_IDS["STREAM"]:
+        return place_profile_stream(ctx, node, title, study_id, values)
+    parent_stream = profile_stream_of(ctx, parent_assay_id)
     existing = ctx.client.find_assay_id_by_title(title, study_id=study_id)
     if existing is None:
         for name in assay_level_entities_under(ctx, node)[:1]:
@@ -612,7 +613,6 @@ def place_assay(
     entity_names = assay_level_entities_under(ctx, node)
     # The profile Assay's own fields; every SEEK Assay it becomes carries them.
     metadata = extended_metadata_for(ctx, node, values)
-    kind = assay_kind(values)
     if not entity_names:
         assay_id, _ = _create_assay(
             ctx,
@@ -623,6 +623,7 @@ def place_assay(
             "assay",
             collection_id,
             metadata,
+            stream_id=parent_stream,
             assay_kind=kind,
         )
     else:
@@ -635,23 +636,7 @@ def place_assay(
             type_by_entity[chain_entity_name(ctx, 1)] = collection_id
         first_id: str | None = None
         for k, chain in enumerate(_assay_chains(ctx, entity_names)):
-            # SEEK splices an assay whose input type another assay in the
-            # stream already takes in FRONT of that assay: a stream is a line,
-            # never a branch. The Study's stream carries the first chain placed
-            # in it; every other chain -- a second chain under this Assay, or
-            # another Assay of the same Study -- is its own stream.
-            stream_id = ctx.study_stream.get(study_id)
-            if k > 0 or study_id in ctx.study_stream_taken:
-                stream_title = (
-                    f"{title} - {chain[0]} stream" if k > 0 else f"{title} - stream"
-                )
-                stream_id = ctx.client.create_isa_assay(
-                    title=stream_title,
-                    study_id=study_id,
-                    assay_class_id=ASSAY_CLASS_IDS["STREAM"],
-                )
-                ctx.result.assay_streams[f"{study_id}/{title}/{chain[0]}"] = stream_id
-            ctx.study_stream_taken.add(study_id)
+            stream_id = chain_stream(ctx, title, study_id, k, chain, parent_stream)
             last_type_at: dict[str, str | None] = {"sample_collection": collection_id}
             for name in chain:
                 entity = ctx.profile.entities[name]
@@ -731,6 +716,24 @@ def _assay_target(
     return referenced_assay, ctx.assay_sample_type.get(referenced_assay)
 
 
+def _sample_target(
+    ctx: SyncContext,
+    entity_name: str,
+    level: str,
+    referenced_assay: str | None,
+    study_id: str | None,
+) -> tuple[str | None, list[str] | None]:
+    """(Sample Type id, linked SEEK assay ids) a sample at ``level`` goes in."""
+    if level in ("material", "assay") or referenced_assay is not None:
+        linked_assay, sample_type_id = _assay_target(ctx, entity_name, referenced_assay)
+        return sample_type_id, [linked_assay] if linked_assay else None
+    if study_id is None:
+        return None, None
+    if level == "sample_collection":
+        return ctx.study_collection_type.get(study_id), None
+    return ctx.study_source_type.get(study_id), None
+
+
 def place_sample(
     ctx: SyncContext,
     node: Any,
@@ -764,18 +767,11 @@ def place_sample(
     entity = ctx.profile.entities.get(node.entity_type)
     level = sample_level(ctx, node.entity_type, depth)
     referenced_assay = referenced_assay_id(ctx, node.entity_type, values) or assay_id
-    if level in ("material", "assay") or referenced_assay is not None:
-        linked_assay, sample_type_id = _assay_target(
-            ctx, node.entity_type, referenced_assay
-        )
-        assay_ids = [linked_assay] if linked_assay else None
-    elif level == "sample_collection":
-        sample_type_id = ctx.study_collection_type.get(study_id) if study_id else None
-        assay_ids = None
-    else:
-        sample_type_id = ctx.study_source_type.get(study_id) if study_id else None
-        assay_ids = None
-
+    sample_type_id, assay_ids = _sample_target(
+        ctx, node.entity_type, level, referenced_assay, study_id
+    )
+    if skipped_under_stream(ctx, node, referenced_assay):
+        return None
     if sample_type_id is None:
         r.unlinked.append(
             (

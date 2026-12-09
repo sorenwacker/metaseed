@@ -124,10 +124,16 @@ def _place_study_contents(
 
     collect(study_node, None, None, 0)
     seek_assay_by_node: dict[str, str] = {}
-    for _, node, cls, _, _, _ in entries:
+    for _, node, cls, assay_anc, _, _ in entries:
         if cls == "Assay":
+            # Entries are in tree order, so an Assay nested in another (one in
+            # a profile-declared stream) finds its parent already placed.
             _, _, seek_assay, _, _ = place_node(
-                ctx, node, investigation_id, study_id, None
+                ctx,
+                node,
+                investigation_id,
+                study_id,
+                seek_assay_by_node.get(assay_anc or ""),
             )
             if seek_assay is not None:
                 seek_assay_by_node[node.id] = seek_assay
