@@ -88,8 +88,12 @@ Populate Templates**, where it runs as a background job. Re-uploading is safe:
 existing Templates are kept.
 
 Without this step, *Sync* refuses with an error naming the missing Template
-(e.g. `no ISA Template titled '<profile> study source'`). One upload per
+(e.g. `no ISA Template titled '<profile> study source (<version>)'`). One upload per
 profile and version is enough; every later sync reuses the installed Templates.
+
+Each Template's title ends in the profile version, `<profile> <level> (<version>)`, because SEEK lists a Template's version only on its web page, not through its API, and does not let anyone delete a Template that *Populate Templates* installed. With the version in the title, installing a corrected version of a profile's Templates adds new titles next to the old ones, and the sync finds the ones for the dataset's profile version. Templates installed from a download made before the version was in the title keep working: where `<profile> <level> (<version>)` is not installed, the sync uses `<profile> <level>`.
+
+A title the sync looks up must belong to one Template. Where several Templates carry it (an older download installed twice, or two installed Templates of the same name that a profile names with `seek: {template: ...}`), *Sync* stops before creating anything and names the title and the Template ids; it does not choose one. Rename all but one in SEEK (**Templates → Edit**), for example by adding the version they belong to.
 
 #### Profiles for an instance whose templates are already installed
 

@@ -11,7 +11,7 @@ from dataclasses import field as dc_field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     from metaseed.seek.ports import IsaWriter
     from metaseed.specs.schema import ProfileSpec
@@ -110,7 +110,7 @@ class SyncContext:
     # ISA Template title -> id on the target instance. A Sample Type without a
     # Template cannot be exported as ISA-JSON, so a missing one is an error
     # rather than something to push past.
-    template_ids: Mapping[str, str]
+    template_ids: Mapping[str, Sequence[str]]
     # The SEEK sharing level applied to everything created, or None for SEEK's
     # own default (private to the contributor).
     sharing: str | None

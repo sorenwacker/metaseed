@@ -69,8 +69,8 @@ class IsaWriter(Protocol):
         sharing: str | None = None,
     ) -> str: ...
 
-    def template_ids_by_title(self) -> dict[str, str]:
-        """ISA Template title -> id on this instance."""
+    def template_ids_per_title(self) -> dict[str, list[str]]:
+        """ISA Template title -> the ids of every Template carrying it."""
         ...
 
     def template_attribute_ids(self, template_id: str) -> dict[str, str]:
