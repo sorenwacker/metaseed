@@ -185,10 +185,23 @@ def isa_templates(
     version: Annotated[str | None, typer.Option("--version", "-v")] = None,
     output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
 ) -> None:
-    """Write a profile as SEEK ISA Template JSON, ready to populate an instance."""
+    """Write a profile as SEEK ISA Template JSON, ready to populate an instance.
+
+    Refused, writing nothing, when the templates break a SEEK rule: SEEK would
+    reject them on upload with a message that names no field.
+    """
+    from metaseed.seek.template_rules import template_problems
     from metaseed.seek.templates import to_isa_template_json
 
-    payload = to_isa_template_json(load_profile_spec(profile, version))
+    spec = load_profile_spec(profile, version)
+    problems = template_problems(spec)
+    if problems:
+        echo_error(
+            f"{len(problems)} SEEK rule(s) broken; no templates written:\n"
+            + "\n".join(f"  {problem}" for problem in problems)
+        )
+        raise typer.Exit(ExitCode.VALIDATION_ERROR)
+    payload = to_isa_template_json(spec)
     text = json.dumps(payload, indent=2)
     if output is None:
         typer.echo(text)

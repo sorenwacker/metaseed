@@ -82,6 +82,9 @@ class ModelPreview:
     # Whether the Sample Types come from installed templates rather than from
     # provisioning; the page words its actions accordingly.
     template_bound: bool = False
+    # The SEEK rules the profile's ISA Templates break, one line each; the page
+    # and `seek preview` list them before anyone downloads or syncs.
+    template_problems: tuple[str, ...] = ()
 
 
 def _field_is_cv(field: FieldSpec) -> bool:
@@ -170,6 +173,7 @@ def build_model_preview(profile: ProfileSpec) -> ModelPreview:
             sample_types=tuple(_template_bound_types(profile, by_level)),
             extended_metadata=tuple(_extended_metadata(profile)),
             template_bound=True,
+            template_problems=_template_problems(profile),
         )
     plan = build_provisioning_plan(profile)
     sample_types = tuple(
@@ -191,4 +195,12 @@ def build_model_preview(profile: ProfileSpec) -> ModelPreview:
     return ModelPreview(
         sample_types=sample_types,
         extended_metadata=tuple(_extended_metadata(profile)),
+        template_problems=_template_problems(profile),
     )
+
+
+def _template_problems(profile: ProfileSpec) -> tuple[str, ...]:
+    """The SEEK rules the profile's ISA Templates break, as lines."""
+    from metaseed.seek.template_rules import template_problems
+
+    return tuple(str(problem) for problem in template_problems(profile))

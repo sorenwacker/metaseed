@@ -51,6 +51,12 @@ _TEMPLATE: dict[str, Any] = {
             "isaTag": "sample",
         },
         {
+            "name": "type",
+            "description": "How the unit was defined.",
+            "dataType": "String",
+            "isaTag": "protocol",
+        },
+        {
             "name": "collection_date",
             "description": "When it was collected.",
             "dataType": "ENA custom date",

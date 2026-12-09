@@ -18,6 +18,7 @@ key configured on the Plugins page.
 from __future__ import annotations
 
 import functools
+import html
 import json
 import re
 import threading
@@ -420,6 +421,7 @@ def register_seek_routes(  # noqa: C901
         if not _enabled(request):
             return HTMLResponse("SEEK plugin is disabled", status_code=404)
 
+        from metaseed.seek.template_rules import template_problems
         from metaseed.seek.templates import to_isa_template_json
 
         try:
@@ -427,6 +429,14 @@ def register_seek_routes(  # noqa: C901
         except ValueError:
             # Do NOT echo the (attacker-controllable) profile value into HTML.
             return HTMLResponse("Unknown profile requested.", status_code=400)
+        problems = template_problems(spec)
+        if problems:
+            # No file SEEK would reject; the SEEK page lists the problems.
+            return HTMLResponse(
+                "These ISA Templates break SEEK's rules and are not offered: "
+                + "; ".join(html.escape(str(p)) for p in problems),
+                status_code=409,
+            )
         try:
             document = to_isa_template_json(spec)
         except Exception:
