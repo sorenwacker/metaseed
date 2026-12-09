@@ -100,7 +100,7 @@ class SyncContext:
     # SEEK study id -> the Sample Collection Sample Type it owns. Each Assay
     # under that Study chains its own type to this one.
     study_collection_type: dict[str, str]
-    # SEEK study id -> its assay stream, which every Assay hangs off.
+    # SEEK study id -> its assay stream, once an Assay has needed it.
     study_stream: dict[str, str]
     # SEEK study ids whose stream already carries a template-bound chain. A
     # stream is a line, so the next chain in that Study gets its own.
@@ -172,3 +172,11 @@ class SyncContext:
     assay_entity_types: dict[str, dict[str, tuple[str, str]]] = dc_field(
         default_factory=dict
     )
+    # SEEK ids of the assay streams made from Assay records whose
+    # ``assay_class`` is STREAM. The Assays nested under such a record go in
+    # it; a material nested directly under it has no Sample Type to go in.
+    profile_streams: set[str] = dc_field(default_factory=set)
+    # SEEK study id -> its title, which names the Study's own stream. The
+    # stream is made only when an Assay goes in it (``study_stream``): SEEK
+    # cannot export a Study holding an empty stream as ISA-JSON.
+    study_titles: dict[str, str] = dc_field(default_factory=dict)
