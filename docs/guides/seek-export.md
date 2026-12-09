@@ -87,6 +87,8 @@ selected profile and version; a SEEK admin uploads it under **Templates →
 Populate Templates**, where it runs as a background job. Re-uploading is safe:
 existing Templates are kept.
 
+The file holds every Template the sync looks up. For a profile whose entities name installed Templates (below), that is one Template per such entity, plus the generated `<profile> assay - data file (<version>)` when the profile has an Assay: SEEK gives every assay that is not an assay stream a Sample Type ("The assay is missing a sample type"), and for an Assay record with no template-bound material or data file under it the sync builds that Sample Type from the generated Template.
+
 Without this step, *Sync* refuses with an error naming the missing Template
 (e.g. `no ISA Template titled '<profile> study source (<version>)'`). One upload per
 profile and version is enough; every later sync reuses the installed Templates.
