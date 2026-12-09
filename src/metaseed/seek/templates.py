@@ -264,27 +264,39 @@ def to_isa_template_json(profile: ProfileSpec) -> dict[str, Any]:
         A document ready to serialise as the file an administrator uploads under
         *Templates -> populate*.
     """
-    templates: list[dict[str, Any]] = []
+    return {"data": [template for _, template in templates_by_entity(profile)]}
 
-    def add(order: int, level: str, entity: EntityDefSpec | None) -> None:
+
+def templates_by_entity(
+    profile: ProfileSpec,
+) -> list[tuple[str | None, dict[str, Any]]]:
+    """The profile's ISA Templates, each with the entity it is built from.
+
+    The entity is ``None`` for a chain level the profile has no entity for.
+    :func:`to_isa_template_json` writes the templates; the SEEK rule check
+    reads them with their entities, so a problem can name the entity.
+    """
+    templates: list[tuple[str | None, dict[str, Any]]] = []
+
+    def add(order: int, level: str, name: str | None) -> None:
+        entity = profile.entities.get(name) if name else None
         plans = sample_type_attribute_plans(
             entity, level=level, linked=level != "source"
         )
         seek_level = seek_level_for(level, plans)
-        templates.append(
-            {
-                "metadata": {
-                    "name": template_title(profile, seek_level, entity),
-                    "group": profile.name,
-                    "group_order": order,
-                    "temporary_name": f"{order}_{profile.name}_{level}",
-                    "version": profile.version,
-                    "organism": "any",
-                    "level": seek_level,
-                },
-                "data": [_attribute(plan) for plan in plans],
-            }
-        )
+        template = {
+            "metadata": {
+                "name": template_title(profile, seek_level, entity),
+                "group": profile.name,
+                "group_order": order,
+                "temporary_name": f"{order}_{profile.name}_{level}",
+                "version": profile.version,
+                "organism": "any",
+                "level": seek_level,
+            },
+            "data": [_attribute(plan) for plan in plans],
+        }
+        templates.append((name if entity is not None else None, template))
 
     by_level = entities_by_level(profile)
     if by_level:
@@ -293,12 +305,11 @@ def to_isa_template_json(profile: ProfileSpec) -> dict[str, Any]:
         order = 1
         for level in LEVEL_ORDER:
             for name in by_level.get(level, []):
-                add(order, level, profile.entities[name])
+                add(order, level, name)
                 order += 1
-        return {"data": templates}
+        return templates
 
     chain = sample_chain_entities(profile)
     for order, level in enumerate(CHAIN_LEVELS, start=1):
-        entity_name = chain[order - 1] if order - 1 < len(chain) else None
-        add(order, level, profile.entities.get(entity_name) if entity_name else None)
-    return {"data": templates}
+        add(order, level, chain[order - 1] if order - 1 < len(chain) else None)
+    return templates

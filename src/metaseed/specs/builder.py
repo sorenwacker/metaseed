@@ -755,7 +755,13 @@ class SpecBuilder:
             A list of human-readable advisories. An empty list means nothing
             looks suspect.
         """
-        return self._missing_example_warnings() + self._weak_identifier_warnings()
+        from metaseed.seek.template_rules import seek_template_warnings
+
+        return (
+            self._missing_example_warnings()
+            + self._weak_identifier_warnings()
+            + seek_template_warnings(self._spec)
+        )
 
     # ------------------------------------------------------------------
     # Internals

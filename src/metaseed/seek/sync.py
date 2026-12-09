@@ -29,6 +29,7 @@ from metaseed.seek.placement import (
     sample_level,
 )
 from metaseed.seek.roles import jerm_class_in_profile
+from metaseed.seek.template_rules import template_problems
 from metaseed.seek.templates import (
     LEVEL_ORDER,
     ambiguous_templates,
@@ -350,6 +351,12 @@ def sync_dataset_to_seek(
 
     # Also before any write: a Template title several installed Templates carry
     # cannot be resolved, and choosing one picked the oldest (#499).
+    result.errors.extend(
+        (f"template:{problem.entity or problem.template}", str(problem))
+        for problem in template_problems(profile)
+    )
+    if result.errors:
+        return result
     template_ids = client.template_ids_per_title()
     result.errors.extend(
         (f"template:{problem.title}", str(problem))

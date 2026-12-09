@@ -14,6 +14,17 @@
     {% set th = "text-align:left; padding:0.2rem 0.5rem; border-bottom:1px solid var(--border,#ddd); color:#666; font-weight:600;" %}
     {% set td = "padding:0.2rem 0.5rem; border-bottom:1px solid var(--border,#eee);" %}
 
+    {% if preview.template_problems %}
+    {# SEEK would reject these templates; the download and the sync refuse them. #}
+    <div class="notification notification-error" data-testid="seek-template-problems" style="margin-bottom:0.6rem;">
+        <strong>The ISA Templates of this profile break SEEK's rules</strong>
+        <span class="muted">— Download ISA Templates and Sync are refused until they are fixed in the profile:</span>
+        <ul style="margin:0.3rem 0 0 1.2rem;">
+            {% for problem in preview.template_problems %}<li>{{ problem }}</li>{% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
     <details data-testid="seek-preview-sample-types" open>
         <summary style="cursor:pointer; font-weight:600;">Sample Types
             <span class="muted">({{ preview.sample_types|length }}{% if preview.template_bound %}, from the templates installed on SEEK{% endif %})</span></summary>
