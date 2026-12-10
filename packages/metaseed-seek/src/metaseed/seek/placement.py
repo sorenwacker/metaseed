@@ -33,6 +33,7 @@ from metaseed.seek.required_templates import (
     missing_template_message,
 )
 from metaseed.seek.roles import jerm_class_in_profile
+from metaseed.seek.sample_values import value_differences
 from metaseed.seek.streams import (
     chain_stream,
     place_profile_stream,
@@ -845,16 +846,10 @@ def place_sample(
         )
         data.setdefault(protocol_attribute, protocol)
 
-    # Reused when a previous push already created it, for the same reason the
-    # containers above are: pushing twice made a second copy of every sample.
-    existing = ctx.client.find_sample_id_by_title(
-        sample_title, sample_type_id=sample_type_id
-    )
-    if existing is not None:
-        r.reused[node.id] = existing
-        r.samples[node.id] = existing
-        ctx.sample_by_type_and_title[(sample_type_id, sample_title)] = existing
-        return existing
+    key = (sample_type_id, sample_title)
+    handled, placed = _reuse_placed_sample(ctx, node, key, data)
+    if handled:
+        return placed
 
     sample_id = r.samples[node.id] = ctx.client.create_sample(
         sample_type_id=sample_type_id,
@@ -863,8 +858,56 @@ def place_sample(
         assay_ids=assay_ids,
         study_id=study_id,
     )
-    ctx.sample_by_type_and_title[(sample_type_id, sample_title)] = sample_id
+    ctx.sample_by_type_and_title[key] = sample_id
+    ctx.sample_values_by_type_and_title[key] = dict(data)
     return sample_id
+
+
+def _reuse_placed_sample(
+    ctx: SyncContext, node: Any, key: tuple[str, str], data: Mapping[str, Any]
+) -> tuple[bool, str | None]:
+    """Reuse the sample this push or a previous one placed under ``key``.
+
+    Reused, for the same reason the containers are, because pushing twice made
+    a second copy of every sample; but only when the values agree. A row of the
+    same title with other values is a different record, and merging it dropped
+    its values without a word (#536): it is reported and not sent.
+
+    Returns:
+        ``(True, id)`` for a reused sample, ``(True, None)`` for a refused row,
+        ``(False, None)`` when no sample of that title exists yet.
+    """
+    r = ctx.result
+    sample_type_id, sample_title = key
+    placed = ctx.sample_by_type_and_title.get(key)
+    if placed is not None:
+        where = "placed earlier in this push"
+        earlier = ctx.sample_values_by_type_and_title.get(key, {})
+    else:
+        placed = ctx.client.find_sample_id_by_title(
+            sample_title, sample_type_id=sample_type_id
+        )
+        if placed is None:
+            return False, None
+        where = f"already on SEEK (sample {placed})"
+        earlier = ctx.client.sample_values(placed)
+    differences = value_differences(earlier, data)
+    if differences:
+        r.skipped.append(
+            (
+                node.id,
+                f"{node.entity_type} {sample_title!r} has the title of a sample "
+                f"{where} with other values ({'; '.join(differences)}). A push "
+                "does not change a sample: give this row a title of its own, or "
+                "change the sample in SEEK",
+            )
+        )
+        return True, None
+    r.reused[node.id] = placed
+    r.samples[node.id] = placed
+    ctx.sample_by_type_and_title[key] = placed
+    ctx.sample_values_by_type_and_title.setdefault(key, dict(data))
+    return True, placed
 
 
 def referenced_assay_id(

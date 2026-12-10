@@ -255,6 +255,7 @@ class _FakeSeek:
     existing_studies: dict[tuple[str, str], str] = field(default_factory=dict)
     existing_assays: dict[tuple[str, str], str] = field(default_factory=dict)
     existing_samples: dict[tuple[str, str], str] = field(default_factory=dict)
+    existing_sample_values: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def find_investigation_id_by_title(
         self, title: str, *, project_id: str
@@ -271,6 +272,9 @@ class _FakeSeek:
 
     def find_sample_id_by_title(self, title: str, *, sample_type_id: str) -> str | None:
         return self.existing_samples.get((title, sample_type_id))
+
+    def sample_values(self, sample_id: str) -> dict[str, Any]:
+        return dict(self.existing_sample_values.get(sample_id, {}))
 
     def sample_attribute_type_id(self, title: str) -> str:
         return "8"

@@ -181,6 +181,10 @@ class IsaWriter(Protocol):
         """An existing Sample with this title of the sample type, if any."""
         ...
 
+    def sample_values(self, sample_id: str) -> dict[str, Any]:
+        """The attribute values of an existing Sample, by attribute title."""
+        ...
+
     def find_sample_type_id_by_title(
         self, title: str, *, project_id: str | None = None
     ) -> str | None: ...
