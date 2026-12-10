@@ -217,8 +217,13 @@ class _FakeSeek:
             )
         )
         if sample_type_title is not None:
-            self.assay_types[assay_id] = {sample_type_title: self._next()}
+            owned = self._next()
+            self.assay_types[assay_id] = {sample_type_title: owned}
+            self.input_links[owned] = input_sample_type_id
         return assay_id
+
+    def sample_type_input_type_id(self, sample_type_id: str) -> str | None:
+        return self.input_links.get(sample_type_id)
 
     def study_sample_type_ids(self, study_id: str) -> dict[str, str]:
         return self.study_types.get(study_id, {})
@@ -264,6 +269,7 @@ class _FakeSeek:
     existing_investigations: dict[str, str] = field(default_factory=dict)
     existing_studies: dict[tuple[str, str], str] = field(default_factory=dict)
     existing_assays: dict[tuple[str, str], str] = field(default_factory=dict)
+    input_links: dict[str, str | None] = field(default_factory=dict)
     existing_samples: dict[tuple[str, str], str] = field(default_factory=dict)
     existing_sample_values: dict[str, dict[str, Any]] = field(default_factory=dict)
 

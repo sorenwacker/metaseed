@@ -513,6 +513,7 @@ def _reuse_assay(
         if owned is not None:
             ctx.assay_sample_type[existing] = owned
             _register_type(ctx, owned, chain_entity(ctx, 2), collection_id)
+            _check_reused_link(ctx, title, owned, collection_id)
         return
     type_by_entity: dict[str, str] = {}
     if source_id := ctx.study_source_type.get(study_id):
@@ -557,11 +558,38 @@ def _reuse_assay(
                     ctx.assay_sample_type[assay_id] = owned
                     ctx.assay_protocol[assay_id] = assay_title
                     _register_type(ctx, owned, entity, input_type_id)
+                    _check_reused_link(ctx, assay_title, owned, input_type_id)
             if owned is None:
                 continue
             ctx.assay_entity_types.setdefault(existing, {})[name] = (assay_id, owned)
             type_by_entity[name] = owned
             last_type_at[level] = owned
+
+
+def _check_reused_link(
+    ctx: SyncContext, assay_title: str, owned: str, expected: str | None
+) -> None:
+    """Report a reused Sample Type whose input link on SEEK is another type.
+
+    An earlier push could splice an Assay into the chain (#545); the reused
+    type then takes its input from that Assay's type, and SEEK would refuse the
+    Input of every material resolved along the chain (#550).
+    """
+    if expected is None:
+        return
+    held = ctx.client.sample_type_input_type_id(owned)
+    if held is None or held == str(expected):
+        return
+    ctx.mislinked_types.add(owned)
+    ctx.result.errors.append(
+        (
+            f"assay:{assay_title}",
+            f"Assay {assay_title!r} on SEEK takes its input from Sample Type {held}, "
+            f"not {expected} as the profile's chain does, so its materials were "
+            "not pushed. Another Assay was likely spliced into its stream by an "
+            "earlier push; delete this Study's Assays on SEEK and push again.",
+        )
+    )
 
 
 def place_assay(
@@ -761,6 +789,15 @@ def place_sample(
         ctx, node.entity_type, level, referenced_assay, study_id
     )
     if skipped_under_stream(ctx, node, referenced_assay):
+        return None
+    if sample_type_id in ctx.mislinked_types:
+        r.skipped.append(
+            (
+                node.id,
+                f"{node.entity_type} was not pushed: its Assay's Sample Type on SEEK "
+                "takes its input from another type (see the errors)",
+            )
+        )
         return None
     if sample_type_id is None:
         r.unlinked.append(

@@ -155,6 +155,8 @@ class IsaWriter(Protocol):
 
     def assay_sample_type_ids(self, assay_id: str) -> dict[str, str]: ...
 
+    def sample_type_input_type_id(self, sample_type_id: str) -> str | None: ...
+
     def create_sample(
         self,
         *,
