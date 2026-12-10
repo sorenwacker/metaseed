@@ -84,12 +84,12 @@ provision or sync.
 SEEK's ISA-JSON exporter reads each Sample Type's ISA **Template**, and
 Templates can only be installed by a SEEK administrator — not over the API. The
 page's **Download ISA Templates (.json) →** button produces the file for the
-selected profile and version; a SEEK admin uploads it under **Server admin →
+selected profile and version, named with both (`cropxr-combined-isa-templates_3_0_0.json`), so downloads of two versions do not overwrite each other; a SEEK admin uploads it under **Server admin →
 Enable/disable features → Add default Templates**, where it runs as a background
 job. The button appears only while *Compliance with ISA-JSON schemas* is enabled
 on that page. Re-uploading is safe: existing Templates are kept.
 
-The file holds every Template the sync looks up, in chain order and, within one level, in the order the profile declares its entities, so two downloads of the same profile are byte-identical and a drift check against a fresh download reports only real changes. For a profile whose entities name installed Templates (below), that is one Template per such entity, plus the generated `<profile> assay - data file (<version>)` when the profile has an Assay: SEEK gives every assay that is not an assay stream a Sample Type ("The assay is missing a sample type"), and for an Assay record with no template-bound material or data file under it the sync builds that Sample Type from the generated Template.
+The file holds every Template the sync looks up, in chain order and, within one level, in the order the profile declares its entities, so two downloads of the same profile are byte-identical and a drift check against a fresh download reports only real changes. For a profile whose entities name installed Templates (below), that is one Template per such entity, plus the generated `<profile> assay - data file (<version>)` when the profile has an Assay: SEEK gives every assay that is not an assay stream a Sample Type ("The assay is missing a sample type"), and for an Assay record with no template-bound material or data file under it the sync builds that Sample Type from the generated Template. The page names that Template below the list of Sample Types.
 
 Without this step, *Sync* stops before creating anything and names every missing Template
 (e.g. `no ISA Template titled '<profile> study source (<version>)'`). It looks up each Template the dataset's records need first, so a missing one leaves no Investigation or Sample Type behind on the instance. One upload per
