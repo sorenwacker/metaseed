@@ -258,6 +258,8 @@ Validate a dataset with cross-entity reference-integrity checking (stricter than
 metaseed check dataset.json
 ```
 
+A dataset file the web interface, the MCP server or `metaseed hub pull-dataset` saved (one that records `profile`, `version` and `entities`) is checked against the profile version it records, unless `--profile` or `--version` is given, and each issue names the entity it belongs to; the result is the one the web interface's Validate gives for the same dataset (#548). Any other file is read as one record of the root entity of `--profile` (the default profile when omitted).
+
 ### example
 
 Export the example dataset bundled with a profile. Every published profile version has one, under `examples/<profile>/<version>/` in the distribution that publishes the profile, and the command lists the examples of every installed one; the same file is behind the UI's Load Example control, and `tests/test_examples.py` fails when a profile version ships without one.

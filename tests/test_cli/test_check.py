@@ -260,3 +260,82 @@ studies:
             app, ["check", str(file_path), "--profile", "nonexistent"]
         )
         assert result.exit_code == 3
+
+
+def _stored(tmp_path: Path, client: object, name: str = "stored") -> Path:
+    """Write ``client``'s dataset the way the dataset manager stores it."""
+    import json
+
+    flat = client.serialize()  # type: ignore[attr-defined]
+    path = tmp_path / f"{name}.json"
+    path.write_text(
+        json.dumps(
+            {
+                "name": name,
+                "profile": flat["profile"],
+                "version": flat["version"],
+                "entities": flat["entities"],
+                "modified": "2026-12-10T00:00:00+00:00",
+                "created": "2026-12-10T00:00:00+00:00",
+            }
+        )
+    )
+    return path
+
+
+class TestCheckStoredDataset:
+    """A dataset file metaseed saved was validated as one record of the default
+    profile: its ``name``, ``entities`` and ``created`` were reported as fields
+    no one wrote, and its entities were never checked (#548)."""
+
+    def test_a_valid_stored_dataset_passes(self, tmp_path: Path) -> None:
+        import yaml
+
+        from metaseed import MetaseedClient
+
+        client = MetaseedClient("miappe")
+        client.load_nested(
+            yaml.safe_load(
+                """
+unique_id: INV001
+title: Test Investigation
+description: A test
+contacts:
+  - investigation_id: INV001
+    name: Test Person
+studies:
+  - unique_id: STU001
+    investigation_id: INV001
+    title: Test Study
+"""
+            )
+        )
+        assert client.validate().valid
+
+        result = runner.invoke(app, ["check", str(_stored(tmp_path, client))])
+
+        assert result.exit_code == 0, result.stdout
+        assert "passed" in result.stdout.lower()
+
+    def test_the_entities_are_checked_under_the_file_s_own_profile(
+        self, tmp_path: Path
+    ) -> None:
+        from metaseed import MetaseedClient
+
+        client = MetaseedClient("isa")
+        inv = client.create_entity(
+            "Investigation", {"identifier": "I1", "title": "inv"}, skip_validation=True
+        )
+        client.create_entity(
+            "Study",
+            {"identifier": "S1", "title": "study"},
+            parent_id=inv.id,
+            skip_validation=True,
+        )
+
+        result = runner.invoke(app, ["check", str(_stored(tmp_path, client))])
+
+        assert result.exit_code == 1
+        assert "sources" in result.stdout
+        assert "is not a field" not in result.stdout
+        assert "isa" in result.stdout
