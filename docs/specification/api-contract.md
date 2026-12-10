@@ -97,7 +97,7 @@ extras and MUST import without pulling in the web framework:
 | `metaseed[brapi]` | The `metaseed-brapi` distribution: BrAPI v2 import/export into MIAPPE; installs `metaseed-profiles` |
 | `metaseed[pride]` | The `metaseed-pride` distribution: PRIDE / ProteomeXchange import/export and the `pride` profiles |
 | `metaseed[metabolights]` | The `metaseed-metabolights` distribution: MetaboLights import/export and the `metabolights` profile |
-| `metaseed[seek]` | FAIRDOM-SEEK provisioning/export |
+| `metaseed[seek]` | The `metaseed-seek` distribution: FAIRDOM-SEEK provisioning, sync and export, its CLI commands and web pages, and the `seek` and `seek-ready-template` profiles |
 | `metaseed[dcat]` | DCAT catalog export |
 | `metaseed[hub]` | metaseed-hub push/pull client |
 | `metaseed[all]` | Every extra above; excludes `docs` and `dev` |

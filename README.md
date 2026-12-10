@@ -65,8 +65,8 @@ These profiles are published with metaseed. *Install* names what provides each o
 | PRIDE | `pride` | `metaseed[pride]` | 1.0, 2.0 | 9 | 61 | Proteomics |
 | REMBI | `rembi` | `metaseed[profiles]` | 1.5 | 14 | 101 | Biological imaging |
 | Health-RI core | `health-ri-core` | `metaseed[profiles]` | 2.0 | 13 | 156 | Health data catalogues (DCAT-AP) |
-| SEEK | `seek` | `metaseed` | 1.0 | 24 | 229 | The FAIRDOM-SEEK data model |
-| SEEK-ready template | `seek-ready-template` | `metaseed` | 1.0, 2.0, 3.0, 4.0, 5.0 | 7 | 40 | Minimal ISA shape for a SEEK upload |
+| SEEK | `seek` | `metaseed[seek]` | 1.0 | 24 | 229 | The FAIRDOM-SEEK data model |
+| SEEK-ready template | `seek-ready-template` | `metaseed[seek]` | 1.0, 2.0, 3.0, 4.0, 5.0 | 7 | 40 | Minimal ISA shape for a SEEK upload |
 
 Profiles you write yourself go under `~/.local/share/metaseed/specs/`. The web interface's spec builder and the `metaseed spec` commands author them; the explorer compares them; `metaseed merge` combines them.
 

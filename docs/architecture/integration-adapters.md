@@ -71,13 +71,21 @@ demo = "demo_plugin.registry:PLUGIN"
 
 The entry point names a `metaseed.adapters.Plugin`: its `adapters` (the same
 `AdapterInfo` and `Action` declarations the built-in list uses, with the same
-lazy `"module:function"` refs), and optionally a `specs_dir` and an
-`examples_dir`, laid out as metaseed's own are
+lazy `"module:function"` refs), and optionally a `specs_dir`, an
+`examples_dir` and a `templates_dir` (web UI page templates), laid out as metaseed's own are
 (`specs/<profile>/<version>/profile.yaml` or `profile.linkml.yaml`,
 `examples/<profile>/<version>/*.yaml`). The three parts of one integration —
 the profile, the adapter and the example — travel in one package, and the
 profile loads, the example is offered, and the actions appear in every host
 beside the built-in ones.
+
+An adapter can also reach into the core's own surfaces, each through a lazy reference on its `AdapterInfo`, used only while the adapter's distribution is installed:
+
+- `commands_ref` (`"module:attribute"`): a Typer app registered as the command group `metaseed <key>`.
+- `routes_ref` (`"module:function"`): called by the local web UI with `(app, templates, get_state, base_url=...)` to add the adapter's pages; the page templates come from the plugin's `templates_dir`, which the web UI adds to its template search path.
+- `spec_warnings_ref` (`"module:function"`): called with a profile; its advisories join the Spec Builder's warnings.
+
+`metaseed-seek` uses all three; the core names no SEEK module.
 
 The registry module an entry point points at must stay light: loading it is
 what enumerating adapters costs, so it declares and imports nothing heavy, and

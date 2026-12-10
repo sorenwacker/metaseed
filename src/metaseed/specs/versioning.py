@@ -70,7 +70,7 @@ def version_sort_key(version: str) -> tuple[int, tuple[int, ...] | str]:
     return (0, version)
 
 
-SUPPORTED_SPEC_VERSION = "0.8"
+SUPPORTED_SPEC_VERSION = "0.9"
 """The highest ``spec_version`` this metaseed understands.
 
 Documentation listed the format versions; nothing in the code knew which of them

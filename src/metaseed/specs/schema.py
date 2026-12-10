@@ -81,17 +81,22 @@ class Constraints(BaseModel):
     enum: list[str] | None = None
 
 
-def _seek_roles() -> tuple[str, ...]:
-    """The declarable SEEK roles, owned by :mod:`metaseed.seek.roles`.
+SEEK_ROLES: tuple[str, ...] = (
+    "Investigation",
+    "Study",
+    "ObservationUnit",
+    "Sample",
+    "Assay",
+    "DataFile",
+    "SOP",
+)
+"""The object types a metaseed entity may declare as its SEEK ``role``.
 
-    Imported here rather than defined here: it is SEEK vocabulary, and a second
-    copy in the generic schema had already drifted from the exporter's own
-    mapping. Local import so the core schema does not require the seek package
-    at import time.
-    """
-    from metaseed.seek.roles import SEEK_ROLES
-
-    return SEEK_ROLES
+Defined with the ``seek`` key it validates, so the core schema needs no SEEK
+plugin to read a profile (ADR 007, step 3). It is not the SEEK plugin's set of
+JERM classes: ``DataFile`` and ``SOP`` are declarable roles placed by their
+location, while the material classes are inferred rather than declared.
+"""
 
 
 ISA_TAGS: tuple[str, ...] = (
@@ -147,6 +152,10 @@ class SeekEntityConfig(BaseModel):
     # one-per-record fragment into prefixed fields.
     extended_metadata: str | None = None
     extended_metadata_groups: dict[str, str] | None = None
+    # A template-bound assay-level entity's template metadata: SEEK's
+    # ``isa_measurement_type`` and ``isa_technology_type`` (spec_version 0.9).
+    measurement_type: str | None = None
+    technology_type: str | None = None
 
     @field_validator("role")
     @classmethod
@@ -157,7 +166,7 @@ class SeekEntityConfig(BaseModel):
         it the single source of truth: editing the tuple changes what this field
         accepts.
         """
-        roles = _seek_roles()
+        roles = SEEK_ROLES
         if value is not None and value not in roles:
             raise ValueError(f"role must be one of {roles}, got {value!r}")
         return value
@@ -552,6 +561,19 @@ class OntologyDefinition(BaseModel):
     ols_id: str | None = None
 
 
+class SeekProfileConfig(BaseModel):
+    """SEEK settings of a whole profile (spec_version 0.9).
+
+    ``template_group`` names the group SEEK lists the profile's ISA Templates
+    under; each template's group is that name followed by the profile version
+    (``CropXR-1.3.0``). Unset, the group is the profile name.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    template_group: str | None = None
+
+
 class ProfileSpec(BaseModel):
     """Unified profile specification containing all entities.
 
@@ -589,6 +611,7 @@ class ProfileSpec(BaseModel):
     root_entity: str = "Investigation"
     validation_rules: list[ValidationRuleSpec] = []
     entities: dict[str, EntityDefSpec] = {}
+    seek: SeekProfileConfig | None = None
 
     @field_validator("version")
     @classmethod

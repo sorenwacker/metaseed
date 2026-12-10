@@ -89,7 +89,11 @@ def plugin_package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     example_dir = package / "examples" / "demo-profile" / "1.0"
     example_dir.mkdir(parents=True)
     shutil.copy(
-        next((ROOT / "examples" / "seek-ready-template" / "1.0").glob("*.yaml")),
+        next(
+            path
+            for directory in adapters.examples_dirs()
+            for path in (directory / "seek-ready-template" / "1.0").glob("*.yaml")
+        ),
         example_dir / "demo.yaml",
     )
     monkeypatch.syspath_prepend(str(tmp_path))

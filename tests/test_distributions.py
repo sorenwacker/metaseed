@@ -73,6 +73,7 @@ def test_the_workspace_has_the_plugin_distributions() -> None:
         "metaseed-metabolights",
         "metaseed-pride",
         "metaseed-profiles",
+        "metaseed-seek",
     ]
 
 
@@ -234,7 +235,7 @@ def test_the_release_builds_and_smoke_tests_every_distribution() -> None:
     assert "uv build --all-packages" in release
     assert "uv build --all-packages" in smoke
     # The bare wheel: no standard profile, and the accessor names the extra.
-    assert '! grep -qwE "miappe|ena|pride|metabolights" profiles.txt' in smoke
+    assert '! grep -qwE "miappe|ena|pride|metabolights|seek" profiles.txt' in smoke
     assert "core/bin/metaseed plugin list" in smoke
     assert "'metaseed[profiles]' in str(e)" in smoke
     # The wheels together: every plugin profile loads.

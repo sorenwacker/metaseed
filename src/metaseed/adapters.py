@@ -157,11 +157,32 @@ class AdapterInfo:
     """Lazy ``"module:attribute"`` of the Typer app the adapter adds to the
     command line, registered under ``key``; ``None`` when it adds none."""
 
+    routes_ref: str | None = None
+    """Lazy ``"module:function"`` the local web UI calls with ``(app, templates,
+    get_state, base_url=...)`` to add the adapter's pages; ``None`` when it adds
+    none. Its templates come from its plugin's ``templates_dir``."""
+
+    spec_warnings_ref: str | None = None
+    """Lazy ``"module:function"`` taking a profile and returning advisories the
+    Spec Builder shows with its own; ``None`` when it has none."""
+
     def resolve_check(self) -> Callable[..., Any]:
         """Import and return the connection check (only when invoked)."""
         if self.check_ref is None:
             raise LookupError(f"Adapter {self.key!r} declares no connection check")
         return cast("Callable[..., Any]", _resolve(self.check_ref))
+
+    def resolve_routes(self) -> Callable[..., None]:
+        """Import and return the function that adds the adapter's web pages."""
+        if self.routes_ref is None:
+            raise LookupError(f"Adapter {self.key!r} declares no web routes")
+        return cast("Callable[..., None]", _resolve(self.routes_ref))
+
+    def resolve_spec_warnings(self) -> Callable[..., list[str]]:
+        """Import and return the adapter's profile advisories."""
+        if self.spec_warnings_ref is None:
+            raise LookupError(f"Adapter {self.key!r} declares no spec warnings")
+        return cast("Callable[..., list[str]]", _resolve(self.spec_warnings_ref))
 
     def resolve_commands(self) -> Any:
         """Import and return the adapter's command group (a ``typer.Typer``)."""
@@ -332,8 +353,9 @@ ADAPTERS: tuple[AdapterInfo, ...] = (
         description="Export a dataset as SEEK-importable ISA RDF; push ISA content over the API.",
         direction="export",
         extra="seek",
-        # httpx for the JSON:API client, rdflib for the ISA RDF export.
-        requires=("httpx", "rdflib"),
+        # httpx for the JSON:API client, rdflib for the ISA RDF export; the
+        # code, profiles and pages ship in metaseed-seek (ADR 007, step 3).
+        requires=("httpx", "rdflib", "metaseed.seek"),
         config_fields=(
             ConfigField("url", "SEEK URL", placeholder="http://localhost:3001"),
             ConfigField("api_key", "API key", secret=True),
@@ -341,7 +363,9 @@ ADAPTERS: tuple[AdapterInfo, ...] = (
         ),
         action_path="/seek",
         check_ref="metaseed.seek.connection:check_connection",
-        commands_ref="metaseed.cli.commands.seek:app",
+        commands_ref="metaseed.seek.cli:app",
+        routes_ref="metaseed.seek.ui.routes:register_seek_routes",
+        spec_warnings_ref="metaseed.seek.template_rules:seek_template_warnings",
     ),
     AdapterInfo(
         key="hub",
@@ -378,6 +402,9 @@ class Plugin:
     adapters: tuple[AdapterInfo, ...] = ()
     specs_dir: Path | None = None
     examples_dir: Path | None = None
+    templates_dir: Path | None = None
+    """Page templates the plugin's web routes render, added to the web UI's
+    template search path."""
 
 
 @dataclass(frozen=True)
@@ -481,6 +508,8 @@ PROFILE_EXTRAS: dict[str, str] = {
     "ena": "ena",
     "pride": "pride",
     "metabolights": "metabolights",
+    "seek": "seek",
+    "seek-ready-template": "seek",
 }
 
 
@@ -510,6 +539,30 @@ def specs_dirs() -> tuple[Path, ...]:
 def examples_dirs() -> tuple[Path, ...]:
     """The example directories the plugins carry, built-in first."""
     return tuple(p.examples_dir for p in plugins() if p.examples_dir is not None)
+
+
+def templates_dirs() -> tuple[Path, ...]:
+    """The page-template directories the plugins carry."""
+    return tuple(p.templates_dir for p in plugins() if p.templates_dir is not None)
+
+
+def available_adapters() -> tuple[AdapterInfo, ...]:
+    """Every adapter whose distribution and dependencies are installed."""
+    return tuple(info for info in all_adapters() if is_available(info))
+
+
+def spec_warnings(profile: Any) -> list[str]:
+    """The advisories the installed plugins give on ``profile``.
+
+    Each adapter contributes through its ``spec_warnings_ref`` (ADR 007); the
+    Spec Builder shows them with its own, and the core names no plugin.
+    """
+    return [
+        warning
+        for info in available_adapters()
+        if info.spec_warnings_ref is not None
+        for warning in info.resolve_spec_warnings()(profile)
+    ]
 
 
 def get_adapter(key: str) -> AdapterInfo:

@@ -26,7 +26,7 @@ Metaseed is a schema-driven metadata management system that creates, edits, and 
 
 ## Specification Structure
 
-The repository is a uv workspace (ADR 007): the core `metaseed` at the root, plugin distributions under `packages/`. The standards' specs live in `metaseed-profiles` under `packages/metaseed-profiles/src/metaseed_profiles/specs/<profile-name>/<version>/profile.linkml.yaml`; the profiles of services metaseed has adapters for live with their adapter (for now `src/metaseed/specs/`). All are LinkML schemas (see `docs/architecture/linkml.md`, *Editing a shipped profile*). A user's or plugin's spec may still be `profile.yaml`. Either holds the same model, written here in its YAML form.
+The repository is a uv workspace (ADR 007): the core `metaseed` at the root, plugin distributions under `packages/`. The standards' specs live in `metaseed-profiles` under `packages/metaseed-profiles/src/metaseed_profiles/specs/<profile-name>/<version>/profile.linkml.yaml`; the profiles of services metaseed has adapters for live with their adapter, in `packages/metaseed-<adapter>/src/metaseed/<adapter>/specs/`. All are LinkML schemas (see `docs/architecture/linkml.md`, *Editing a shipped profile*). A user's or plugin's spec may still be `profile.yaml`. Either holds the same model, written here in its YAML form.
 
 Adding a built-in profile: follow the checklist in `docs/development/adding-a-profile.md`; each item names the test that enforces it.
 

@@ -52,6 +52,21 @@ def _plugin(requires: tuple[str, ...]) -> adapters.Plugin:
 
 INSTALLED = _plugin(requires=("json",))
 NOT_INSTALLED = _plugin(requires=("a_module_that_is_not_installed",))
+# A plugin distribution that is not installed takes its command module with it.
+ABSENT = adapters.Plugin(
+    name="demo",
+    adapters=(
+        adapters.AdapterInfo(
+            key="demo",
+            name="Demo",
+            description="A plugin the tests inject.",
+            direction="export",
+            extra="demo",
+            requires=("a_module_that_is_not_installed",),
+            commands_ref="a_module_that_is_not_installed.cli:app",
+        ),
+    ),
+)
 
 
 @pytest.fixture
@@ -121,6 +136,18 @@ def test_a_plugin_group_that_is_not_installed_is_hidden_and_names_the_install_co
     announce, settings: Settings
 ) -> None:
     announce("NOT_INSTALLED")
+    app = _app(settings)
+    assert "demo" not in _listed(app)
+    result = runner.invoke(app, ["demo", "hello"])
+    assert result.exit_code == ExitCode.CONFIG_ERROR
+    assert "uv tool install 'metaseed[demo]'" in result.output
+
+
+def test_a_plugin_whose_distribution_is_absent_names_the_install_command(
+    announce, settings: Settings
+) -> None:
+    """Its command module left with it; the command line still starts (step 3)."""
+    announce("ABSENT")
     app = _app(settings)
     assert "demo" not in _listed(app)
     result = runner.invoke(app, ["demo", "hello"])

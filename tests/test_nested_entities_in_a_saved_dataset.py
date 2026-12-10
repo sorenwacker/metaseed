@@ -3,7 +3,8 @@
 A saved-dataset file whose ``entities`` held one Investigation with its Studies
 and Assays nested in its fields was stored and loaded as that one Investigation.
 ``dataset validate`` still called it valid, and the SEEK sync pushed the
-Investigation alone without an error. See docs/api/client.md, *Load*.
+Investigation alone without an error (tested with the SEEK plugin, in
+``test_seek/test_nested_dataset_sync.py``). See docs/api/client.md, *Load*.
 """
 
 from __future__ import annotations
@@ -16,8 +17,6 @@ from typer.testing import CliRunner
 from metaseed import MetaseedClient
 from metaseed.cli import app
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-from metaseed.seek.sync import sync_dataset_to_seek
-from tests.test_seek.test_sync import _FakeSeek
 
 PROFILE, VERSION = "seek-ready-template", "3.0"
 
@@ -161,16 +160,3 @@ def test_the_web_import_loads_every_nested_entity() -> None:
     result = import_dataset(state, json.dumps(payload))
 
     assert result["entity_count"] == 5
-
-
-def test_the_seek_sync_pushes_the_nested_studies_and_assays() -> None:
-    client = MetaseedClient(PROFILE, VERSION)
-    client.load({"entities": [_nested()]})
-    seek = _FakeSeek()
-
-    sync_dataset_to_seek(seek, client, project_id="1")
-
-    pushed = {(kind, call["title"]) for kind, call in seek.calls if "title" in call}
-    assert ("investigation", "Nested investigation") in pushed
-    assert {"Study one", "Study two"} <= {title for _, title in pushed}
-    assert {"Assay one", "Assay two"} <= {title for _, title in pushed}

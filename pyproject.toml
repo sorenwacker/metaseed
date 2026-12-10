@@ -112,10 +112,9 @@ metabolights = [
     "metaseed-metabolights>=0.77,<1",
 ]
 seek = [
-    "httpx>=0.27,<1",
-    "rdflib>=7.0,<8",
+    "metaseed-seek>=0.77,<1",
 ]
-# ena, brapi, pride and metabolights above are distributions of their own
+# ena, brapi, pride, metabolights and seek are distributions of their own
 # under packages/ as well (ADR 007), each pinned to metaseed's version.
 # The standards' profiles, published as their own distribution from
 # packages/metaseed-profiles (ADR 007). That distribution pins metaseed to its
@@ -151,6 +150,7 @@ metaseed-ena = { workspace = true }
 metaseed-pride = { workspace = true }
 metaseed-metabolights = { workspace = true }
 metaseed-brapi = { workspace = true }
+metaseed-seek = { workspace = true }
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
@@ -322,6 +322,7 @@ mypy_path = [
     "packages/metaseed-pride/src",
     "packages/metaseed-metabolights/src",
     "packages/metaseed-brapi/src",
+    "packages/metaseed-seek/src",
 ]
 files = [
     "src/metaseed",
@@ -330,6 +331,7 @@ files = [
     "packages/metaseed-pride/src/metaseed/pride",
     "packages/metaseed-metabolights/src/metaseed/metabolights",
     "packages/metaseed-brapi/src/metaseed/brapi",
+    "packages/metaseed-seek/src/metaseed/seek",
 ]
 
 [[tool.mypy.overrides]]
@@ -375,6 +377,7 @@ dev = [
     "metaseed-pride",
     "metaseed-metabolights",
     "metaseed-brapi",
+    "metaseed-seek",
     # tests/test_distributions.py runs each plugin's build hook.
     "hatchling>=1.25,<2",
     "httpx>=0.28.1",

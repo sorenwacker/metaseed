@@ -44,9 +44,9 @@ jobs:
           test "$CODE" = 3
           echo "$OUT" | grep -F "metaseed[ui]"
           core/bin/metaseed profiles | tee profiles.txt
-          ! grep -qwE "miappe|ena|pride|metabolights" profiles.txt
+          ! grep -qwE "miappe|ena|pride|metabolights|seek" profiles.txt
           core/bin/metaseed plugin list | tee plugins.txt
-          python3 -c "import json; listed = {a['key']: a['installed'] for a in json.load(open('plugins.txt'))}; assert not any(listed[k] for k in ('ena', 'pride', 'metabolights', 'brapi')), listed"
+          python3 -c "import json; listed = {a['key']: a['installed'] for a in json.load(open('plugins.txt'))}; assert not any(listed[k] for k in ('ena', 'pride', 'metabolights', 'brapi', 'seek')), listed"
           core/bin/python -c "
           import metaseed
           try:

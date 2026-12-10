@@ -18,6 +18,7 @@ import yaml
 
 from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.loader import SpecLoader, SpecLoadError
+from metaseed.specs.versioning import SUPPORTED_SPEC_VERSION
 from metaseed.validators.dataset import DatasetValidator
 
 
@@ -199,15 +200,17 @@ class TestWhatTheLoaderRefuses:
 
     def test_a_newer_format_version_says_so(self, specs_dir: Path) -> None:
         """The rejected key names itself; only the declared version says why."""
+        major, minor = SUPPORTED_SPEC_VERSION.split(".")
+        newer = f"{major}.{int(minor) + 1}"
         profile = _profile()
-        profile["spec_version"] = "0.9"
+        profile["spec_version"] = newer
         profile["validation_rules"][0]["unless"] = {"field": "a", "op": "is_set"}
         _write(specs_dir, profile)
 
         with pytest.raises(SpecLoadError) as caught:
             SpecLoader().load_profile("1.0", "seekish")
 
-        assert "declares spec_version 0.9" in str(caught.value)
+        assert f"declares spec_version {newer}" in str(caught.value)
         assert "supports up to" in str(caught.value)
 
     def test_a_good_profile_loads(self, specs_dir: Path) -> None:
