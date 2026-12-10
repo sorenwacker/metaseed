@@ -42,7 +42,7 @@ graph TB
     end
 
     Interfaces --> Client
-    Facade --> Client
+    Facade -->|"subclass of the engine until ADR 008 step 2, #484"| Engine
     Client --> Engine
     Engine --> Factory
     Engine --> Validators
@@ -65,7 +65,7 @@ graph TB
 | **Model Factory** | Generates Pydantic models from specs at runtime |
 | **Validators** | Cross-field validation, ontology checks, referential integrity |
 | **EntityGraph** (`metaseed.engine`) | The entities of one dataset: store, parent and reference links, tree and graph views, reading and writing documents. Reached only through `MetaseedClient` ([ADR 008](decisions/008-engine-behind-the-client.md)) |
-| **[ProfileFacade](../api/facade.md)** | Conveniences for interactive use, built on `MetaseedClient`: attribute helpers, help, search, the profile accessors |
+| **[ProfileFacade](../api/facade.md)** | Conveniences for interactive use: attribute helpers, help, search, the profile accessors. Still a subclass of `EntityGraph`; rebuilding it on `MetaseedClient` is step 2 of [ADR 008](decisions/008-engine-behind-the-client.md) (#484) |
 | **[Entity Repository](entity-repository.md)** | Unified API for entity CRUD with pluggable backends |
 | **[Metadata Agent](metadata-agent.md)** | AI-assisted metadata extraction via MCP |
 | **Adapter registry** (`metaseed.adapters`) | The adapters and the plugins announced through the `metaseed.plugins` entry point; the injection points through which a plugin adds profiles, examples, command groups, web pages and Spec Builder advisories ([Integration adapters](integration-adapters.md)) |
@@ -103,7 +103,7 @@ inv = client.create_entity("Investigation", {"unique_id": "INV-001", "title": "M
 result = client.validate()
 ```
 
-For interactive use (Jupyter notebooks), `ProfileFacade` wraps a client and adds tab completion and help:
+For interactive use (Jupyter notebooks), `ProfileFacade` adds tab completion and help. It is still a subclass of the engine, not a wrapper of the client; that is step 2 of ADR 008 (#484):
 
 ```python
 from metaseed import miappe

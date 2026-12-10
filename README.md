@@ -166,9 +166,13 @@ graph LR
         MCP["MCP server"]
     end
 
-    subgraph core["Core"]
+    subgraph api["Public API"]
         Client["MetaseedClient"]
-        Facade["ProfileFacade"]
+        Facade["ProfileFacade (conveniences)"]
+    end
+
+    subgraph core["Core"]
+        Engine["EntityGraph"]
         Factory["Model factory"]
         Validators["Validation engine"]
         Registry["Adapter registry"]
@@ -186,9 +190,10 @@ graph LR
     end
 
     interfaces --> Client
-    Client --> Facade
-    Facade --> Factory
-    Facade --> Validators
+    Facade -->|"subclass, until #484"| Engine
+    Client --> Engine
+    Engine --> Factory
+    Engine --> Validators
     Factory --> Specs
     Validators --> Repo
     Repo --> Storage
