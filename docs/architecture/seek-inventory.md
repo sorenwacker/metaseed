@@ -33,7 +33,7 @@ The FAIR Data Station import (`.ttl` → full ISA structure) is a fourth route, 
 | ISA tags | JSON:API (read) | `isa_tag_ids`, resolved by title | Works |
 | Assay classes | none | constant `ASSAY_CLASS_IDS` | No endpoint exists; ids read from SEEK's own seed fixture |
 | **ISA Template** | ISA form, or JSON file + admin upload | **nothing** | **Missing.** Blocks ISA-JSON export |
-| Extended Metadata Type | TTL file + admin upload | `to_fair_data_station_model_rdf` → `GET /seek/model-ttl` | Works (admin step required) |
+| Extended Metadata Type | JSON file per type, ids of the connected instance, admin upload; or TTL file + admin upload (flat types only) | `metaseed.seek.model_export` → `GET /seek/extended-metadata`; `to_fair_data_station_model_rdf` → `GET /seek/model-ttl` | Works (admin step required) |
 | Observation Unit | FDS file route only | `fairds` synthesises one per Sample | Blocked with the FDS route |
 
 ## The one gap that blocks ISA-JSON export
