@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import functools
 import html
+import io
 import json
 import re
 import threading
+import zipfile
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -448,6 +450,39 @@ def register_seek_routes(  # noqa: C901
             media_type="application/json",
             headers={
                 "Content-Disposition": f'attachment; filename="{stem}-isa-templates.json"'
+            },
+        )
+
+    @app.get("/seek/model")
+    async def seek_model(
+        request: Request, profile: str = "", version: str = ""
+    ) -> Response:
+        """Download a profile's whole SEEK model as a zip of definition files."""
+        if not _enabled(request):
+            return HTMLResponse("SEEK plugin is disabled", status_code=404)
+
+        from metaseed.seek.model_export import ModelExportError, model_files
+
+        try:
+            spec = _load_profile_named(profile, version)
+        except ValueError:
+            # Do NOT echo the (attacker-controllable) profile value into HTML.
+            return HTMLResponse("Unknown profile requested.", status_code=400)
+        try:
+            files = model_files(spec)
+        except ModelExportError as exc:
+            return HTMLResponse(html.escape(str(exc)), status_code=409)
+
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for path, document in files.items():
+                archive.writestr(path, json.dumps(document, indent=2) + "\n")
+        stem = _safe_filename(profile or get_state().get_or_create_facade().profile)
+        return Response(
+            buffer.getvalue(),
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": f'attachment; filename="{stem}-seek-model.zip"'
             },
         )
 

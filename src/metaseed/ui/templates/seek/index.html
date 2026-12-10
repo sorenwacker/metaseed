@@ -97,11 +97,11 @@
                 });
                 var latest = versions.length ? versions[versions.length - 1] : '';
                 sel.value = latest;
-                ['seek-emt-profile', 'seek-tpl-profile'].forEach(function (id) {
+                ['seek-emt-profile', 'seek-tpl-profile', 'seek-model-profile'].forEach(function (id) {
                     var h = document.getElementById(id);
                     if (h) h.value = profile;
                 });
-                ['seek-emt-version', 'seek-tpl-version'].forEach(function (id) {
+                ['seek-emt-version', 'seek-tpl-version', 'seek-model-version'].forEach(function (id) {
                     var h = document.getElementById(id);
                     if (h) h.value = latest;
                 });
@@ -116,6 +116,24 @@
             <div id="seek-preview">
                 {% include "seek/_preview.html" %}
             </div>
+        </div>
+
+        <div style="margin-top:0.9rem; padding-top:0.8rem; border-top:1px dashed var(--border, #ddd);">
+            <div style="font-size:0.9rem;"><strong>Whole model</strong> — ISA Templates, vocabularies and
+                Extended Metadata Types (with their nested types) as definition files, one per file,
+                referencing each other by name.</div>
+            <form action="{{ base_url }}/seek/model" method="get"
+                  style="display:flex; gap:0.6rem; align-items:flex-end; flex-wrap:wrap; margin-top:0.5rem;">
+                <input type="hidden" name="profile" id="seek-model-profile" value="{{ profile }}">
+                <input type="hidden" name="version" id="seek-model-version" value="{{ version }}">
+                <button type="submit" class="btn btn-secondary" data-testid="seek-model-download">
+                    Download SEEK model (.zip) →</button>
+                <span class="muted" style="font-size:0.8rem;">for the profile and version selected above</span>
+            </form>
+            <p class="muted" style="font-size:0.8rem; margin-top:0.4rem;">
+                An administrator installs it with a deploy tool that resolves the names on the instance:
+                vocabularies, templates, nested types, then the types that link them.
+            </p>
         </div>
 
         <div style="margin-top:0.9rem; padding-top:0.8rem; border-top:1px dashed var(--border, #ddd);">

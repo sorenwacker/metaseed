@@ -375,7 +375,7 @@ class TestPropertyUriEscaping:
 
 
 class TestCvIdsAreNamespacedByEntity:
-    """resolve_cv_ids must not flatten the entity namespacing _cv_title built.
+    """resolve_cv_ids must not flatten the entity namespacing vocabulary_title built.
 
     Keying by bare field name meant two sample-role entities with same-named
     enum fields (distinct CVs in SEEK) collided: the last entity iterated won

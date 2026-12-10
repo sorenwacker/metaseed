@@ -210,6 +210,44 @@ def isa_templates(
     echo_success(f"Wrote {output}.")
 
 
+@app.command("model")
+def model(
+    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
+    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
+    output: Annotated[Path, typer.Option("--output", "-o")] = Path("seek-model"),
+) -> None:
+    """Write a profile's whole SEEK model as definition files.
+
+    ISA Templates, the vocabularies and the Extended Metadata Types with their
+    nested types, one per file, referencing each other by name; a deploy tool
+    installs them in dependency order. Refused, writing nothing, when the model
+    is inconsistent.
+    """
+    from metaseed.seek.model_export import (
+        ModelExportError,
+        entities_without_type,
+        model_files,
+    )
+
+    spec = load_profile_spec(profile, version)
+    try:
+        files = model_files(spec)
+    except ModelExportError as exc:
+        echo_error(f"No SEEK model written: {exc}")
+        raise typer.Exit(ExitCode.VALIDATION_ERROR) from exc
+    for path, document in files.items():
+        target = output / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(document, indent=2) + "\n")
+    echo_success(f"Wrote {len(files)} files to {output}.")
+    missing = entities_without_type(spec)
+    if missing:
+        typer.echo(
+            "No Extended Metadata Type named (seek.extended_metadata), so their "
+            "fields reach SEEK only in the ISA-JSON export: " + ", ".join(missing)
+        )
+
+
 @app.command("model-ttl")
 def model_ttl(
     profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,

@@ -111,7 +111,7 @@ class ProvisionResult:
     errors: list[str] = dc_field(default_factory=list)
 
 
-def _cv_title(profile: ProfileSpec, entity: str, field: FieldSpec) -> str:
+def vocabulary_title(profile: ProfileSpec, entity: str, field: FieldSpec) -> str:
     """Namespaced CV title, so a field name reused across entities/profiles
     doesn't collide with an unrelated instance-global vocabulary."""
     return f"{profile.name} {entity}.{field.name}"
@@ -197,7 +197,7 @@ def build_provisioning_plan(
                     # the template created; a provisioned copy would be a second
                     # vocabulary of the same terms.
                     continue
-                bound_cv_title = _cv_title(profile, entity_name, field)
+                bound_cv_title = vocabulary_title(profile, entity_name, field)
                 if bound_cv_title not in cvs:
                     cvs[bound_cv_title] = CvPlan(
                         title=bound_cv_title,
@@ -232,7 +232,7 @@ def build_provisioning_plan(
             field = entity.fields[i]
             cv_title: str | None = None
             if is_cv_field(field):
-                cv_title = _cv_title(profile, entity_name, field)
+                cv_title = vocabulary_title(profile, entity_name, field)
                 if cv_title not in cvs:
                     cvs[cv_title] = CvPlan(
                         title=cv_title,
@@ -282,10 +282,10 @@ def resolve_cv_ids(client: Provisioner, profile: ProfileSpec) -> dict[str, str]:
             if not is_cv_field(field):
                 continue
             existing = client.find_controlled_vocab_id_by_title(
-                _cv_title(profile, entity_name, field)
+                vocabulary_title(profile, entity_name, field)
             )
             if existing is not None:
-                # Keyed "Entity.field", keeping the namespacing _cv_title
+                # Keyed "Entity.field", keeping the namespacing vocabulary_title
                 # built: a bare field name reused across entities collapsed
                 # two distinct SEEK CVs into whichever entity iterated last.
                 ids[f"{entity_name}.{field.name}"] = existing
