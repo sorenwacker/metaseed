@@ -84,7 +84,28 @@ def seek_template_warnings(profile: ProfileSpec) -> list[str]:
         problems = template_problems(profile)
     except Exception:  # a draft that does not build is validate()'s to report
         return []
-    return [f"SEEK ISA Template: {problem}" for problem in problems]
+    return [f"SEEK ISA Template: {problem}" for problem in problems] + (
+        _unversioned_template_titles(profile)
+    )
+
+
+def _unversioned_template_titles(profile: ProfileSpec) -> list[str]:
+    """A warning per profile-named template title without the profile version.
+
+    SEEK's API returns neither a Template's group nor its version, so the sync
+    finds a Template by title alone, and two model versions installed under one
+    title make it stop on the duplicates (#533).
+    """
+    return [
+        f"SEEK ISA Template: {name} names the template {entity.seek.template!r}, "
+        f"whose title lacks the profile version {profile.version}; write "
+        f"{entity.seek.template + ' (' + profile.version + ')'!r}, or the sync "
+        "cannot tell it from another version's template of the same title"
+        for name, entity in profile.entities.items()
+        if entity.seek
+        and entity.seek.template
+        and profile.version not in entity.seek.template
+    ]
 
 
 def _input_rules(

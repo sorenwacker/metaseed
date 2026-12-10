@@ -18,7 +18,7 @@ from metaseed import MetaseedClient
 from metaseed.cli import app
 from metaseed.seek.preview import build_model_preview
 from metaseed.seek.sync import sync_dataset_to_seek
-from metaseed.seek.template_rules import template_problems
+from metaseed.seek.template_rules import seek_template_warnings, template_problems
 from metaseed.specs.loader import SpecLoader
 
 from .test_sync import _FakeSeek
@@ -180,3 +180,27 @@ def test_the_templates_download_is_refused(tmp_path, defective_installed) -> Non
     assert response.status_code == 409
     assert "Unit.datasets" in response.text
     assert "attachment" not in response.headers.get("content-disposition", "")
+
+
+def _versioned_titles(spec: dict[str, Any]) -> dict[str, Any]:
+    """The spec with every profile-named template title ending in its version."""
+    spec = copy.deepcopy(spec)
+    for entity in spec["entities"].values():
+        seek = entity.get("seek") or {}
+        if seek.get("template"):
+            seek["template"] = f"{seek['template']} ({spec['version']})"
+    return spec
+
+
+def test_a_template_title_without_the_profile_version_is_warned() -> None:
+    warnings = seek_template_warnings(_profile(_SPEC))
+
+    assert any(
+        "'CropXR source'" in w and "version" in w and "1.0" in w for w in warnings
+    ), warnings
+
+
+def test_a_template_title_with_the_profile_version_is_not_warned() -> None:
+    warnings = seek_template_warnings(_profile(_versioned_titles(_SPEC)))
+
+    assert not [w for w in warnings if "version" in w], warnings
