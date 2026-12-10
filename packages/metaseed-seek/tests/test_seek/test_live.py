@@ -57,6 +57,64 @@ _DELETE_ORDER = (
 )
 
 
+# Every profile a live test pushes. A sync refuses to place records without the
+# profile's ISA Templates, which only an administrator can install, so the run
+# installs them first through the endpoint SEEK's own admin form posts to, from
+# the same file metaseed's *Download ISA Templates* gives: what metaseed writes is
+# what SEEK must accept.
+_LIVE_PROFILES = (
+    ("isa", "1.0"),
+    ("seek-ready-template", "3.0"),
+    ("seek-ready-template", "4.0"),
+    ("seek-ready-template", "5.0"),
+)
+
+
+def _install_templates(seek, name: str, version: str) -> None:
+    import json
+    import time
+
+    from metaseed.seek.templates import to_isa_template_json
+    from metaseed.specs.loader import SpecLoader
+
+    document = to_isa_template_json(SpecLoader().load_profile(version, name))
+    wanted = {t["metadata"]["name"] for t in document["data"]}
+    if wanted <= {row["attributes"]["title"] for row in seek.get("/templates")["data"]}:
+        return
+    response = seek._send(
+        "POST",
+        "/templates/populate_template",
+        headers={"Accept": "text/html"},
+        files={
+            "template_json_file": (
+                f"{name}-{version}.json",
+                json.dumps(document),
+                "application/json",
+            )
+        },
+    )
+    assert response.status_code < 400, (
+        f"SEEK refused the {name} {version} templates: {response.status_code}"
+    )
+    for _ in range(60):
+        if wanted <= {
+            row["attributes"]["title"] for row in seek.get("/templates")["data"]
+        }:
+            return
+        time.sleep(2)
+    raise AssertionError(
+        f"SEEK did not install the {name} {version} templates: {sorted(wanted)}"
+    )
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _templates_on_seek():
+    """The live profiles' ISA Templates, installed from metaseed's own file."""
+    seek = _seek_client()
+    for name, version in _LIVE_PROFILES:
+        _install_templates(seek, name, version)
+
+
 class _CreatedInSeek:
     """The resources one test wrote, so teardown can remove exactly those."""
 
@@ -190,7 +248,7 @@ def _dataset_with_sample_under_assay():
     )
     assay = client.create_entity(
         "Assay",
-        {"identifier": "ASY-live", "title": "live assay"},
+        {"filename": "a_live_assay.txt"},
         parent_id=study.id,
         skip_validation=True,
     )
