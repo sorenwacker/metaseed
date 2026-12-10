@@ -282,6 +282,9 @@ class TypeState:
     type_id: str | None = None
     waiting_for: list[str] = field(default_factory=list)
     document: dict[str, Any] | None = None
+    # Ids of the instance's types of this title whose attributes are not the
+    # profile's: not used, named so the admin can tell them apart (#527).
+    differing_ids: list[str] = field(default_factory=list)
 
 
 def _signature(attributes: list[dict[str, Any]]) -> list[tuple[str, ...]]:
@@ -345,29 +348,38 @@ def _resolve(
     return document, []
 
 
-def _installed_id(
-    definition: TypeDefinition, document: dict[str, Any] | None, instance: Instance
-) -> str | None:
-    """The id of the instance's type that is this one, if any.
-
-    A Study or Assay type is found by title, as the sync finds it; a nested type
-    only by title and the same attributes, since several model versions leave
-    nested types of one title with different contents.
-    """
-    candidates = [
+def _same_titled(
+    definition: TypeDefinition, instance: Instance
+) -> list[dict[str, Any]]:
+    return [
         t
         for t in instance.types
         if t["title"] == definition.title
         and t["supported_type"] == definition.supported_type
     ]
-    if definition.nested:
-        if document is None:
-            return None
-        wanted = _document_signature(document)
-        candidates = [t for t in candidates if _signature(t["attributes"]) == wanted]
-    if not candidates:
+
+
+def _installed_id(
+    definition: TypeDefinition, document: dict[str, Any] | None, instance: Instance
+) -> str | None:
+    """The id of the instance's type that is this one, if any.
+
+    Found by title and the same attributes, the linked nested types included:
+    SEEK accepts several types of one title, and several model versions leave
+    types of one title with different contents (#527). Of several that match,
+    the newest.
+    """
+    if document is None:
         return None
-    return str(max(int(t["id"]) for t in candidates))
+    wanted = _document_signature(document)
+    matching = [
+        t
+        for t in _same_titled(definition, instance)
+        if _signature(t["attributes"]) == wanted
+    ]
+    if not matching:
+        return None
+    return str(max(int(t["id"]) for t in matching))
 
 
 def type_states(
@@ -379,12 +391,26 @@ def type_states(
     for definition in definitions:
         document, missing = _resolve(definition, instance, nested_ids)
         type_id = _installed_id(definition, document, instance)
+        differing = sorted(
+            (
+                str(t["id"])
+                for t in _same_titled(definition, instance)
+                if str(t["id"]) != type_id
+            ),
+            key=int,
+        )
         if type_id is not None:
             if definition.nested:
                 nested_ids[definition.title] = type_id
-            states.append(TypeState(definition, "installed", type_id))
+            states.append(
+                TypeState(definition, "installed", type_id, differing_ids=differing)
+            )
         elif document is not None:
-            states.append(TypeState(definition, "ready", document=document))
+            states.append(
+                TypeState(
+                    definition, "ready", document=document, differing_ids=differing
+                )
+            )
         else:
             missing = [
                 f"{m} (the instance's has other terms)"
@@ -393,5 +419,27 @@ def type_states(
                 else m
                 for m in missing
             ]
-            states.append(TypeState(definition, "waiting", waiting_for=missing))
+            states.append(
+                TypeState(
+                    definition, "waiting", waiting_for=missing, differing_ids=differing
+                )
+            )
     return states
+
+
+def matching_type_ids(profile: ProfileSpec, client: InstanceReader) -> dict[str, str]:
+    """Study and Assay type title -> the id of the instance's type that matches.
+
+    SEEK keeps several types of one title; the sync fills the one whose
+    attributes are the profile's (#527). A title with no matching type is left
+    out, and so is every title when the profile's types cannot be built.
+    """
+    try:
+        definitions = type_definitions(profile)
+    except ModelExportError:
+        return {}
+    return {
+        state.definition.title: state.type_id
+        for state in type_states(definitions, read_instance(client, definitions))
+        if state.type_id is not None and not state.definition.nested
+    }

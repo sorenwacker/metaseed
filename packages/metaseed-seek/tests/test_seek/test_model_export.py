@@ -289,17 +289,82 @@ def test_a_nested_type_is_found_by_its_content_not_its_title() -> None:
     jsonschema.validate(study.document, _SEEK_SCHEMA)
 
 
-def test_a_study_or_assay_type_is_installed_when_its_title_exists() -> None:
-    installed = {
-        "id": "30",
-        "title": "Test assay 1.3.0",
-        "supported_type": "Assay",
-        "attributes": [],
+def _top(
+    type_id: str, title: str, supported: str, attributes: list[tuple]
+) -> dict[str, Any]:
+    return {
+        "id": type_id,
+        "title": title,
+        "supported_type": supported,
+        "attributes": [
+            {"title": t, "type": kind, "vocabulary_id": cv, "linked_id": link}
+            for t, kind, cv, link in attributes
+        ],
     }
-    states = _states(_Seek([installed], _VOCABULARIES))
+
+
+_ASSAY = _top(
+    "30",
+    "Test assay 1.3.0",
+    "Assay",
+    [("platform", "Controlled Vocabulary", "13", None)],
+)
+
+
+def _study(type_id: str, access_id: str) -> dict[str, Any]:
+    linked = "Linked Extended Metadata"
+    return _top(
+        type_id,
+        "Test study 1.3.0",
+        "Study",
+        [
+            ("study_id", "String", None, None),
+            ("location_m", linked, None, "21"),
+            ("cultural_practices", "Text", None, None),
+            ("data_access_protocol", linked, None, access_id),
+        ],
+    )
+
+
+def test_an_assay_type_with_its_title_and_attributes_is_installed() -> None:
+    states = _states(_Seek([_ASSAY], _VOCABULARIES))
 
     assay = _state(states, "Test assay 1.3.0")
-    assert (assay.state, assay.type_id) == ("installed", "30")
+    assert (assay.state, assay.type_id, assay.differing_ids) == ("installed", "30", [])
+
+
+def test_an_assay_type_with_its_title_but_other_attributes_is_not_installed() -> None:
+    stale = _top(
+        "31", "Test assay 1.3.0", "Assay", [("platform", "String", None, None)]
+    )
+
+    assay = _state(_states(_Seek([stale], _VOCABULARIES)), "Test assay 1.3.0")
+
+    assert (assay.state, assay.type_id) == ("ready", None)
+    assert assay.differing_ids == ["31"]
+
+
+def test_a_study_type_linking_a_stale_nested_type_is_not_installed() -> None:
+    # 22 is the older data_access_protocol; the profile's is 23.
+    stale = _study("40", "22")
+
+    study = _state(
+        _states(_Seek([*_INSTALLED_NESTED, stale], _VOCABULARIES)), "Test study 1.3.0"
+    )
+
+    assert (study.state, study.differing_ids) == ("ready", ["40"])
+
+
+def test_of_two_study_types_of_one_title_the_matching_one_is_installed() -> None:
+    types = [*_INSTALLED_NESTED, _study("41", "23"), _study("42", "22")]
+
+    study = _state(_states(_Seek(types, _VOCABULARIES)), "Test study 1.3.0")
+
+    assert (study.state, study.type_id, study.differing_ids) == (
+        "installed",
+        "41",
+        ["42"],
+    )
 
 
 def test_the_client_reads_nested_types_the_index_leaves_out() -> None:
@@ -411,6 +476,21 @@ def test_the_seek_page_lists_each_type_with_its_state(
     assert 'data-testid="seek-emt-state-ready"' in listing.text
     assert "/seek/extended-metadata/file" in listing.text
     assert "Other" in listing.text
+
+
+def test_the_seek_page_names_a_type_of_the_title_with_other_attributes(
+    tmp_path: Path, monkeypatch
+) -> None:
+    stale = _top(
+        "31", "Test assay 1.3.0", "Assay", [("platform", "String", None, None)]
+    )
+    client = _web(tmp_path, monkeypatch, _Seek([stale], _VOCABULARIES))
+
+    listing = client.get("/seek/extended-metadata", params=_PARAMS).text
+
+    row = listing.split("Test assay 1.3.0")[1].split("</tr>")[0]
+    assert 'data-testid="seek-emt-state-ready"' in row
+    assert "id 31" in row and "other attributes" in row
 
 
 def test_the_seek_page_serves_a_ready_file_and_refuses_the_rest(
