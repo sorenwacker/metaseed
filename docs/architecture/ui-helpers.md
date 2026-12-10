@@ -52,6 +52,10 @@ A table under Related Entities lists the records stored as children of the open 
 
 Every row has an **Edit** button. A row with a stored record (`_node_id`) opens that record in its own form. A row added with **+ Add** has no stored record yet; its **Edit** opens the row in the nested form (`/nested/<parent>/<field>/<row>`). Saving the nested form stores the row as a record and writes the dataset, as the open record's own **Save** does; the confirmation appears only after the write. A save that reported success while only the session held the row lost the record when the session ended (#356).
 
+### Allowed values
+
+A field with allowed values is a dropdown in the entity form, as its column is in the exported workbook. The values are `FieldSpec.allowed_values()`: the field's `options`, else its `constraints.enum` (the Spec Builder's *Options* and *Allowed values*, two spellings of one setting). Every reader takes them from that function; `tests/test_allowed_values_have_one_source.py` fails when code or a dataset template reads `options` or `constraints.enum` for this purpose itself. The dropdown's first choice is empty; on a required field the form cannot be sent with it, so a new record never takes the first value without the user choosing it. A stored value outside the list stays selected and is marked *not allowed*, so opening and saving a record does not drop it.
+
 ### Field notes
 
 Hovering over a field's label in the entity form, required or optional, opens its note: the description, whether it is required, its type, an example, and its pattern, length or range, allowed values and the validation rules that name it. `field_notes(helper, spec)` in `metaseed.ui.services.heading_note` builds the notes for one entity type from `heading_note`, the builder the exported Excel headings use, so the form and the workbook describe a field in the same words. The label carries the note as `data-note`; `static/js/field-notes.js` draws it in one box attached to the page body, which stays open while the pointer is on it so a long note can be scrolled. metaseed-hub loads the same script and builds its notes with the same function.
