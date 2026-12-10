@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Fixed
+
+- An Assay with no materials or data files under it was placed in the Study's stream next to another Assay; SEEK spliced it into that Assay's line and refused the other Assay's materials. It now gets a stream of its own, and the live SEEK tests install their templates from metaseed's own file and cover this case.
 - **`metaseed check` checks a stored dataset file against the profile it records** (#548). It read the file as one record of the default profile, reported the file's own keys as unknown fields and never checked its entities.
 - **A reused Assay whose input link on SEEK differs from the profile's chain is reported, and its materials are skipped** (#550). The sync resolved their inputs in the type it computed and SEEK refused each one with an Input error that named neither the Assay nor the cause.
 - **A second push puts a new Assay in a stream of its own** (#545). It reused the Assays of the first push but put the next new Assay into the Study's stream they already held, so SEEK spliced it into their chain and refused every material of the reused Assay as an invalid Input.

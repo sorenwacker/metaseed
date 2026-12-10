@@ -684,3 +684,34 @@ def test_a_seek_ready_5_dataset_is_exportable_as_isa_json(created_in_seek):
     assert assays, "the exported study carries no assays"
     sources = {s["name"] for s in isa["studies"][0]["materials"]["sources"]}
     assert {"SRC-5a", "SRC-5b"} <= sources
+
+
+def test_assays_without_materials_do_not_splice_into_another_assays_line(
+    created_in_seek,
+):
+    """An Assay with nothing under it must not share a stream with another chain.
+
+    SEEK splices an assay whose input type another assay in the stream already
+    takes in front of that assay. Hazel's planned ATAC-seq and its two
+    material-less phenotyping assays went into the Study's stream after RNA-seq,
+    all taking the sample collection as input; SEEK relinked RNA-seq's Input to
+    them and refused every RNA-seq material.
+    """
+    seek = _seek_client()
+    client = _seek_ready_5_dataset()
+    study = next(n for n in client.get_tree()[0].children if n.entity_type == "Study")
+    for name in ("5.0 planned assay", "5.0 second planned assay"):
+        client.create_entity(
+            "Assay",
+            {
+                "title": name,
+                "description": "d",
+                "assay_class": "EXP",
+                "assay_type": "http://jermontology.org/ontology/JERMOntology#Experimental_assay_type",
+            },
+            parent_id=study.id,
+        )
+    result = _provision_and_sync(seek, client, created_in_seek)
+    assert not result.errors, result.errors
+    assert not result.unlinked, f"materials not placed: {result.unlinked}"
+    assert len(result.samples) == 5, result.samples

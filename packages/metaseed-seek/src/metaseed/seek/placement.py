@@ -630,6 +630,11 @@ def place_assay(
     # The profile Assay's own fields; every SEEK Assay it becomes carries them.
     metadata = extended_metadata_for(ctx, node, values)
     if not entity_names:
+        # A chain of one: SEEK splices it into any line in the same stream
+        # whose first assay also takes the sample collection as input.
+        stream_id = chain_stream(
+            ctx, title, study_id, 0, [chain_entity_name(ctx, 2)], parent_stream
+        )
         assay_id, _ = _create_assay(
             ctx,
             title,
@@ -639,7 +644,7 @@ def place_assay(
             "assay",
             collection_id,
             metadata,
-            stream_id=parent_stream,
+            stream_id=stream_id,
             assay_kind=kind,
             record=values,
         )

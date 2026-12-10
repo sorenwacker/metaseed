@@ -412,20 +412,23 @@ class TestCompliantStructure:
         study = _of_kind(seek, "study")[0]
         assert study["source_attributes"] and study["collection_attributes"]
 
-    def test_each_study_gets_exactly_one_assay_stream(self) -> None:
+    def test_each_assay_of_a_study_gets_its_own_stream(self) -> None:
+        # Both assays take the sample collection as input; SEEK splices the
+        # second in front of the first when they share a stream, which
+        # relinks the first assay's Input and makes SEEK refuse its materials.
         seek = _FakeSeek()
         sync_dataset_to_seek(seek, _dataset(assays=2), project_id="1")
-        assert len(_of_kind(seek, "stream")) == 1
+        assert len(_of_kind(seek, "stream")) == 2
 
-    def test_every_assay_hangs_off_that_stream(self) -> None:
+    def test_every_assay_hangs_off_a_stream(self) -> None:
         seek = _FakeSeek()
         sync_dataset_to_seek(seek, _dataset(assays=2), project_id="1")
         assays = _of_kind(seek, "assay")
         assert len(assays) == 2
-        # All under one stream, and none left dangling as a bare EXP assay --
-        # an assay outside a stream does not render in SEEK's ISA study view.
+        # None left dangling as a bare EXP assay -- an assay outside a stream
+        # does not render in SEEK's ISA study view.
         assert all(a["assay_stream_id"] is not None for a in assays)
-        assert len({a["assay_stream_id"] for a in assays}) == 1
+        assert len({a["assay_stream_id"] for a in assays}) == 2
 
     def test_each_assay_owns_its_own_sample_type(self) -> None:
         # A stream chains its types together, so two assays of the same profile
@@ -876,10 +879,8 @@ class TestAssayReferenceIsDeclaredNotGuessed:
         material = next(
             s for s in _of_kind(seek, "sample") if s["data"].get("Title") == "ASSAY1"
         )
-        # ASSAY0 was created first, so its own sample type id is lower; what
-        # matters is that the material's assay is the declared one.
-        declared = seek.assay_types  # assay id -> {title: sample type id}
-        assay0_type = next(iter(declared[min(declared)].values()))
+        assay0 = next(a for a in _of_kind(seek, "assay") if a["title"] == "Assay 0")
+        assay0_type = next(iter(seek.assay_types[assay0["id"]].values()))
         assert material["sample_type_id"] == assay0_type, (
             "the material was filed under the coincidentally-matching Assay, "
             "not the one its reference names"
