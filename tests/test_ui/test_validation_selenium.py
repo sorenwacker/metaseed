@@ -4,8 +4,6 @@ Tests that validation rules are shown to users during validation,
 and demonstrates creating entities with all fields filled.
 """
 
-import socket
-import subprocess
 import time
 
 import pytest
@@ -17,6 +15,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 from tests.test_ui.examples import INV_EXAMPLE
 
+from .ui_server import free_port, ui_server
+
 # Drives a real browser + server; excluded from the pre-push hook for speed.
 pytestmark = pytest.mark.selenium
 
@@ -24,49 +24,20 @@ pytestmark = pytest.mark.selenium
 FILL_DELAY = 0.1
 CLICK_DELAY = 0.5
 
-BASE_URL = "http://127.0.0.1:8082"
+PORT = free_port()
+BASE_URL = f"http://127.0.0.1:{PORT}"
 
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
     """Start the Metaseed server for testing, with isolated dataset storage."""
     import os
-    from pathlib import Path
 
-    cwd = Path(__file__).resolve().parent.parent.parent
     datasets_dir = tmp_path_factory.mktemp("selenium-datasets")
     env = {**os.environ, "METASEED_DATASETS_DIR": str(datasets_dir)}
 
-    proc = subprocess.Popen(
-        ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", "8082"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        cwd=cwd,
-        env=env,
-    )
-
-    # Wait for server to be ready
-    max_attempts = 30
-    for _ in range(max_attempts):
-        try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(1)
-            result = sock.connect_ex(("127.0.0.1", 8082))
-            sock.close()
-            if result == 0:
-                break
-        except Exception:
-            pass  # Keep trying until server starts
-        time.sleep(0.5)
-    else:
-        output = proc.stdout.read().decode() if proc.stdout else ""
-        proc.terminate()
-        raise RuntimeError(f"Server failed to start: {output}")
-
-    time.sleep(0.5)
-    yield proc
-    proc.terminate()
-    proc.wait()
+    with ui_server(PORT, env) as proc:
+        yield proc
 
 
 @pytest.fixture

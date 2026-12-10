@@ -4,7 +4,6 @@ Tests run with a visible Chrome browser to demonstrate UI functionality.
 Example values are loaded from the MIAPPE YAML spec.
 """
 
-import subprocess
 import time
 
 import pytest
@@ -20,6 +19,8 @@ from tests.test_ui.examples import (
     STUDY_EXAMPLE,
 )
 
+from .ui_server import free_port, ui_server
+
 # Drives a real browser + server; excluded from the pre-push hook for speed.
 pytestmark = pytest.mark.selenium
 
@@ -27,7 +28,8 @@ pytestmark = pytest.mark.selenium
 FILL_DELAY = 0.1  # Delay between form fills
 CLICK_DELAY = 0.5  # Delay after button clicks
 
-BASE_URL = "http://127.0.0.1:8081"
+PORT = free_port()
+BASE_URL = f"http://127.0.0.1:{PORT}"
 
 
 def _reset_state(base_url: str, *, attempts: int = 5) -> None:
@@ -56,10 +58,6 @@ def _reset_state(base_url: str, *, attempts: int = 5) -> None:
 def server(tmp_path_factory):
     """Start the metaseed UI server for testing, with isolated dataset storage."""
     import os
-    import socket
-
-    # Set working directory to repo root
-    cwd = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
     # Isolate persisted datasets in a throwaway dir so tests never pollute the
     # user's real datasets or leak saved datasets between runs (a flakiness
@@ -67,37 +65,8 @@ def server(tmp_path_factory):
     datasets_dir = tmp_path_factory.mktemp("selenium-datasets")
     env = {**os.environ, "METASEED_DATASETS_DIR": str(datasets_dir)}
 
-    proc = subprocess.Popen(
-        ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", "8081"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        cwd=cwd,
-        env=env,
-    )
-
-    # Wait for server to be ready by polling the port
-    max_attempts = 30
-    for _ in range(max_attempts):
-        try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(1)
-            result = sock.connect_ex(("127.0.0.1", 8081))
-            sock.close()
-            if result == 0:
-                break
-        except Exception:
-            pass
-        time.sleep(0.5)
-    else:
-        # If server failed to start, print output for debugging
-        output = proc.stdout.read().decode() if proc.stdout else ""
-        proc.terminate()
-        raise RuntimeError(f"Server failed to start within timeout. Output: {output}")
-
-    time.sleep(0.5)  # Extra buffer for full initialization
-    yield proc
-    proc.terminate()
-    proc.wait()
+    with ui_server(PORT, env) as proc:
+        yield proc
 
 
 @pytest.fixture

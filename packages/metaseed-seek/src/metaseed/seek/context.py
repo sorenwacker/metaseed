@@ -105,6 +105,10 @@ class SyncContext:
     # SEEK study ids whose stream already carries a template-bound chain. A
     # stream is a line, so the next chain in that Study gets its own.
     study_stream_taken: set[str]
+    # Reused Sample Types whose input link on SEEK is not the one the chain
+    # needs (an Assay spliced in by an earlier push): their materials are not
+    # pushed, since SEEK would refuse every Input.
+    mislinked_types: set[str]
     # SEEK assay id -> the Sample Type that Assay owns, where its Samples go.
     assay_sample_type: dict[str, str]
     # ISA Template title -> id on the target instance. A Sample Type without a

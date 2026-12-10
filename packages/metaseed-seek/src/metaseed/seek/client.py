@@ -439,6 +439,21 @@ class SeekClient:
             for row in self.get(f"/assays/{assay_id}/sample_types").get("data", [])
         }
 
+    def sample_type_input_type_id(self, sample_type_id: str) -> str | None:
+        """The Sample Type ``sample_type_id`` takes its inputs from, as SEEK holds it.
+
+        The input is the attribute SEEK titles ``Input (<predecessor's title
+        attribute>)``; a Source type has none.
+        """
+        attributes = self.get(f"/sample_types/{sample_type_id}")["data"]["attributes"]
+        for attribute in attributes.get("sample_attributes", []):
+            linked = attribute.get("linked_sample_type_id")
+            if linked is not None and str(attribute.get("title", "")).startswith(
+                "Input"
+            ):
+                return str(linked)
+        return None
+
     def create_isa_assay(
         self,
         *,

@@ -170,6 +170,7 @@ def _holding(first: _FakeSeek, result: Any) -> _FakeSeek:
             second.existing_assays[(call["title"], call["study_id"])] = call["id"]
     second.study_types = dict(first.study_types)
     second.assay_types = dict(first.assay_types)
+    second.input_links = dict(first.input_links)
     return second
 
 
@@ -329,6 +330,33 @@ class TestTheSyncHonoursTheTemplate:
         held = {a["title"]: a["assay_stream_id"] for a in _of_kind(first, "assay")}
         assert two["title"] == "assay two"
         assert two["assay_stream_id"] != held["assay one (CropXR phenotyping assay)"]
+
+    def test_a_reused_assay_linked_elsewhere_on_seek_is_reported_not_pushed(
+        self,
+    ) -> None:
+        # An earlier push spliced another Assay into the chain (#545), so the
+        # reused Assay's Sample Type takes its input from that Assay's type.
+        # The sync resolved inputs in the type its chain computes, and SEEK
+        # refused every material with an Input error naming no cause (#550).
+        c = _dataset()
+        first = _FakeSeek()
+        result = sync_dataset_to_seek(first, c, project_id="1")
+        second = _holding(first, result)
+        (assay_one,) = [
+            a
+            for kind, a in first.calls
+            if kind == "assay" and a["title"] == "assay one (CropXR phenotyping assay)"
+        ]
+        (owned,) = first.assay_types[assay_one["id"]].values()
+        second.input_links[owned] = "999"
+
+        again = sync_dataset_to_seek(second, c, project_id="1")
+
+        assert not [
+            s for s in _of_kind(second, "sample") if s["sample_type_id"] == owned
+        ]
+        (error,) = [m for _, m in again.errors if "999" in m]
+        assert "assay one (CropXR phenotyping assay)" in error
 
     def test_samples_are_placed_by_level_with_inputs_resolved_by_title(self) -> None:
         seek = _FakeSeek()

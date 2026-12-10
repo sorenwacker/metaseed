@@ -17,6 +17,7 @@ except ImportError:
     __version__ = "0.0.0+unknown"
 
 # Import commands from submodules
+from metaseed.cli.check_stored import check_stored_dataset, read_stored_dataset
 from metaseed.cli.commands.datasets import app as dataset_app
 from metaseed.cli.commands.entities import app as entity_app
 from metaseed.cli.commands.example import export_example
@@ -369,12 +370,19 @@ def check(
     - Required field presence
     - Reference integrity (cross-entity references exist)
     """
-    profile, version = resolve_profile_version(profile, version)
-
     if not path.exists():
         echo_error(f"Path not found: {path}")
         raise typer.Exit(ExitCode.INPUT_ERROR)
 
+    stored = read_stored_dataset(path) if path.is_file() else None
+    if stored is not None:
+        if not check_stored_dataset(
+            stored, profile=profile, version=version, quiet=quiet
+        ):
+            raise typer.Exit(ExitCode.VALIDATION_ERROR)
+        return
+
+    profile, version = resolve_profile_version(profile, version)
     validator = DatasetValidator(profile=profile, version=version)
     output_formatter = CheckOutput(verbose=verbose, quiet=quiet)
 

@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Fixed
+- **`metaseed check` checks a stored dataset file against the profile it records** (#548). It read the file as one record of the default profile, reported the file's own keys as unknown fields and never checked its entities.
+- **A reused Assay whose input link on SEEK differs from the profile's chain is reported, and its materials are skipped** (#550). The sync resolved their inputs in the type it computed and SEEK refused each one with an Input error that named neither the Assay nor the cause.
 - **A second push puts a new Assay in a stream of its own** (#545). It reused the Assays of the first push but put the next new Assay into the Study's stream they already held, so SEEK spliced it into their chain and refused every material of the reused Assay as an invalid Input.
 - **Check SEEK and Set up match a vocabulary by its set of terms** (#546). They compared the terms in order, so a vocabulary holding the profile's terms in another order (the CropXR staging and production `country` and `ena_platform`) left the types waiting, and Set up would have made a second one of the title.
 
