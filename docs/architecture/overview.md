@@ -21,6 +21,7 @@ graph TB
         Factory[Model Factory]
         Validators
         Repos[Entity Repository]
+        Registry[Adapter registry - metaseed.adapters]
     end
 
     subgraph Data["Data Layer"]
@@ -34,6 +35,12 @@ graph TB
         Extract[Extraction Context]
     end
 
+    subgraph Plugins["Plugin distributions - packages/"]
+        Profiles[metaseed-profiles]
+        Archives[metaseed-ena, -pride, -metabolights, -brapi]
+        Seek[metaseed-seek]
+    end
+
     Interfaces --> Client
     Facade --> Client
     Client --> Engine
@@ -42,6 +49,11 @@ graph TB
     Core --> Data
     MCP --> Agent
     Agent --> Core
+    Plugins -->|"entry point metaseed.plugins"| Registry
+    Plugins --> Client
+    Registry -->|"specs_dir, examples_dir"| Specs
+    Registry -->|"commands_ref"| CLI
+    Registry -->|"routes_ref, templates_dir, spec_warnings_ref"| Web
 ```
 
 ## Components
@@ -56,6 +68,8 @@ graph TB
 | **[ProfileFacade](../api/facade.md)** | Conveniences for interactive use, built on `MetaseedClient`: attribute helpers, help, search, the profile accessors |
 | **[Entity Repository](entity-repository.md)** | Unified API for entity CRUD with pluggable backends |
 | **[Metadata Agent](metadata-agent.md)** | AI-assisted metadata extraction via MCP |
+| **Adapter registry** (`metaseed.adapters`) | The adapters and the plugins announced through the `metaseed.plugins` entry point; the injection points through which a plugin adds profiles, examples, command groups, web pages and Spec Builder advisories ([Integration adapters](integration-adapters.md)) |
+| **Plugin distributions** (`packages/`) | `metaseed-profiles` and one distribution per adapter (`metaseed-ena`, `-pride`, `-metabolights`, `-brapi`, `-seek`), each installed by its extra ([ADR 007](decisions/007-profiles-and-adapters-are-plugins.md)) |
 | **CLI** | Command-line interface (Typer) |
 | **Web UI** | Visual editor (HTMX) |
 | **REST API** | HTTP endpoints (FastAPI) |
@@ -70,7 +84,7 @@ graph TB
 
 ## Dependency Direction
 
-Dependencies point one way: the interfaces (CLI, web UI, REST API, MCP server) depend on the core, and the core never imports an interface. In particular no package outside `metaseed.ui` imports `metaseed.ui`, so a consumer can import the tools without loading FastAPI. Two seams are exempt and named in [ADR 004](decisions/004-core-does-not-import-the-web-app.md), which also documents the gate (`tests/test_modularity.py`) that fails the build on a new edge.
+Dependencies point one way: the interfaces (CLI, web UI, REST API, MCP server) depend on the core, and the core never imports an interface. In particular no package outside `metaseed.ui` imports `metaseed.ui`, so a consumer can import the tools without loading FastAPI. Two seams are exempt and named in [ADR 004](decisions/004-core-does-not-import-the-web-app.md), which also documents the gate (`tests/test_modularity.py`) that fails the build on a new edge. Plugin distributions depend on the core, never the reverse: the core reaches a plugin only through the registry's lazy references, and `tests/test_distributions.py` fails when a core module imports a plugin package.
 
 ## Public API Design
 

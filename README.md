@@ -171,12 +171,18 @@ graph LR
         Facade["ProfileFacade"]
         Factory["Model factory"]
         Validators["Validation engine"]
+        Registry["Adapter registry"]
     end
 
     subgraph data["Data"]
         Specs["YAML profiles"]
         Repo["Entity repository"]
         Storage["JSON and YAML files"]
+    end
+
+    subgraph plugins["Plugins"]
+        Profiles["metaseed-profiles"]
+        Adapters["metaseed-ena, -pride, -metabolights, -brapi, -seek"]
     end
 
     interfaces --> Client
@@ -186,6 +192,8 @@ graph LR
     Factory --> Specs
     Validators --> Repo
     Repo --> Storage
+    plugins -->|"entry point metaseed.plugins"| Registry
+    Registry -->|"profiles, commands, pages"| interfaces
 ```
 
 The [architecture overview](docs/architecture/overview.md) describes each layer.
