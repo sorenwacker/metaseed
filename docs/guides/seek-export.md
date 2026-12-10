@@ -84,9 +84,10 @@ provision or sync.
 SEEK's ISA-JSON exporter reads each Sample Type's ISA **Template**, and
 Templates can only be installed by a SEEK administrator — not over the API. The
 page's **Download ISA Templates (.json) →** button produces the file for the
-selected profile and version; a SEEK admin uploads it under **Templates →
-Populate Templates**, where it runs as a background job. Re-uploading is safe:
-existing Templates are kept.
+selected profile and version; a SEEK admin uploads it under **Server admin →
+Enable/disable features → Add default Templates**, where it runs as a background
+job. The button appears only while *Compliance with ISA-JSON schemas* is enabled
+on that page. Re-uploading is safe: existing Templates are kept.
 
 The file holds every Template the sync looks up, in chain order and, within one level, in the order the profile declares its entities, so two downloads of the same profile are byte-identical and a drift check against a fresh download reports only real changes. For a profile whose entities name installed Templates (below), that is one Template per such entity, plus the generated `<profile> assay - data file (<version>)` when the profile has an Assay: SEEK gives every assay that is not an assay stream a Sample Type ("The assay is missing a sample type"), and for an Assay record with no template-bound material or data file under it the sync builds that Sample Type from the generated Template.
 
@@ -94,7 +95,7 @@ Without this step, *Sync* stops before creating anything and names every missing
 (e.g. `no ISA Template titled '<profile> study source (<version>)'`). It looks up each Template the dataset's records need first, so a missing one leaves no Investigation or Sample Type behind on the instance. One upload per
 profile and version is enough; every later sync reuses the installed Templates.
 
-Each Template's title ends in the profile version, `<profile> <level> (<version>)`, because SEEK lists a Template's version only on its web page, not through its API, and does not let anyone delete a Template that *Populate Templates* installed. With the version in the title, installing a corrected version of a profile's Templates adds new titles next to the old ones, and the sync finds the ones for the dataset's profile version. Templates installed from a download made before the version was in the title keep working: where `<profile> <level> (<version>)` is not installed, the sync uses `<profile> <level>`.
+Each Template's title ends in the profile version, `<profile> <level> (<version>)`, because SEEK lists a Template's version only on its web page, not through its API, and does not let anyone delete a Template that *Add default Templates* installed. With the version in the title, installing a corrected version of a profile's Templates adds new titles next to the old ones, and the sync finds the ones for the dataset's profile version. Templates installed from a download made before the version was in the title keep working: where `<profile> <level> (<version>)` is not installed, the sync uses `<profile> <level>`.
 
 A title the sync looks up must belong to one Template. Where several Templates carry it (an older download installed twice, or two installed Templates of the same name that a profile names with `seek: {template: ...}`), *Sync* stops before creating anything and names the title and the Template ids; it does not choose one. Rename all but one in SEEK (**Templates → Edit**), for example by adding the version they belong to.
 

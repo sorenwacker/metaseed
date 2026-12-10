@@ -105,7 +105,7 @@ SEEK accepts a Template, and a Study or Assay built from one, only when its attr
 | Study source | Every attribute has an ISA tag; exactly one is tagged `source`. |
 | Study sample | Exactly one attribute is tagged `sample` and exactly one `protocol`; every attribute has an ISA tag except the input; at least one attribute is a Registered Sample List (the input). |
 | Assay | Exactly one attribute is tagged `protocol`; exactly one is tagged `data_file` or `other_material`; every attribute has an ISA tag; there is exactly one input attribute. |
-| Any | An attribute tagged `input` has "input" in its title and is a Registered Sample List. SEEK recognises an input only by these three together; *Populate Templates* fails on one without them ("Linked Sample Type must be set if attribute type is Registered Sample List") and installs none of the Templates after it. |
+| Any | An attribute tagged `input` has "input" in its title and is a Registered Sample List. SEEK recognises an input only by these three together; the *Add default Templates* upload fails on one without them ("Linked Sample Type must be set if attribute type is Registered Sample List") and installs none of the Templates after it. |
 
 For an entity bound to an installed Template (`seek: {template: ...}`), a tagged field becomes an attribute titled with the field's name, so a field tagged `input` needs "input" in its name, and the entity needs a field tagged `protocol` at the study sample and assay levels.
 
