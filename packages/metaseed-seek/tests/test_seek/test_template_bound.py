@@ -154,6 +154,25 @@ def _dataset() -> MetaseedClient:
     return c
 
 
+def _holding(first: _FakeSeek, result: Any) -> _FakeSeek:
+    """A SEEK instance that holds everything ``first`` created for ``result``."""
+    second = _FakeSeek(_n=first._n)
+    investigations = [c for kind, c in first.calls if kind == "investigation"]
+    for call, seek_id in zip(
+        investigations, result.investigations.values(), strict=True
+    ):
+        second.existing_investigations[call["title"]] = seek_id
+    studies = [c for kind, c in first.calls if kind == "study"]
+    for call, seek_id in zip(studies, result.studies.values(), strict=True):
+        second.existing_studies[(call["title"], call["investigation_id"])] = seek_id
+    for kind, call in first.calls:
+        if kind in ("stream", "assay"):
+            second.existing_assays[(call["title"], call["study_id"])] = call["id"]
+    second.study_types = dict(first.study_types)
+    second.assay_types = dict(first.assay_types)
+    return second
+
+
 class TestTheProfileDescribesTheTemplate:
     def test_the_level_follows_from_the_title_tag(self) -> None:
         p = _profile()
@@ -280,6 +299,36 @@ class TestTheSyncHonoursTheTemplate:
             streams["assay one (CropXR phenotyping data file)"]
             == streams["assay one (CropXR phenotyping assay)"]
         )
+
+    def test_a_re_push_puts_a_new_assay_in_its_own_stream(self) -> None:
+        # The first push placed assay one in the Study's stream. A second push
+        # reused it and put the new assay two into that same stream, so SEEK
+        # spliced assay two in front of assay one and refused every material
+        # of assay one (#545).
+        c = _dataset()
+        first = _FakeSeek()
+        result = sync_dataset_to_seek(first, c, project_id="1")
+        study = next(n for n in c.get_tree()[0].children)
+        assay = c.create_entity(
+            "Assay",
+            {"identifier": "A2", "title": "assay two", "trait": "width"},
+            parent_id=study.id,
+            skip_validation=True,
+        )
+        c.create_entity(
+            "Material",
+            {"Input": "OU-1", "experiment_id": "EXP-2", "method": "caliper"},
+            parent_id=assay.id,
+            skip_validation=True,
+        )
+        second = _holding(first, result)
+
+        sync_dataset_to_seek(second, c, project_id="1")
+
+        (two,) = _of_kind(second, "assay")
+        held = {a["title"]: a["assay_stream_id"] for a in _of_kind(first, "assay")}
+        assert two["title"] == "assay two"
+        assert two["assay_stream_id"] != held["assay one (CropXR phenotyping assay)"]
 
     def test_samples_are_placed_by_level_with_inputs_resolved_by_title(self) -> None:
         seek = _FakeSeek()
