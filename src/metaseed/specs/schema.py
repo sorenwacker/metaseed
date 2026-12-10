@@ -147,6 +147,10 @@ class SeekEntityConfig(BaseModel):
     # one-per-record fragment into prefixed fields.
     extended_metadata: str | None = None
     extended_metadata_groups: dict[str, str] | None = None
+    # A template-bound assay-level entity's template metadata: SEEK's
+    # ``isa_measurement_type`` and ``isa_technology_type`` (spec_version 0.9).
+    measurement_type: str | None = None
+    technology_type: str | None = None
 
     @field_validator("role")
     @classmethod
@@ -552,6 +556,19 @@ class OntologyDefinition(BaseModel):
     ols_id: str | None = None
 
 
+class SeekProfileConfig(BaseModel):
+    """SEEK settings of a whole profile (spec_version 0.9).
+
+    ``template_group`` names the group SEEK lists the profile's ISA Templates
+    under; each template's group is that name followed by the profile version
+    (``CropXR-1.3.0``). Unset, the group is the profile name.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    template_group: str | None = None
+
+
 class ProfileSpec(BaseModel):
     """Unified profile specification containing all entities.
 
@@ -589,6 +606,7 @@ class ProfileSpec(BaseModel):
     root_entity: str = "Investigation"
     validation_rules: list[ValidationRuleSpec] = []
     entities: dict[str, EntityDefSpec] = {}
+    seek: SeekProfileConfig | None = None
 
     @field_validator("version")
     @classmethod

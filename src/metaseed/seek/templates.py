@@ -256,6 +256,17 @@ def _attribute(plan: AttributePlan) -> dict[str, Any]:
     return attribute
 
 
+def template_group(profile: ProfileSpec) -> str:
+    """The group SEEK lists the profile's templates under.
+
+    ``<seek.template_group>-<version>`` when the profile names one, so every
+    model version forms its own group; else the profile name.
+    """
+    if profile.seek is not None and profile.seek.template_group:
+        return f"{profile.seek.template_group}-{profile.version}"
+    return profile.name
+
+
 def to_isa_template_json(profile: ProfileSpec) -> dict[str, Any]:
     """Build the ``template_json_file`` document for ``profile``.
 
@@ -289,18 +300,20 @@ def templates_by_entity(
             entity, level=level, linked=level != "source"
         )
         seek_level = seek_level_for(level, plans)
-        template = {
-            "metadata": {
-                "name": template_title(profile, seek_level, entity),
-                "group": profile.name,
-                "group_order": order,
-                "temporary_name": f"{order}_{profile.name}_{level}",
-                "version": profile.version,
-                "organism": "any",
-                "level": seek_level,
-            },
-            "data": [_attribute(plan) for plan in plans],
+        metadata: dict[str, Any] = {
+            "name": template_title(profile, seek_level, entity),
+            "group": template_group(profile),
+            "group_order": order,
+            "temporary_name": f"{order}_{profile.name}_{level}",
+            "version": profile.version,
         }
+        config = entity.seek if entity is not None else None
+        if config is not None and config.measurement_type:
+            metadata["isa_measurement_type"] = config.measurement_type
+        if config is not None and config.technology_type:
+            metadata["isa_technology_type"] = config.technology_type
+        metadata.update(organism="any", level=seek_level)
+        template = {"metadata": metadata, "data": [_attribute(plan) for plan in plans]}
         templates.append((name if entity is not None else None, template))
 
     by_level = entities_by_level(profile)

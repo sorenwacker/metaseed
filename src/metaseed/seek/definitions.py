@@ -128,7 +128,18 @@ def entity_from_isa_template(template: dict[str, Any]) -> dict[str, Any]:
             f"attached at ISA level `{metadata.get('level', '')}`."
         ),
         "fields": [field_from_template_attribute(a) for a in template["data"]],
-        "seek": {"role": "Sample", "template": metadata["name"]},
+        "seek": {
+            "role": "Sample",
+            "template": metadata["name"],
+            **{
+                key: metadata[source]
+                for key, source in (
+                    ("measurement_type", "isa_measurement_type"),
+                    ("technology_type", "isa_technology_type"),
+                )
+                if metadata.get(source)
+            },
+        },
     }
 
 
