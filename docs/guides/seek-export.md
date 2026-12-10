@@ -71,8 +71,9 @@ selected profile and version project onto, before anything is written:
   read from the same plan *Provision* executes, so it cannot drift from what is
   created.
 - **Extended Metadata** — the custom fields the Investigation, Study and Assay
-  records carry. SEEK's own record fields (identifier, title, description) and
-  the nested structure are not listed, because they are not Extended Metadata.
+  records carry. SEEK's own record fields (title, description, a Study's
+  experimentalists, an Assay's class, type and tags) and the nested structure
+  are not listed, because they are not Extended Metadata.
 
 The panel refreshes when you change the profile or version, and never writes to
 SEEK — it is there to check a profile maps the way you expect before you
@@ -107,7 +108,7 @@ A Study or Assay entity that names a type (`seek: {extended_metadata: <title>}`)
 
 `metaseed seek extended-metadata -p <profile> -v <version> -o <dir>` does the same from the command line: it writes the *ready* files to `<dir>`, one per type, and lists the others with their state.
 
-A type holds the entity's fields that become SEEK attributes and are not the record's own (title, description, an Assay's class and type): the fields the sync fills. A field in a prefix group (`seek.extended_metadata_groups: {access: data_access_protocol}`) goes into the nested type under its name without the prefix (`access_commercial_use` becomes `commercial_use`), and the type links the nested type through an attribute named after the group's value. The nested type's title is that name without a trailing `_m` (`location_m` links a type titled `location`). A field's own SEEK attribute type (`seek_attribute_type: Text`) is kept. A vocabulary is titled by the field's `seek_controlled_vocab`, else `<profile> <Entity>.<field>`; fields naming one vocabulary must list the same terms, and the page refuses a profile where they do not. An entity whose fields would fill a type but that names none gets no type, and the list names it, because the sync fills no type for it either.
+A type holds the entity's fields that become SEEK attributes and are not the record's own (title, description, a Study's experimentalists, an Assay's class, type and tags): the fields the sync fills. The record's own fields go on the record: the sync creates a Study with its title, description and experimentalists, and an Assay with its title and description, then sets the Assay's tags, which SEEK's ISA Assay form does not take, through the API. A field in a prefix group (`seek.extended_metadata_groups: {access: data_access_protocol}`) goes into the nested type under its name without the prefix (`access_commercial_use` becomes `commercial_use`), and the type links the nested type through an attribute named after the group's value. The nested type's title is that name without a trailing `_m` (`location_m` links a type titled `location`). A field's own SEEK attribute type (`seek_attribute_type: Text`) is kept. A vocabulary is titled by the field's `seek_controlled_vocab`, else `<profile> <Entity>.<field>`; fields naming one vocabulary must list the same terms, and the page refuses a profile where they do not. An entity whose fields would fill a type but that names none gets no type, and the list names it, because the sync fills no type for it either.
 
 SEEK's API lists no nested types, and installing several versions of a model leaves several nested types of one title (`data_access_protocol`) with different attributes. A nested type therefore counts as installed only when a type on the instance has its title and the same attributes (titles, attribute types, vocabularies, linked types), found by reading the instance's types one by one; a vocabulary counts when one has its title and the same terms. A Study or Assay type counts as installed when one of its title exists, which is how the sync finds it.
 
