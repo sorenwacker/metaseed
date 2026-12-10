@@ -151,7 +151,7 @@ def _slot(
         slot.update(range=field.items, inlined=True)
     else:
         slot["range"] = RANGES.get(field_type, "string")
-    values = field.options or (field.constraints.enum if field.constraints else None)
+    values = field.allowed_values()
     if values and slot["range"] == "string":
         name = f"{owner}_{field.name}"
         enums[name] = {"permissible_values": {str(v): {} for v in values}}

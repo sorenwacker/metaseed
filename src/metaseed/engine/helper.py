@@ -332,9 +332,7 @@ class EntityHelper:
         """
         if f.example is not None:
             info["example"] = f.example
-        options = f.options
-        if options is None and f.constraints and f.constraints.enum:
-            options = f.constraints.enum
+        options = f.allowed_values()
         if options:
             info["options"] = options
         if f.unit:

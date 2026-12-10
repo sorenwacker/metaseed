@@ -193,8 +193,7 @@ class DiffVisualizer:
                     field_type = spec.type.value
                     required = spec.required
                     items = spec.items
-                    if spec.constraints and spec.constraints.enum:
-                        vocabulary = list(spec.constraints.enum)
+                    vocabulary = spec.allowed_values() or vocabulary
                     details = _field_details(spec)
                     break
 

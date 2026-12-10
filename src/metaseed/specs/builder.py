@@ -830,9 +830,9 @@ class SpecBuilder:
         """Whether a field is too unconstrained to be a credible identifier."""
         if field.required or field.type != FieldType.STRING:
             return False
-        if field.options or field.unique_within:
+        if field.allowed_values() or field.unique_within:
             return False
-        if field.constraints and (field.constraints.pattern or field.constraints.enum):
+        if field.constraints and field.constraints.pattern:
             return False
         return not _name_states_an_identifier(field.name)
 
