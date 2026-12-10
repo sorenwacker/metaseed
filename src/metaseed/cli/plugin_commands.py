@@ -10,8 +10,10 @@ what is missing instead of failing on an absent module.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import typer
+from typer.core import TyperGroup
 
 from metaseed import adapters
 from metaseed.cli.output import ExitCode, echo_error
@@ -28,12 +30,36 @@ def register_plugin_groups(app: typer.Typer, settings: Settings) -> None:
     for info in adapters.all_adapters():
         if info.commands_ref is None:
             continue
+        # A plugin that is not installed may have taken its command module with
+        # it (ADR 007): a placeholder group then carries the install hint.
+        group = (
+            info.resolve_commands()
+            if adapters.is_available(info)
+            else typer.Typer(
+                cls=_AbsentPluginGroup, help=f"{info.name} (not installed)."
+            )
+        )
         app.add_typer(
-            info.resolve_commands(),
+            group,
             name=info.key,
             hidden=not settings.adapter_enabled(info.key),
             callback=_require_enabled(info, settings),
         )
+
+
+class _AbsentPluginGroup(TyperGroup):
+    """The group of a plugin that is not installed: it holds no commands.
+
+    Click resolves the command before running the group's callback, so a
+    command of the absent plugin would be reported as unknown; this runs the
+    callback first, which names the install command.
+    """
+
+    # Any: typer 0.27 carries its own click, earlier versions the click package.
+    def resolve_command(self, ctx: Any, args: list[str]) -> Any:
+        if self.callback is not None:
+            ctx.invoke(self.callback, **ctx.params)
+        return super().resolve_command(ctx, args)
 
 
 def _require_enabled(

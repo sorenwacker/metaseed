@@ -9,8 +9,6 @@ old ones. See docs/guides/seek-export.md, *Install the ISA Templates*.
 from __future__ import annotations
 
 import pytest
-from tests.test_seek.test_push_requires_titles import _dataset
-from tests.test_seek.test_sync import _FakeSeek
 
 from metaseed.seek.sync import sync_dataset_to_seek
 from metaseed.seek.templates import (
@@ -20,6 +18,9 @@ from metaseed.seek.templates import (
     to_isa_template_json,
 )
 from metaseed.specs.loader import SpecLoader
+
+from .test_push_requires_titles import _dataset
+from .test_sync import _FakeSeek
 
 
 def _profile(name: str = "seek-ready-template", version: str = "3.0"):
@@ -35,7 +36,7 @@ def test_the_download_titles_each_template_with_the_profile_version() -> None:
 
 def test_a_template_bound_entity_keeps_the_title_its_profile_names() -> None:
     """The instance installed that Template under its own title; no version is added."""
-    from tests.test_seek.test_template_bound import _profile as bound_profile
+    from .test_template_bound import _profile as bound_profile
 
     profile = bound_profile()
     source = profile.entities["Source"]

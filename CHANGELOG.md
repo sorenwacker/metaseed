@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Compatibility
+- **The FAIRDOM-SEEK adapter is a separate distribution, `metaseed-seek`** ([ADR 007](docs/architecture/decisions/007-profiles-and-adapters-are-plugins.md), step 3). Its code, the `metaseed seek` commands, its pages in the web interface and the `seek` and `seek-ready-template` profiles moved out of the `metaseed` wheel; `pip install 'metaseed[seek]'` installs them, and `metaseed[all]` includes them. Upgrading with plain `pip install -U metaseed` leaves them out; asking for one of the profiles then names the extra. The import path stays `metaseed.seek`. The core reaches it only through three extension points any plugin can use: `AdapterInfo.routes_ref` with `Plugin.templates_dir` for web pages, `AdapterInfo.spec_warnings_ref` for Spec Builder advisories, and `commands_ref`, now `metaseed.seek.cli:app`. `SEEK_ROLES` is defined in `metaseed.specs.schema`, which validates the `seek.role` key (it was `metaseed.seek.roles.SEEK_ROLES`).
+
+### Changed
+- **SEEK Extended Metadata Types are built for the connected instance** (#521). **Check SEEK** on the SEEK page, or `metaseed seek extended-metadata`, lists each type the profile needs as installed, ready to upload or waiting, and a ready type downloads as a JSON file carrying the instance's vocabulary and type ids, to upload under Server administration. **Set up** creates the types' vocabularies. This replaces the whole-model zip.
+- The inline status blocks of the web interface are the core class `status-block`, no longer `seek-status`.
+
 ## v0.78.0 (261205)
 
 ### Compatibility

@@ -161,9 +161,9 @@ def test_a_material_with_two_inputs_is_linked_to_both() -> None:
     so two sample names became one title nothing matched, and even resolved it
     linked only the first input. Verified against a live SEEK, where the
     material was left unplaced."""
-    from tests.test_seek.test_sync import _FakeSeek, _of_kind
-
     from metaseed.seek.sync import sync_dataset_to_seek
+
+    from .test_sync import _FakeSeek, _of_kind
 
     client = MetaseedClient("seek-ready-template", "5.0")
     inv = client.create_entity(

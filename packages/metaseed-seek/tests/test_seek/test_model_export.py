@@ -357,7 +357,7 @@ def _install(tmp_path: Path, monkeypatch) -> None:
 def test_the_cli_writes_the_ready_files_and_lists_the_rest(
     tmp_path: Path, monkeypatch
 ) -> None:
-    import metaseed.cli.commands.seek as seek_cli
+    import metaseed.seek.cli as seek_cli
 
     _install(tmp_path, monkeypatch)
     monkeypatch.setattr(seek_cli, "_client", lambda: _Seek(vocabularies=_VOCABULARIES))

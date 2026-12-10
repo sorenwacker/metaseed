@@ -12,13 +12,13 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from tests.test_seek.test_template_bound import _SPEC
-
 from metaseed import MetaseedClient
 from metaseed.seek.definitions import apply_isa_templates
 from metaseed.seek.templates import to_isa_template_json
 from metaseed.specs.linkml import from_linkml, to_linkml
 from metaseed.specs.versioning import SUPPORTED_SPEC_VERSION
+
+from .test_template_bound import _SPEC
 
 
 def _spec(**profile_seek: Any) -> dict[str, Any]:

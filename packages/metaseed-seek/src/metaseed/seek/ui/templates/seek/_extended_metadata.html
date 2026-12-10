@@ -1,6 +1,6 @@
 {# The profile's Extended Metadata Types and their state on the connected SEEK. #}
 {% if error %}
-<div class="seek-status seek-status-error" data-testid="seek-emt-error">{{ error }}</div>
+<div class="status-block status-block-error" data-testid="seek-emt-error">{{ error }}</div>
 {% elif not states %}
 <p class="muted" style="font-size:0.85rem;" data-testid="seek-emt-none">This profile names no Extended
     Metadata Type (<code>seek.extended_metadata</code> on a Study or Assay entity).</p>

@@ -81,17 +81,22 @@ class Constraints(BaseModel):
     enum: list[str] | None = None
 
 
-def _seek_roles() -> tuple[str, ...]:
-    """The declarable SEEK roles, owned by :mod:`metaseed.seek.roles`.
+SEEK_ROLES: tuple[str, ...] = (
+    "Investigation",
+    "Study",
+    "ObservationUnit",
+    "Sample",
+    "Assay",
+    "DataFile",
+    "SOP",
+)
+"""The object types a metaseed entity may declare as its SEEK ``role``.
 
-    Imported here rather than defined here: it is SEEK vocabulary, and a second
-    copy in the generic schema had already drifted from the exporter's own
-    mapping. Local import so the core schema does not require the seek package
-    at import time.
-    """
-    from metaseed.seek.roles import SEEK_ROLES
-
-    return SEEK_ROLES
+Defined with the ``seek`` key it validates, so the core schema needs no SEEK
+plugin to read a profile (ADR 007, step 3). It is not the SEEK plugin's set of
+JERM classes: ``DataFile`` and ``SOP`` are declarable roles placed by their
+location, while the material classes are inferred rather than declared.
+"""
 
 
 ISA_TAGS: tuple[str, ...] = (
@@ -161,7 +166,7 @@ class SeekEntityConfig(BaseModel):
         it the single source of truth: editing the tuple changes what this field
         accepts.
         """
-        roles = _seek_roles()
+        roles = SEEK_ROLES
         if value is not None and value not in roles:
             raise ValueError(f"role must be one of {roles}, got {value!r}")
         return value

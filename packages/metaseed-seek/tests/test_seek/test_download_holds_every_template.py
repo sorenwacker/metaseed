@@ -12,14 +12,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.test_seek.test_sync import _FakeSeek
-from tests.test_seek.test_template_bound import _dataset as bound_dataset
-from tests.test_seek.test_template_bound import _profile as bound_profile
-
 from metaseed import MetaseedClient
 from metaseed.seek.sync import sync_dataset_to_seek
 from metaseed.seek.templates import to_isa_template_json
 from metaseed.specs.loader import SpecLoader
+
+from .test_sync import _FakeSeek
+from .test_template_bound import _dataset as bound_dataset
+from .test_template_bound import _profile as bound_profile
 
 
 class _RecordingTemplates(dict):
@@ -72,10 +72,10 @@ def test_the_bound_profile_s_lookups_are_all_in_the_download() -> None:
 def test_every_shipped_seek_profile_s_example_finds_its_templates_in_the_download() -> (
     None
 ):
-    import metaseed
+    import metaseed.seek
 
     loader = SpecLoader()
-    examples = Path(metaseed.__file__).parent / "examples" / "seek-ready-template"
+    examples = Path(metaseed.seek.__file__).parent / "examples" / "seek-ready-template"
     checked = 0
     for version in loader.list_versions("seek-ready-template"):
         client = MetaseedClient("seek-ready-template", version)

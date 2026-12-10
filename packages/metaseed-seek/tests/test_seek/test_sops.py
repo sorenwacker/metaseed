@@ -6,11 +6,11 @@ SOPs: an SOP entity was reported as having no SEEK role and left behind.
 
 from __future__ import annotations
 
-from tests.test_seek.test_sync import _FakeSeek, _of_kind
-
 from metaseed import MetaseedClient
 from metaseed.seek.payloads import sop_payload
 from metaseed.seek.sync import sync_dataset_to_seek
+
+from .test_sync import _FakeSeek, _of_kind
 
 _URL = "https://protocols.example.org/sop/leaf-nitrogen-v2.pdf"
 

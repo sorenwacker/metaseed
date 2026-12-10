@@ -12,8 +12,6 @@ import copy
 from typing import Any
 
 import pytest
-from tests.test_seek.test_sync import _FakeSeek
-from tests.test_seek.test_template_bound import _SPEC
 from typer.testing import CliRunner
 
 from metaseed import MetaseedClient
@@ -22,6 +20,9 @@ from metaseed.seek.preview import build_model_preview
 from metaseed.seek.sync import sync_dataset_to_seek
 from metaseed.seek.template_rules import template_problems
 from metaseed.specs.loader import SpecLoader
+
+from .test_sync import _FakeSeek
+from .test_template_bound import _SPEC
 
 
 def _defective() -> dict[str, Any]:

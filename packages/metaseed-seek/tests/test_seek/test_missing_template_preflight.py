@@ -8,11 +8,11 @@ docs/guides/seek-export.md, *Install the ISA Templates*.
 
 from __future__ import annotations
 
-from tests.test_seek.test_download_holds_every_template import _RecordingTemplates
-from tests.test_seek.test_sync import _dataset, _FakeSeek
-from tests.test_seek.test_template_bound import _dataset as bound_dataset
-
 from metaseed.seek.sync import sync_dataset_to_seek
+
+from .test_download_holds_every_template import _RecordingTemplates
+from .test_sync import _dataset, _FakeSeek
+from .test_template_bound import _dataset as bound_dataset
 
 
 def _missing(result) -> set[str]:

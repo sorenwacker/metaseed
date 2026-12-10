@@ -10,13 +10,14 @@ hold, gave the Assay neither class nor type, and kept ISA-Tab fields such as
 from __future__ import annotations
 
 import pytest
-from tests.test_seek.test_sync import _FakeSeek, _of_kind
 
 from metaseed import MetaseedClient
 from metaseed.seek.payloads import ASSAY_CLASS_IDS, DEFAULT_ASSAY_TYPE_URI
 from metaseed.seek.preview import build_model_preview
 from metaseed.seek.sync import sync_dataset_to_seek
 from metaseed.specs.loader import SpecLoader
+
+from .test_sync import _FakeSeek, _of_kind
 
 _MODELLING = "http://jermontology.org/ontology/JERMOntology#Model_type"
 

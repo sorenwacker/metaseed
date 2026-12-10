@@ -5,9 +5,12 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+import metaseed.seek.plugin as _seek_plugin
 from metaseed.settings import Settings
 from metaseed.ui.app import create_app
 from metaseed.ui.state import AppState
+
+_SEEK_TEMPLATES = _seek_plugin.PLUGIN.templates_dir
 
 
 @pytest.fixture
@@ -239,7 +242,8 @@ def test_a_partial_sync_warns_rather_than_reporting_success(make_client):
     import metaseed.ui.app as appmod
 
     env = Environment(
-        loader=FileSystemLoader(str(appmod.TEMPLATES_DIR)), autoescape=True
+        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
+        autoescape=True,
     )
     html = env.get_template("seek/index.html").render(
         base_url="",
@@ -258,8 +262,8 @@ def test_a_partial_sync_warns_rather_than_reporting_success(make_client):
         sync_result=_sync_result(created=8, skipped=28, errored=9),
     )
     assert "not uploaded" in html
-    assert "seek-status-warning" in html
-    assert "seek-status-success" not in html.split("seek-sync-result")[1][:400]
+    assert "status-block-warning" in html
+    assert "status-block-success" not in html.split("seek-sync-result")[1][:400]
     assert "37" in html  # 28 skipped + 9 errored
 
 
@@ -269,7 +273,8 @@ def test_a_complete_sync_still_reads_as_success(make_client):
     import metaseed.ui.app as appmod
 
     env = Environment(
-        loader=FileSystemLoader(str(appmod.TEMPLATES_DIR)), autoescape=True
+        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
+        autoescape=True,
     )
     html = env.get_template("seek/index.html").render(
         base_url="",
@@ -288,7 +293,7 @@ def test_a_complete_sync_still_reads_as_success(make_client):
         sync_result=_sync_result(created=8, skipped=0, errored=0),
     )
     # The success banner, not the warning one.
-    assert "seek-status-success" in html
+    assert "status-block-success" in html
     assert "notification-warning" not in html
     assert "not uploaded" not in html
 
@@ -303,7 +308,8 @@ def test_the_sync_result_counts_data_files_and_sops(make_client):
     result.data_files = {"d1": "11"}
     result.sops = {"p1": "21", "p2": "22"}
     env = Environment(
-        loader=FileSystemLoader(str(appmod.TEMPLATES_DIR)), autoescape=True
+        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
+        autoescape=True,
     )
     html = env.get_template("seek/_sync_result.html").render(sync_result=result)
 
@@ -344,7 +350,7 @@ def test_seek_preview_endpoint_degrades_on_unknown_profile(make_client):
 
 
 def test_the_page_preselects_the_saved_project(make_client, monkeypatch):
-    import metaseed.ui.routes.seek as seek_routes
+    import metaseed.seek.ui.routes as seek_routes
     from metaseed.seek.connection import ConnectionCheck
 
     client, settings, _state = make_client()
@@ -363,7 +369,7 @@ def test_the_page_preselects_the_saved_project(make_client, monkeypatch):
 
 
 def test_the_page_explains_why_there_are_no_projects(make_client, monkeypatch):
-    import metaseed.ui.routes.seek as seek_routes
+    import metaseed.seek.ui.routes as seek_routes
     from metaseed.seek.connection import ConnectionCheck
 
     client, settings, _state = make_client()
@@ -415,7 +421,7 @@ def test_the_preview_of_a_template_bound_profile_names_its_templates(
     # Controlled Vocabularies (the Sample Types come from the templates).
     import yaml
 
-    from tests.test_seek.test_template_bound import _SPEC
+    from .test_template_bound import _SPEC
 
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     spec_dir = tmp_path / "metaseed" / "specs" / "cropxr-mini" / "1.0"
@@ -447,7 +453,8 @@ def test_a_value_left_out_of_a_pushed_record_is_a_note_not_a_missing_entity(
         ("a1", "'X' holds a reference to a SEEK record, not a value, for: f")
     ]
     env = Environment(
-        loader=FileSystemLoader(str(appmod.TEMPLATES_DIR)), autoescape=True
+        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
+        autoescape=True,
     )
     html = env.get_template("seek/index.html").render(
         base_url="",
@@ -467,7 +474,7 @@ def test_a_value_left_out_of_a_pushed_record_is_a_note_not_a_missing_entity(
     )
     assert "not uploaded" not in html
     assert "did not reach SEEK" not in html
-    assert "seek-status-success" in html
+    assert "status-block-success" in html
     # Still counted in the headline, and coloured as a warning: a real
     # omission in the copy, even though the record itself is there.
     assert "1 value not sent" in html
@@ -495,7 +502,7 @@ def test_sync_runs_in_the_background_and_the_page_polls_for_the_result(
     import threading
 
     import metaseed.seek.sync as sync_module
-    import metaseed.ui.routes.seek as seek_routes
+    import metaseed.seek.ui.routes as seek_routes
     from metaseed.seek.sync import SyncResult
 
     client, settings, _state = make_client()

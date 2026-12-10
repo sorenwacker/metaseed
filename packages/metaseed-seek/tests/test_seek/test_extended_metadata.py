@@ -10,12 +10,12 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from tests.test_seek.test_sync import _FakeSeek, _of_kind
-from tests.test_seek.test_template_bound import _SPEC
-
 from metaseed import MetaseedClient
 from metaseed.seek.payloads import extended_metadata_pairs, isa_study_form
 from metaseed.seek.sync import sync_dataset_to_seek
+
+from .test_sync import _FakeSeek, _of_kind
+from .test_template_bound import _SPEC
 
 
 def _spec_with_metadata() -> dict[str, Any]:

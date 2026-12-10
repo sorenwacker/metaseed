@@ -59,7 +59,7 @@ The core gains four extension points; a third-party plugin can use the same ones
 
 | What SEEK needs from the core | Extension point |
 |---|---|
-| The roles an entity's `seek.role` may name | `SEEK_ROLES` moves into `metaseed.specs.schema`, which owns the `seek` key; `metaseed.seek.roles` imports it from there |
+| The roles an entity's `seek.role` may name | `SEEK_ROLES` moves into `metaseed.specs.schema`, which owns the `seek` key |
 | Its commands under `metaseed seek` | `AdapterInfo.commands_ref` (exists), now `metaseed.seek.cli:app` |
 | Its pages under `/seek` in the local web UI | `AdapterInfo.routes_ref`: a lazy `"module:function"` the web app calls with `(app, templates, get_state, base_url=...)` when the adapter's distribution is installed; `Plugin.templates_dir`: a directory the web app adds to its template search path |
 | Its warnings in the Spec Builder (a template-bound entity that breaks a SEEK rule) | `AdapterInfo.spec_warnings_ref`: a lazy `"module:function"` taking a profile and returning advisories, collected by `SpecBuilder.warnings` from every installed adapter |

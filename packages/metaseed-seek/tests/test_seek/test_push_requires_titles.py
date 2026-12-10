@@ -9,12 +9,12 @@ SEEK Study, and the CropXR demo appeared in SEEK as "New Study" with
 
 from __future__ import annotations
 
-from tests.test_seek.test_sync import _FakeSeek
-
 from metaseed import MetaseedClient
 from metaseed.seek.sync import sync_dataset_to_seek
 from metaseed.seek.values import title_of
 from metaseed.specs.loader import SpecLoader
+
+from .test_sync import _FakeSeek
 
 
 def _dataset(study: dict[str, str]) -> MetaseedClient:

@@ -10,8 +10,6 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from tests.test_seek.test_sync import _FakeSeek, _of_kind
-
 from metaseed import MetaseedClient
 from metaseed.seek.definitions import (
     apply_isa_templates,
@@ -21,6 +19,8 @@ from metaseed.seek.definitions import (
 from metaseed.seek.provision import build_provisioning_plan
 from metaseed.seek.sync import sync_dataset_to_seek
 from metaseed.seek.templates import to_isa_template_json
+
+from .test_sync import _FakeSeek, _of_kind
 
 # A template in the definitions repository's shape (an excerpt of
 # ``observation_unit.json`` plus a data-file attribute and a vocabulary).

@@ -32,7 +32,6 @@ from .routes import (
     register_hub_routes,
     register_import_routes,
     register_nested_routes,
-    register_seek_routes,
     register_settings_routes,
     register_table_routes,
     register_validation_routes,
@@ -123,7 +122,13 @@ def create_app(
 
     app.router.lifespan_context = _lifespan
 
-    templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    from metaseed import adapters
+
+    # The core's templates first, then each plugin's (ADR 007): a plugin adds
+    # pages, it does not replace the core's.
+    templates = Jinja2Templates(
+        directory=[str(TEMPLATES_DIR), *map(str, adapters.templates_dirs())]
+    )
 
     # Add global template variables
     try:
@@ -186,7 +191,11 @@ def create_app(
     register_api_routes(app, get_state)
     register_explore_routes(app, templates, get_state, base_url=base_url)
     register_settings_routes(app, templates, get_state, base_url=base_url)
-    register_seek_routes(app, templates, get_state, base_url=base_url)
+    # A plugin adds its pages through its adapter's routes_ref (ADR 007); the
+    # core names none of them.
+    for info in adapters.available_adapters():
+        if info.routes_ref is not None:
+            info.resolve_routes()(app, templates, get_state, base_url=base_url)
     register_hub_routes(app, templates, get_state, base_url=base_url)
 
     from .routes.dcat import register_dcat_routes

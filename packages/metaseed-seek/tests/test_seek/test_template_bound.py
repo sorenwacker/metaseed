@@ -12,8 +12,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from tests.test_seek.test_sync import _FakeSeek, _of_kind
-
 from metaseed import MetaseedClient
 from metaseed.seek.isa_types import (
     entity_level,
@@ -23,6 +21,8 @@ from metaseed.seek.isa_types import (
 from metaseed.seek.sync import sync_dataset_to_seek
 from metaseed.seek.templates import sample_chain_entities, to_isa_template_json
 from metaseed.specs.loader import SpecLoader
+
+from .test_sync import _FakeSeek, _of_kind
 
 
 def _field(name: str, **extra: Any) -> dict[str, Any]:

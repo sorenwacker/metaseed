@@ -24,6 +24,7 @@ members = [
     "metaseed-metabolights",
     "metaseed-pride",
     "metaseed-profiles",
+    "metaseed-seek",
 ]
 
 [[package]]
@@ -1862,6 +1863,7 @@ all = [
     { name = "metaseed-metabolights" },
     { name = "metaseed-pride" },
     { name = "metaseed-profiles" },
+    { name = "metaseed-seek" },
     { name = "python-multipart" },
     { name = "rdflib" },
 ]
@@ -1907,8 +1909,7 @@ profiles = [
     { name = "metaseed-profiles" },
 ]
 seek = [
-    { name = "httpx" },
-    { name = "rdflib" },
+    { name = "metaseed-seek" },
 ]
 ui = [
     { name = "fastapi" },
@@ -1926,6 +1927,7 @@ dev = [
     { name = "metaseed-metabolights" },
     { name = "metaseed-pride" },
     { name = "metaseed-profiles" },
+    { name = "metaseed-seek" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pylint" },
@@ -1947,7 +1949,6 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'all'", specifier = ">=0.27,<1" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27,<1" },
     { name = "httpx", marker = "extra == 'hub'", specifier = ">=0.27,<1" },
-    { name = "httpx", marker = "extra == 'seek'", specifier = ">=0.27,<1" },
     { name = "jinja2", marker = "extra == 'all'", specifier = ">=3.1,<4" },
     { name = "jinja2", marker = "extra == 'ui'", specifier = ">=3.1,<4" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.0,<5" },
@@ -1964,6 +1965,8 @@ requires-dist = [
     { name = "metaseed-pride", marker = "extra == 'pride'", editable = "packages/metaseed-pride" },
     { name = "metaseed-profiles", marker = "extra == 'all'", editable = "packages/metaseed-profiles" },
     { name = "metaseed-profiles", marker = "extra == 'profiles'", editable = "packages/metaseed-profiles" },
+    { name = "metaseed-seek", marker = "extra == 'all'", editable = "packages/metaseed-seek" },
+    { name = "metaseed-seek", marker = "extra == 'seek'", editable = "packages/metaseed-seek" },
     { name = "mkdocs", marker = "extra == 'docs'", specifier = ">=1.6,<2.0" },
     { name = "mkdocs-material", marker = "extra == 'docs'", specifier = ">=9.5" },
     { name = "mkdocs-panzoom-plugin", marker = "extra == 'docs'", specifier = ">=0.4" },
@@ -1981,7 +1984,6 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0,<7" },
     { name = "rdflib", marker = "extra == 'all'", specifier = ">=7.0,<8" },
     { name = "rdflib", marker = "extra == 'dcat'", specifier = ">=7.0,<8" },
-    { name = "rdflib", marker = "extra == 'seek'", specifier = ">=7.0,<8" },
     { name = "regex", specifier = ">=2024.5.15,<2027" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
     { name = "typer", specifier = ">=0.12,<1" },
@@ -2001,6 +2003,7 @@ dev = [
     { name = "metaseed-metabolights", editable = "packages/metaseed-metabolights" },
     { name = "metaseed-pride", editable = "packages/metaseed-pride" },
     { name = "metaseed-profiles", editable = "packages/metaseed-profiles" },
+    { name = "metaseed-seek", editable = "packages/metaseed-seek" },
     { name = "mypy", specifier = ">=1.10" },
     { name = "pre-commit", specifier = ">=4.5.1" },
     { name = "pylint", specifier = ">=3.0" },
@@ -2081,6 +2084,22 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "metaseed", editable = "." }]
+
+[[package]]
+name = "metaseed-seek"
+source = { editable = "packages/metaseed-seek" }
+dependencies = [
+    { name = "httpx" },
+    { name = "metaseed" },
+    { name = "rdflib" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "metaseed", editable = "." },
+    { name = "rdflib", specifier = ">=7.0,<8" },
+]
 
 [[package]]
 name = "mistune"

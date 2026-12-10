@@ -11,11 +11,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from tests.test_seek.test_sync import _FakeSeek
-
 from metaseed import MetaseedClient
 from metaseed.seek.payloads import ASSAY_CLASS_IDS
 from metaseed.seek.sync import sync_dataset_to_seek
+
+from .test_sync import _FakeSeek
 
 
 def _field(name: str, **extra: Any) -> dict[str, Any]:
