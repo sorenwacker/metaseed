@@ -12,6 +12,7 @@ ids so the hierarchy links up.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
 try:
@@ -31,6 +32,8 @@ if TYPE_CHECKING:
 JSONAPI_MEDIA_TYPE = "application/vnd.api+json"
 USER_AGENT = "metaseed (+https://github.com/sorenwacker/metaseed)"
 _TYPE_SCAN_GAP = 20
+# How many type ids Check SEEK reads at once (#532).
+_TYPE_SCAN_WORKERS = 8
 """Ids in a row past the highest indexed type that answer nothing before
 :meth:`SeekClient.extended_metadata_type_details` stops: nested types are
 created after the types of their model version, so they sit near the top."""
@@ -306,42 +309,52 @@ class SeekClient:
     def extended_metadata_type_details(self) -> list[dict[str, Any]]:
         """Every Extended Metadata Type with its attributes, nested ones included.
 
-        The index leaves nested types out, so types are read by id, from 1 past
-        the highest indexed id until ``_TYPE_SCAN_GAP`` ids in a row answer
-        nothing. Each entry is ``{id, title, supported_type, attributes}``, an
+        The index leaves nested types out, so types are read by id, from 1 to
+        the highest indexed id and on until ``_TYPE_SCAN_GAP`` ids past the last
+        type found answer nothing, ``_TYPE_SCAN_WORKERS`` ids at a time. Each entry is ``{id, title, supported_type, attributes}``, an
         attribute ``{title, type, vocabulary_id, linked_id}``.
         """
         indexed = [int(i) for i in self.extended_metadata_type_ids().values()]
         highest = max(indexed, default=0)
-        details: list[dict[str, Any]] = []
-        type_id, misses = 1, 0
-        while type_id <= highest or misses < _TYPE_SCAN_GAP:
-            try:
-                data = self.get(f"/extended_metadata_types/{type_id}").get("data", {})
-            except SeekApiError:
-                misses += 1
-                type_id += 1
-                continue
-            misses = 0
-            attributes = data.get("attributes", {})
-            details.append(
+        found: dict[int, dict[str, Any]] = {}
+        next_id, last_found = 1, 0
+        # SEEK lists no nested types and states no highest id, so every id is
+        # read; reading them one after another cost a round trip per type
+        # (#532). A batch of ids is read at once, and the scan ends after a
+        # batch that leaves _TYPE_SCAN_GAP ids past the last type found empty.
+        with ThreadPoolExecutor(max_workers=_TYPE_SCAN_WORKERS) as pool:
+            while next_id <= highest or next_id - last_found <= _TYPE_SCAN_GAP:
+                batch = range(next_id, next_id + _TYPE_SCAN_WORKERS)
+                for type_id, detail in zip(
+                    batch, pool.map(self._type_detail, batch), strict=True
+                ):
+                    if detail is not None:
+                        found[type_id] = detail
+                        last_found = type_id
+                next_id = batch.stop
+        return [found[i] for i in sorted(found)]
+
+    def _type_detail(self, type_id: int) -> dict[str, Any] | None:
+        """One Extended Metadata Type by id, or None when SEEK has none."""
+        try:
+            data = self.get(f"/extended_metadata_types/{type_id}").get("data", {})
+        except SeekApiError:
+            return None
+        attributes = data.get("attributes", {})
+        return {
+            "id": str(data.get("id", type_id)),
+            "title": attributes.get("title"),
+            "supported_type": attributes.get("supported_type"),
+            "attributes": [
                 {
-                    "id": str(data.get("id", type_id)),
-                    "title": attributes.get("title"),
-                    "supported_type": attributes.get("supported_type"),
-                    "attributes": [
-                        {
-                            "title": a.get("title"),
-                            "type": (a.get("sample_attribute_type") or {}).get("title"),
-                            "vocabulary_id": a.get("sample_controlled_vocab_id"),
-                            "linked_id": a.get("linked_extended_metadata_type_id"),
-                        }
-                        for a in attributes.get("extended_metadata_attributes") or []
-                    ],
+                    "title": a.get("title"),
+                    "type": (a.get("sample_attribute_type") or {}).get("title"),
+                    "vocabulary_id": a.get("sample_controlled_vocab_id"),
+                    "linked_id": a.get("linked_extended_metadata_type_id"),
                 }
-            )
-            type_id += 1
-        return details
+                for a in attributes.get("extended_metadata_attributes") or []
+            ],
+        }
 
     def controlled_vocab_ids_by_title(self) -> dict[str, list[str]]:
         """Vocabulary title -> ids; titles are not unique in SEEK."""

@@ -16,7 +16,10 @@
 - **The SEEK page and guide name SEEK 1.18's path for uploading ISA Templates**: Server admin, Enable/disable features, Add default Templates (#530). *Templates, Populate Templates* does not exist there.
 - **A field with allowed values is a dropdown in the entity form** (#535), with an empty first choice that a required field must replace and a stored value outside the list kept and marked. `FieldSpec.allowed_values()` gives a field's allowed values, its `options` else `constraints.enum`, and every reader that resolved the two itself now uses it; a test fails when code does so again. Table cells follow in #539.
 
+- **Check SEEK reads the instance's types several at a time** (#532): about 0.8 s instead of 2.8 s for 58 types on a local SEEK. SEEK's API lists no nested types, so every id is still read.
+
 ### Fixed
+- **The Spec Builder no longer stores the pattern `None`** (#541). A field with another constraint and no pattern showed `None` in the pattern box, and saving the field stored it; as a regular expression it refused every value, the field's allowed values included, and on a list without an item type it has made the specification unloadable since 0.69.0 (#540). The box is now empty, and a stored pattern that is exactly `None` is read as no pattern, so fields that refused all values accept them again.
 - **The SEEK sync no longer merges two rows of one title with different values into one sample** (#536). It reused any sample of the Sample Type and title, so the second row's values were dropped without a report. A sample is reused only when its values equal the row's; a row that differs is reported as not uploaded with the differing fields named.
 - **A plugin's command module can be imported before the core command line** (#538). Importing `metaseed.seek.cli` first failed with a circular import, because building the core app resolved every plugin's commands at import; the plugin groups are now added when the command line first looks up a command.
 

@@ -80,6 +80,17 @@ class Constraints(BaseModel):
     max_items: int | None = None
     enum: list[str] | None = None
 
+    @field_validator("pattern")
+    @classmethod
+    def _none_text_is_no_pattern(cls, value: str | None) -> str | None:
+        """Read the text ``None`` as no pattern (#541).
+
+        The Spec Builder rendered an unset pattern as ``None`` in its input when
+        a field had another constraint, and saving the field stored it; as a
+        regular expression it refused every value.
+        """
+        return None if value == "None" else value
+
 
 SEEK_ROLES: tuple[str, ...] = (
     "Investigation",
