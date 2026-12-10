@@ -19,11 +19,9 @@ from __future__ import annotations
 
 import functools
 import html
-import io
 import json
 import re
 import threading
-import zipfile
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -453,36 +451,91 @@ def register_seek_routes(  # noqa: C901
             },
         )
 
-    @app.get("/seek/model")
-    async def seek_model(
-        request: Request, profile: str = "", version: str = ""
-    ) -> Response:
-        """Download a profile's whole SEEK model as a zip of definition files."""
-        if not _enabled(request):
-            return HTMLResponse("SEEK plugin is disabled", status_code=404)
+    def _type_states(profile: str, version: str, request: Request) -> Any:
+        """The profile's Extended Metadata Types and their state on the instance.
 
-        from metaseed.seek.model_export import ModelExportError, model_files
+        Returns ``(spec, states, error)``; ``error`` is a message to show
+        instead when the profile is unknown, inconsistent or SEEK unreachable.
+        """
+        from metaseed.seek.model_export import (
+            ModelExportError,
+            read_instance,
+            type_definitions,
+            type_states,
+        )
 
         try:
             spec = _load_profile_named(profile, version)
         except ValueError:
-            # Do NOT echo the (attacker-controllable) profile value into HTML.
-            return HTMLResponse("Unknown profile requested.", status_code=400)
+            return None, [], "Unknown profile requested."
         try:
-            files = model_files(spec)
+            definitions = type_definitions(spec)
         except ModelExportError as exc:
-            return HTMLResponse(html.escape(str(exc)), status_code=409)
+            return spec, [], str(exc)
+        client, error = _seek_client(request)
+        if error:
+            return spec, [], error
+        try:
+            instance = read_instance(client, definitions)
+        except Exception as exc:  # any SEEK or network failure, shown as such
+            return spec, [], f"Could not read SEEK: {exc}"
+        return spec, type_states(definitions, instance), None
 
-        buffer = io.BytesIO()
-        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            for path, document in files.items():
-                archive.writestr(path, json.dumps(document, indent=2) + "\n")
-        stem = _safe_filename(profile or get_state().get_or_create_facade().profile)
+    @app.get("/seek/extended-metadata", response_class=HTMLResponse)
+    async def seek_extended_metadata(
+        request: Request, profile: str = "", version: str = ""
+    ) -> HTMLResponse:
+        """List the profile's Extended Metadata Types with their state (HTMX)."""
+        if not _enabled(request):
+            return HTMLResponse("SEEK plugin is disabled", status_code=404)
+        from metaseed.seek.model_export import entities_without_type
+
+        spec, states, error = await run_in_threadpool(
+            _type_states, profile, version, request
+        )
+        return templates.TemplateResponse(
+            request,
+            "seek/_extended_metadata.html",
+            {
+                "states": states,
+                "error": error,
+                "profile": profile,
+                "version": version,
+                "without_type": entities_without_type(spec) if spec else [],
+            },
+        )
+
+    @app.get("/seek/extended-metadata/file")
+    async def seek_extended_metadata_file(
+        request: Request, profile: str = "", version: str = "", title: str = ""
+    ) -> Response:
+        """Download one Extended Metadata Type file, ids of the connected SEEK."""
+        if not _enabled(request):
+            return HTMLResponse("SEEK plugin is disabled", status_code=404)
+        _spec, states, error = await run_in_threadpool(
+            _type_states, profile, version, request
+        )
+        if error:
+            return HTMLResponse(html.escape(error), status_code=409)
+        state = next((s for s in states if s.definition.title == title), None)
+        if state is None:
+            return HTMLResponse("No such Extended Metadata Type.", status_code=404)
+        if state.state == "installed":
+            return HTMLResponse(
+                f"Already installed on this SEEK (id {html.escape(str(state.type_id))}).",
+                status_code=409,
+            )
+        if state.document is None:
+            return HTMLResponse(
+                "Not ready: needs " + html.escape(", ".join(state.waiting_for)),
+                status_code=409,
+            )
         return Response(
-            buffer.getvalue(),
-            media_type="application/zip",
+            json.dumps(state.document, indent=2),
+            media_type="application/json",
             headers={
-                "Content-Disposition": f'attachment; filename="{stem}-seek-model.zip"'
+                "Content-Disposition": "attachment; "
+                f'filename="{_safe_filename(state.definition.filename)}"'
             },
         )
 

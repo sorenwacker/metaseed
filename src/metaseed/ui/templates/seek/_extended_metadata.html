@@ -1,0 +1,37 @@
+{# The profile's Extended Metadata Types and their state on the connected SEEK. #}
+{% if error %}
+<div class="seek-status seek-status-error" data-testid="seek-emt-error">{{ error }}</div>
+{% elif not states %}
+<p class="muted" style="font-size:0.85rem;" data-testid="seek-emt-none">This profile names no Extended
+    Metadata Type (<code>seek.extended_metadata</code> on a Study or Assay entity).</p>
+{% else %}
+<table class="table" style="font-size:0.85rem;" data-testid="seek-emt-table">
+    <thead><tr><th>Type</th><th>Kind</th><th>On this SEEK</th></tr></thead>
+    <tbody>
+    {% for s in states %}
+    <tr>
+        <td>{{ s.definition.title }}</td>
+        <td>{{ "nested" if s.definition.nested else s.definition.supported_type }}</td>
+        <td data-testid="seek-emt-state-{{ s.state }}">
+            {% if s.state == "installed" %}installed (id {{ s.type_id }})
+            {% elif s.state == "ready" %}
+            <a class="btn btn-secondary" style="padding:0.1rem 0.5rem;"
+               href="{{ base_url }}/seek/extended-metadata/file?{{ {'profile': profile, 'version': version, 'title': s.definition.title} | urlencode }}">Download {{ s.definition.filename }}</a>
+            {% else %}waiting for {{ s.waiting_for | join(", ") }}
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+<p class="muted" style="font-size:0.8rem; margin-top:0.4rem;">
+    As a SEEK admin: <em>Server administration → Extended Metadata Types → New</em>, the
+    <strong>JSON file</strong> tab, one file per type. Upload the nested types first, then press
+    <strong>Check SEEK</strong> again: the types that link them become ready. A vocabulary that is waiting
+    is created by <strong>Set up</strong> above.
+</p>
+{% endif %}
+{% if without_type %}
+<p class="muted" style="font-size:0.8rem;" data-testid="seek-emt-without-type">No type named for
+    {{ without_type | join(", ") }}: their fields reach SEEK only in the ISA-JSON export.</p>
+{% endif %}

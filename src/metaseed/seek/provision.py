@@ -25,7 +25,11 @@ from dataclasses import field as dc_field
 from typing import TYPE_CHECKING
 
 from metaseed.seek import payloads
-from metaseed.seek.attribute_types import attribute_type_title, is_cv_field
+from metaseed.seek.attribute_types import (
+    attribute_type_title,
+    is_cv_field,
+    vocabulary_title,
+)
 from metaseed.seek.isa_types import is_template_bound
 from metaseed.seek.naming import property_uri
 from metaseed.seek.ports import Provisioner
@@ -62,6 +66,10 @@ class CvPlan:
     description: str | None = None
     source_ontology: str | None = None
     ols_root_term_uris: str | None = None
+    # An Extended Metadata Type's vocabulary is reused only when one of its
+    # title has the same terms: the type file names the vocabulary by id, and
+    # an older model version may have left one of the title with other terms.
+    same_terms: bool = False
 
 
 @dataclass(frozen=True)
@@ -109,12 +117,6 @@ class ProvisionResult:
     created: list[str] = dc_field(default_factory=list)
     reused: list[str] = dc_field(default_factory=list)
     errors: list[str] = dc_field(default_factory=list)
-
-
-def vocabulary_title(profile: ProfileSpec, entity: str, field: FieldSpec) -> str:
-    """Namespaced CV title, so a field name reused across entities/profiles
-    doesn't collide with an unrelated instance-global vocabulary."""
-    return f"{profile.name} {entity}.{field.name}"
 
 
 def _cv_terms(
@@ -261,6 +263,18 @@ def build_provisioning_plan(
             )
         )
 
+    from metaseed.seek.model_export import metadata_vocabulary_fields
+
+    for title, field in metadata_vocabulary_fields(profile).items():
+        cvs.setdefault(
+            title,
+            CvPlan(
+                title=title,
+                terms=_cv_terms(field, term_source),
+                source_ontology=field.ontologies[0] if field.ontologies else None,
+                same_terms=True,
+            ),
+        )
     return ProvisioningPlan(cvs=tuple(cvs.values()), sample_types=tuple(sample_types))
 
 
@@ -309,6 +323,18 @@ def cv_ids_for_entity(cv_ids: Mapping[str, str], entity_name: str) -> dict[str, 
     return narrowed
 
 
+def _existing_vocabulary(client: Provisioner, cv: CvPlan) -> str | None:
+    """The id of the instance vocabulary ``cv`` reuses, if one qualifies."""
+    if not cv.same_terms:
+        return client.find_controlled_vocab_id_by_title(cv.title)
+    labels = [t.label for t in cv.terms]
+    candidates = client.controlled_vocab_ids_by_title().get(cv.title, [])
+    for vocabulary_id in sorted(candidates, key=int, reverse=True):
+        if client.controlled_vocab_terms(vocabulary_id) == labels:
+            return vocabulary_id
+    return None
+
+
 def execute_provisioning_plan(
     client: Provisioner, plan: ProvisioningPlan, *, project_id: str
 ) -> ProvisionResult:
@@ -324,7 +350,7 @@ def execute_provisioning_plan(
     # the plan still runs (a rerun is idempotent, so it self-heals on retry).
     for cv in plan.cvs:
         try:
-            existing = client.find_controlled_vocab_id_by_title(cv.title)
+            existing = _existing_vocabulary(client, cv)
             if existing is not None:
                 result.cv_ids[cv.title] = existing
                 result.reused.append(f"CV: {cv.title}")

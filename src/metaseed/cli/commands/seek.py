@@ -210,36 +210,45 @@ def isa_templates(
     echo_success(f"Wrote {output}.")
 
 
-@app.command("model")
-def model(
+@app.command("extended-metadata")
+def extended_metadata(
     profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
     version: Annotated[str | None, typer.Option("--version", "-v")] = None,
-    output: Annotated[Path, typer.Option("--output", "-o")] = Path("seek-model"),
+    output: Annotated[Path, typer.Option("--output", "-o")] = Path(),
 ) -> None:
-    """Write a profile's whole SEEK model as definition files.
+    """Write the profile's Extended Metadata Type files for the connected SEEK.
 
-    ISA Templates, the vocabularies and the Extended Metadata Types with their
-    nested types, one per file, referencing each other by name; a deploy tool
-    installs them in dependency order. Refused, writing nothing, when the model
-    is inconsistent.
+    One file per type that is ready to upload, carrying the instance's ids for
+    its vocabularies and nested types; the others are listed as installed or
+    waiting. An administrator uploads the files under Server administration ->
+    Extended Metadata Types -> New, nested types first, then runs this again.
     """
     from metaseed.seek.model_export import (
         ModelExportError,
         entities_without_type,
-        model_files,
+        read_instance,
+        type_definitions,
+        type_states,
     )
 
     spec = load_profile_spec(profile, version)
     try:
-        files = model_files(spec)
+        definitions = type_definitions(spec)
     except ModelExportError as exc:
-        echo_error(f"No SEEK model written: {exc}")
+        echo_error(f"No Extended Metadata Types written: {exc}")
         raise typer.Exit(ExitCode.VALIDATION_ERROR) from exc
-    for path, document in files.items():
-        target = output / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(document, indent=2) + "\n")
-    echo_success(f"Wrote {len(files)} files to {output}.")
+    states = type_states(definitions, read_instance(_client(), definitions))
+    output.mkdir(parents=True, exist_ok=True)
+    for state in states:
+        title = state.definition.title
+        if state.state == "ready" and state.document is not None:
+            target = output / state.definition.filename
+            target.write_text(json.dumps(state.document, indent=2) + "\n")
+            typer.echo(f"ready      {title}: wrote {target}")
+        elif state.state == "installed":
+            typer.echo(f"installed  {title} (id {state.type_id})")
+        else:
+            typer.echo(f"waiting    {title}: needs " + ", ".join(state.waiting_for))
     missing = entities_without_type(spec)
     if missing:
         typer.echo(

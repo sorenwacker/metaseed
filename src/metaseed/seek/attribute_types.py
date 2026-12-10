@@ -18,7 +18,7 @@ from metaseed.specs.schema import FieldType
 from metaseed.specs.taxon import is_taxon_field
 
 if TYPE_CHECKING:
-    from metaseed.specs.schema import FieldSpec
+    from metaseed.specs.schema import FieldSpec, ProfileSpec
 
 # metaseed scalar FieldType -> SEEK base sample-attribute-type title.
 _ATTR_TYPE_TITLE: dict[FieldType, str] = {
@@ -54,3 +54,9 @@ def attribute_type_title(field: FieldSpec) -> str:
     if field.type == FieldType.LIST:
         return LIST_FALLBACK_TITLE
     return _ATTR_TYPE_TITLE.get(field.type, "String")
+
+
+def vocabulary_title(profile: ProfileSpec, entity: str, field: FieldSpec) -> str:
+    """Namespaced CV title, so a field name reused across entities/profiles
+    doesn't collide with an unrelated instance-global vocabulary."""
+    return f"{profile.name} {entity}.{field.name}"

@@ -30,6 +30,10 @@ if TYPE_CHECKING:
 
 JSONAPI_MEDIA_TYPE = "application/vnd.api+json"
 USER_AGENT = "metaseed (+https://github.com/sorenwacker/metaseed)"
+_TYPE_SCAN_GAP = 20
+"""Ids in a row past the highest indexed type that answer nothing before
+:meth:`SeekClient.extended_metadata_type_details` stops: nested types are
+created after the types of their model version, so they sit near the top."""
 
 
 def _relates_to_project(row: Mapping[str, Any], project_id: str) -> bool:
@@ -298,6 +302,63 @@ class SeekClient:
             )
             for a in attributes or []
         }
+
+    def extended_metadata_type_details(self) -> list[dict[str, Any]]:
+        """Every Extended Metadata Type with its attributes, nested ones included.
+
+        The index leaves nested types out, so types are read by id, from 1 past
+        the highest indexed id until ``_TYPE_SCAN_GAP`` ids in a row answer
+        nothing. Each entry is ``{id, title, supported_type, attributes}``, an
+        attribute ``{title, type, vocabulary_id, linked_id}``.
+        """
+        indexed = [int(i) for i in self.extended_metadata_type_ids().values()]
+        highest = max(indexed, default=0)
+        details: list[dict[str, Any]] = []
+        type_id, misses = 1, 0
+        while type_id <= highest or misses < _TYPE_SCAN_GAP:
+            try:
+                data = self.get(f"/extended_metadata_types/{type_id}").get("data", {})
+            except SeekApiError:
+                misses += 1
+                type_id += 1
+                continue
+            misses = 0
+            attributes = data.get("attributes", {})
+            details.append(
+                {
+                    "id": str(data.get("id", type_id)),
+                    "title": attributes.get("title"),
+                    "supported_type": attributes.get("supported_type"),
+                    "attributes": [
+                        {
+                            "title": a.get("title"),
+                            "type": (a.get("sample_attribute_type") or {}).get("title"),
+                            "vocabulary_id": a.get("sample_controlled_vocab_id"),
+                            "linked_id": a.get("linked_extended_metadata_type_id"),
+                        }
+                        for a in attributes.get("extended_metadata_attributes") or []
+                    ],
+                }
+            )
+            type_id += 1
+        return details
+
+    def controlled_vocab_ids_by_title(self) -> dict[str, list[str]]:
+        """Vocabulary title -> ids; titles are not unique in SEEK."""
+        ids: dict[str, list[str]] = {}
+        for row in self.get("/sample_controlled_vocabs").get("data", []):
+            ids.setdefault(row["attributes"].get("title"), []).append(str(row["id"]))
+        return ids
+
+    def controlled_vocab_terms(self, vocabulary_id: str) -> list[str]:
+        """A vocabulary's term labels, in order."""
+        attributes = (
+            self.get(f"/sample_controlled_vocabs/{vocabulary_id}")
+            .get("data", {})
+            .get("attributes", {})
+        )
+        terms = attributes.get("sample_controlled_vocab_terms_attributes") or []
+        return [str(t.get("label")) for t in terms]
 
     def create_isa_study(
         self,
