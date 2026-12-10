@@ -171,7 +171,7 @@
                                name="pattern"
                                id="pattern-input"
                                class="form-input"
-                               value="{{ field.constraints.pattern if field.constraints else '' }}"
+                               value="{{ field.constraints.pattern if field.constraints and field.constraints.pattern else '' }}"
                                placeholder="^[A-Z].*">
                         <div class="preset-buttons">
                             <button type="button" class="preset-btn" onclick="setPattern('^[\\\\w.-]+@[\\\\w.-]+\\\\.[a-z]{2,}$')" title="Email address pattern">Email</button>
