@@ -80,6 +80,7 @@ The `spec_version` field indicates which version of the specification language f
 | `0.6` | Adds relationship-role and metadata markers to FieldSpec: `owns` (owning-parent relationship), `is_identifier`/`is_label` (declared identity/label), and `example`, `options`, `unit`, `label`, `tier` (form/template metadata). See Field Markers. |
 | `0.7` | Adds predicates to validation rules: `where` (the subset a `cardinality` rule counts or a `uniqueness` rule compares) and `when`/`require` (a requirement that depends on a value). See Rule Predicates. |
 | `0.8` | Adds `reference_scope` to FieldSpec, declaring that a reference may resolve outside the dataset. See Entity References. |
+| `0.9` | Adds a profile-level `seek` block with `template_group`, and `measurement_type` and `technology_type` to an entity's `seek` settings, for the metadata block of an exported SEEK ISA Template. See the [SEEK export guide](../guides/seek-export.md). |
 
 Existing specs without `spec_version` are automatically treated as version `0.1`.
 

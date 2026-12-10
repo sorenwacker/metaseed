@@ -112,11 +112,13 @@ fragment the profile flattened into `site_*` fields. The `cropxr-phenotyping`
 1.4 and `cropxr-sequencing` 1.3 profiles are written this way; the mechanics
 are in [ISA-JSON compliance](../architecture/seek-isa-compliance.md).
 
+Two settings reproduce the rest of a template's metadata block. On the profile, `seek: {template_group: CropXR}` names the group SEEK lists its templates under; each template's group is that name followed by the profile version (`CropXR-1.3.0`), so every model version forms its own group. Without it the group is the profile name. On a template-bound assay-level entity, `seek: {measurement_type: genome sequencing, technology_type: nucleotide sequencing}` becomes the template's `isa_measurement_type` and `isa_technology_type`.
+
 If you have the template files that configured the instance, derive the
 entities from them instead of tagging fields by hand:
 `metaseed seek import-templates profile.yaml templates/*.json --write`. Every
 entity naming one of the templates gets its columns exactly — types,
-required flags, tags, vocabularies — and the sync creates Sample Types that
+required flags, tags, vocabularies — and its measurement and technology type, and the sync creates Sample Types that
 are the template's, column for column.
 
 A CropXR Assay can record its files in one of two forms: material → data file
