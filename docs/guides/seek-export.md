@@ -97,6 +97,21 @@ Each Template's title ends in the profile version, `<profile> <level> (<version>
 
 A title the sync looks up must belong to one Template. Where several Templates carry it (an older download installed twice, or two installed Templates of the same name that a profile names with `seek: {template: ...}`), *Sync* stops before creating anything and names the title and the Template ids; it does not choose one. Rename all but one in SEEK (**Templates → Edit**), for example by adding the version they belong to.
 
+#### Export the whole model
+
+`metaseed seek model -p <profile> -v <version> -o <dir>`, or **Download SEEK model (.zip)** on the SEEK page, writes everything an instance needs to hold the profile's model, as definition files:
+
+```
+sample_templates/<template>.json              one ISA Template per file
+controlled_vocabularies/vocabularies.json     the vocabularies of the extended metadata types, as the columns of one template
+extended_metadata/<type>.json                 one Extended Metadata Type per Investigation, Study or Assay entity that names one
+extended_metadata/nested_<type>.json          one per nested type a prefix group fills
+```
+
+The files name what they reference, so one export installs on any instance: a template column whose vocabulary is not named after the column carries `cv`, the vocabulary's name; an extended metadata attribute carries `cv` for its vocabulary; and a `Linked Extended Metadata` attribute is named after the nested type it links. SEEK's own upload forms take the target's numeric ids (`ID`) instead, so the files are installed by a deploy tool that resolves the names on the target, in dependency order: vocabularies, templates, nested types, then the types that link them. SEEK's *Populate Templates* schema rejects the `cv` key, so for *Populate Templates* use the single file of the previous section.
+
+An Extended Metadata Type holds the entity's fields that become SEEK attributes and are not the record's own (title, description, an Assay's class and type): the fields the sync fills. A field in a prefix group (`seek.extended_metadata_groups: {access: data_access_protocol}`) goes into the nested type under its name without the prefix (`access_commercial_use` becomes `commercial_use`), and the type links the nested type through an attribute named after the group's value. A trailing `_m` on that name is not part of the nested type's name (`location_m` links the type `location`), the convention deploy tools resolve a link by. A vocabulary is named by the field's `seek_controlled_vocab`, else `<profile> <Entity>.<field>`; fields naming one vocabulary must list the same terms, and the export refuses a profile where they do not. An entity whose fields would fill a type but that names none (`seek.extended_metadata`) gets no type, and the export lists it, because the sync fills no type for it either.
+
 #### Profiles for an instance whose templates are already installed
 
 If the SEEK instance already has the ISA Templates and Extended Metadata Types

@@ -100,6 +100,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | Export ISA RDF | `seek isa-rdf` | — | `GET /seek/isa-rdf` |
 | Download ISA Templates | `seek isa-templates` | — | `GET /seek/isa-templates` |
 | Download the model as Turtle | `seek model-ttl` | — | `GET /seek/model-ttl` |
+| Download the whole SEEK model as definition files | `seek model` | — | `GET /seek/model` |
 | Derive a profile from installed templates | `seek import-templates` | — | — |
 | **Metaseed Hub** | | | |
 | Check the connection | `hub check` | — | — |
