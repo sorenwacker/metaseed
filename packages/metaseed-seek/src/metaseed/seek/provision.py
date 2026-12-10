@@ -31,6 +31,7 @@ from metaseed.seek.attribute_types import (
     vocabulary_title,
 )
 from metaseed.seek.isa_types import is_template_bound
+from metaseed.seek.model_export import same_terms
 from metaseed.seek.naming import property_uri
 from metaseed.seek.ports import Provisioner
 from metaseed.seek.roles import sample_role_entities
@@ -330,7 +331,7 @@ def _existing_vocabulary(client: Provisioner, cv: CvPlan) -> str | None:
     labels = [t.label for t in cv.terms]
     candidates = client.controlled_vocab_ids_by_title().get(cv.title, [])
     for vocabulary_id in sorted(candidates, key=int, reverse=True):
-        if client.controlled_vocab_terms(vocabulary_id) == labels:
+        if same_terms(client.controlled_vocab_terms(vocabulary_id), labels):
             return vocabulary_id
     return None
 

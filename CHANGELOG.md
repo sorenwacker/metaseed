@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Check SEEK and Set up match a vocabulary by its set of terms** (#546). They compared the terms in order, so a vocabulary holding the profile's terms in another order (the CropXR staging and production `country` and `ena_platform`) left the types waiting, and Set up would have made a second one of the title.
+
 ## v0.79.0 (261210)
 
 ### Compatibility
