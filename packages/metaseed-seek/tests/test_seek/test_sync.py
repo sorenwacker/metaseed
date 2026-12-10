@@ -64,6 +64,7 @@ class _FakeSeek:
     # Extended Metadata Types "installed" on the fake: title -> id, and per
     # id its attributes (title -> nested type id or None). Empty by default.
     emt_ids: dict[str, str] = field(default_factory=dict)
+    emt_details: list[dict[str, Any]] = field(default_factory=list)
     emt_attributes: dict[str, dict[str, tuple[str | None, str]]] = field(
         default_factory=dict
     )
@@ -91,6 +92,15 @@ class _FakeSeek:
 
     def extended_metadata_type_ids(self) -> dict[str, str]:
         return dict(self.emt_ids)
+
+    def extended_metadata_type_details(self) -> list[dict[str, Any]]:
+        return list(self.emt_details)
+
+    def controlled_vocab_ids_by_title(self) -> dict[str, list[str]]:
+        return {}
+
+    def controlled_vocab_terms(self, vocabulary_id: str) -> list[str]:
+        return []
 
     def extended_metadata_attributes(
         self, type_id: str
