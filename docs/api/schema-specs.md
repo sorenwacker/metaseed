@@ -590,7 +590,7 @@ Constraints define validation rules for individual fields. Different constraints
 
 | Constraint | Description |
 |------------|-------------|
-| `pattern` | Regular expression the value must match |
+| `pattern` | Regular expression the value must match. A pattern that is exactly `None` is read as no pattern: the Spec Builder wrote that text into fields that had another constraint and no pattern (#541), and as a pattern it refused every value |
 | `min_length` | Minimum character count |
 | `max_length` | Maximum character count |
 | `enum` | List of allowed values |
