@@ -536,3 +536,53 @@ def test_set_up_does_not_reuse_a_vocabulary_of_the_title_with_other_terms() -> N
     execute_provisioning_plan(seek, build_provisioning_plan(_profile()), project_id="1")
 
     assert ("yes_no_depends", _YES_NO_DEPENDS) in seek.created
+
+
+def test_check_seek_reads_the_type_ids_concurrently_and_each_once() -> None:
+    """The ids were read one after another, so Check SEEK slowed by one round
+    trip per type the instance holds (#532). SEEK lists no nested types, so
+    every id is still read; the reads now overlap."""
+    import threading
+    import time
+    from collections import Counter
+
+    from metaseed.seek.client import _TYPE_SCAN_GAP, SeekClient
+
+    reads: Counter[str] = Counter()
+    in_flight = [0, 0]  # now, highest
+    lock = threading.Lock()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/extended_metadata_types":
+            return httpx.Response(
+                200, json={"data": [{"id": "30", "attributes": {"title": "t"}}]}
+            )
+        type_id = path.rsplit("/", 1)[-1]
+        with lock:
+            reads[type_id] += 1
+            in_flight[0] += 1
+            in_flight[1] = max(in_flight)
+        time.sleep(0.01)
+        with lock:
+            in_flight[0] -= 1
+        if int(type_id) > 30:
+            return httpx.Response(404, json={"errors": []})
+        body = {
+            "id": type_id,
+            "attributes": {"title": f"t{type_id}", "supported_type": "Study"},
+        }
+        return httpx.Response(200, json={"data": body})
+
+    client = SeekClient(
+        "http://seek.test",
+        token="k",  # noqa: S106 — a fake for the mock transport, not a secret
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+
+    types = client.extended_metadata_type_details()
+
+    assert [t["id"] for t in types] == [str(i) for i in range(1, 31)]
+    assert set(reads.values()) == {1}
+    assert max(int(i) for i in reads) <= 30 + _TYPE_SCAN_GAP + 8
+    assert in_flight[1] > 1
