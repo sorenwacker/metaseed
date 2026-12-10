@@ -586,3 +586,56 @@ def test_check_seek_reads_the_type_ids_concurrently_and_each_once() -> None:
     assert set(reads.values()) == {1}
     assert max(int(i) for i in reads) <= 30 + _TYPE_SCAN_GAP + 8
     assert in_flight[1] > 1
+
+
+def test_a_vocabulary_with_the_terms_in_another_order_is_the_one() -> None:
+    """The order of a SEEK vocabulary only orders its display; the CropXR
+    staging instance holds the profile's 249 countries in another order (#546)."""
+    reordered = [
+        {
+            "id": "11",
+            "title": "yes_no_depends",
+            "terms": list(reversed(_YES_NO_DEPENDS)),
+        },
+        {"id": "12", "title": "yes_no_depends", "terms": ["Yes", "No"]},
+        {"id": "13", "title": "test-model Assay.platform", "terms": _PLATFORMS},
+    ]
+
+    access = _state(_states(_Seek(vocabularies=reordered)), "data_access_protocol")
+
+    assert access.state == "ready"
+    assert access.document["attributes"][0]["ID"] == 11
+
+
+def test_set_up_reuses_a_vocabulary_with_the_terms_in_another_order() -> None:
+    """Set up compared terms in order, so it made a second vocabulary of the
+    title beside one holding the same terms (#546)."""
+    from metaseed.seek.provision import (
+        build_provisioning_plan,
+        execute_provisioning_plan,
+    )
+
+    class _Provisioner(_Seek):
+        def __init__(self) -> None:
+            super().__init__(
+                vocabularies=[
+                    {
+                        "id": "11",
+                        "title": "yes_no_depends",
+                        "terms": list(reversed(_YES_NO_DEPENDS)),
+                    }
+                ]
+            )
+            self.created: list[str] = []
+
+        def find_controlled_vocab_id_by_title(self, title: str) -> str | None:
+            return next(iter(self.controlled_vocab_ids_by_title().get(title, [])), None)
+
+        def create_controlled_vocab(self, *, title, terms, **_kwargs) -> str:
+            self.created.append(title)
+            return str(100 + len(self.created))
+
+    seek = _Provisioner()
+    execute_provisioning_plan(seek, build_provisioning_plan(_profile()), project_id="1")
+
+    assert "yes_no_depends" not in seek.created

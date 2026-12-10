@@ -20,7 +20,7 @@ without the prefix.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -250,6 +250,12 @@ class Instance:
     vocabularies_with_other_terms: set[str] = field(default_factory=set)
 
 
+def same_terms(held: Iterable[str], wanted: Iterable[str]) -> bool:
+    """Whether a vocabulary holds the wanted terms; order only orders SEEK's display."""
+    held, wanted = list(held), list(wanted)
+    return len(held) == len(wanted) and set(held) == set(wanted)
+
+
 def read_instance(
     client: InstanceReader, definitions: list[TypeDefinition]
 ) -> Instance:
@@ -263,7 +269,11 @@ def read_instance(
     for title, terms in wanted.items():
         candidates = sorted(ids_by_title.get(title, []), key=int, reverse=True)
         match = next(
-            (i for i in candidates if tuple(client.controlled_vocab_terms(i)) == terms),
+            (
+                i
+                for i in candidates
+                if same_terms(client.controlled_vocab_terms(i), terms)
+            ),
             None,
         )
         if match is not None:
