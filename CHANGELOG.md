@@ -5,9 +5,6 @@
 ### Compatibility
 - **The FAIRDOM-SEEK adapter is a separate distribution, `metaseed-seek`** ([ADR 007](docs/architecture/decisions/007-profiles-and-adapters-are-plugins.md), step 3). Its code, the `metaseed seek` commands, its pages in the web interface and the `seek` and `seek-ready-template` profiles moved out of the `metaseed` wheel; `pip install 'metaseed[seek]'` installs them, and `metaseed[all]` includes them. Upgrading with plain `pip install -U metaseed` leaves them out; asking for one of the profiles then names the extra. The import path stays `metaseed.seek`. The core reaches it only through three extension points any plugin can use: `AdapterInfo.routes_ref` with `Plugin.templates_dir` for web pages, `AdapterInfo.spec_warnings_ref` for Spec Builder advisories, and `commands_ref`, now `metaseed.seek.cli:app`. `SEEK_ROLES` is defined in `metaseed.specs.schema`, which validates the `seek.role` key (it was `metaseed.seek.roles.SEEK_ROLES`).
 
-### Fixed
-- **The Spec Builder no longer stores the pattern `None`** (#541). A field with another constraint and no pattern showed `None` in the pattern box, and saving the field stored it; as a regular expression it refused every value, the field's allowed values included, and on a list without an item type it has made the specification unloadable since 0.69.0 (#540). The box is now empty, and a stored pattern that is exactly `None` is read as no pattern, so fields that refused all values accept them again.
-
 ### Changed
 - **SEEK Extended Metadata Types are built for the connected instance** (#521). **Check SEEK** on the SEEK page, or `metaseed seek extended-metadata`, lists each type the profile needs as installed, ready to upload or waiting, and a ready type downloads as a JSON file carrying the instance's vocabulary and type ids, to upload under Server administration. **Set up** creates the types' vocabularies. This replaces the whole-model zip.
 - The inline status blocks of the web interface are the core class `status-block`, no longer `seek-status`.
@@ -22,6 +19,7 @@
 - **Check SEEK reads the instance's types several at a time** (#532): about 0.8 s instead of 2.8 s for 58 types on a local SEEK. SEEK's API lists no nested types, so every id is still read.
 
 ### Fixed
+- **The Spec Builder no longer stores the pattern `None`** (#541). A field with another constraint and no pattern showed `None` in the pattern box, and saving the field stored it; as a regular expression it refused every value, the field's allowed values included, and on a list without an item type it has made the specification unloadable since 0.69.0 (#540). The box is now empty, and a stored pattern that is exactly `None` is read as no pattern, so fields that refused all values accept them again.
 - **The SEEK sync no longer merges two rows of one title with different values into one sample** (#536). It reused any sample of the Sample Type and title, so the second row's values were dropped without a report. A sample is reused only when its values equal the row's; a row that differs is reported as not uploaded with the differing fields named.
 - **A plugin's command module can be imported before the core command line** (#538). Importing `metaseed.seek.cli` first failed with a circular import, because building the core app resolved every plugin's commands at import; the plugin groups are now added when the command line first looks up a command.
 
