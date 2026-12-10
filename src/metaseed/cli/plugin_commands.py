@@ -47,6 +47,36 @@ def register_plugin_groups(app: typer.Typer, settings: Settings) -> None:
         )
 
 
+class WithPluginGroups(TyperGroup):
+    """The root group: the core's commands, then the plugins' groups.
+
+    The plugin groups are added when the command line first lists or looks up
+    a command, not when it is built. Building it at import imported every
+    plugin's command module from inside ``metaseed.cli``, so a plugin module
+    that imports ``metaseed.cli.output`` could not be imported first (#538).
+    """
+
+    _plugins: Any = None
+
+    def _plugin_groups(self) -> Any:
+        if self._plugins is None:
+            holder = typer.Typer()
+            register_plugin_groups(holder, Settings())
+            self._plugins = typer.main.get_command(holder)
+        return self._plugins
+
+    def list_commands(self, ctx: Any) -> list[str]:
+        own = list(super().list_commands(ctx))
+        return own + [
+            n for n in self._plugin_groups().list_commands(ctx) if n not in own
+        ]
+
+    def get_command(self, ctx: Any, cmd_name: str) -> Any:
+        return super().get_command(ctx, cmd_name) or self._plugin_groups().get_command(
+            ctx, cmd_name
+        )
+
+
 class _AbsentPluginGroup(TyperGroup):
     """The group of a plugin that is not installed: it holds no commands.
 

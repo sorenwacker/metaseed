@@ -27,11 +27,10 @@ from metaseed.cli.commands.plugins import app as plugin_app
 from metaseed.cli.commands.profile_info import app as profile_app
 from metaseed.cli.commands.spec import app as spec_app
 from metaseed.cli.output import CheckOutput, ExitCode, echo_error, echo_success
-from metaseed.cli.plugin_commands import register_plugin_groups
+from metaseed.cli.plugin_commands import WithPluginGroups
 from metaseed.logging import configure_logging
 from metaseed.models import get_model
 from metaseed.profiles import ProfileFactory
-from metaseed.settings import Settings
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.storage import JsonStorage, StorageError, YamlStorage
 from metaseed.storage.base import StorageBackend
@@ -46,6 +45,7 @@ def _configure_logging_callback(verbose: bool) -> None:
 
 
 app = typer.Typer(
+    cls=WithPluginGroups,
     name="metaseed",
     help="Create, edit and validate research metadata against a chosen standard (MIAPPE, ISA, Darwin Core, DiSSCo, ENA, MetaboLights, PRIDE and others).",
     no_args_is_help=True,
@@ -426,7 +426,6 @@ app.add_typer(ontology_app, name="ontology")
 app.add_typer(extract_app, name="extract")
 app.add_typer(spec_app, name="spec")
 app.add_typer(plugin_app, name="plugin")
-register_plugin_groups(app, Settings())
 
 
 @app.command(name="mcp")
