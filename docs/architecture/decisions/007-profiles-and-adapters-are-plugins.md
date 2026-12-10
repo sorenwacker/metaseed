@@ -1,7 +1,7 @@
 # ADR 007: Shipped Profiles and Archive Adapters Are Plugin Packages
 
 **Date:** 261201
-**Status:** Accepted (261201), amended 261201 (adapter declarations stay in the core); steps 1 and 2 implemented, steps 3 and 4 open
+**Status:** Accepted (261201), amended 261201 (adapter declarations stay in the core); steps 1 and 2 implemented (released in 0.78.0), step 3 designed 261210 (below), step 4 open
 **Context:** Issue #482
 
 ## Decision
@@ -50,6 +50,21 @@ Each step is released on its own and leaves every install working.
 ## Amendment: first-party adapters stay declared in the core
 
 Decided 261201. The `AdapterInfo` declarations of the adapters published from this repository (name, description, extra, configuration fields, actions with their lazy `"module:function"` refs) stay in `metaseed.adapters.ADAPTERS`; the distribution ships the code, the profile and the example. Each declaration's `requires` names the distribution's package (for example `metaseed.ena`), so an adapter whose distribution is not installed is listed as unavailable with the extra that installs it, on the Plugins page, by `metaseed plugin list` and in the MCP import tool, as before the split. Moving the declarations into the plugins would have removed uninstalled adapters from those lists. The declarations are data: the core still imports no plugin, and a third-party plugin still declares its adapters in its own `Plugin`.
+
+## Step 3: SEEK
+
+Designed 261210. Until this step SEEK was a plugin only on the Plugins page: its package, CLI commands, web routes, page templates and the `seek` and `seek-ready-template` profiles shipped inside the `metaseed` wheel. After it, they ship in `metaseed-seek`, installed by `metaseed[seek]`, and the core imports none of them.
+
+The core gains four extension points; a third-party plugin can use the same ones.
+
+| What SEEK needs from the core | Extension point |
+|---|---|
+| The roles an entity's `seek.role` may name | `SEEK_ROLES` moves into `metaseed.specs.schema`, which owns the `seek` key; `metaseed.seek.roles` imports it from there |
+| Its commands under `metaseed seek` | `AdapterInfo.commands_ref` (exists), now `metaseed.seek.cli:app` |
+| Its pages under `/seek` in the local web UI | `AdapterInfo.routes_ref`: a lazy `"module:function"` the web app calls with `(app, templates, get_state, base_url=...)` when the adapter's distribution is installed; `Plugin.templates_dir`: a directory the web app adds to its template search path |
+| Its warnings in the Spec Builder (a template-bound entity that breaks a SEEK rule) | `AdapterInfo.spec_warnings_ref`: a lazy `"module:function"` taking a profile and returning advisories, collected by `SpecBuilder.warnings` from every installed adapter |
+
+`metaseed-seek` installs `metaseed/seek/`, with the CLI in `metaseed.seek.cli`, the routes in `metaseed.seek.ui.routes`, their templates in `metaseed/seek/ui/templates/seek/`, the profiles and examples in `metaseed/seek/specs/` and `metaseed/seek/examples/`, and its tests in `packages/metaseed-seek/tests/`. Its dependencies are the ones the `seek` extra carried: `httpx` and `rdflib`.
 
 ## Mechanism
 
