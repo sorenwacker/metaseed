@@ -52,6 +52,11 @@
         <p class="muted" style="margin-left:0.8rem; font-size:0.85rem;">This profile creates no Sample Types.</p>
         {% endfor %}
     </details>
+    {% if preview.generated_template %}
+    <p class="muted" style="font-size:0.8rem; margin:0.3rem 0 0.3rem 0.8rem;" data-testid="seek-preview-generated-template">
+        The ISA Templates file also holds <em>{{ preview.generated_template }}</em>: an Assay record with no
+        template-bound material or data file under it gets its Sample Type from this Template at sync time.</p>
+    {% endif %}
 
     <details data-testid="seek-preview-extended-metadata" style="margin-top:0.5rem;">
         <summary style="cursor:pointer; font-weight:600;">Extended Metadata

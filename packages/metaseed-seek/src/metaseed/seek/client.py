@@ -718,6 +718,13 @@ class SeekClient:
                 return str(row["id"])
         return None
 
+    def sample_values(self, sample_id: str) -> dict[str, Any]:
+        """The attribute values of an existing Sample, by attribute title."""
+        attributes = (
+            self.get(f"/samples/{sample_id}").get("data", {}).get("attributes") or {}
+        )
+        return dict(attributes.get("attribute_map") or {})
+
     def find_sample_type_id_by_title(
         self, title: str, *, project_id: str | None = None
     ) -> str | None:

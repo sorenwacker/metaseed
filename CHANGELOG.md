@@ -8,6 +8,17 @@
 ### Changed
 - **SEEK Extended Metadata Types are built for the connected instance** (#521). **Check SEEK** on the SEEK page, or `metaseed seek extended-metadata`, lists each type the profile needs as installed, ready to upload or waiting, and a ready type downloads as a JSON file carrying the instance's vocabulary and type ids, to upload under Server administration. **Set up** creates the types' vocabularies. This replaces the whole-model zip.
 - The inline status blocks of the web interface are the core class `status-block`, no longer `seek-status`.
+- **A SEEK Study carries its experimentalists, and an Assay its tags and description, on the record** (#525), not inside the Extended Metadata Type, where SEEK's own pages and its ISA-JSON export did not show them.
+- **A profile-named ISA Template title should carry the profile version** (#533): `metaseed spec validate` and the Spec Builder warn when it does not. SEEK's API lists a Template's title but not its version, so two installed versions of one title made *Sync* stop on the duplicates. A warning, not a refusal, because stored profiles without the version still sync while one version is installed.
+- **Check SEEK counts a Study or Assay type as installed only when its attributes match** (#527), the nested types it links included, as for nested types; a type of the right title with other attributes is named by id beside the ready download. Where SEEK holds several types of one title, the sync fills the one that matches.
+- **The SEEK sync result counts what it created apart from what it found already on SEEK** (#536): "Created 2 resources in SEEK, 3 already on SEEK", where it reported every reused record as synced.
+- **The ISA Templates file is named with the profile version** (`cropxr-combined-isa-templates_3_0_0.json`), so two versions' downloads no longer overwrite each other, and the SEEK page names the generated assay Template the file holds (#531).
+- **The SEEK page and guide name SEEK 1.18's path for uploading ISA Templates**: Server admin, Enable/disable features, Add default Templates (#530). *Templates, Populate Templates* does not exist there.
+- **A field with allowed values is a dropdown in the entity form** (#535), with an empty first choice that a required field must replace and a stored value outside the list kept and marked. `FieldSpec.allowed_values()` gives a field's allowed values, its `options` else `constraints.enum`, and every reader that resolved the two itself now uses it; a test fails when code does so again. Table cells follow in #539.
+
+### Fixed
+- **The SEEK sync no longer merges two rows of one title with different values into one sample** (#536). It reused any sample of the Sample Type and title, so the second row's values were dropped without a report. A sample is reused only when its values equal the row's; a row that differs is reported as not uploaded with the differing fields named.
+- **A plugin's command module can be imported before the core command line** (#538). Importing `metaseed.seek.cli` first failed with a circular import, because building the core app resolved every plugin's commands at import; the plugin groups are now added when the command line first looks up a command.
 
 ## v0.78.0 (261205)
 

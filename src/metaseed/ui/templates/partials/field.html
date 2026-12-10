@@ -9,7 +9,26 @@
     {% set value = values.get(field.name, '') %}
     {% set is_auto = auto_fields and field.name in auto_fields %}
 
-    {% if field.type == 'string' %}
+    {% if field.options and field.type == 'string' %}
+    {# Allowed values (FieldSpec.allowed_values, carried as options): a list,
+       not a text box (#535). The empty first choice keeps a new record from
+       taking the first value unasked; a stored value outside the list stays
+       selected, so saving the record does not drop it. #}
+    <select id="field-{{ field.name }}"
+            name="{{ field.name }}"
+            class="form-input form-select"
+            {% if field.required %}required{% endif %}
+            data-testid="input-{{ field.name|replace('_', '-') }}">
+        <option value=""></option>
+        {% if value and value not in field.options %}
+        <option value="{{ value }}" selected>{{ value }} (not allowed)</option>
+        {% endif %}
+        {% for choice in field.options %}
+        <option value="{{ choice }}"{% if value == choice %} selected{% endif %}>{{ choice }}</option>
+        {% endfor %}
+    </select>
+
+    {% elif field.type == 'string' %}
     <input type="text"
            id="field-{{ field.name }}"
            name="{{ field.name }}"

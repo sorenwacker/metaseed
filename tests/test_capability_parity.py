@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import typer
 
 PARITY_DOC = (
     Path(__file__).resolve().parent.parent / "docs/specification/capability-parity.md"
@@ -65,22 +64,27 @@ def _mcp_tools() -> set[str]:
     return set(create_server()._tool_manager._tools)
 
 
-def _cli_commands(app: typer.Typer | None = None, prefix: str = "") -> set[str]:
-    """Every command the Typer application registers, groups included."""
-    if app is None:
-        from metaseed.cli import app as root
+def _cli_commands() -> set[str]:
+    """Every command the command line serves, plugin groups included.
 
-        app = root
-    names = {
-        f"{prefix}{command.name or command.callback.__name__.replace('_', '-')}".strip()
-        for command in app.registered_commands
-    }
-    for group in app.registered_groups:
-        group_app = group.typer_instance
-        if group_app is None:
-            continue
-        names |= _cli_commands(group_app, prefix=f"{prefix}{group.name} ")
-    return names
+    Walks the command tree as the command line resolves it, not Typer's
+    registration list: the plugin groups join the tree on first lookup (#538).
+    """
+    import typer.main
+
+    from metaseed.cli import app as root
+
+    def walk(command: Any, prefix: str) -> set[str]:
+        list_commands = getattr(command, "list_commands", None)
+        if list_commands is None:
+            return {prefix.strip()}
+        ctx = command.context_class(command)
+        names: set[str] = set()
+        for name in list_commands(ctx):
+            names |= walk(command.get_command(ctx, name), f"{prefix}{name} ")
+        return names
+
+    return walk(typer.main.get_command(root), "")
 
 
 def _routes() -> set[str]:

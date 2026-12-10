@@ -413,7 +413,7 @@ valid — see [Issues versus warnings](spec-builder-mcp.md#issues-versus-warning
 **`example` / `options` / `unit` / `label` / `tier` — field metadata.** Surfaced
 through `get_field_data()`, the client's `FieldInfo`, and the MCP field tools so
 consumers can generate forms, spreadsheet templates, dropdowns and completeness
-indicators from the spec. `options` falls back to `constraints.enum` when unset;
+indicators from the spec. `options` falls back to `constraints.enum` when unset, and `FieldSpec.allowed_values()` gives that result;
 `tier` is advisory only — `required` remains the validation source of truth. The
 `EntityHelper.fields_by_tier` helper groups an entity's fields into
 required/recommended/optional.

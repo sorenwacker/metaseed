@@ -19,6 +19,7 @@
                href="{{ base_url }}/seek/extended-metadata/file?{{ {'profile': profile, 'version': version, 'title': s.definition.title} | urlencode }}">Download {{ s.definition.filename }}</a>
             {% else %}waiting for {{ s.waiting_for | join(", ") }}
             {% endif %}
+            {% if s.differing_ids %}<div class="muted" data-testid="seek-emt-differing">A type of this title with other attributes is on this SEEK (id {{ s.differing_ids | join(", id ") }}); it is not this profile's.</div>{% endif %}
         </td>
     </tr>
     {% endfor %}

@@ -69,7 +69,7 @@ def field_constraints(entity_name: str, field: FieldSpec, spec: ProfileSpec) -> 
     # The first line is the "Required · Text" summary the Type and Required
     # columns already carry.
     lines = lines[1:]
-    allowed = field.options or (field.constraints.enum if field.constraints else None)
+    allowed = field.allowed_values()
     if allowed:
         lines = [
             f"Allowed values: {', '.join(map(str, allowed))}"

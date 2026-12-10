@@ -442,13 +442,15 @@ def register_seek_routes(  # noqa: C901
         except Exception:
             return HTMLResponse("Could not build the ISA templates.", status_code=500)
 
-        stem = _safe_filename(profile or get_state().get_or_create_facade().profile)
+        # The version is in the name: two versions' files used to share one
+        # name and overwrite each other in a Downloads folder (#531).
+        stem = _safe_filename(
+            f"{spec.name}-isa-templates_{spec.version.replace('.', '_')}"
+        )
         return Response(
             json.dumps(document, indent=2),
             media_type="application/json",
-            headers={
-                "Content-Disposition": f'attachment; filename="{stem}-isa-templates.json"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{stem}.json"'},
         )
 
     def _type_states(profile: str, version: str, request: Request) -> Any:

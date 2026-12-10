@@ -61,9 +61,7 @@ def _field_to_dict(field: FieldSpec) -> dict[str, Any]:
     # Richer per-field metadata (#98), present only when declared.
     if field.example is not None:
         field_info["example"] = field.example
-    options = field.options
-    if options is None and field.constraints and field.constraints.enum:
-        options = field.constraints.enum
+    options = field.allowed_values()
     if options:
         field_info["options"] = options
     if field.unit:

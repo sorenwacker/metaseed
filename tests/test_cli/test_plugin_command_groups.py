@@ -182,3 +182,26 @@ def test_the_core_command_line_imports_no_plugin_command_module() -> None:
         for alias in node.names
     }
     assert not imported & plugin_modules
+
+
+@pytest.mark.parametrize(
+    "module",
+    ["metaseed.seek.cli", "metaseed.cli.commands.hub", "metaseed.cli.commands.dcat"],
+)
+def test_a_plugin_command_module_imports_before_the_core_command_line(
+    module: str,
+) -> None:
+    """Importing a plugin's command module first used to fail: it imports
+    ``metaseed.cli.output``, whose package built the core app and resolved every
+    plugin group at import, re-entering the half-loaded module (#538)."""
+    import subprocess
+    import sys
+
+    done = subprocess.run(
+        [sys.executable, "-c", f"import {module}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert done.returncode == 0, done.stderr[-600:]

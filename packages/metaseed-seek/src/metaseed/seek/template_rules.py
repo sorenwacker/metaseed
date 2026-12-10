@@ -121,7 +121,7 @@ def _input_rules(
                 (
                     f"tagged 'input', but its title {attribute.get('name')!r} does "
                     "not contain 'input', which SEEK requires to recognise an "
-                    "input (Populate Templates fails on it)",
+                    "input (SEEK's Add default Templates upload fails on it)",
                     attribute,
                 )
             )

@@ -321,6 +321,19 @@ class FieldSpec(BaseModel):
             )
         return self
 
+    def allowed_values(self: Self) -> list[str] | None:
+        """The values this field may take, or ``None`` when it lists none.
+
+        ``options`` and ``constraints.enum`` are two spellings of one setting
+        (the Spec Builder's *Options* and *Allowed values*); ``options`` wins.
+        Every form, table and export reads them here, so none disagrees (#535).
+        """
+        if self.options:
+            return list(self.options)
+        if self.constraints and self.constraints.enum:
+            return list(self.constraints.enum)
+        return None
+
     def is_nested(self: Self) -> bool:
         """Check if this field represents a nested entity.
 

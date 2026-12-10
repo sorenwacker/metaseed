@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from metaseed.seek.context import SyncContext, SyncResult
+from metaseed.seek.model_export import matching_type_ids
 from metaseed.seek.placement import (
     place_node,
     placeholder_sample_type_id,
@@ -448,7 +449,10 @@ def sync_dataset_to_seek(
     )
 
     if any(e.seek and e.seek.extended_metadata for e in profile.entities.values()):
-        ctx.extended_metadata_type_ids = client.extended_metadata_type_ids()
+        ctx.extended_metadata_type_ids = {
+            **client.extended_metadata_type_ids(),
+            **matching_type_ids(profile, client),
+        }
 
     def count(node: Any) -> int:
         return 1 + sum(count(child) for child in node.children)

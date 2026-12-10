@@ -149,6 +149,11 @@ class SyncContext:
     sample_by_type_and_title: dict[tuple[str, str], str] = dc_field(
         default_factory=dict
     )
+    # (Sample Type id, title) -> the values this push sent for it, so a second
+    # row of that title is merged only when its values agree (#536).
+    sample_values_by_type_and_title: dict[tuple[str, str], dict[str, Any]] = dc_field(
+        default_factory=dict
+    )
     # Extended Metadata Type title -> id on the target, read once when any
     # entity declares one, and each consulted type's attributes (title -> the
     # nested type id it links to, or None), fetched on first use.

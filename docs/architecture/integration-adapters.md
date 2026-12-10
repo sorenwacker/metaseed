@@ -81,7 +81,7 @@ beside the built-in ones.
 
 An adapter can also reach into the core's own surfaces, each through a lazy reference on its `AdapterInfo`, used only while the adapter's distribution is installed:
 
-- `commands_ref` (`"module:attribute"`): a Typer app registered as the command group `metaseed <key>`.
+- `commands_ref` (`"module:attribute"`): a Typer app registered as the command group `metaseed <key>`. The core adds the group when the command line first looks up a command, not when `metaseed.cli` is imported, so the plugin's command module may import the core's CLI helpers (`metaseed.cli.output`, `metaseed.cli.workspace`) and be imported before the core command line.
 - `routes_ref` (`"module:function"`): called by the local web UI with `(app, templates, get_state, base_url=...)` to add the adapter's pages; the page templates come from the plugin's `templates_dir`, which the web UI adds to its template search path.
 - `spec_warnings_ref` (`"module:function"`): called with a profile; its advisories join the Spec Builder's warnings.
 

@@ -241,3 +241,75 @@ def test_a_missing_type_is_an_error_not_a_silent_drop() -> None:
     seek = _FakeSeek()  # no types installed
     result = sync_dataset_to_seek(seek, _dataset(), project_id="1")
     assert any("CropXR phenotyping study" in msg for _, msg in result.errors)
+
+
+def test_of_two_assay_types_of_one_title_the_one_matching_the_profile_is_filled() -> (
+    None
+):
+    """SEEK keeps several types of one title; the index lists the newest last,
+    and the sync used to fill whichever came last (#527)."""
+    seek = _seek()
+    seek.emt_ids["CropXR phenotyping assay"] = "25"
+    seek.emt_details = [
+        {
+            "id": "22",
+            "title": "CropXR phenotyping assay",
+            "supported_type": "Assay",
+            "attributes": [
+                {
+                    "title": "trait",
+                    "type": "String",
+                    "vocabulary_id": None,
+                    "linked_id": None,
+                },
+                {
+                    "title": "instrument_metadata",
+                    "type": "Web link",
+                    "vocabulary_id": None,
+                    "linked_id": None,
+                },
+            ],
+        },
+        {
+            "id": "25",
+            "title": "CropXR phenotyping assay",
+            "supported_type": "Assay",
+            "attributes": [
+                {
+                    "title": "trait",
+                    "type": "Text",
+                    "vocabulary_id": None,
+                    "linked_id": None,
+                },
+            ],
+        },
+    ]
+
+    sync_dataset_to_seek(seek, _dataset(), project_id="1")
+
+    (assay,) = _of_kind(seek, "assay")
+    assert assay["extended_metadata"][0] == "22"
+
+
+def test_with_no_type_matching_the_profile_the_one_of_the_title_is_filled() -> None:
+    seek = _seek()
+    seek.emt_details = [
+        {
+            "id": "22",
+            "title": "CropXR phenotyping assay",
+            "supported_type": "Assay",
+            "attributes": [
+                {
+                    "title": "trait",
+                    "type": "Text",
+                    "vocabulary_id": None,
+                    "linked_id": None,
+                },
+            ],
+        },
+    ]
+
+    sync_dataset_to_seek(seek, _dataset(), project_id="1")
+
+    (assay,) = _of_kind(seek, "assay")
+    assert assay["extended_metadata"][0] == "22"

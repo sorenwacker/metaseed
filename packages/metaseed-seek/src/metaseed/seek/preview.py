@@ -85,6 +85,10 @@ class ModelPreview:
     # The SEEK rules the profile's ISA Templates break, one line each; the page
     # and `seek preview` list them before anyone downloads or syncs.
     template_problems: tuple[str, ...] = ()
+    # The generated Template the templates file adds for an Assay record with
+    # no template-bound material or data file under it, named on the page so
+    # the file holds nothing the page does not list (#531).
+    generated_template: str | None = None
 
 
 def _field_is_cv(field: FieldSpec) -> bool:
@@ -174,6 +178,13 @@ def build_model_preview(profile: ProfileSpec) -> ModelPreview:
             extended_metadata=tuple(_extended_metadata(profile)),
             template_bound=True,
             template_problems=_template_problems(profile),
+            generated_template=(
+                template_title(profile, "assay - data file")
+                if any(
+                    e.seek and e.seek.role == "Assay" for e in profile.entities.values()
+                )
+                else None
+            ),
         )
     plan = build_provisioning_plan(profile)
     sample_types = tuple(
