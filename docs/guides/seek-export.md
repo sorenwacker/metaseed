@@ -127,6 +127,8 @@ fragment the profile flattened into `site_*` fields. The `cropxr-phenotyping`
 1.4 and `cropxr-sequencing` 1.3 profiles are written this way; the mechanics
 are in [ISA-JSON compliance](../architecture/seek-isa-compliance.md).
 
+A title a profile names this way must carry the profile version, as the generated titles do: `seek: {template: "CropXR source (3.0.0)"}`, not `"CropXR source"`. SEEK's API returns neither a Template's group nor its version, so the sync finds a Template by its title alone, and every model version installed on one instance under the same titles makes *Sync* stop on the duplicates. `metaseed spec validate` and the Spec Builder warn for each entity whose template title lacks the profile version.
+
 Two settings reproduce the rest of a template's metadata block. On the profile, `seek: {template_group: CropXR}` names the group SEEK lists its templates under; each template's group is that name followed by the profile version (`CropXR-1.3.0`), so every model version forms its own group. Without it the group is the profile name. On a template-bound assay-level entity, `seek: {measurement_type: genome sequencing, technology_type: nucleotide sequencing}` becomes the template's `isa_measurement_type` and `isa_technology_type`.
 
 If you have the template files that configured the instance, derive the
