@@ -197,11 +197,16 @@ def sample_chain_entities(profile: ProfileSpec) -> list[str]:
 def entities_by_level(profile: ProfileSpec) -> dict[str, list[str]]:
     """Template-bound Sample-role entities grouped by chain level.
 
-    Empty for an untagged profile, whose levels follow from nesting instead.
+    Within a level, in the order the profile declares them. Empty for an
+    untagged profile, whose levels follow from nesting instead.
     """
     grouped: dict[str, list[str]] = {}
-    for name in sample_role_entities(profile):
-        entity = profile.entities.get(name)
+    sample_roles = sample_role_entities(profile)
+    # In declaration order: the role set's own order follows string hashing,
+    # which made two downloads of one profile differ (#521).
+    for name, entity in profile.entities.items():
+        if name not in sample_roles:
+            continue
         level = entity_level(entity)
         if level is not None:
             grouped.setdefault(level, []).append(name)
