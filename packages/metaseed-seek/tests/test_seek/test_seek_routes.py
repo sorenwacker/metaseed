@@ -553,4 +553,38 @@ def test_sync_runs_in_the_background_and_the_page_polls_for_the_result(
 
         time.sleep(0.05)
     assert 'data-testid="seek-sync-result"' in final
-    assert "Synced 1 resource" in final
+    assert "Created 1 resource in SEEK" in final
+
+
+def test_the_summary_counts_what_was_already_on_seek_apart(make_client):
+    """A push reported 212 samples synced while SEEK got 116: the 96 it found
+    already there were counted as synced (#536)."""
+    from jinja2 import Environment, FileSystemLoader
+
+    import metaseed.ui.app as appmod
+
+    env = Environment(
+        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
+        autoescape=True,
+    )
+    result = _sync_result(created=5, skipped=0, errored=0)
+    result.reused = {"s1": "1", "s2": "2", "s3": "3"}
+    html = env.get_template("seek/index.html").render(
+        base_url="",
+        profile="p",
+        version="1.0",
+        profiles=["p"],
+        profile_versions={"p": ["1.0"]},
+        dataset_name="d",
+        exportable_count=0,
+        entity_counts=[],
+        api_key_configured=True,
+        projects=[("1", "P")],
+        seek_url="http://x",
+        provision_result=None,
+        action_error=None,
+        sync_result=result,
+    )
+    headline = html.split('data-testid="seek-sync-result"')[1].split("</strong>")[0]
+    assert "Created 2 resources in SEEK" in headline
+    assert "3 already on SEEK" in headline

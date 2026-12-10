@@ -22,14 +22,15 @@
 {% set not_sent = sync_result.notes|length %}
 <div class="status-block {{ 'status-block-warning' if not_uploaded else 'status-block-success' }}"
      data-testid="seek-sync-result">
-    <strong>Synced {{ sync_result.synced_count }} resource{{ "" if sync_result.synced_count == 1 else "s" }} to SEEK{% if not_uploaded %}, but {{ not_uploaded }} entit{{ "y was" if not_uploaded == 1 else "ies were" }} not uploaded{% endif %}{% if not_sent %}, {{ not_sent }} value{{ "" if not_sent == 1 else "s" }} not sent{% endif %}.</strong>
+    {% set created = sync_result.created_count %}{% set found = sync_result.reused|length %}
+    <strong>Created {{ created }} resource{{ "" if created == 1 else "s" }} in SEEK{% if found %}, {{ found }} already on SEEK{% endif %}{% if not_uploaded %}, but {{ not_uploaded }} entit{{ "y was" if not_uploaded == 1 else "ies were" }} not uploaded{% endif %}{% if not_sent %}, {{ not_sent }} value{{ "" if not_sent == 1 else "s" }} not sent{% endif %}.</strong>
     <div class="muted" style="font-size:0.85rem;">
         {{ sync_result.investigations|length }} investigation(s),
         {{ sync_result.studies|length }} study(ies),
         {{ sync_result.assays|length }} assay(s),
         {{ sync_result.samples|length }} sample(s),
         {{ sync_result.data_files|length }} data file(s),
-        {{ sync_result.sops|length }} SOP(s).</div>
+        {{ sync_result.sops|length }} SOP(s){% if found %}, counting those already on SEEK{% endif %}.</div>
     {% if not_uploaded %}<div style="font-size:0.85rem; color:#c60; margin-top:0.3rem;">
         <strong>{{ not_uploaded }} of your entit{{ "y" if not_uploaded == 1 else "ies" }} did not reach SEEK</strong> — see below. Your SEEK copy is incomplete.</div>{% endif %}
     {% if sync_result.skipped %}<div class="muted" style="font-size:0.85rem;">Skipped: {{ reasons(sync_result.skipped) }}</div>{% endif %}
