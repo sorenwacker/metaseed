@@ -166,11 +166,16 @@ graph LR
         MCP["MCP server"]
     end
 
-    subgraph core["Core"]
+    subgraph api["Public API"]
         Client["MetaseedClient"]
-        Facade["ProfileFacade"]
+        Facade["ProfileFacade (conveniences)"]
+    end
+
+    subgraph core["Core"]
+        Engine["EntityGraph"]
         Factory["Model factory"]
         Validators["Validation engine"]
+        Registry["Adapter registry"]
     end
 
     subgraph data["Data"]
@@ -179,13 +184,21 @@ graph LR
         Storage["JSON and YAML files"]
     end
 
+    subgraph plugins["Plugins"]
+        Profiles["metaseed-profiles"]
+        Adapters["metaseed-ena, -pride, -metabolights, -brapi, -seek"]
+    end
+
     interfaces --> Client
-    Client --> Facade
-    Facade --> Factory
-    Facade --> Validators
+    Facade -->|"subclass, until #484"| Engine
+    Client --> Engine
+    Engine --> Factory
+    Engine --> Validators
     Factory --> Specs
     Validators --> Repo
     Repo --> Storage
+    plugins -->|"entry point metaseed.plugins"| Registry
+    Registry -->|"profiles, commands, pages"| interfaces
 ```
 
 The [architecture overview](docs/architecture/overview.md) describes each layer.

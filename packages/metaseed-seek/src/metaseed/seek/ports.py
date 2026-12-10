@@ -116,6 +116,8 @@ class IsaWriter(Protocol):
         collection_template_id: str | None = None,
         sharing: str | None = None,
         extended_metadata: tuple[str, Mapping[str, Any]] | None = None,
+        description: str | None = None,
+        experimentalists: str | None = None,
     ) -> str: ...
 
     def create_isa_assay(
@@ -132,7 +134,10 @@ class IsaWriter(Protocol):
         sample_type_template_id: str | None = None,
         sharing: str | None = None,
         extended_metadata: tuple[str, Mapping[str, Any]] | None = None,
+        description: str | None = None,
     ) -> str: ...
+
+    def set_assay_tags(self, assay_id: str, tags: Sequence[str]) -> None: ...
 
     def study_sample_type_ids(self, study_id: str) -> dict[str, str]: ...
 

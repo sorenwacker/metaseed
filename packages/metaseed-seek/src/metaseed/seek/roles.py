@@ -16,9 +16,11 @@ if TYPE_CHECKING:
 
 SEEK_RECORD_ATTRIBUTES: dict[str, frozenset[str]] = {
     "Investigation": frozenset({"title", "description"}),
-    "Study": frozenset({"title", "description"}),
+    # experimentalists and tags are record fields too (studyPost, assayPost):
+    # an Extended Metadata Type holding them disagrees with SEEK (#525).
+    "Study": frozenset({"title", "description", "experimentalists"}),
     "Assay": frozenset(
-        {"title", "description", "assay_class", "assay_type", "technology_type"}
+        {"title", "description", "assay_class", "assay_type", "technology_type", "tags"}
     ),
 }
 """The attributes SEEK's own Investigation, Study and Assay records have.

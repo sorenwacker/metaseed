@@ -477,6 +477,8 @@ def isa_study_form(
     collection_template_id: str | int | None = None,
     sharing: str | None = None,
     extended_metadata: tuple[str | int, Mapping[str, Any]] | None = None,
+    description: str | None = None,
+    experimentalists: str | None = None,
 ) -> list[tuple[str, str]]:
     """Form body for ``POST /isa_studies`` — a Study with its two Sample Types.
 
@@ -490,6 +492,10 @@ def isa_study_form(
         ("isa_study[study][title]", title),
         ("isa_study[study][investigation_id]", str(investigation_id)),
     ]
+    if description:
+        pairs.append(("isa_study[study][description]", description))
+    if experimentalists:
+        pairs.append(("isa_study[study][experimentalists]", experimentalists))
     if extended_metadata is not None:
         pairs += extended_metadata_pairs("isa_study[study]", *extended_metadata)
     pairs.append(("isa_study[source_sample_type][title]", source_title))
@@ -530,8 +536,12 @@ def isa_assay_form(
     sample_type_template_id: str | int | None = None,
     sharing: str | None = None,
     extended_metadata: tuple[str | int, Mapping[str, Any]] | None = None,
+    description: str | None = None,
 ) -> list[tuple[str, str]]:
     """Form body for ``POST /isa_assays`` — an assay stream, or an assay in one.
+
+    SEEK's ISA Assay form takes no tags; set them afterwards with
+    :func:`assay_tags_payload`.
 
     An assay stream owns no Sample Type, so ``sample_type_*`` and
     ``assay_stream_id`` are all omitted for it. A child assay carries the stream
@@ -544,6 +554,8 @@ def isa_assay_form(
         ("isa_assay[assay][assay_type_uri]", assay_type_uri),
         ("isa_assay[assay][position]", str(position)),
     ]
+    if description:
+        pairs.append(("isa_assay[assay][description]", description))
     if extended_metadata is not None:
         pairs += extended_metadata_pairs("isa_assay[assay]", *extended_metadata)
     if assay_stream_id is not None:
@@ -562,6 +574,21 @@ def isa_assay_form(
         )
     pairs += _sharing_pairs(sharing)
     return pairs
+
+
+def assay_tags_payload(assay_id: str | int, tags: Sequence[str]) -> dict[str, Any]:
+    """Build a PATCH body setting an Assay's tags.
+
+    SEEK's JSON:API renames ``tags`` to ``tag_list``
+    (``Seek::Api::ParameterConverter``), which the assay update applies.
+    """
+    return {
+        "data": {
+            "type": "assays",
+            "id": str(assay_id),
+            "attributes": {"tags": list(tags)},
+        }
+    }
 
 
 ASSAY_CLASS_IDS: dict[str, int] = {"EXP": 1, "MODEL": 2, "STREAM": 3}
