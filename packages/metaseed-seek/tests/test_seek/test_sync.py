@@ -141,6 +141,8 @@ class _FakeSeek:
         collection_template_id: str | None = None,
         sharing: str | None = None,
         extended_metadata: tuple[str, Any] | None = None,
+        description: str | None = None,
+        experimentalists: str | None = None,
     ) -> str:
         study_id = self._next()
         self.calls.append(
@@ -155,6 +157,8 @@ class _FakeSeek:
                     "collection_template_id": collection_template_id,
                     "sharing": sharing,
                     "extended_metadata": extended_metadata,
+                    "description": description,
+                    "experimentalists": experimentalists,
                 },
             )
         )
@@ -163,6 +167,9 @@ class _FakeSeek:
             collection_title: self._next(),
         }
         return study_id
+
+    def set_assay_tags(self, assay_id: str, tags: Any) -> None:
+        self.calls.append(("assay_tags", {"assay_id": assay_id, "tags": list(tags)}))
 
     def create_isa_assay(
         self,
@@ -178,6 +185,7 @@ class _FakeSeek:
         sample_type_template_id: str | None = None,
         sharing: str | None = None,
         extended_metadata: tuple[str, Any] | None = None,
+        description: str | None = None,
     ) -> str:
         assay_id = self._next()
         self.calls.append(
@@ -190,9 +198,11 @@ class _FakeSeek:
                     "assay_type_uri": assay_type_uri,
                     "assay_stream_id": assay_stream_id,
                     "input_sample_type_id": input_sample_type_id,
+                    "id": assay_id,
                     "template_id": sample_type_template_id,
                     "sharing": sharing,
                     "extended_metadata": extended_metadata,
+                    "description": description,
                 },
             )
         )

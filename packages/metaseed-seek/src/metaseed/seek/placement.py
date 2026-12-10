@@ -340,6 +340,8 @@ def place_study(
         ),
         sharing=ctx.sharing,
         extended_metadata=extended_metadata_for(ctx, node, values),
+        description=_record_text(values.get("description")),
+        experimentalists=_record_text(values.get("experimentalists")),
         source_template_id=source_template,
         collection_template_id=collection_template,
         collection_title=collection_title,
@@ -424,12 +426,16 @@ def _create_assay(
     extended_metadata: tuple[str, dict[str, Any]] | None = None,
     stream_id: str | None = None,
     assay_kind: tuple[int, str | None] = (ASSAY_CLASS_IDS["EXP"], None),
+    record: Mapping[str, Any] | None = None,
 ) -> tuple[str, str | None]:
     """Create one SEEK Assay in a stream (the Study's by default) with its type.
 
     ``assay_kind`` is SEEK's assay class id and assay type URI; an Assay record
-    that names neither is experimental, of SEEK's default type.
+    that names neither is experimental, of SEEK's default type. ``record`` holds
+    the profile Assay's values, whose ``description`` and ``tags`` go on the
+    SEEK Assay itself (#525).
     """
+    record = record or {}
     sample_type_title = f"{title} - Sample Type"
     template = template_id_for(ctx, level, entity)
     assay_id = ctx.client.create_isa_assay(
@@ -442,6 +448,7 @@ def _create_assay(
         sample_type_title=sample_type_title,
         sharing=ctx.sharing,
         extended_metadata=extended_metadata,
+        description=_record_text(record.get("description")),
         sample_type_template_id=template,
         sample_type_attributes=sample_type_attributes(
             entity,
@@ -459,7 +466,22 @@ def _create_assay(
         ctx.assay_sample_type[assay_id] = owned
         _register_type(ctx, owned, entity, input_type_id)
     ctx.assay_protocol[assay_id] = title
+    tags = record.get("tags")
+    if tags:
+        # SEEK's ISA Assay form takes no tags; the JSON:API sets them.
+        ctx.client.set_assay_tags(
+            assay_id, [str(t) for t in (tags if isinstance(tags, list) else [tags])]
+        )
     return assay_id, owned
+
+
+def _record_text(value: Any) -> str | None:
+    """A record field's value as SEEK's text attribute takes it, or None if empty."""
+    if value is None or value in ("", []):
+        return None
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value)
+    return str(value)
 
 
 def _reuse_assay(
@@ -524,6 +546,7 @@ def _reuse_assay(
                     input_type_id,
                     None,
                     stream_id=study_stream(ctx, study_id),
+                    record=values,
                 )
             else:
                 owned = ctx.client.assay_sample_type_ids(assay_id).get(
@@ -589,6 +612,7 @@ def place_assay(
             metadata,
             stream_id=parent_stream,
             assay_kind=kind,
+            record=values,
         )
     else:
         # SEEK Sample Type id per entity placed so far, so an entity whose
@@ -625,6 +649,7 @@ def place_assay(
                     metadata,
                     stream_id=stream_id,
                     assay_kind=kind,
+                    record=values,
                 )
                 if first_id is None:
                     first_id = created_id

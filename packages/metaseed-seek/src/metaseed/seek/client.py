@@ -373,6 +373,8 @@ class SeekClient:
         collection_template_id: str | None = None,
         sharing: str | None = None,
         extended_metadata: tuple[str, Mapping[str, Any]] | None = None,
+        description: str | None = None,
+        experimentalists: str | None = None,
     ) -> str:
         """Create a Study with its Source and Sample Collection types; return its id.
 
@@ -394,6 +396,8 @@ class SeekClient:
                 collection_template_id=collection_template_id,
                 sharing=sharing,
                 extended_metadata=extended_metadata,
+                description=description,
+                experimentalists=experimentalists,
             ),
         )
 
@@ -436,6 +440,7 @@ class SeekClient:
         sample_type_template_id: str | None = None,
         sharing: str | None = None,
         extended_metadata: tuple[str, Mapping[str, Any]] | None = None,
+        description: str | None = None,
     ) -> str:
         """Create an assay stream, or an assay within one; return its id.
 
@@ -457,7 +462,16 @@ class SeekClient:
                 sample_type_template_id=sample_type_template_id,
                 sharing=sharing,
                 extended_metadata=extended_metadata,
+                description=description,
             ),
+        )
+
+    def set_assay_tags(self, assay_id: str, tags: Sequence[str]) -> None:
+        """Set an Assay's tags, which SEEK's ISA Assay form does not take."""
+        self._request(
+            "PATCH",
+            f"/assays/{assay_id}",
+            json=payloads.assay_tags_payload(assay_id, tags),
         )
 
     def delete(self, path: str) -> None:
