@@ -69,6 +69,32 @@ def skipped_under_stream(ctx: SyncContext, node: Any, assay_id: str | None) -> b
     return True
 
 
+def _study_stream_title(ctx: SyncContext, study_id: str) -> str:
+    return f"{ctx.study_titles.get(study_id, study_id)} - stream"
+
+
+def _held_study_stream(ctx: SyncContext, study_id: str) -> str | None:
+    """The id of the Study's stream on the instance, if an earlier push made it."""
+    title = _study_stream_title(ctx, study_id)
+    return ctx.client.find_assay_id_by_title(title, study_id=study_id)
+
+
+def _study_stream_free(ctx: SyncContext, study_id: str) -> bool:
+    """Whether the Study's stream can take a new chain.
+
+    The stream is made only when an Assay goes in it, so one that exists holds
+    a chain: on a re-push, the reused Assays of the first push (#545).
+    """
+    if study_id in ctx.study_stream_taken:
+        return False
+    held = ctx.study_stream.get(study_id) or _held_study_stream(ctx, study_id)
+    if held is None:
+        return True
+    ctx.study_stream[study_id] = held
+    ctx.study_stream_taken.add(study_id)
+    return False
+
+
 def chain_stream(
     ctx: SyncContext,
     title: str,
@@ -86,7 +112,7 @@ def chain_stream(
     second chain under this Assay, or another Assay of the same Study) is its
     own stream.
     """
-    if k == 0 and (parent_stream is not None or study_id not in ctx.study_stream_taken):
+    if k == 0 and (parent_stream is not None or _study_stream_free(ctx, study_id)):
         stream_id = parent_stream or study_stream(ctx, study_id)
     else:
         stream_title = f"{title} - {chain[0]} stream" if k > 0 else f"{title} - stream"
@@ -119,8 +145,8 @@ def study_stream(ctx: SyncContext, study_id: str) -> str:
     """
     if study_id in ctx.study_stream:
         return ctx.study_stream[study_id]
-    title = f"{ctx.study_titles.get(study_id, study_id)} - stream"
-    stream_id = ctx.client.find_assay_id_by_title(title, study_id=study_id)
+    stream_id = _held_study_stream(ctx, study_id)
+    title = _study_stream_title(ctx, study_id)
     if stream_id is None:
         stream_id = ctx.client.create_isa_assay(
             title=title,
