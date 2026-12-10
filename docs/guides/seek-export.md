@@ -165,6 +165,8 @@ the push; coming back shows where it stands.
 If this reports *no dataset loaded*, that is why: unlike *Provision*, *Sync*
 acts on the dataset you have open. Load or create one first.
 
+A second push finds what an earlier push created by its title and reuses it, so pushing twice makes no copies; a reused record is left as it is on SEEK, not updated. A Sample is reused only when its values on SEEK equal the row's. Two rows of one Sample Type with the same title but different values, in one push or across two, are not merged: the sync sends the first, reports the second as not uploaded with both rows named, and leaves it to you to give one of them a title of its own. Rows that are identical in every value become one Sample. The result counts the records this push created apart from those it found already on SEEK.
+
 A Sample that nothing links into the ISA tree — one whose material chain never
 reaches an Assay, in a dataset with no Assay at all — is still created, but
 reported as *unlinked*: SEEK finds a Sample from its Investigation only through
