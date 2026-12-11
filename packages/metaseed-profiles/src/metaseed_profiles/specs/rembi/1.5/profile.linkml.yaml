@@ -37,6 +37,7 @@ classes:
         examples:
         - value: Light-sheet imaging of root growth in Arabidopsis thaliana under salt stress
         annotations:
+          metaseed_dcat: dct:title
           metaseed_constraints:
             value:
               min_length: 25
@@ -52,6 +53,7 @@ classes:
             seedlings expressing a nuclear marker, imaged every 15 minutes for 24 hours on control and
             100 mM NaCl medium
         annotations:
+          metaseed_dcat: dct:description
           metaseed_constraints:
             value:
               min_length: 25

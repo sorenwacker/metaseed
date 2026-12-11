@@ -37,6 +37,7 @@ classes:
         examples:
         - value: Drought resilience of Arabidopsis thaliana
         annotations:
+          metaseed_dcat: dct:title
           metaseed_ontology_term: jerm:title
       description:
         description: A detailed description of the project's aims and scope
@@ -45,6 +46,7 @@ classes:
         - value: A four-year project measuring growth, transcriptome and metabolome responses of Arabidopsis
             thaliana ecotypes to drought
         annotations:
+          metaseed_dcat: dct:description
           metaseed_ontology_term: jerm:description
       seek_id:
         description: The persistent SEEK identifier URL

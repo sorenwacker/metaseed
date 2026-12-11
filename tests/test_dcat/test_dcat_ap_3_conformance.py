@@ -34,6 +34,7 @@ from metaseed.dcat import (
 from metaseed.dcat.export import build_card, to_dcat
 from metaseed.dcat.serialize import to_turtle
 from metaseed.profiles import ProfileFactory
+from metaseed.repositories.dataset_repository import CatalogMetadata
 from tests.builtin_specs import EXAMPLES_DIRS
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
@@ -129,13 +130,14 @@ def test_a_health_ri_dataset_without_a_title_violates_its_shapes() -> None:
 
 #: Violations each shipped example's export has today, and the issue fixing them.
 EXPECTED_EXPORT_VIOLATIONS = {
-    "darwin-core/1.0": {"title", "description"},  # #577
-    "dissco/0.4": {"title", "description"},  # #577
+    # Record-rooted: the title and description come from catalogue metadata (#577).
+    "darwin-core/1.0": {"title", "description"},
+    "dissco/0.4": {"title", "description"},
     "ena/1.0": set(),
     "health-ri-core/2.0": set(),
     "isa/1.0": set(),
     "metabolights/1.0": set(),
-    "miappe/1.1": {"title", "description"},  # #577
+    "miappe/1.1": set(),
     "miappe/1.2": set(),
     "pride/1.0": {
         "source"
@@ -143,13 +145,13 @@ EXPECTED_EXPORT_VIOLATIONS = {
     "pride/2.0": {
         "source"
     },  # the source record is not typed; see dcat.md, Typed values
-    "rembi/1.5": {"title", "description"},  # #577
-    "seek/1.0": {"title", "description"},  # #577
-    "seek-ready-template/1.0": {"title", "description"},  # #577
-    "seek-ready-template/2.0": {"title", "description"},  # #577
-    "seek-ready-template/3.0": {"title", "description"},  # #577
-    "seek-ready-template/4.0": {"title", "description"},  # #577
-    "seek-ready-template/5.0": {"title", "description"},  # #577
+    "rembi/1.5": set(),
+    "seek/1.0": set(),
+    "seek-ready-template/1.0": set(),
+    "seek-ready-template/2.0": set(),
+    "seek-ready-template/3.0": set(),
+    "seek-ready-template/4.0": set(),
+    "seek-ready-template/5.0": set(),
 }
 
 #: The health-ri-core export against Health-RI's own shapes (#575).
@@ -188,6 +190,28 @@ def test_every_shipped_example_is_pinned() -> None:
 @pytest.mark.parametrize("key,path", _examples(), ids=[k for k, _ in _examples()])
 def test_a_shipped_examples_export_against_dcat_ap_3(key: str, path: Path) -> None:
     assert _violations(_export(key, path), DCAT_AP_3) == EXPECTED_EXPORT_VIOLATIONS[key]
+
+
+@pytest.mark.parametrize("key", ["darwin-core/1.0", "dissco/0.4"])
+def test_a_record_rooted_export_conforms_once_catalogue_metadata_is_given(
+    key: str,
+) -> None:
+    """The title and description a record cannot carry come from the catalogue (#577)."""
+    ((_, path),) = [(k, p) for k, p in _examples() if k == key]
+    profile, version = key.split("/")
+    facade = ProfileFactory().create(profile, version)
+    facade.load_nested(copy.deepcopy(yaml.safe_load(path.read_text())), None)
+    metadata = CatalogMetadata(
+        title="Test occurrence records", description="Test records for the export"
+    )
+
+    graph = _turtle(
+        to_dcat(MetaseedClient.from_facade(facade), catalog_metadata=metadata)[
+            "dcat.ttl"
+        ]
+    )
+
+    assert _violations(graph, DCAT_AP_3) == set()
 
 
 def test_the_health_ri_export_against_health_ri_shapes() -> None:
