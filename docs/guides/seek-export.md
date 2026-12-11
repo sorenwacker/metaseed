@@ -91,7 +91,7 @@ on that page. Re-uploading is safe: existing Templates are kept.
 
 The file holds every Template the sync looks up, in chain order and, within one level, in the order the profile declares its entities, so two downloads of the same profile are byte-identical and a drift check against a fresh download reports only real changes. For a profile whose entities name installed Templates (below), that is one Template per such entity, plus the generated `<profile> assay - data file (<version>)` only when an Assay entity declares no template-bound data-file entity. SEEK gives every assay that is not an assay stream a Sample Type ("The assay is missing a sample type"). An Assay record with nothing under it gets an empty Sample Type of the data-file template its Assay entity declares; not of a material template, because SEEK's ISA-JSON export fails on an assay whose material Sample Type holds no samples ("There are no samples in ..."), while an empty data-file type exports as no data files. A profile whose every Assay declares a data-file template therefore needs no generated one, and the file holds only Templates the profile names; it uploads unchanged under *Templates -> populate*. The page names the generated Template, when there is one, below the list of Sample Types (#544).
 
-SEEK links each Controlled Vocabulary column of an uploaded Template to the vocabulary titled like the column: *Add default Templates* reuses the first instance vocabulary of that title (the lowest id) whatever terms it holds, and creates one from the column's terms only when none exists. The file has no field that names another vocabulary. On one instance, every Template column of one name therefore shares one vocabulary. The download, `metaseed seek isa-templates` and the page refuse a profile in which two template columns share a name but list different terms, naming both columns and their terms, and `metaseed spec validate` warns of it; rename one of the columns. *Sync* is not refused, since Templates installed another way can link each column to its own vocabulary. Terms in another order are the same vocabulary. Before uploading, **Check SEEK** beside the download lists every column whose title names a vocabulary on the connected instance with other terms, with both term lists, since SEEK would install the column with the instance's terms (#521).
+SEEK links each Controlled Vocabulary column of an uploaded Template to the vocabulary titled like the column: *Add default Templates* reuses an instance vocabulary of that title whatever terms it holds (`find_by(title:)`, which sets no order; Check SEEK compares the oldest), and creates one from the column's terms only when none exists. The file has no field that names another vocabulary. On one instance, every Template column of one name therefore shares one vocabulary. The download, `metaseed seek isa-templates` and the page refuse a profile in which two template columns share a name but list different terms, naming both columns and their terms, and `metaseed spec validate` warns of it; rename one of the columns. *Sync* is not refused, since Templates installed another way can link each column to its own vocabulary. Terms in another order are the same vocabulary. Before uploading, **Check SEEK** beside the download lists every column whose title names a vocabulary on the connected instance with other terms, with both term lists, since SEEK would install the column with the instance's terms (#521).
 
 Without this step, *Sync* stops before creating anything and names every missing Template
 (e.g. `no ISA Template titled '<profile> study source (<version>)'`). It looks up each Template the dataset's records need first, so a missing one leaves no Investigation or Sample Type behind on the instance. One upload per
@@ -211,11 +211,18 @@ To import it, in SEEK:
   carry; a file holding only `rdf:Property` definitions yields "no new Extended
   Metadata Types". The **Download Extended Metadata (.ttl)** file therefore
   contains one skeleton instance per ISA level (Investigation → Study → Assay,
-  linked by `jerm:hasPart`) carrying every *non-core* field of the entity that
+  linked by `jerm:hasPart`) carrying every *non-core* field of every entity that
   fills that role, with a placeholder value, plus the property definitions.
+  SEEK builds one type per level from the fields of every node of that level in
+  the file (`query_all_annotations`), so a profile with two Assay entities gets
+  one `FDS Assay - <profile> <version>` type holding both entities' fields. The
+  sync fills it for an entity that names a type (`seek.extended_metadata`) not
+  installed under that name. A type of its own per entity needs the JSON files
+  under *Extended Metadata Types* (#521).
   A level whose entity has only title, identifier and description (MIAPPE's
   Investigation, for example) still appears in the file but produces no type,
   because there is nothing beyond SEEK's core set to add.
+- **The Extended Metadata (.ttl) file is at least 8 KB.** SEEK 1.18's *create from FAIR Data Station TTL* writes the upload to a temporary file and reads it back by path without flushing it, so a file smaller than Ruby's 8 KB write buffer is read as empty and SEEK answers "no new Extended Metadata Types" (`ExtendedMetadataTypesController#create_from_fair_ds_ttl`). A smaller file therefore ends with a Turtle comment that pads it to 8 KB; the comment changes nothing in the graph.
 - SEEK reads the ISA hierarchy **positionally**. A profile whose entities do not
   sit at the expected Investigation → Study → (ObservationUnit →) Sample → Assay
   depth will import at a shifted level. An entity's **SEEK role** (set on the

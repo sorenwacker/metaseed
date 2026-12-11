@@ -197,8 +197,10 @@ def instance_vocabulary_mismatches(
 ) -> list[VocabularyMismatch]:
     """Columns SEEK would link to an instance vocabulary with other terms (#521).
 
-    SEEK looks the vocabulary up with ``find_by(title:)``, which takes the
-    first of that title, the one with the lowest id, whatever terms it holds.
+    SEEK looks the vocabulary up with ``find_by(title:)``, which takes one of
+    that title whatever terms it holds. The query sets no order; the one
+    compared here is the oldest (lowest id), the row an unchanged table
+    returns first.
 
     Args:
         profile: The profile.

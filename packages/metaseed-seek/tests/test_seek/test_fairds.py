@@ -369,3 +369,84 @@ def test_a_sample_under_an_unmapped_study_child_is_wrapped_too():
     """The unmapped level was passed through, but the Sample then arrived
     directly under the Study, where SEEK reads it as an empty ObservationUnit."""
     assert _study_parts(_study_with_sample(via="Plot")) == [{PPEO.observation_unit}]
+
+
+def test_model_rdf_carries_every_assay_entitys_fields_on_the_assay_level():
+    # SEEK builds one Assay type from the predicates of every jerm:Assay node
+    # in the file (query_all_annotations); the skeleton held only the first
+    # Assay entity's fields, so a second one's (cropxr-data-analysis's
+    # AnalysisStep) had no attribute to land in (#521).
+    from metaseed.specs.schema import (
+        EntityDefSpec,
+        FieldSpec,
+        FieldType,
+        ProfileSpec,
+        SeekEntityConfig,
+    )
+
+    profile = ProfileSpec(
+        name="p",
+        version="1.0",
+        root_entity="Investigation",
+        entities={
+            "Investigation": EntityDefSpec(
+                seek=SeekEntityConfig(role="Investigation"),
+                fields=[
+                    FieldSpec(name="title", type=FieldType.STRING),
+                    FieldSpec(name="studies", type=FieldType.LIST, items="Study"),
+                ],
+            ),
+            "Study": EntityDefSpec(
+                seek=SeekEntityConfig(role="Study"),
+                fields=[
+                    FieldSpec(name="title", type=FieldType.STRING),
+                    FieldSpec(name="analyses", type=FieldType.LIST, items="Analysis"),
+                ],
+            ),
+            "Analysis": EntityDefSpec(
+                seek=SeekEntityConfig(role="Assay"),
+                fields=[
+                    FieldSpec(name="title", type=FieldType.STRING),
+                    FieldSpec(name="pipeline", type=FieldType.STRING),
+                    FieldSpec(name="steps", type=FieldType.LIST, items="AnalysisStep"),
+                ],
+            ),
+            "AnalysisStep": EntityDefSpec(
+                seek=SeekEntityConfig(role="Assay"),
+                fields=[
+                    FieldSpec(name="title", type=FieldType.STRING),
+                    FieldSpec(name="tool", type=FieldType.STRING),
+                    FieldSpec(name="pipeline", type=FieldType.STRING),
+                ],
+            ),
+        },
+    )
+    graph = Graph()
+    graph.parse(data=to_fair_data_station_model_rdf(profile), format="turtle")
+
+    assays = list(graph.subjects(RDF.type, JERM.Assay))
+    assert len(assays) == 1, "the chain holds one node per level"
+    carried = {
+        str(p).rsplit("/", 1)[-1].rsplit("#", 1)[-1]
+        for p in graph.predicates(assays[0])
+    }
+    assert {"pipeline", "tool"} <= carried, carried
+
+
+def test_a_small_model_ttl_is_padded_past_seeks_write_buffer():
+    # SEEK 1.18 reads the uploaded TTL back from an unflushed Tempfile, so a
+    # file under Ruby's 8192-byte write buffer arrives empty and yields "no new
+    # Extended Metadata Types". Verified on SEEK 1.18.3: the seek-ready-template
+    # 5.0 file (5.5 KB) gave none, the same file padded gave its Assay type.
+    from metaseed.specs.loader import SpecLoader
+
+    profile = SpecLoader().load_profile("5.0", "seek-ready-template")
+    unpadded = Graph()
+    unpadded.parse(data=to_fair_data_station_model_rdf(profile), format="turtle")
+
+    ttl = to_fair_data_station_model_rdf(profile)
+
+    assert len(ttl.encode()) >= 8192
+    padded = Graph()
+    padded.parse(data=ttl, format="turtle")
+    assert set(padded) == set(unpadded)
