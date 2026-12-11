@@ -1366,3 +1366,108 @@ class TestTheFieldEditorCanAuthorAnIsaTag:
             data={"name": "name", "field_type": "string", "isa_tag": ""},
         )
         assert builder.spec.entities["Sample"].fields[0].isa_tag is None
+
+
+class TestTheEntityEditorKeepsSeekSettings:
+    """Saving the entity form changes only what the form edits (#523).
+
+    The form carries the SEEK role; it replaced the whole ``seek`` block with
+    one holding only the role, so the template and extended metadata settings
+    of a template-bound entity went with one description edit.
+    """
+
+    _YAML = """
+name: test-seek-kept
+version: "1.0"
+root_entity: Investigation
+entities:
+  Investigation:
+    seek:
+      role: Investigation
+      extended_metadata: Test investigation metadata
+      extended_metadata_groups:
+        site: Test site metadata
+    fields:
+      - name: title
+        type: string
+  Thing:
+    description: before
+    seek:
+      role: Sample
+      template: Test thing template
+      measurement_type: test measurement
+      technology_type: test technology
+    fields:
+      - name: title
+        type: string
+"""
+
+    def _load(self, client) -> None:
+        client.get("/spec-builder/new")
+        response = client.post("/spec-builder/apply-yaml", content=self._YAML)
+        assert response.status_code == 200, response.text
+
+    def _seek(self, client, entity: str) -> dict | None:
+        spec = yaml.safe_load(client.get("/spec-builder/export").text)
+        return spec["entities"][entity].get("seek")
+
+    def _save(self, client, entity: str, role: str, description: str = "after") -> None:
+        client.put(
+            f"/spec-builder/entity/{entity}",
+            data={
+                "name": entity,
+                "description": description,
+                "ontology_term": "",
+                "seek_role": role,
+            },
+        )
+
+    def test_a_description_edit_keeps_the_template_and_types(self, client) -> None:
+        self._load(client)
+
+        self._save(client, "Thing", "Sample")
+
+        assert self._seek(client, "Thing") == {
+            "role": "Sample",
+            "template": "Test thing template",
+            "measurement_type": "test measurement",
+            "technology_type": "test technology",
+        }
+
+    def test_a_description_edit_keeps_the_extended_metadata(self, client) -> None:
+        self._load(client)
+
+        self._save(client, "Investigation", "Investigation")
+
+        assert self._seek(client, "Investigation") == {
+            "role": "Investigation",
+            "extended_metadata": "Test investigation metadata",
+            "extended_metadata_groups": {"site": "Test site metadata"},
+        }
+
+    def test_a_changed_role_keeps_the_other_settings(self, client) -> None:
+        self._load(client)
+
+        self._save(client, "Thing", "Assay")
+
+        seek = self._seek(client, "Thing")
+        assert seek["role"] == "Assay"
+        assert seek["template"] == "Test thing template"
+
+    def test_clearing_the_role_keeps_the_other_settings(self, client) -> None:
+        self._load(client)
+
+        self._save(client, "Thing", "")
+
+        seek = self._seek(client, "Thing")
+        assert "role" not in seek
+        assert seek["template"] == "Test thing template"
+
+    def test_clearing_the_only_setting_removes_the_block(self, client) -> None:
+        client.get("/spec-builder/new")
+        client.post("/spec-builder/entity", data={"name": "Sampling"})
+        self._save(client, "Sampling", "Sample")
+
+        self._save(client, "Sampling", "")
+
+        assert self._seek(client, "Sampling") is None
