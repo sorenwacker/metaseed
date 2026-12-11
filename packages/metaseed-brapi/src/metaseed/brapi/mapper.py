@@ -160,7 +160,12 @@ def _add_investigations_and_studies(
 
 
 def _add_contacts(client: MetaseedClient, studies: list[dict[str, Any]]) -> None:
-    """Create a Person under each Study for each of its BrAPI ``contacts``."""
+    """Create a Person for each BrAPI ``contacts`` entry of a Study.
+
+    The person belongs to the Study and to the Investigation of its trial:
+    MIAPPE requires an Investigation to name a contact, and a BrAPI trial has
+    none of its own.
+    """
     for study in studies:
         study_id = study.get("studyDbId")
         for contact in study.get("contacts") or []:
@@ -170,6 +175,7 @@ def _add_contacts(client: MetaseedClient, studies: list[dict[str, Any]]) -> None
                 "Person",
                 _clean(
                     {
+                        "investigation_id": _trial_id(study),
                         "study_id": study_id,
                         "name": contact.get("name"),
                         "email": contact.get("email"),

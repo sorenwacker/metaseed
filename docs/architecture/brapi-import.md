@@ -38,6 +38,16 @@ Public servers verified reachable without credentials (checked 260727):
 
 Breedbase instances such as `wheat.triticeaetoolbox.org` and `musabase.org` implement BrAPI v2 but answer `401` without a token; pass one via `token=`. Not every deployment exposes BrAPI at the same path — Germinate mounts it under the instance path — so check the server's own API documentation when the `/brapi/v2` root does not answer.
 
+
+## What the live tests show
+
+Measured on 261211 against the BrAPI reference server and FAIDARE (#560):
+
+- **Contacts.** A study's contacts become Persons of the study and of the investigation of its trial, since MIAPPE requires an investigation to name a contact and a BrAPI trial has none of its own.
+- **Germplasm the server does not serve.** The reference server's observation units name germplasm1 to germplasm3, but its `/germplasm` is empty, so the import holds references validation reports as not found. The importer does not invent BiologicalMaterials for them.
+- **Masked e-mail addresses.** FAIDARE writes contact addresses with `_` in place of `@`; validation reports them.
+
+The live test (`-m network`) imports the reference server's study1 and allows only the germplasm references, and only while the server serves no germplasm.
 ## The seam
 
 `base URL → fetch metadata → map (spec-driven) → validate → dataset`, in three
