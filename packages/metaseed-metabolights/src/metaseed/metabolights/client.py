@@ -34,7 +34,9 @@ USER_AGENT = "metaseed (+https://github.com/sorenwacker/metaseed)"
 # assay filenames that differ from the actual files, so the directory index is
 # the authoritative source of names.
 FTP_PUBLIC_BASE = "http://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public"
-_ISATAB_HREF = re.compile(r'href="(s_[^"?/]+\.txt|a_[^"?/]+\.txt|m_[^"?/]+\.tsv)"')
+_ISATAB_HREF = re.compile(
+    r'href="(i_[^"?/]+\.txt|s_[^"?/]+\.txt|a_[^"?/]+\.txt|m_[^"?/]+\.tsv)"'
+)
 
 
 class MetaboLightsClient:
@@ -108,7 +110,8 @@ class MetaboLightsClient:
         """Return the text of a study's ISA-Tab metadata files.
 
         The material/metabolite tables (``s_*.txt`` samples, ``a_*.txt`` assays,
-        ``m_*.tsv`` MAF) that the ISA-JSON ``/studies`` payload leaves empty. File
+        ``m_*.tsv`` MAF) that the ISA-JSON ``/studies`` payload leaves empty, and the
+        ``i_*.txt`` investigation file naming the assay files the study holds. File
         names are discovered from the public download directory index and each is
         fetched. Network-gated; requires the ``metaseed[metabolights]`` extra.
 
@@ -116,7 +119,7 @@ class MetaboLightsClient:
             accession: A MetaboLights study accession (e.g. ``"MTBLS1"``).
 
         Returns:
-            ``{filename: text}`` for every ``s_``/``a_``/``m_`` file found. Empty
+            ``{filename: text}`` for every ``i_``/``s_``/``a_``/``m_`` file found. Empty
             if the study is not public (embargoed studies are not on the FTP root).
         """
         root = f"{FTP_PUBLIC_BASE}/{accession}"

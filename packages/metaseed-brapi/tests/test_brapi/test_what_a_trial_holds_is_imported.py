@@ -155,3 +155,14 @@ def test_an_import_reads_each_study_s_variables() -> None:
     assert server.asked == ["S1"]
     (variable,) = _of(client, "ObservedVariable")
     assert variable["method"] == "Ruler"
+
+
+def test_a_study_s_contacts_are_its_investigation_s_contacts() -> None:
+    # MIAPPE requires an Investigation to name at least one contact. A BrAPI
+    # trial has none of its own; its studies' contacts are the people who
+    # ran it. The test server's study1 failed on this alone.
+    client = build_dataset(_STUDIES, [], [], [])
+    (person,) = _of(client, "Person")
+    assert person["investigation_id"] == _STUDIES[0]["trialDbId"]
+    issues = [i for i in client.validate().issues if i.field == "contacts"]
+    assert not issues, issues

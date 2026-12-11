@@ -101,6 +101,8 @@ def _modifications(project: dict[str, Any]) -> list[dict[str, Any]]:
     """Map PRIDE ``identifiedPTMStrings`` CV params into ``Modification``."""
     rows = []
     for mod in project.get("identifiedPTMStrings") or []:
+        if mod.get("accession") == _NO_MODIFICATION:
+            continue
         rows.append(
             {
                 "name": mod.get("name"),
@@ -156,11 +158,33 @@ def _publications(project: dict[str, Any]) -> list[dict[str, Any]]:
     return _clean_all(rows)
 
 
+# The archive names two file categories differently from the submission format
+# the profile and the export use: EXPERIMENTAL DESIGN is PRIDE:0000584 (an SDRF
+# file), IMAGE DATA is PRIDE:0000467 "MS Image file URI" (imzML).
+_SUBMISSION_FILE_TYPES = {
+    "EXPERIMENTAL DESIGN": "EXPERIMENTAL_DESIGN",
+    "IMAGE DATA": "MS_IMAGE_DATA",
+}
+# PRIDE:0000398 "No PTMs are included in the dataset": a statement, not a
+# modification.
+_NO_MODIFICATION = "PRIDE:0000398"
+# What PRIDE writes for a protocol the project does not have.
+_NOT_AVAILABLE = "not available"
+
+
+def _unless_not_available(text: Any) -> Any:
+    if isinstance(text, str) and text.strip().casefold() == _NOT_AVAILABLE:
+        return None
+    return text
+
+
 def _file_type(file: dict[str, Any]) -> str | None:
     """Resolve a PRIDE file category to a ``pride`` ``file_type`` value."""
     category = file.get("fileCategory") or {}
     value = category.get("value")
-    return str(value) if value else None
+    if not value:
+        return None
+    return _SUBMISSION_FILE_TYPES.get(str(value), str(value))
 
 
 def _file_format(filename: Any) -> str | None:
@@ -230,8 +254,12 @@ def build_dataset(
             "accession": accession,
             "title": project.get("title"),
             "description": project.get("projectDescription"),
-            "sample_processing_protocol": project.get("sampleProcessingProtocol"),
-            "data_processing_protocol": project.get("dataProcessingProtocol"),
+            "sample_processing_protocol": _unless_not_available(
+                project.get("sampleProcessingProtocol")
+            ),
+            "data_processing_protocol": _unless_not_available(
+                project.get("dataProcessingProtocol")
+            ),
             "submission_type": project.get("submissionType"),
             "experiment_types": _cv_names(project.get("experimentTypes")),
             "doi": project.get("doi"),

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **An ENA import no longer fails on a large project** (#563). ENA takes up to 44 s to answer a project's run list, longer than the client's 30 s timeout, so the import failed on every retry. The client now waits up to 180 s.
+- **A BrAPI study's contacts are its investigation's contacts** (#560). MIAPPE requires an investigation to name a contact; the import attached them to the study only, so every imported trial failed validation. The BrAPI reference server's germplasm references stay unresolved because the server does not serve germplasm.
+- **A public PRIDE project imports into a dataset that passes the pride profile** (#559). 11 of 12 sampled projects failed: the profile's taxonomy rule demanded a number while the field holds an NCBITaxon term, two archive file categories and SHA-1 checksums were refused, the "no modifications" term was imported as a modification, and "Not available" was kept as a protocol. On a fresh sample of 13 projects the one remaining issue is a protocol PRIDE does not hold.
+- **A public MetaboLights study imports into a dataset that passes the metabolights profile** (#558). Each of 12 sampled public studies failed validation: contacts and publications were attached to the study, which cannot hold them; an assay lost its samples, and when the web service renamed its file, its data files and metabolites too; capitalisation variants, MetaboLights' own assay types, MAF placeholders, decimal commas and quoted ISA-Tab cells were refused. The import now reads them as documented in the MetaboLights import page, and live tests import three real studies.
+
 ## v0.80.0 (261211)
 
 ### Fixed

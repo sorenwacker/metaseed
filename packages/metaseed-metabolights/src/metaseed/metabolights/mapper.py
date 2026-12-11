@@ -19,9 +19,11 @@ the import; call :meth:`MetaseedClient.validate` to report gaps afterwards.
 
 from __future__ import annotations
 
+import re
+from functools import cache
 from typing import TYPE_CHECKING, Any
 
-from metaseed.isatab import read_data_files, read_metabolites, read_samples
+from metaseed.isatab import read_data_files, read_metabolites, read_rows, read_samples
 from metaseed.mapping import clean as _clean
 
 if TYPE_CHECKING:
@@ -46,6 +48,64 @@ def _term(value: Any) -> str | None:
     if isinstance(value, str):
         return value or None
     return None
+
+
+# What MetaboLights' MAFs write where a value is not known (MTBLS1, MTBLS13665).
+# A placeholder is not a value: the field stays empty rather than failing its
+# pattern or type (#558). The compound's name keeps whatever the MAF says.
+_PLACEHOLDERS = frozenset({"unknown", "-"})
+# MAF columns holding a number, which some studies write with a decimal comma
+# (MTBLS581: 0,468433333).
+_NUMERIC_MAF_FIELDS = frozenset({"mass_to_charge", "retention_time"})
+_DECIMAL_COMMA = re.compile(r"^-?\d+,\d+$")
+
+
+def _metabolite_values(row: dict[str, str]) -> dict[str, str]:
+    values: dict[str, str] = {}
+    for key, value in row.items():
+        if key != "metabolite_identification" and value.casefold() in _PLACEHOLDERS:
+            continue
+        if key in _NUMERIC_MAF_FIELDS and _DECIMAL_COMMA.match(value):
+            value = value.replace(",", ".")
+        values[key] = value
+    return values
+
+
+@cache
+def _allowed_values(version: str, entity: str, field: str) -> tuple[str, ...]:
+    from metaseed.specs.loader import SpecLoader
+
+    profile = SpecLoader().load_profile(version, "metabolights")
+    for spec in profile.entities[entity].fields:
+        if spec.name == field and spec.constraints and spec.constraints.enum:
+            return tuple(spec.constraints.enum)
+    return ()
+
+
+def _spelled(
+    client: MetaseedClient, entity: str, field: str, value: str | None
+) -> str | None:
+    """``value`` in the profile's spelling when it differs only in case.
+
+    MetaboLights writes "Extraction" and "extraction", "published" and
+    "Published", across its studies; the profile lists one spelling.
+    """
+    if value is None:
+        return None
+    for allowed in _allowed_values(client.version, entity, field):
+        if allowed.casefold() == value.casefold():
+            return allowed
+    return value
+
+
+def _assay_file_names(files: dict[str, str]) -> list[str]:
+    """The ``Study Assay File Name`` values of the study's ``i_*.txt`` file."""
+    investigation = _isatab_for_prefix(files, "i_")
+    for line in (investigation or "").splitlines():
+        cells = line.split("\t")
+        if cells[0].strip().strip('"') == "Study Assay File Name":
+            return [c.strip().strip('"') for c in cells[1:] if c.strip().strip('"')]
+    return []
 
 
 def _isatab_for_prefix(files: dict[str, str], prefix: str) -> str | None:
@@ -173,7 +233,7 @@ def _add_metabolites_from_isatab(
     for metabolite in read_metabolites(maf_file):
         client.create_entity(
             "Metabolite",
-            _clean(dict(metabolite)),
+            _clean(_metabolite_values(metabolite)),
             parent_id=parent_id,
             skip_validation=True,
         )
@@ -234,6 +294,12 @@ def build_dataset(
         _add_publication(client, publication, parent_id=inv.id)
 
     for study_record in investigation.get("studies") or []:
+        # MetaboLights keeps people and publications on the study, never on
+        # the investigation; the profile holds them on the investigation.
+        for person in study_record.get("people") or []:
+            _add_person(client, person, parent_id=inv.id)
+        for publication in study_record.get("publications") or []:
+            _add_publication(client, publication, parent_id=inv.id)
         _add_study(
             client,
             study_record,
@@ -266,6 +332,12 @@ def _add_person(
     )
 
 
+def _without_doi_scheme(doi: str | None) -> str | None:
+    if doi and doi.casefold().startswith("doi:"):
+        return doi[4:].strip()
+    return doi
+
+
 def _add_publication(
     client: MetaseedClient, publication: dict[str, Any], *, parent_id: str
 ) -> None:
@@ -276,9 +348,12 @@ def _add_publication(
             {
                 "title": publication.get("title"),
                 "authors": publication.get("authorList"),
-                "doi": publication.get("doi"),
+                # MTBLS419 writes "doi:10.3390/..."; the DOI is what follows.
+                "doi": _without_doi_scheme(publication.get("doi")),
                 "pubmed_id": publication.get("pubMedID"),
-                "status": _term(publication.get("status")),
+                "status": _spelled(
+                    client, "Publication", "status", _term(publication.get("status"))
+                ),
             }
         ),
         parent_id=parent_id,
@@ -314,14 +389,6 @@ def _add_study(
         skip_validation=True,
     )
 
-    # MetaboLights records people and publications on the study, not the
-    # investigation (where ISA also allows them); map both levels.
-    for person in study.get("people") or []:
-        _add_person(client, person, parent_id=study_entity.id)
-
-    for publication in study.get("publications") or []:
-        _add_publication(client, publication, parent_id=study_entity.id)
-
     for factor in study.get("factors") or []:
         client.create_entity(
             "Factor",
@@ -349,7 +416,18 @@ def _add_study(
         if study_file:
             _add_samples_from_isatab(client, study_file, parent_id=study_entity.id)
 
-    for assay in study.get("assays") or []:
+    assays = study.get("assays") or []
+    held = _assay_file_names(isatab_files)
+    for k, assay in enumerate(assays):
+        if (
+            assay.get("filename") not in isatab_files
+            and len(held) == len(assays)
+            and held[k] in isatab_files
+        ):
+            # The web service's ISA-JSON can name an assay file differently from
+            # the file the study holds (MTBLS366); the study's own
+            # i_Investigation.txt lists the real names in the same order.
+            assay = {**assay, "filename": held[k]}
         _add_assay(
             client,
             assay,
@@ -367,7 +445,12 @@ def _add_protocol(
         _clean(
             {
                 "name": protocol.get("name"),
-                "protocol_type": _term(protocol.get("protocolType")),
+                "protocol_type": _spelled(
+                    client,
+                    "Protocol",
+                    "protocol_type",
+                    _term(protocol.get("protocolType")),
+                ),
                 "description": protocol.get("description"),
                 "uri": protocol.get("uri"),
             }
@@ -480,20 +563,42 @@ def _add_assay(
     """Create an Assay entity and its referenced data files and metabolites."""
     isatab_files = isatab_files or {}
     filename = assay.get("filename")
+    assay_file = _isatab_for_assay(isatab_files, filename)
     sample_names = [
         s.get("name")
         for s in assay.get("samples") or []
         if isinstance(s, dict) and s.get("name")
     ]
+    if not sample_names and assay_file:
+        # The ISA-JSON leaves an assay's samples empty; its a_*.txt names them.
+        sample_names = list(
+            dict.fromkeys(
+                row["Sample Name"]
+                for row in read_rows(assay_file)
+                if row.get("Sample Name")
+            )
+        )
     assay_entity = client.create_entity(
         "Assay",
         _clean(
             {
-                "identifier": filename,
+                # The file name without its extension: the profile's
+                # identifier pattern allows no dot.
+                "identifier": filename.removesuffix(".txt") if filename else None,
                 "filename": filename,
-                "technology_type": _term(assay.get("technologyType")),
+                "technology_type": _spelled(
+                    client,
+                    "Assay",
+                    "technology_type",
+                    _term(assay.get("technologyType")),
+                ),
                 "technology_platform": assay.get("technologyPlatform"),
-                "measurement_type": _term(assay.get("measurementType")),
+                "measurement_type": _spelled(
+                    client,
+                    "Assay",
+                    "measurement_type",
+                    _term(assay.get("measurementType")),
+                ),
                 "samples": sample_names,
                 "metabolite_assignment_file": _maf_from_comments(
                     assay.get("comments") or []
@@ -526,7 +631,6 @@ def _add_assay(
     # The ISA-JSON payload leaves ``dataFiles`` empty; recover DataFiles from the
     # assay's ``a_*.txt`` file and Metabolites from its MAF (``m_*.tsv``) (#146).
     if not json_data_files:
-        assay_file = _isatab_for_assay(isatab_files, filename)
         if assay_file:
             _add_data_files_from_isatab(client, assay_file, parent_id=assay_entity.id)
     maf_file = _maf_for_assay(

@@ -459,6 +459,7 @@ classes:
               - FASTA
               - SPECTRUM_LIBRARY
               - MS_IMAGE_DATA
+              - EXPERIMENTAL_DESIGN
               - OTHER
           metaseed_options: null
       file_format:
@@ -467,11 +468,11 @@ classes:
         examples:
         - value: Thermo RAW
       checksum:
-        description: MD5 checksum
+        description: Checksum of the file, MD5 or SHA-1 (PRIDE serves SHA-1)
         range: string
         examples:
         - value: d41d8cd98f00b204e9800998ecf8427e
-        pattern: ^[a-fA-F0-9]{32}$
+        pattern: ^([a-fA-F0-9]{32}|[a-fA-F0-9]{40})$
       file_size:
         description: File size in bytes
         range: integer
@@ -538,6 +539,7 @@ enums:
       FASTA: {}
       SPECTRUM_LIBRARY: {}
       MS_IMAGE_DATA: {}
+      EXPERIMENTAL_DESIGN: {}
       OTHER: {}
 annotations:
   metaseed_annotations: plain
@@ -579,12 +581,12 @@ annotations:
       field: pubmed_id
       pattern: ^[0-9]+$
     - name: ncbi_taxonomy_format
-      description: NCBI Taxonomy ID must be numeric
+      description: NCBI Taxonomy ID must be an NCBITaxon term
       applies_to:
       - Sample
       - Species
       field: ncbi_taxonomy_id
-      pattern: ^[0-9]+$
+      pattern: ^NCBITaxon:[0-9]+$
     - name: cv_accession_format
       description: CV accession must follow MS or MOD pattern
       applies_to:

@@ -40,9 +40,9 @@ classes:
           # accession; a platform that knows it originated it promotes this.
           metaseed_dcat: dct:source
       title:
-        description: A concise descriptive title for the investigation
+        description: A concise descriptive title for the investigation. Optional because MetaboLights titles
+          the study and can leave the investigation untitled (MTBLS533).
         range: string
-        required: true
         examples:
         - value: Metabolite profiling of Arabidopsis thaliana leaves under drought stress
         annotations:
@@ -52,9 +52,10 @@ classes:
               max_length: 500
           metaseed_dcat: dct:title
       description:
-        description: Detailed description of the investigation aims and scope
+        description: Detailed description of the investigation aims and scope. Optional because MetaboLights
+          describes the study, not the investigation; 12 of 25 public studies sampled on 261211 leave it
+          empty.
         range: string
-        required: true
         examples:
         - value: Untargeted LC-MS profiling of rosette leaves from well-watered and drought-stressed plants
             to identify metabolites that accumulate during dehydration
@@ -185,7 +186,9 @@ classes:
             value:
               enum:
               - mass spectrometry
+              - mass spectrometry assay
               - NMR spectroscopy
+              - NMR spectroscopy assay
               - capillary electrophoresis
           metaseed_options: null
       technology_platform:
@@ -204,8 +207,11 @@ classes:
             value:
               enum:
               - metabolite profiling
+              - metabolite profiling assay
               - targeted metabolite profiling
               - untargeted metabolite profiling
+              - targeted analysis
+              - untargeted analysis
               - lipidomics
               - fluxomics
           metaseed_options: null
@@ -373,7 +379,9 @@ classes:
               - extraction
               - chromatography
               - mass spectrometry
+              - NMR sample
               - NMR spectroscopy
+              - NMR assay
               - data transformation
               - metabolite identification
               - normalization
@@ -587,6 +595,7 @@ classes:
               - Submitted
               - In Preparation
               - In Press
+              - Accepted
           metaseed_options: null
     annotations:
       metaseed_ontology_term: mtbls:Publication
@@ -594,13 +603,18 @@ enums:
   Assay_technology_type:
     permissible_values:
       mass spectrometry: {}
+      mass spectrometry assay: {}
       NMR spectroscopy: {}
+      NMR spectroscopy assay: {}
       capillary electrophoresis: {}
   Assay_measurement_type:
     permissible_values:
       metabolite profiling: {}
+      metabolite profiling assay: {}
       targeted metabolite profiling: {}
       untargeted metabolite profiling: {}
+      targeted analysis: {}
+      untargeted analysis: {}
       lipidomics: {}
       fluxomics: {}
   Metabolite_reliability:
@@ -615,7 +629,9 @@ enums:
       extraction: {}
       chromatography: {}
       mass spectrometry: {}
+      NMR sample: {}
       NMR spectroscopy: {}
+      NMR assay: {}
       data transformation: {}
       metabolite identification: {}
       normalization: {}
@@ -631,6 +647,7 @@ enums:
       Submitted: {}
       In Preparation: {}
       In Press: {}
+      Accepted: {}
 annotations:
   metaseed_annotations: plain
   metaseed_ontology: mtbls

@@ -74,3 +74,33 @@ def test_study_live_smoke():
     if investigation:
         assert investigation.get("identifier") == "MTBLS1"
         assert isinstance(investigation.get("studies"), list)
+
+
+@pytest.mark.network
+@pytest.mark.parametrize("accession", ["MTBLS1", "MTBLS8183"])
+def test_a_public_study_imports_into_a_valid_dataset(accession):
+    """What MetaboLights serves for a public study must pass the metabolights
+    profile. The one gap allowed is a contact's e-mail address, which the public
+    web service withholds."""
+    from metaseed.metabolights import import_accession
+
+    issues = [
+        (i.field, str(i.message)[:120])
+        for i in import_accession(accession).validate().issues
+        if i.field != "email"
+    ]
+    assert not issues, issues
+
+
+@pytest.mark.network
+def test_an_assay_the_web_service_renames_keeps_its_samples():
+    """MTBLS366's ISA-JSON names its assay files differently from the files the
+    study holds; the import must still read each assay's samples."""
+    from metaseed.metabolights import import_accession
+
+    issues = [
+        (i.field, str(i.message)[:120])
+        for i in import_accession("MTBLS366").validate().issues
+        if i.field != "email"
+    ]
+    assert not issues, issues

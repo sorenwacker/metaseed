@@ -54,6 +54,20 @@ sample characteristic named `Organism`. The `organism_term` field is left unset:
 it is typed as an `ontology_term`, whose coercion resolves the value against OLS4
 and would make the otherwise network-free mapper issue a request per sample.
 
+## How MetaboLights' records are read
+
+MetaboLights' own records differ from the ISA model the profile follows in several ways. Measured on 261211 across 37 public studies, the importer reads them as follows (#558):
+
+- **People and publications** sit on the study, never on the investigation. They become the investigation's contacts and publications.
+- **The investigation's title and description** are empty in many studies (the description in 12 of 25 sampled), because MetaboLights describes the study. Both are optional in the profile.
+- **Controlled values** come in more than one capitalisation ("Extraction" and "extraction", "published" and "Published"). A value that differs from one the profile lists only in case takes the profile's spelling. The profile lists MetaboLights' own technology and measurement types ("mass spectrometry assay", "NMR spectroscopy assay", "untargeted analysis", "targeted analysis", "metabolite profiling assay"), the NMR protocol types ("NMR sample", "NMR assay") and the publication status "Accepted".
+- **Assay files.** The web service's ISA-JSON can name an assay file differently from the file the study holds (MTBLS366, MTBLS6863). When a named file does not exist and the study's `i_Investigation.txt` lists as many assay files as the ISA-JSON has assays, the assay takes the name at the same position. An assay's samples are the `Sample Name` values of its `a_*.txt` file, since the ISA-JSON leaves them empty, and its identifier is the file name without `.txt`.
+- **Quoted cells.** ISA-Tab allows a value in double quotes (MTBLS8183 quotes every InChI); the reader removes them.
+- **MAF placeholders and decimal commas.** "unknown" and "-" mean no value and leave the field empty, except the compound's name. A retention time or m/z written with a decimal comma (MTBLS581: `0,468433333`) is read as the number. A DOI written as `doi:10...` is stored without the prefix.
+- **Contact e-mail addresses** are withheld by the public web service, so an imported contact has none, and validation reports it.
+
+The live tests (`-m network`) import MTBLS1, MTBLS8183 and MTBLS366 and require the result to pass the profile apart from those e-mail addresses.
+
 ## Design choices
 
 - **Metadata, not raw data.** Spectra are *referenced*, never downloaded: each

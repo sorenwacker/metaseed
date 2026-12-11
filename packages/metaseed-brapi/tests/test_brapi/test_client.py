@@ -240,3 +240,21 @@ def test_a_connection_that_keeps_dropping_is_reported(monkeypatch) -> None:
 
     with pytest.raises(httpx.ConnectError):
         client.studies()
+
+
+@pytest.mark.network
+def test_a_reference_server_study_imports_into_a_valid_dataset():
+    """What the BrAPI reference server serves for study1 must pass the miappe
+    profile. Its observation units name germplasm1-3, which the server does not
+    serve (``/germplasm`` is empty on 261211); those references are the only
+    issues allowed, and only while the server serves no germplasm."""
+    from metaseed.brapi import import_brapi
+    from metaseed.brapi.client import BrapiClient
+
+    served = BrapiClient(BASE_URL).germplasm()
+    issues = [
+        (i.field, str(i.message)[:120])
+        for i in import_brapi(f"{BASE_URL}/studies/study1").validate().issues
+        if served or i.field != "biological_material_id"
+    ]
+    assert not issues, issues
