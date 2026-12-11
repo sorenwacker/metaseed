@@ -133,7 +133,28 @@ def to_fair_data_station_model_rdf(profile: ProfileSpec) -> str:
             _emit_property_definition(graph, field.name, field)
     _emit_skeleton_instances(graph, profile)
     serialized: str = graph.serialize(format="turtle")
-    return serialized
+    return _padded_for_seek_upload(serialized)
+
+
+#: Ruby's IO write buffer. SEEK 1.18 writes an uploaded model TTL to a Tempfile
+#: and reads it back by path without flushing; a write this long goes straight
+#: to disk, a shorter one stays in the buffer and the file reads as empty.
+_SEEK_UPLOAD_MIN_BYTES = 8192
+
+_PADDING_NOTE = (
+    "# Padding: SEEK 1.18 reads an uploaded model file before flushing it, so a "
+    "file under 8 KB arrives empty (create_from_fair_ds_ttl). This comment "
+    "changes nothing in the graph.\n"
+)
+
+
+def _padded_for_seek_upload(turtle: str) -> str:
+    """``turtle`` ending in a comment that brings it to at least 8 KB."""
+    shortfall = _SEEK_UPLOAD_MIN_BYTES - len(turtle.encode())
+    if shortfall <= 0:
+        return turtle
+    filler = max(shortfall - len(_PADDING_NOTE) - 3, 0)
+    return f"{turtle}{_PADDING_NOTE}# {'.' * filler}\n"
 
 
 #: The ISA levels SEEK derives Extended Metadata Types for, top down.
@@ -155,16 +176,19 @@ _EXTENDED_METADATA_LEVELS = (
 def _emit_skeleton_instances(graph: Graph, profile: ProfileSpec) -> None:
     """Emit one placeholder instance per ISA level, chained by ``jerm:hasPart``.
 
-    Each level is filled by the first entity whose JERM class is that level and
-    carries that entity's non-core fields. A level no entity fills is still
-    emitted, empty, so the chain SEEK walks positionally stays intact.
+    Each level carries the non-core fields of every entity whose JERM class is
+    that level, each name once: SEEK builds one type per level from the
+    predicates of every node of it (``query_all_annotations``), and the sync
+    fills that type for each such entity, so a second Assay entity's fields
+    need attributes there too (#521). A level no entity fills is still emitted,
+    empty, so the chain SEEK walks positionally stays intact.
     """
-    by_level: dict[str, EntityDefSpec] = {}
+    by_level: dict[str, list[EntityDefSpec]] = {}
     for name, entity in profile.entities.items():
         role = entity.seek.role if entity.seek else None
         level = entity_jerm_class(name, role, entity.ontology_term)
         if level in _EXTENDED_METADATA_LEVELS:
-            by_level.setdefault(level, entity)
+            by_level.setdefault(level, []).append(entity)
 
     parent: URIRef | None = None
     path = ""
@@ -190,12 +214,12 @@ def _emit_skeleton_instances(graph: Graph, profile: ProfileSpec) -> None:
         )
         if parent is not None:
             graph.add((parent, JERM.hasPart, uri))
-        filler = by_level.get(level)
-        if filler is not None:
-            for field in filler.fields:
-                if not is_seek_attribute(field):
-                    continue
-                graph.add((uri, URIRef(property_uri(field.name)), Literal("")))
+        for entity in by_level.get(level, []):
+            for field in entity.fields:
+                if is_seek_attribute(field):
+                    # A graph holds a triple once, so a name two entities
+                    # share stays one attribute.
+                    graph.add((uri, URIRef(property_uri(field.name)), Literal("")))
         parent = uri
 
 
