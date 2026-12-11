@@ -258,7 +258,7 @@ Validate a dataset with cross-entity reference-integrity checking (stricter than
 metaseed check dataset.json
 ```
 
-A dataset file the web interface, the MCP server or `metaseed hub pull-dataset` saved (one that records `profile`, `version` and `entities`) is checked against the profile version it records, unless `--profile` or `--version` is given, and each issue names the entity it belongs to; the result is the one the web interface's Validate gives for the same dataset (#548). Any other file is read as one record of the root entity of `--profile` (the default profile when omitted).
+A dataset file the web interface, the MCP server or `metaseed hub pull-dataset` saved (one that records `profile`, `version` and `entities`) is checked against the profile version it records, unless `--profile` or `--version` is given, and each issue names the entity it belongs to; the result is the one the web interface's Validate gives for the same dataset (#548). An entity the profile cannot place (no `_type`, a type the profile does not define, values its model cannot be built from) is an error of the file, named with its reason, so a file is never reported valid on the entities that loaded alone (#513). Any other file is read as one record of the root entity of `--profile` (the default profile when omitted).
 
 ### example
 

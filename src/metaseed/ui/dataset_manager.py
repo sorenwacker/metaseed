@@ -40,6 +40,37 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _unplaced_label(entity: dict[str, Any], reason: str) -> str:
+    """``Type (why)`` for a stored entity a load could not place."""
+    return f"{entity.get('_type') or 'an entity'} ({reason})"
+
+
+def refuse_unplaced(data: DatasetData) -> None:
+    """Refuse a dataset whose profile cannot place every entity it holds (#513).
+
+    Checked on a client of its own, before an import replaces the dataset that
+    is open: the load would drop such an entity, and the next save write the
+    loss into a file.
+
+    Raises:
+        ValueError: Naming each type the profile cannot place and why.
+    """
+    from metaseed.api.client import MetaseedClient
+
+    unplaced: list[str] = []
+    MetaseedClient(data.profile, data.version or None).load(
+        {"entities": data.entities},
+        on_skip=lambda skip: unplaced.append(
+            f"{skip.entity_type or 'an entity'} ({skip.reason})"
+        ),
+    )
+    if unplaced:
+        raise ValueError(
+            f"{len(unplaced)} entities cannot be placed in {data.profile} "
+            f"{data.version}: " + "; ".join(sorted(set(unplaced))[:5])
+        )
+
+
 class DatasetManager:
     """Manages dataset operations with DI support.
 
@@ -149,7 +180,12 @@ class DatasetManager:
         self._state.catalog_metadata = data.catalog_metadata
 
         facade = self._state.get_or_create_facade()
-        loaded_count = facade.load_from_dict(data.entities)
+        unplaced: list[str] = []
+        loaded_count = facade.load_from_dict(
+            data.entities,
+            lambda entity, reason: unplaced.append(_unplaced_label(entity, reason)),
+        )
+        self._state.unplaced = unplaced
 
         # Invalidate AppState cache to pick up new data
         self._state._invalidate_cache()
@@ -198,6 +234,7 @@ class DatasetManager:
         Returns:
             DatasetInfo summarizing the imported dataset.
         """
+        refuse_unplaced(data)
         loaded_count = self._restore_state_from_data(data)
         return DatasetInfo(
             name=data.name,
@@ -232,6 +269,13 @@ class DatasetManager:
         if error:
             raise ValueError(error)
 
+        if self._state.unplaced:
+            raise ValueError(
+                f"The open dataset holds {len(self._state.unplaced)} entities "
+                f"{self._state.profile} {self._state.version or ''} cannot place, "
+                "and saving would delete them from the file: "
+                + "; ".join(sorted(set(self._state.unplaced))[:5])
+            )
         data = self._build_dataset_data(name)
         result = self._repo.save(name, data)
         self._current = name
@@ -265,7 +309,7 @@ class DatasetManager:
             entity_count=loaded_count,
             modified=data.modified,
             created=data.created,
-            skipped_count=max(0, len(data.entities) - loaded_count),
+            skipped_count=len(self._state.unplaced),
             undeclared=self._undeclared_counts(),
         )
 

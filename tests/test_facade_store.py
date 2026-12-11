@@ -61,9 +61,10 @@ class _RecordingHandler(logging.Handler):
 def _loading(store, entities):
     """Load, returning the count and the warnings the store logged.
 
-    A handler on the module logger, so capture does not depend on root
-    propagation, which configure_logging disables for "metaseed"."""
-    logger = logging.getLogger("metaseed.engine.store")
+    A handler on the engine's logger, so capture does not depend on root
+    propagation, which configure_logging disables for "metaseed"; the flat
+    reader and the store both log below it."""
+    logger = logging.getLogger("metaseed.engine")
     handler = _RecordingHandler()
     previous_level = logger.level
     logger.addHandler(handler)

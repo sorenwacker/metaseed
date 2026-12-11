@@ -15,6 +15,7 @@ from typing import Any, Self
 from pydantic import BaseModel
 
 from metaseed.engine.documents import DocumentLoader, is_serialized, read_yaml
+from metaseed.engine.flat_format import UnplacedSink
 from metaseed.engine.helper import EntityHelper
 from metaseed.engine.node import EntityNode
 from metaseed.engine.store import EntityStore
@@ -357,7 +358,11 @@ class EntityGraph:
         """
         return self._store.to_dict()
 
-    def load_from_dict(self: Self, entities: list[dict[str, Any]]) -> int:
+    def load_from_dict(
+        self: Self,
+        entities: list[dict[str, Any]],
+        on_skip: UnplacedSink | None = None,
+    ) -> int:
         """Load entities from serialized data.
 
         Reconstructs the entity graph from a flat list of entity dictionaries.
@@ -373,11 +378,13 @@ class EntityGraph:
 
         Args:
             entities: List of entity dictionaries with _type metadata.
+            on_skip: Called with each entity that cannot be placed and why
+                (#513); without it the drop is only logged.
 
         Returns:
             Number of entities loaded.
         """
-        loaded = self._store.load_from_dict(entities)
+        loaded = self._store.load_from_dict(entities, on_skip)
         return loaded + self._load_embedded_children()
 
     def _load_embedded_children(self: Self) -> int:

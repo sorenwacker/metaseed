@@ -134,6 +134,9 @@ class AppState:
     spec_draft: ProfileSpec | None = None
     # Explicit dataset-level catalog metadata (DCAT title/description/publisher/…).
     catalog_metadata: CatalogMetadata | None = None
+    # The stored entities the last load could not place, each as "Type (why)".
+    # A save writes what loaded, so it is refused while any are held (#513).
+    unplaced: list[str] = field(default_factory=list)
     # The SEEK sync running in the background, if any: the page polls it for
     # progress and, once finished, for the result. See ``ui/routes/seek.py``.
     seek_sync: Any | None = None
@@ -429,3 +432,4 @@ class AppState:
         # Catalog metadata is dataset-specific display state; a reset back to the
         # overview must not carry a previous dataset's catalog forward.
         self.catalog_metadata = None
+        self.unplaced = []
