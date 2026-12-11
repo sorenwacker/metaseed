@@ -261,14 +261,29 @@ def _validated_yaml_profile(data: dict[str, Any], profile_path: Path) -> Profile
         raise SpecLoadError(f"Invalid profile {profile_path}: {e}") from e
 
 
+def profile_rule_problems(profile: ProfileSpec) -> list[str]:
+    """The validation-rule problems that keep ``profile`` from loading.
+
+    A predicate or presence condition naming a field its entity lacks. The
+    loader refuses a profile with any; ``save_spec`` refuses to write one
+    (#593), so what is saved is what loads.
+
+    Args:
+        profile: The profile to check.
+
+    Returns:
+        One message per problem; empty when the profile's rules load.
+    """
+    return profile_predicate_issues(profile) + profile_condition_issues(profile)
+
+
 def _check_loaded_profile(
     loaded_profile: ProfileSpec, profile_path: Path, label: str
 ) -> None:
     """The checks every loaded profile goes through, whatever its format."""
     _merge_rule_constraints_into_fields(loaded_profile)
 
-    rule_problems = profile_predicate_issues(loaded_profile)
-    rule_problems += profile_condition_issues(loaded_profile)
+    rule_problems = profile_rule_problems(loaded_profile)
     if rule_problems:
         # Loudly, once, at load: a predicate or condition naming a field that
         # does not exist is a rule decided before any record is seen, and
