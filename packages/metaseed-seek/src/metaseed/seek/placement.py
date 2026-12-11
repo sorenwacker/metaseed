@@ -29,6 +29,7 @@ from metaseed.seek.provision import cv_ids_for_entity
 from metaseed.seek.required_templates import (
     assay_kind,
     bound_assay_entities,
+    declared_for_empty_assay,
     lookup_titles,
     missing_template_message,
 )
@@ -507,7 +508,7 @@ def _reuse_assay(
         if marker:
             ctx.assay_id_by_identifier.setdefault(str(marker), existing)
     collection_id = ctx.study_collection_type.get(study_id)
-    entity_names = bound_assay_entities(ctx.profile, node)
+    entity_names = assay_entities(ctx, node)
     if not entity_names:
         owned = ctx.client.assay_sample_type_ids(existing).get(f"{title} - Sample Type")
         if owned is not None:
@@ -592,6 +593,20 @@ def _check_reused_link(
     )
 
 
+def assay_entities(ctx: SyncContext, node: Any) -> list[str]:
+    """The template-bound entities an Assay record becomes SEEK Assays of.
+
+    Those under the record; with none under it, the data-file template its
+    Assay entity declares, so it takes an empty Sample Type of that template
+    rather than the generated assay template, which only an Assay entity
+    declaring no data-file template needs (#544). Creation and reuse both ask here, so a re-push finds what the
+    first push made.
+    """
+    return bound_assay_entities(ctx.profile, node) or declared_for_empty_assay(
+        ctx.profile, node
+    )
+
+
 def place_assay(
     ctx: SyncContext,
     node: Any,
@@ -626,7 +641,7 @@ def place_assay(
         return existing
 
     collection_id = ctx.study_collection_type.get(study_id)
-    entity_names = bound_assay_entities(ctx.profile, node)
+    entity_names = assay_entities(ctx, node)
     # The profile Assay's own fields; every SEEK Assay it becomes carries them.
     metadata = extended_metadata_for(ctx, node, values)
     if not entity_names:

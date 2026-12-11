@@ -209,8 +209,9 @@ class TestTheProfileDescribesTheTemplate:
 
     def test_the_template_file_reproduces_the_installed_templates(self) -> None:
         # The same plan renders the download, so a fresh instance can be
-        # provisioned with the templates this profile expects to find, plus
-        # the generated assay template an Assay without materials needs (#497).
+        # provisioned with the templates this profile expects to find. Its
+        # Assay declares its own templates, so the file holds no generated
+        # one: an administrator uploads it unchanged (#544).
         doc = to_isa_template_json(_profile())
         by_title = {t["metadata"]["name"]: t for t in doc["data"]}
         assert set(by_title) == {
@@ -218,7 +219,6 @@ class TestTheProfileDescribesTheTemplate:
             "CropXR phenotyping observation unit",
             "CropXR phenotyping assay",
             "CropXR phenotyping data file",
-            "cropxr-mini assay - data file (1.0)",
         }
         assert (
             by_title["CropXR phenotyping assay"]["metadata"]["level"]
@@ -541,3 +541,75 @@ class TestTheSeekPageReflectsTheTemplates:
         assert cols["Input"].isa_tag == "input"
         assert cols["subject_id"].isa_tag == "sample"
         assert cols["title"].isa_tag == "sample_characteristic"
+
+
+def _with_an_assay_declaring_no_template() -> dict[str, Any]:
+    import copy
+
+    spec = copy.deepcopy(_SPEC)
+    spec["entities"]["Study"]["fields"].append(
+        {"name": "surveys", "type": "list", "items": "Survey"}
+    )
+    spec["entities"]["Survey"] = {
+        "fields": [_field("identifier"), _field("title")],
+        "seek": {"role": "Assay"},
+    }
+    return spec
+
+
+class TestAnAssayWithNothingUnderIt:
+    """SEEK gives every assay a Sample Type. An Assay record with no material or
+    data file under it takes an empty one of the data-file template its Assay
+    entity declares -- not a material one, which SEEK's ISA-JSON exporter
+    refuses empty -- so only an Assay entity declaring no data-file template
+    needs the generated ``assay - data file`` Template (#544)."""
+
+    def _empty_assay_dataset(self) -> MetaseedClient:
+        c = _dataset()
+        study = next(n for n in c.get_tree()[0].children)
+        c.create_entity(
+            "Assay",
+            {"identifier": "A2", "title": "assay two", "trait": "width"},
+            parent_id=study.id,
+            skip_validation=True,
+        )
+        return c
+
+    def test_it_gets_the_data_file_template_its_assay_entity_declares(self) -> None:
+        seek = _FakeSeek()
+        result = sync_dataset_to_seek(seek, self._empty_assay_dataset(), project_id="1")
+        assert not result.errors, result.errors
+        (empty,) = [a for a in _of_kind(seek, "assay") if a["title"] == "assay two"]
+        assert empty["template_id"] == "template-for-CropXR phenotyping data file"
+
+    def test_the_sync_requires_no_generated_template_for_it(self) -> None:
+        from metaseed.seek.required_templates import required_lookups
+
+        c = self._empty_assay_dataset()
+        profile = c.facade.profile_spec
+        lookups = required_lookups(profile, {}, c.get_tree(), {})
+        assert ("assay", None) not in lookups
+        assert [e.seek.template for _, e in lookups if e is not None].count(
+            "CropXR phenotyping data file"
+        ) == 2
+
+    def test_an_assay_entity_declaring_no_template_still_needs_the_generated_one(
+        self,
+    ) -> None:
+        from metaseed.seek.preview import build_model_preview
+
+        profile = MetaseedClient.from_spec(
+            _with_an_assay_declaring_no_template()
+        ).facade.profile_spec
+        names = [t["metadata"]["name"] for t in to_isa_template_json(profile)["data"]]
+        assert "cropxr-mini assay - data file (1.0)" in names
+        assert build_model_preview(profile).generated_template == (
+            "cropxr-mini assay - data file (1.0)"
+        )
+
+    def test_the_preview_names_no_generated_template_when_none_is_needed(
+        self,
+    ) -> None:
+        from metaseed.seek.preview import build_model_preview
+
+        assert build_model_preview(_profile()).generated_template is None

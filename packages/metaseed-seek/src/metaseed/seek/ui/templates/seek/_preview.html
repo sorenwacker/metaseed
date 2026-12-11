@@ -54,8 +54,8 @@
     </details>
     {% if preview.generated_template %}
     <p class="muted" style="font-size:0.8rem; margin:0.3rem 0 0.3rem 0.8rem;" data-testid="seek-preview-generated-template">
-        The ISA Templates file also holds <em>{{ preview.generated_template }}</em>: an Assay record with no
-        template-bound material or data file under it gets its Sample Type from this Template at sync time.</p>
+        The ISA Templates file also holds <em>{{ preview.generated_template }}</em>: an Assay whose entity declares no
+        template-bound material or data file gets its Sample Type from this Template at sync time.</p>
     {% endif %}
 
     <details data-testid="seek-preview-extended-metadata" style="margin-top:0.5rem;">

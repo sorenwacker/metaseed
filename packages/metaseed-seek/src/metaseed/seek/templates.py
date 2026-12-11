@@ -25,9 +25,11 @@ from typing import TYPE_CHECKING, Any
 
 from metaseed.seek.isa_types import (
     entity_level,
+    is_template_bound,
     sample_type_attribute_plans,
 )
 from metaseed.seek.roles import sample_role_entities
+from metaseed.specs.ordering import child_entity_types
 
 if TYPE_CHECKING:
     from metaseed.seek.isa_types import AttributePlan
@@ -213,6 +215,31 @@ def entities_by_level(profile: ProfileSpec) -> dict[str, list[str]]:
     return grouped
 
 
+def declared_data_file_entity(profile: ProfileSpec, entity_type: str) -> str | None:
+    """The first template-bound data-file entity an Assay entity declares.
+
+    An Assay record with nothing under it takes an empty Sample Type of this
+    template. Not a material template: SEEK's ISA-JSON exporter raises "There
+    are no samples in ..." on an assay whose material type is empty, and lists
+    an empty data-file type as no data files. Only an Assay entity declaring no
+    data-file template needs the generated ``assay - data file`` one (#544).
+    """
+    for name in child_entity_types(profile).get(entity_type, []):
+        entity = profile.entities.get(name)
+        if is_template_bound(entity) and entity_level(entity) == "assay":
+            return name
+    return None
+
+
+def needs_generated_assay_template(profile: ProfileSpec) -> bool:
+    """Whether an Assay entity of ``profile`` declares no data-file template."""
+    return any(
+        declared_data_file_entity(profile, name) is None
+        for name, entity in profile.entities.items()
+        if entity.seek and entity.seek.role == "Assay"
+    )
+
+
 def seek_level_for(level: str, plans: list[AttributePlan]) -> str:
     """The SEEK template ``level`` for one level of the chain.
 
@@ -325,12 +352,13 @@ def templates_by_entity(
             for name in by_level.get(level, []):
                 add(order, level, name)
                 order += 1
-        if any(e.seek and e.seek.role == "Assay" for e in profile.entities.values()):
+        if needs_generated_assay_template(profile):
             # SEEK gives every assay that is not a stream a Sample Type. An
-            # Assay record with no template-bound material or data file under
-            # it gets one built from the generated assay template, decided per
-            # record (``place_assay``); without it here the download lacked a
-            # Template the sync then asked for (#497).
+            # Assay record with nothing under it takes the data-file template
+            # its Assay entity declares; one whose entity declares none takes
+            # the generated assay template (``place_assay``). Without it here the
+            # download lacked a Template the sync then asked for (#497); with
+            # it always, CropXR's files carried one nobody uses (#544).
             add(order, "assay", None)
         return templates
 

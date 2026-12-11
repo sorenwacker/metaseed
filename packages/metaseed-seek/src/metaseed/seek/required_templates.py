@@ -22,6 +22,7 @@ from metaseed.seek.payloads import ASSAY_CLASS_IDS
 from metaseed.seek.roles import jerm_class_in_profile
 from metaseed.seek.templates import (
     AmbiguousTemplateError,
+    declared_data_file_entity,
     find_template_id,
     sample_chain_entities,
     seek_level_for,
@@ -93,8 +94,9 @@ def required_lookups(
     """(chain level, entity) of every Template lookup the sync makes, in walk order.
 
     A Study needs its Source and Sample Collection Templates; an Assay record
-    one per template-bound material or data-file entity under it, or the
-    generated assay Template when it has none; a STREAM record none.
+    one per template-bound material or data-file entity under it; with none
+    under it, the data-file entity its Assay entity declares, or the generated
+    assay Template when it declares none (#544); a STREAM record none.
     """
     chain = sample_chain_entities(profile)
     lookups: list[tuple[str, EntityDefSpec | None]] = []
@@ -108,7 +110,9 @@ def required_lookups(
         elif jerm == "Assay":
             values = values_by_node.get(node.id, {})
             if assay_kind(values)[0] != ASSAY_CLASS_IDS["STREAM"]:
-                names = bound_assay_entities(profile, node)
+                names = bound_assay_entities(profile, node) or declared_for_empty_assay(
+                    profile, node
+                )
                 if not names:
                     lookups.append(("assay", _chain_entity(profile, chain, 2)))
                 for name in names:
@@ -144,3 +148,9 @@ def missing_templates(
         if found is None:
             errors.append((f"template:{level}", missing_template_message(titles[0])))
     return errors
+
+
+def declared_for_empty_assay(profile: ProfileSpec, node: Any) -> list[str]:
+    """The data-file entity an empty Assay record's entity declares, if any."""
+    name = declared_data_file_entity(profile, node.entity_type)
+    return [name] if name else []
