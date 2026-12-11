@@ -19,6 +19,7 @@ from metaseed.dcat.model import (
     DcatContactPoint,
     DcatDataset,
 )
+from metaseed.dcat.publications import related_iris
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -96,9 +97,17 @@ def build_dcat_dataset(
 
     # Collect derived values keyed by the DCAT term each field is annotated with.
     derived: dict[str, Any] = {}
+    related: list[str] = []
     for field in root_fields:
         if field.dcat and root.get(field.name) not in _EMPTY:
             derived[field.dcat] = root[field.name]
+            if field.dcat == "dct:relation":
+                # Every relation field counts, written as IRIs (#576).
+                related += [
+                    iri
+                    for iri in related_iris(field, root[field.name])
+                    if iri not in related
+                ]
 
     def d(term: str) -> Any:
         return derived.get(term)
@@ -136,7 +145,7 @@ def build_dcat_dataset(
         if cm and cm.keywords
         else _as_str_list(d("dcat:keyword")),
         themes=list(cm.themes) if cm and cm.themes else _as_str_list(d("dcat:theme")),
-        related=_as_str_list(d("dct:relation")),
+        related=related,
         source=_as_str_list(d("dct:source")),
         conforms_to=_as_str_list(d("dct:conformsTo")),
     )

@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- **The DCAT record names related publications as IRIs** (#576). A DOI became the text `"doi:10.1234/x"`, an ENA PubMed ID the text `"38123456"`, and an ISA publication the Python text of the whole record; DCAT-AP requires an IRI. DOIs now become `https://doi.org/...`, PubMed IDs `https://pubmed.ncbi.nlm.nih.gov/.../`, and a value naming neither is left out.
 - **`spec_export` and `metaseed spec export` write only a `.md` or `.xlsx` file, matching the format** (#572). The file holds the draft's own text, which an agent sets, so a file of any suffix could be one another program runs, such as a `.pth` file that Python executes at every start.
 - **`metaseed.ui.services.spec_documentation` still imports** (#573). The exporter moved to `metaseed.specs.documentation`; the old path re-exports it, since scripts allowing any metaseed below 1 import it.
 - **Check SEEK names a profile's own clashing columns** instead of reporting that every column gets its own terms: on a SEEK with no vocabulary of the title, SEEK creates one from the first column's terms and gives it to both.

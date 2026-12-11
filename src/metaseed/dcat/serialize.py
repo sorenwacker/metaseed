@@ -242,7 +242,10 @@ def _add_dataset(graph: Graph, dataset: DcatDataset) -> Node:
     for theme in dataset.themes:
         graph.add((node, DCAT.theme, _uri_or_literal(theme)))
     for relation in dataset.related:
-        graph.add((node, DCTERMS.relation, _uri_or_literal(relation)))
+        # DCAT-AP requires an IRI; the resolver writes one, and a value a caller
+        # set that is none is left out rather than written as text (#576).
+        if "://" in relation and _iri_ok(relation):
+            graph.add((node, DCTERMS.relation, URIRef(relation)))
     _add_provenance(graph, node, dataset)
     _add_agents(graph, node, dataset)
     if dataset.contact_point:

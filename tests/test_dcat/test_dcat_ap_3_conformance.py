@@ -131,12 +131,12 @@ def test_a_health_ri_dataset_without_a_title_violates_its_shapes() -> None:
 EXPECTED_EXPORT_VIOLATIONS = {
     "darwin-core/1.0": {"title", "description"},  # #577
     "dissco/0.4": {"title", "description"},  # #577
-    "ena/1.0": {"relation"},  # #576
+    "ena/1.0": set(),
     "health-ri-core/2.0": set(),
     "isa/1.0": set(),
     "metabolights/1.0": set(),
     "miappe/1.1": {"title", "description"},  # #577
-    "miappe/1.2": {"relation"},  # #576
+    "miappe/1.2": set(),
     "pride/1.0": {"source"},  # #580
     "pride/2.0": {"source"},  # #580
     "rembi/1.5": {"title", "description"},  # #577
