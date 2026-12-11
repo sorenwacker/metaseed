@@ -27,6 +27,7 @@ from metaseed.specs.schema import (
     ValidationRuleSpec,
     identifying_field,
 )
+from metaseed.specs.spec_yaml import load_spec_yaml
 from metaseed.specs.versioning import check_profile_version
 from metaseed.utils.text import to_snake_case
 
@@ -315,7 +316,7 @@ class SpecBuilder:
             ValueError: If the YAML is malformed or fails schema validation.
         """
         try:
-            data = yaml.safe_load(text)
+            data = load_spec_yaml(text)
         except yaml.YAMLError as exc:
             raise ValueError(f"Invalid YAML: {exc}") from exc
         try:

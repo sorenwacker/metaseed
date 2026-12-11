@@ -298,8 +298,13 @@ def seek_import_templates(
     import json
 
     from metaseed.seek.definitions import apply_isa_templates
+    from metaseed.specs.spec_yaml import load_spec_yaml
 
-    document = yaml.safe_load(profile.read_text(encoding="utf-8"))
+    try:
+        document = load_spec_yaml(profile.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        echo_error(f"{profile} is not a readable profile: {exc}")
+        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     entries: list[dict[str, Any]] = []
     for path in templates:
         entries.extend(json.loads(path.read_text(encoding="utf-8"))["data"])

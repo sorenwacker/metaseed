@@ -94,6 +94,19 @@ Extra inputs are not permitted
 
 Nothing branches on `spec_version` at runtime: it is declarative, so a 0.7 construct in a spec declaring 0.5 is read normally.
 
+## Repeated keys
+
+A mapping in a profile document may name each key once. YAML parsers commonly keep the last of two equal keys and drop the first without a message, so a hand edit that adds `isa_tag: input` below an existing `isa_tag: protocol` would otherwise load as `isa_tag: input`. Metaseed refuses such a document instead, with an error that names the key and the lines of both occurrences:
+
+```
+SpecLoadError: Failed to parse profile /path/to/profile.yaml: while constructing a mapping
+  in "<unicode string>", line 12, column 9
+found repeated key 'isa_tag' (first on line 14)
+  in "<unicode string>", line 15, column 9
+```
+
+The rule applies to every profile or specification document metaseed reads, through one parser, `load_spec_yaml` in `metaseed.specs.spec_yaml`: a `profile.yaml` or `profile.linkml.yaml` in a specs directory, the spec builder's **Import YAML** and its YAML editor, `metaseed spec import` and every `metaseed spec` command that opens a draft, the MCP tool `spec_import_yaml`, `EntityGraph.from_yaml`, `metaseed migrate-specs`, `metaseed seek import-templates`, and the local profiles `metaseed hub profiles` compares with the hub's. Each reports the error in its own way: the spec builder shows it, the command line prints it and exits with an input error (`metaseed migrate-specs` lists the file as unreadable), the MCP tool returns it as `{"error": ...}`, and a profile in a specs directory does not load, so every command or page that needs it shows the `SpecLoadError`. YAML merge keys (`<<: *anchor`) are not repeated keys; a key written next to a merge overrides the merged value as YAML defines. Dataset files are not read through this parser.
+
 ## Profile Versioning
 
 A spec carries two independent version fields. They are easy to confuse, so state which one is meant:

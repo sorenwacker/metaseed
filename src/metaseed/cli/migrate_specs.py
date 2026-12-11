@@ -28,6 +28,7 @@ from typing import Any
 
 import yaml
 
+from metaseed.specs.spec_yaml import load_spec_yaml
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 
 RULE_CONFORMING = "already MAJOR.MINOR or MAJOR.MINOR.PATCH"
@@ -405,7 +406,7 @@ def plan_spec_version_migration(files: list[Path]) -> list[SpecVersionMigration]
     for path in files:
         try:
             content = path.read_text(encoding="utf-8")
-            document = yaml.safe_load(content)
+            document = load_spec_yaml(content)
         except (OSError, yaml.YAMLError) as exc:
             migrations.append(
                 SpecVersionMigration(

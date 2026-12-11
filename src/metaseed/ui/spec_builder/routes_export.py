@@ -21,6 +21,7 @@ from fastapi.templating import Jinja2Templates
 
 from metaseed.specs.linkml import profile_from_document
 from metaseed.specs.schema import ProfileSpec
+from metaseed.specs.spec_yaml import load_spec_yaml
 
 from ..helpers.spec_builder_helpers import spec_to_yaml
 from ..routes.explore import documentation_download
@@ -234,7 +235,7 @@ def register_export_routes(  # noqa: C901
         try:
             content = await request.body()
             yaml_content = content.decode("utf-8")
-            data = yaml.safe_load(yaml_content)
+            data = load_spec_yaml(yaml_content)
 
             if not isinstance(data, dict):
                 raise HTTPException(
@@ -285,7 +286,7 @@ def register_export_routes(  # noqa: C901
         try:
             content = await file.read()
             yaml_content = content.decode("utf-8")
-            data = yaml.safe_load(yaml_content)
+            data = load_spec_yaml(yaml_content)
 
             if not isinstance(data, dict):
                 raise HTTPException(

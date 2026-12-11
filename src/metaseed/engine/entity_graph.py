@@ -522,11 +522,9 @@ class EntityGraph:
         Example:
             >>> graph = EntityGraph.from_yaml("my-custom-spec.yaml")
         """
-        import yaml
+        from metaseed.specs.spec_yaml import load_spec_yaml
 
-        path = Path(path)
-        with path.open() as f:
-            data = yaml.safe_load(f)
+        data = load_spec_yaml(Path(path).read_text(encoding="utf-8"))
 
         spec = ProfileSpec(**data)
         return cls(spec.name, spec=spec)
