@@ -104,6 +104,20 @@ def _uri_or_literal(value: str) -> Node:
     return URIRef(value) if "://" in value and _iri_ok(value) else Literal(value)
 
 
+def _add_typed(
+    graph: Graph, subject: Node, predicate: URIRef, value: Node, cls: URIRef
+) -> None:
+    """Link ``value`` and give it the class DCAT-AP requires of it (#578).
+
+    A SHACL validator reads a value's class only from an ``rdf:type`` in the
+    graph, so an IRI is typed where it is linked. A literal cannot be typed and
+    is linked as it is.
+    """
+    graph.add((subject, predicate, value))
+    if isinstance(value, URIRef):
+        graph.add((value, RDF.type, cls))
+
+
 def _identifies(agent: DcatAgent | None) -> TypeGuard[DcatAgent]:
     """Whether an agent carries anything that identifies it.
 
@@ -164,7 +178,13 @@ def _add_distribution(graph: Graph, dist: DcatDistribution) -> Node:
     if dist.byte_size is not None:
         graph.add((node, DCAT.byteSize, Literal(dist.byte_size)))
     if dist.license:
-        graph.add((node, DCTERMS.license, _uri_or_literal(dist.license)))
+        _add_typed(
+            graph,
+            node,
+            DCTERMS.license,
+            _uri_or_literal(dist.license),
+            DCTERMS.LicenseDocument,
+        )
     if dist.checksum:
         cs = BNode()
         graph.add((cs, RDF.type, SPDX.Checksum))
@@ -195,7 +215,9 @@ def _add_provenance(graph: Graph, node: Node, dataset: DcatDataset) -> None:
         graph.add((node, DCTERMS.source, URIRef(origin)))
         graph.add((node, PROV.wasDerivedFrom, URIRef(origin)))
     for standard in dataset.conforms_to:
-        graph.add((node, DCTERMS.conformsTo, _uri_or_literal(standard)))
+        _add_typed(
+            graph, node, DCTERMS.conformsTo, _uri_or_literal(standard), DCTERMS.Standard
+        )
 
 
 def _add_landing_page(graph: Graph, node: Node, url: str) -> None:
@@ -236,7 +258,13 @@ def _add_dataset(graph: Graph, dataset: DcatDataset) -> Node:
     if dataset.license:
         graph.add((node, DCTERMS.license, _uri_or_literal(dataset.license)))
     if dataset.access_rights:
-        graph.add((node, DCTERMS.accessRights, _uri_or_literal(dataset.access_rights)))
+        _add_typed(
+            graph,
+            node,
+            DCTERMS.accessRights,
+            _uri_or_literal(dataset.access_rights),
+            DCTERMS.RightsStatement,
+        )
     if dataset.landing_page:
         _add_landing_page(graph, node, dataset.landing_page)
     for keyword in dataset.keywords:
@@ -265,7 +293,9 @@ def _add_catalog(graph: Graph, catalog: DcatCatalog) -> Node:
     if catalog.description:
         graph.add((node, DCTERMS.description, Literal(catalog.description)))
     if catalog.homepage:
-        graph.add((node, FOAF.homepage, _safe_uriref(catalog.homepage)))
+        _add_typed(
+            graph, node, FOAF.homepage, _safe_uriref(catalog.homepage), FOAF.Document
+        )
     if _identifies(catalog.publisher):
         graph.add((node, DCTERMS.publisher, _add_agent(graph, catalog.publisher)))
     for dataset in catalog.datasets:

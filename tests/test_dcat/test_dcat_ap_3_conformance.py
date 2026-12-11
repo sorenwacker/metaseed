@@ -137,8 +137,12 @@ EXPECTED_EXPORT_VIOLATIONS = {
     "metabolights/1.0": set(),
     "miappe/1.1": {"title", "description"},  # #577
     "miappe/1.2": set(),
-    "pride/1.0": {"source"},  # #578: value not typed dcat:Dataset
-    "pride/2.0": {"source"},  # #578: value not typed dcat:Dataset
+    "pride/1.0": {
+        "source"
+    },  # the source record is not typed; see dcat.md, Typed values
+    "pride/2.0": {
+        "source"
+    },  # the source record is not typed; see dcat.md, Typed values
     "rembi/1.5": {"title", "description"},  # #577
     "seek/1.0": {"title", "description"},  # #577
     "seek-ready-template/1.0": {"title", "description"},  # #577
@@ -215,11 +219,11 @@ def _published() -> object:
     )
 
 
-#: A published record today (#578: access rights untyped).
-EXPECTED_PUBLISHED_VIOLATIONS = {"accessRights"}
+#: A published record today.
+EXPECTED_PUBLISHED_VIOLATIONS: set[str] = set()
 
-#: A catalogue page today (#578: homepage untyped).
-EXPECTED_CATALOGUE_VIOLATIONS = {"accessRights", "homepage"}
+#: A catalogue page today.
+EXPECTED_CATALOGUE_VIOLATIONS: set[str] = set()
 
 
 def test_a_published_record_against_dcat_ap_3() -> None:
