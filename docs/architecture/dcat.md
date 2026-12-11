@@ -94,6 +94,17 @@ When neither the dataset nor the caller supplies an identifier, the card has non
 fact for a provenance reader. One model field drives both so they cannot drift.
 `dct:isVersionOf` is reserved for the narrower case of a straight copy.
 
+### Related publications
+
+A field annotated `dct:relation` names publications, and DCAT-AP requires each to be an IRI (#576). The resolver writes every value as one:
+
+- a URL stays as it is;
+- a DOI, written `doi:10.1234/x`, `10.1234/x` or as a `doi.org` URL, becomes `https://doi.org/10.1234/x`;
+- a PubMed ID becomes `https://pubmed.ncbi.nlm.nih.gov/<id>/`. A `pmid:` prefix marks one anywhere; a bare number counts as one only in a field whose name or ontology term names PubMed (ENA's `pubmed_ids`, `SRA:pubmed_id`), since elsewhere a number identifies nothing;
+- a nested publication record (ISA's `Publication`) contributes its DOI, else its PubMed ID.
+
+A value that is none of these, a citation written out as text for example, is left out of the record rather than written as a string DCAT-AP rejects.
+
 ## RDF serialization
 
 `metaseed.dcat.serialize` turns the model into RDF — `to_turtle()` and
