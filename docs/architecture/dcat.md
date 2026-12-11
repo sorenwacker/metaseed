@@ -200,4 +200,4 @@ landing page) is the remaining export step (#30).
   depend on where a dataset is hosted, so they come from the serving layer
   (e.g. metaseed-hub), not the core exporter. `mediaType`, `format`,
   `byteSize`, and `dcat:Checksum` are computed from the emitted file.
-- SHACL/DCAT-AP validation is not run at export time. `tests/test_dcat/test_shacl_conformance.py` checks exported and published records against the vendored DCAT-AP shapes (#29).
+- SHACL validation is not run at export time. Tests check the output instead. `tests/test_dcat/test_dcat_ap_3_conformance.py` validates every shipped example's export, a published record and a catalogue page against the DCAT-AP 3.0.1 shapes, and the health-ri-core export against the Health-RI core 2.0 shapes; the violations each record has today are pinned there with the issue that fixes them, so a new violation and a fixed one both fail the test. `tests/test_dcat/test_shacl_conformance.py` checks one record against the earlier DCAT-AP 2.x shapes (#29).
