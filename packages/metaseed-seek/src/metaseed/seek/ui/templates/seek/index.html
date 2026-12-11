@@ -118,12 +118,16 @@
             </div>
         </div>
 
-        <div style="margin-top:0.9rem; padding-top:0.8rem; border-top:1px dashed var(--border, #ddd);">
+        <div style="margin-top:0.9rem; padding-top:0.8rem; border-top:1px dashed var(--border, #ddd);"
+             data-testid="seek-emt-route-json">
             <div style="font-size:0.9rem;"><strong>Extended Metadata Types</strong> — the fields a Study
                 or Assay carries in SEEK, and the nested types a group of them fills. Only an
-                <strong>administrator</strong> can add them, one JSON file per type, and each file must name
-                its vocabularies and nested types by their ids on this SEEK, so the files are built for the
-                connected instance.</div>
+                <strong>administrator</strong> can add them, by one of two routes.</div>
+            <div style="font-size:0.9rem; margin-top:0.4rem;"><strong>One JSON file per type</strong> keeps
+                the profile's types, Controlled Vocabularies and nested types, and takes two rounds: each file
+                must name its vocabularies and nested types by their ids on this SEEK, so the files are built
+                for the connected instance, and the types that link a nested type are offered once the nested
+                types are installed.</div>
             <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; margin-top:0.5rem;">
                 <button type="button" class="btn btn-secondary" data-testid="seek-emt-check"
                         hx-get="{{ base_url }}/seek/extended-metadata" hx-include="#seek-profile,#seek-version"
@@ -131,12 +135,16 @@
                 <span class="muted" style="font-size:0.8rem;">for the profile and version selected above</span>
             </div>
             <div id="seek-emt-list" style="margin-top:0.5rem;"></div>
-        </div>
+        <!-- /seek-emt-route-json --></div>
 
-        <div style="margin-top:0.9rem; padding-top:0.8rem; border-top:1px dashed var(--border, #ddd);">
-            <div style="font-size:0.9rem;"><strong>Extended Metadata</strong> — the custom fields on
-                Investigation, Study and Assay. SEEK only lets an <strong>administrator</strong> add
-                these, and not over the API, so download them as a file and pass it to your admin.</div>
+        <div style="margin-top:0.9rem; padding-top:0.8rem; border-top:1px dashed var(--border, #ddd);"
+             data-testid="seek-emt-route-fds">
+            <div style="font-size:0.9rem;"><strong>Or one FAIR Data Station file</strong>: one upload, a flat
+                model. SEEK builds the types itself, one per ISA level, titled
+                <em>FDS Study - &lt;profile&gt; &lt;version&gt;</em> and <em>FDS Assay - &lt;profile&gt; &lt;version&gt;</em>
+                (one Assay type for every assay entity), every attribute a String: no Controlled Vocabularies
+                and no nested types. The sync fills these types where the profile's own types are not on
+                the SEEK.</div>
             <form action="{{ base_url }}/seek/model-ttl" method="get"
                   style="display:flex; gap:0.6rem; align-items:flex-end; flex-wrap:wrap; margin-top:0.5rem;">
                 {# Mirrors the profile and version chosen above, so this cannot
@@ -149,9 +157,11 @@
             </form>
             <p class="muted" style="font-size:0.8rem; margin-top:0.4rem;">
                 Then, as a SEEK admin: <em>Server administration → Extended Metadata Types → New</em>,
-                pick the <strong>FAIR DS TTL</strong> tab, upload the file, and confirm on the preview.
+                pick the <strong>FAIR Data Station RDF file</strong> tab, upload the file, and confirm on the
+                preview. SEEK shows that tab only once an administrator has enabled <em>FAIR Data Station</em>
+                under <em>Enable/disable features</em>, which needs <em>ISA</em> and <em>Observation Units</em>.
             </p>
-        </div>
+        <!-- /seek-emt-route-fds --></div>
 
         <div style="margin-top:0.9rem; padding-top:0.8rem; border-top:1px dashed var(--border, #ddd);">
             <div style="font-size:0.9rem;"><strong>ISA Templates</strong> — SEEK's ISA-JSON exporter

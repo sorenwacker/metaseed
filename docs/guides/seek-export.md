@@ -85,11 +85,11 @@ SEEK's ISA-JSON exporter reads each Sample Type's ISA **Template**, and
 Templates can only be installed by a SEEK administrator — not over the API. The
 page's **Download ISA Templates (.json) →** button produces the file for the
 selected profile and version, named with both (`cropxr-combined-isa-templates_3_0_0.json`), so downloads of two versions do not overwrite each other; a SEEK admin uploads it under **Server admin →
-Enable/disable features → Add default Templates**, where it runs as a background
-job. The button appears only while *Compliance with ISA-JSON schemas* is enabled
+Enable/disable features → Add default Templates** (`/templates/default_templates`), where it runs as a background
+job. SEEK 1.18 has no upload entry under its **Templates** menu. The button appears only while *Compliance with ISA-JSON schemas* is enabled
 on that page. Re-uploading is safe: existing Templates are kept.
 
-The file holds every Template the sync looks up, in chain order and, within one level, in the order the profile declares its entities, so two downloads of the same profile are byte-identical and a drift check against a fresh download reports only real changes. For a profile whose entities name installed Templates (below), that is one Template per such entity, plus the generated `<profile> assay - data file (<version>)` only when an Assay entity declares no template-bound data-file entity. SEEK gives every assay that is not an assay stream a Sample Type ("The assay is missing a sample type"). An Assay record with nothing under it gets an empty Sample Type of the data-file template its Assay entity declares; not of a material template, because SEEK's ISA-JSON export fails on an assay whose material Sample Type holds no samples ("There are no samples in ..."), while an empty data-file type exports as no data files. A profile whose every Assay declares a data-file template therefore needs no generated one, and the file holds only Templates the profile names; it uploads unchanged under *Templates -> populate*. The page names the generated Template, when there is one, below the list of Sample Types (#544).
+The file holds every Template the sync looks up, in chain order and, within one level, in the order the profile declares its entities, so two downloads of the same profile are byte-identical and a drift check against a fresh download reports only real changes. For a profile whose entities name installed Templates (below), that is one Template per such entity, plus the generated `<profile> assay - data file (<version>)` only when an Assay entity declares no template-bound data-file entity. SEEK gives every assay that is not an assay stream a Sample Type ("The assay is missing a sample type"). An Assay record with nothing under it gets an empty Sample Type of the data-file template its Assay entity declares; not of a material template, because SEEK's ISA-JSON export fails on an assay whose material Sample Type holds no samples ("There are no samples in ..."), while an empty data-file type exports as no data files. A profile whose every Assay declares a data-file template therefore needs no generated one, and the file holds only Templates the profile names; it uploads unchanged through *Add default Templates*. The page names the generated Template, when there is one, below the list of Sample Types (#544).
 
 SEEK links each Controlled Vocabulary column of an uploaded Template to the vocabulary titled like the column: *Add default Templates* reuses an instance vocabulary of that title whatever terms it holds (`find_by(title:)`, which sets no order; Check SEEK compares the oldest), and creates one from the column's terms only when none exists. The file has no field that names another vocabulary. On one instance, every Template column of one name therefore shares one vocabulary. The download, `metaseed seek isa-templates` and the page refuse a profile in which two template columns share a name but list different terms, naming both columns and their terms, and `metaseed spec validate` warns of it; rename one of the columns. *Sync* is not refused, since Templates installed another way can link each column to its own vocabulary. Terms in another order are the same vocabulary. Before uploading, **Check SEEK** beside the download lists every column whose title names a vocabulary on the connected instance with other terms, with both term lists, since SEEK would install the column with the instance's terms (#521).
 
@@ -103,17 +103,34 @@ A title the sync looks up must belong to one Template. Where several Templates c
 
 #### Install the Extended Metadata Types (one admin step per profile)
 
-A Study or Assay entity that names a type (`seek: {extended_metadata: <title>}`) sends its fields to SEEK as that Extended Metadata Type, and a prefix group of its fields fills a nested type. Only a SEEK administrator can create these types, by uploading one JSON file per type under **Server administration → Extended Metadata Types → New**, on the *JSON file* tab. SEEK requires the file to name each vocabulary and each nested type by its id on that instance, so the SEEK page builds the files for the connected instance:
+A Study or Assay entity that names a type (`seek: {extended_metadata: <title>}`) sends its fields to SEEK as that Extended Metadata Type, and a prefix group of its fields fills a nested type. Only a SEEK administrator can create these types. SEEK 1.18 offers two routes, and the SEEK page offers both: one JSON file per type, which keeps the profile's types, vocabularies and nested types but takes two upload rounds, and one FAIR Data Station file, which takes one upload but builds a flat model (below).
+
+The JSON route uploads one file per type under **Server administration → Extended Metadata Types → New**, on the *JSON file* tab. SEEK requires the file to name each vocabulary and each nested type by its id on that instance, so a type's file can only be built once the nested types it links exist there, and the SEEK page builds the files for the connected instance in two rounds:
 
 1. **Set up Controlled Vocabularies** (or **Set up Sample Types**) in step 1 also creates the vocabularies the types use.
-2. Under **Extended Metadata Types**, press **Check SEEK**. The list shows every type the profile needs, nested types first, each marked *installed* (with its id on the instance), *ready* (with a download), or *waiting* (naming the vocabulary or nested type that must exist first).
-3. Download each *ready* file and upload it in SEEK. After the nested types are uploaded, press **Check SEEK** again: the Study and Assay types that link them become *ready*, their files carrying the ids of the nested types just installed.
+2. Under **Extended Metadata Types**, press **Check SEEK**. The list shows every type the profile needs, nested types first, each with its upload round and marked *installed* (with its id on the instance), *ready* (with a download), or *waiting* (naming the vocabulary or nested type that must exist first).
+3. Round 1: download each *ready* file and upload it in SEEK. These are the nested types and the types that link none.
+4. Round 2: press **Check SEEK** again. The Study and Assay types that link a nested type become *ready*, their files carrying the ids of the nested types just installed; download and upload them.
 
-`metaseed seek extended-metadata -p <profile> -v <version> -o <dir>` does the same from the command line: it writes the *ready* files to `<dir>`, one per type, and lists the others with their state.
+Each file name starts with its round (`1-nested_location.json`, `2-cropxr_combined_study_3_0_0.json`), so a set of files handed from the person who downloads to the administrator who uploads sorts in upload order. A round-2 file is offered only after round 1 is installed on the connected SEEK, because it carries the ids round 1 received there.
+
+`metaseed seek extended-metadata -p <profile> -v <version> -o <dir>` does the same from the command line: it writes the *ready* files to `<dir>`, one per type, under the same names, and lists the others with their state.
 
 A type holds the entity's fields that become SEEK attributes and are not the record's own (title, description, a Study's experimentalists, an Assay's class, type and tags): the fields the sync fills. The record's own fields go on the record: the sync creates a Study with its title, description and experimentalists, and an Assay with its title and description, then sets the Assay's tags, which SEEK's ISA Assay form does not take, through the API. A field in a prefix group (`seek.extended_metadata_groups: {access: data_access_protocol}`) goes into the nested type under its name without the prefix (`access_commercial_use` becomes `commercial_use`), and the type links the nested type through an attribute named after the group's value. The nested type's title is that name without a trailing `_m` (`location_m` links a type titled `location`). A field's own SEEK attribute type (`seek_attribute_type: Text`) is kept. A vocabulary is titled by the field's `seek_controlled_vocab`, else `<profile> <Entity>.<field>`; fields naming one vocabulary must list the same terms, and the page refuses a profile where they do not. An entity whose fields would fill a type but that names none gets no type, and the list names it, because the sync fills no type for it either.
 
 SEEK's API lists no nested types, and installing several versions of a model leaves several nested types of one title (`data_access_protocol`) with different attributes. A nested type therefore counts as installed only when a type on the instance has its title and the same attributes (titles, attribute types, vocabularies, linked types), found by reading every type of the instance by id, since SEEK's index leaves nested types out (several at a time, so the check takes about a second for sixty types); a vocabulary counts when one has its title and the same terms, in any order, since the order only orders SEEK's display (#546). A Study or Assay type counts as installed by the same rule: its title and the same attributes, the nested types it links included. A type of that title with other attributes, uploaded from a file of an earlier model version or before a nested type was replaced, is not counted; the list names its id beside the *ready* download. Where several types carry the title, the sync fills the one that matches. Where none matches, it fills the newest of that title, as before, and lists each value the type has no attribute for under *Values not sent* (below).
+
+#### Or create flat types from one FAIR Data Station file
+
+The FAIR Data Station route creates the types in one upload. Below the JSON route, **Download Extended Metadata (.ttl) →** gives the profile's model as FAIR Data Station Turtle; a SEEK administrator uploads it under **Server administration → Extended Metadata Types → New**, on the *FAIR Data Station RDF file* tab, and confirms the types SEEK previews. SEEK shows that tab only when an administrator has enabled *FAIR Data Station* under *Enable/disable features* (which needs *ISA* and *Observation Units*, see [Required SEEK settings](../architecture/seek-export.md#required-seek-settings)).
+
+SEEK builds the types itself, from the file, and they are not the profile's:
+
+- one type per ISA level with fields, titled by SEEK `FDS <Level> - <profile> <version>` (`FDS Study - cropxr-combined 3.0.0`, `FDS Assay - cropxr-combined 3.0.0`), not with the titles the profile names;
+- one Assay type for every Assay entity of the profile, holding the fields of all of them (for `cropxr-combined` 3.0.0, 23 attributes for five assay kinds);
+- every attribute a String, whatever the field's type: no Controlled Vocabularies and no nested types; a prefix group's fields are attributes under their full names (`site_latitude`).
+
+The sync uses these types. For a Study or Assay entity whose own type title is not on the instance, it fills the `FDS <Level> - <profile> <version>` type of the entity's level, by field name, a prefix group's fields under their full names. **Check SEEK** under *Extended Metadata Types* lists the FAIR Data Station types of the selected profile and version it finds on the instance, with their ids, and says so. Once a type of the entity's own title is installed, the sync fills that one instead.
 
 #### Profiles for an instance whose templates are already installed
 
@@ -205,8 +222,8 @@ To import it, in SEEK:
 - **"Project" is a project on your SEEK instance**, fetched live from it, not a
   metaseed concept.
 - **SEEK derives Extended Metadata Types from instances, not from property
-  definitions.** Its *Extended Metadata Types → create from FAIR Data Station
-  TTL* flow walks the `jerm:Investigation`, `jerm:Study` and `jerm:Assay` nodes
+  definitions.** Its *FAIR Data Station RDF file* tab under *Extended Metadata
+  Types → New* walks the `jerm:Investigation`, `jerm:Study` and `jerm:Assay` nodes
   in the file and builds one type per level from the annotations those nodes
   carry; a file holding only `rdf:Property` definitions yields "no new Extended
   Metadata Types". The **Download Extended Metadata (.ttl)** file therefore
@@ -214,15 +231,12 @@ To import it, in SEEK:
   linked by `jerm:hasPart`) carrying every *non-core* field of every entity that
   fills that role, with a placeholder value, plus the property definitions.
   SEEK builds one type per level from the fields of every node of that level in
-  the file (`query_all_annotations`), so a profile with two Assay entities gets
-  one `FDS Assay - <profile> <version>` type holding both entities' fields. The
-  sync pushes an entity's values into it when the entity names a type in
-  `seek.extended_metadata` and no type of that name is installed. A type of its own per entity needs the JSON files
-  under *Extended Metadata Types* (#521).
+  the file (`query_all_annotations`), which is why a profile with two Assay
+  entities gets one Assay type (#521).
   A level whose entity has only title, identifier and description (MIAPPE's
   Investigation, for example) still appears in the file but produces no type,
   because there is nothing beyond SEEK's core set to add.
-- **The Extended Metadata (.ttl) file is at least 8 KB.** SEEK 1.18's *create from FAIR Data Station TTL* writes the upload to a temporary file and reads it back by path without flushing it, so a file smaller than Ruby's 8 KB write buffer is read as empty and SEEK answers "no new Extended Metadata Types" (`ExtendedMetadataTypesController#create_from_fair_ds_ttl`). A smaller file therefore ends with a Turtle comment that pads it to 8 KB; the comment changes nothing in the graph.
+- **The Extended Metadata (.ttl) file is at least 8 KB.** SEEK 1.18's *FAIR Data Station RDF file* upload (`create_from_fair_ds_ttl`) writes the upload to a temporary file and reads it back by path without flushing it, so a file smaller than Ruby's 8 KB write buffer is read as empty and SEEK answers "no new Extended Metadata Types" (`ExtendedMetadataTypesController#create_from_fair_ds_ttl`). A smaller file therefore ends with a Turtle comment that pads it to 8 KB; the comment changes nothing in the graph.
 - SEEK reads the ISA hierarchy **positionally**. A profile whose entities do not
   sit at the expected Investigation → Study → (ObservationUnit →) Sample → Assay
   depth will import at a shifted level. An entity's **SEEK role** (set on the

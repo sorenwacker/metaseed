@@ -29,7 +29,11 @@ from metaseed.seek.attribute_types import (
     is_cv_field,
     vocabulary_title,
 )
-from metaseed.seek.roles import SEEK_RECORD_ATTRIBUTES, entity_jerm_class
+from metaseed.seek.roles import (
+    SEEK_RECORD_ATTRIBUTES,
+    entity_jerm_class,
+    fair_ds_extended_metadata_title,
+)
 from metaseed.seek.values import is_seek_attribute
 
 if TYPE_CHECKING:
@@ -113,10 +117,24 @@ class TypeDefinition:
         return self.supported_type == NESTED_SUPPORTED_TYPE
 
     @property
+    def upload_round(self) -> int:
+        """The upload round the type's file belongs to (#528).
+
+        A type that links a nested type names it by its id on the instance, so
+        its file exists only after the nested type is installed: round 2. A
+        nested type links none, so every other type is round 1.
+        """
+        return 2 if any("link" in a for a in self.attributes) else 1
+
+    @property
     def filename(self) -> str:
-        """The name the type's file is saved under."""
+        """The name the type's file is saved under, its upload round first.
+
+        The round leads the name so a set of files handed to an administrator
+        sorts in the order it must be uploaded.
+        """
         prefix = "nested_" if self.nested else ""
-        return f"{prefix}{_slug(self.title)}.json"
+        return f"{self.upload_round}-{prefix}{_slug(self.title)}.json"
 
 
 class _Vocabularies:
@@ -435,6 +453,56 @@ def type_states(
                 )
             )
     return states
+
+
+@dataclass(frozen=True)
+class FairDataStationType:
+    """A flat type SEEK built from the profile's FAIR Data Station file (#529)."""
+
+    title: str
+    type_ids: tuple[str, ...]
+
+
+def fair_data_station_types(
+    profile: ProfileSpec, instance: Instance
+) -> list[FairDataStationType]:
+    """The FAIR Data Station types of the profile and version the instance holds.
+
+    Uploading the model .ttl makes SEEK build one flat type per ISA level,
+    titled ``FDS <Level> - <profile> <version>``. The sync fills that type for
+    a Study or Assay entity that names a type when no type of the entity's own
+    title is on the instance (:func:`metaseed.seek.metadata.extended_metadata_for`),
+    so only the levels of such entities are looked up.
+
+    Args:
+        profile: The profile whose types the instance may hold.
+        instance: What :func:`read_instance` read from the connected SEEK.
+
+    Returns:
+        Each such type found, top level first, with the ids of the instance's
+        types of that title.
+    """
+    levels = {
+        _metadata_level(name, entity)
+        for name, entity in profile.entities.items()
+        if entity.seek is not None and entity.seek.extended_metadata
+    }
+    found: list[FairDataStationType] = []
+    for level in _METADATA_LEVELS:
+        if level not in levels:
+            continue
+        title = fair_ds_extended_metadata_title(level, profile.name, profile.version)
+        ids = sorted(
+            (
+                str(t["id"])
+                for t in instance.types
+                if t["title"] == title and t["supported_type"] == level
+            ),
+            key=int,
+        )
+        if ids:
+            found.append(FairDataStationType(title, tuple(ids)))
+    return found
 
 
 def matching_type_ids(profile: ProfileSpec, client: InstanceReader) -> dict[str, str]:

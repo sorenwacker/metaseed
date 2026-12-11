@@ -116,9 +116,9 @@ sync_dataset_to_seek(seek, client, project_id=pid,
 
 **Extended Metadata Types** cannot be created over the API (admin-UI only), so
 metaseed instead offers a **model-only TTL** (`GET /seek/model-ttl`,
-`to_fair_data_station_model_rdf(profile)`) that a SEEK admin feeds to *Extended
-Metadata Types → create from FAIR Data Station TTL* — the "hybrid" half of the
-flow for custom Investigation/Study/Assay metadata.
+`to_fair_data_station_model_rdf(profile)`) that a SEEK admin uploads under *Extended
+Metadata Types → New*, on the *FAIR Data Station RDF file* tab — the "hybrid" half of the
+flow for custom Investigation/Study/Assay metadata. SEEK builds flat types from it; the per-type JSON files keep the profile's structure (see [Install the Extended Metadata Types](../guides/seek-export.md#install-the-extended-metadata-types-one-admin-step-per-profile)).
 
 ## Why this path (and not the config APIs)
 
