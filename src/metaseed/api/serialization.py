@@ -20,18 +20,19 @@ __all__ = ["SerializationMixin", "SkippedNode"]
 
 @dataclass(frozen=True)
 class SkippedNode:
-    """A tree-payload node that a permissive load dropped.
+    """A payload node or stored entity that a load dropped.
 
-    This describes a node in the serialized payload, not a stored entity: the
-    node was never created, so there is no ``EntityNode`` for it.
+    It describes what the payload held, not an entity of the dataset: the node
+    was never created, so there is no ``EntityNode`` for it.
 
     Attributes:
-        entity_type: The node's ``entity_type``, or None when it is absent or
-            not a string.
+        entity_type: The node's ``entity_type`` (a flat entity's ``_type``), or
+            None when it is absent or not a string.
         reason: Why the node could not be loaded.
-        node: The raw payload node, including the subtree dropped with it, so a
-            caller can report or recover it.
-        descendants_dropped: How many nodes below this one were dropped with it.
+        node: The raw payload node, including the subtree dropped with it, or
+            the stored flat entity, so a caller can report or recover it.
+        descendants_dropped: How many nodes below this one were dropped with
+            it; 0 for a flat entity, which holds no subtree.
     """
 
     entity_type: str | None
@@ -67,6 +68,23 @@ def _report_skip(
             reason=reason,
             node=node,
             descendants_dropped=_count_descendants(node),
+        )
+    )
+
+
+def _report_unplaced(
+    on_skip: Callable[[SkippedNode], None], entity: dict[str, Any], reason: str
+) -> None:
+    """Report a flat-format entity the load could not place (#513)."""
+    entity_type = entity.get("_type")
+    on_skip(
+        SkippedNode(
+            entity_type=entity_type
+            if isinstance(entity_type, str) and entity_type
+            else None,
+            reason=reason,
+            node=entity,
+            descendants_dropped=0,
         )
     )
 
@@ -156,8 +174,9 @@ class SerializationMixin(InstanceDataMixin):
         re-parenting the orphans, which would assert a parent-child link the
         payload never stated.
 
-        ``on_skip`` applies to the tree format; the flat format already drops
-        entities it cannot reconstruct, with a warning log.
+        The flat format drops an entity it cannot place whether or not
+        ``on_skip`` is passed; the callback receives each one (#513), so a
+        caller that writes back what loaded can refuse instead.
 
         Args:
             data: Serialized data from serialize() or entity list directly.
@@ -190,7 +209,13 @@ class SerializationMixin(InstanceDataMixin):
                 "replace the loaded dataset with it."
             )
 
-        return self._graph.load_from_dict(entities)
+        if on_skip is None:
+            return self._graph.load_from_dict(entities)
+        report = on_skip
+        return self._graph.load_from_dict(
+            entities,
+            lambda entity, reason: _report_unplaced(report, entity, reason),
+        )
 
     def _load_tree(
         self: Self,
