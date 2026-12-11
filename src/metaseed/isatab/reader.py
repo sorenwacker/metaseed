@@ -27,6 +27,15 @@ def _split_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.strip()]
 
 
+def _unquote(cell: str) -> str:
+    """A cell's value: ISA-Tab may enclose it in double quotes, a quote inside
+    doubled (``""``)."""
+    value = cell.strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        return value[1:-1].replace('""', '"')
+    return value
+
+
 def read_rows(text: str) -> list[dict[str, str]]:
     """Parse a tab-delimited ISA-Tab file into rows keyed by column header.
 
@@ -43,13 +52,13 @@ def read_rows(text: str) -> list[dict[str, str]]:
     lines = _split_lines(text)
     if len(lines) < 2:
         return []
-    headers = _dedupe(h.strip() for h in lines[0].split(TAB))
+    headers = _dedupe(_unquote(h) for h in lines[0].split(TAB))
     rows: list[dict[str, str]] = []
     for line in lines[1:]:
         cells = line.split(TAB)
         rows.append(
             {
-                h: (cells[i].strip() if i < len(cells) else "")
+                h: (_unquote(cells[i]) if i < len(cells) else "")
                 for i, h in enumerate(headers)
             }
         )

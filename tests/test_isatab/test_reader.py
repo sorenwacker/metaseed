@@ -64,3 +64,16 @@ def test_read_data_files_extracts_named_files():
     assert files, "expected data files in the assay fixture"
     assert all(f["name"] for f in files)
     assert any("Data File" in f["kind"] for f in files)
+
+
+def test_a_quoted_cell_is_read_without_its_quotes():
+    # ISA-Tab allows a value in double quotes; MetaboLights MAFs quote InChI
+    # strings (MTBLS8183), which then failed the profile's '^InChI=' pattern.
+    text = '"Sample Name"\tinchi\n"S1"\t"InChI=1S/CH5N/c1-2/h2H2,1H3"\n'
+    rows = read_rows(text)
+    assert rows == [{"Sample Name": "S1", "inchi": "InChI=1S/CH5N/c1-2/h2H2,1H3"}]
+
+
+def test_a_doubled_quote_inside_a_quoted_cell_is_one_quote():
+    rows = read_rows('Comment\n"a ""quoted"" word"\n')
+    assert rows == [{"Comment": 'a "quoted" word'}]
