@@ -57,6 +57,64 @@ _DELETE_ORDER = (
 )
 
 
+# Every profile a live test pushes. A sync refuses to place records without the
+# profile's ISA Templates, which only an administrator can install, so the run
+# installs them first through the endpoint SEEK's own admin form posts to, from
+# the same file metaseed's *Download ISA Templates* gives: what metaseed writes is
+# what SEEK must accept.
+_LIVE_PROFILES = (
+    ("isa", "1.0"),
+    ("seek-ready-template", "3.0"),
+    ("seek-ready-template", "4.0"),
+    ("seek-ready-template", "5.0"),
+)
+
+
+def _install_templates(seek, name: str, version: str) -> None:
+    import json
+    import time
+
+    from metaseed.seek.templates import to_isa_template_json
+    from metaseed.specs.loader import SpecLoader
+
+    document = to_isa_template_json(SpecLoader().load_profile(version, name))
+    wanted = {t["metadata"]["name"] for t in document["data"]}
+    if wanted <= {row["attributes"]["title"] for row in seek.get("/templates")["data"]}:
+        return
+    response = seek._send(
+        "POST",
+        "/templates/populate_template",
+        headers={"Accept": "text/html"},
+        files={
+            "template_json_file": (
+                f"{name}-{version}.json",
+                json.dumps(document),
+                "application/json",
+            )
+        },
+    )
+    assert response.status_code < 400, (
+        f"SEEK refused the {name} {version} templates: {response.status_code}"
+    )
+    for _ in range(60):
+        if wanted <= {
+            row["attributes"]["title"] for row in seek.get("/templates")["data"]
+        }:
+            return
+        time.sleep(2)
+    raise AssertionError(
+        f"SEEK did not install the {name} {version} templates: {sorted(wanted)}"
+    )
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _templates_on_seek():
+    """The live profiles' ISA Templates, installed from metaseed's own file."""
+    seek = _seek_client()
+    for name, version in _LIVE_PROFILES:
+        _install_templates(seek, name, version)
+
+
 class _CreatedInSeek:
     """The resources one test wrote, so teardown can remove exactly those."""
 
@@ -77,7 +135,9 @@ class _CreatedInSeek:
             return []
         failures = []
         for kind, endpoint in _DELETE_ORDER:
-            for resource_id in self._ids[kind]:
+            # Newest first: SEEK refuses to delete a sample another sample
+            # names as its input, or an assay a later assay's type links to.
+            for resource_id in reversed(self._ids[kind]):
                 try:
                     self._client.delete(f"/{endpoint}/{resource_id}")
                 except Exception as exc:
@@ -190,7 +250,7 @@ def _dataset_with_sample_under_assay():
     )
     assay = client.create_entity(
         "Assay",
-        {"identifier": "ASY-live", "title": "live assay"},
+        {"filename": "a_live_assay.txt"},
         parent_id=study.id,
         skip_validation=True,
     )
@@ -626,3 +686,142 @@ def test_a_seek_ready_5_dataset_is_exportable_as_isa_json(created_in_seek):
     assert assays, "the exported study carries no assays"
     sources = {s["name"] for s in isa["studies"][0]["materials"]["sources"]}
     assert {"SRC-5a", "SRC-5b"} <= sources
+
+
+def test_assays_without_materials_do_not_splice_into_another_assays_line(
+    created_in_seek,
+):
+    """An Assay with nothing under it must not share a stream with another chain.
+
+    SEEK splices an assay whose input type another assay in the stream already
+    takes in front of that assay. Hazel's planned ATAC-seq and its two
+    material-less phenotyping assays went into the Study's stream after RNA-seq,
+    all taking the sample collection as input; SEEK relinked RNA-seq's Input to
+    them and refused every RNA-seq material.
+    """
+    seek = _seek_client()
+    client = _seek_ready_5_dataset()
+    study = next(n for n in client.get_tree()[0].children if n.entity_type == "Study")
+    for name in ("5.0 planned assay", "5.0 second planned assay"):
+        client.create_entity(
+            "Assay",
+            {
+                "title": name,
+                "description": "d",
+                "assay_class": "EXP",
+                "assay_type": "http://jermontology.org/ontology/JERMOntology#Experimental_assay_type",
+            },
+            parent_id=study.id,
+        )
+    result = _provision_and_sync(seek, client, created_in_seek)
+    assert not result.errors, result.errors
+    assert not result.unlinked, f"materials not placed: {result.unlinked}"
+    assert len(result.samples) == 5, result.samples
+
+
+def _input_titles(types: dict[str, str], input_of) -> dict[str, str | None]:
+    """{Sample Type title: title of the type it takes its input from}."""
+    title_of = {type_id: title for title, type_id in types.items()}
+    return {
+        title: title_of.get(input_of(type_id), input_of(type_id))
+        for title, type_id in types.items()
+    }
+
+
+def test_the_fake_seek_links_assays_as_the_real_one_does(created_in_seek):
+    """The unit tests' fake SEEK must link a push's Sample Types as SEEK does.
+
+    The fake stands in for SEEK to keep the unit tests fast. Where it differs
+    -- it once neither spliced a stream nor checked an Input -- a bug passes
+    the unit tests and fails on SEEK. The same push goes to both here, and the
+    input link of every Sample Type must be the same.
+    """
+    from metaseed.seek import sync_dataset_to_seek
+
+    from .test_sync import _FakeSeek
+
+    def dataset():
+        client = _seek_ready_5_dataset()
+        study = next(
+            n for n in client.get_tree()[0].children if n.entity_type == "Study"
+        )
+        client.create_entity(
+            "Assay",
+            {
+                "title": "5.0 planned assay",
+                "description": "d",
+                "assay_class": "EXP",
+                "assay_type": "http://jermontology.org/ontology/JERMOntology#Experimental_assay_type",
+            },
+            parent_id=study.id,
+        )
+        return client
+
+    seek = _seek_client()
+    real = _provision_and_sync(seek, dataset(), created_in_seek)
+    fake = _FakeSeek()
+    fake_result = sync_dataset_to_seek(fake, dataset(), project_id="1")
+    assert not real.errors and not fake_result.errors, (real.errors, fake_result.errors)
+
+    def types_of(client, result) -> dict[str, str]:
+        types: dict[str, str] = {}
+        for study_id in result.studies.values():
+            types.update(client.study_sample_type_ids(study_id))
+        for assay_id in result.assays.values():
+            types.update(client.assay_sample_type_ids(assay_id))
+        for per_entity in getattr(result, "assays", {}).values():
+            types.update(client.assay_sample_type_ids(per_entity))
+        return types
+
+    real_types = types_of(seek, real)
+    real_types.update(
+        {
+            seek.get(f"/sample_types/{t}")["data"]["attributes"]["title"]: t
+            for t in real.sample_types
+        }
+    )
+    fake_types = {
+        title: type_id
+        for per in (*fake.study_types.values(), *fake.assay_types.values())
+        for title, type_id in per.items()
+    }
+    assert _input_titles(fake_types, fake.sample_type_input_type_id) == _input_titles(
+        real_types, seek.sample_type_input_type_id
+    )
+
+
+def test_an_import_brings_back_every_sample_of_the_study(created_in_seek):
+    """A collection Sample no Assay uses is still the Study's, and SEEK's own
+    ISA-JSON export lists it; the import must too. Walking only from the
+    Assays lost hazel's 21 unmeasured plants."""
+    import collections
+
+    from metaseed.seek.importer import import_from_seek
+
+    seek = _seek_client()
+    client = _seek_ready_5_dataset()
+    study = next(n for n in client.get_tree()[0].children if n.entity_type == "Study")
+    client.create_entity(
+        "Sample",
+        {
+            "sample_name": "SMP-unmeasured",
+            "Input": ["SRC-5a"],
+            "Protocol": "leaf punch",
+        },
+        parent_id=study.id,
+    )
+    result = _provision_and_sync(seek, client, created_in_seek)
+    imported = import_from_seek(seek, str(next(iter(result.investigations.values()))))
+    counts: collections.Counter = collections.Counter()
+    labels: dict[str, set] = collections.defaultdict(set)
+
+    def walk(nodes):
+        for node in nodes:
+            counts[node.entity_type] += 1
+            labels[node.entity_type].add(node.label)
+            walk(node.children)
+
+    walk(imported.get_tree())
+    assert labels["Source"] == {"SRC-5a", "SRC-5b"}, labels["Source"]
+    assert labels["Sample"] == {"SMP-SRC-5a", "SMP-SRC-5b", "SMP-unmeasured"}
+    assert counts["AssayMaterial"] == 1

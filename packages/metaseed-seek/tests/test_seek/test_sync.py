@@ -26,6 +26,12 @@ class _AnyTemplate(dict):
         return [f"template-for-{key}"]
 
 
+class _RejectedError(RuntimeError):
+    """A write the fake refuses the way SEEK does."""
+
+    status_code = 422
+
+
 @dataclass
 class _FakeSeek:
     """Records the ISA creates, handing out incrementing ids.
@@ -172,10 +178,13 @@ class _FakeSeek:
                 },
             )
         )
+        source_type, collection_type = self._next(), self._next()
         self.study_types[study_id] = {
-            source_title: self._next(),
-            collection_title: self._next(),
+            source_title: source_type,
+            collection_title: collection_type,
         }
+        # SEEK links a Study's sample collection to its sources.
+        self.input_links[collection_type] = source_type
         return study_id
 
     def set_assay_tags(self, assay_id: str, tags: Any) -> None:
@@ -219,8 +228,26 @@ class _FakeSeek:
         if sample_type_title is not None:
             owned = self._next()
             self.assay_types[assay_id] = {sample_type_title: owned}
+            self._splice(assay_stream_id, input_sample_type_id, owned)
             self.input_links[owned] = input_sample_type_id
+            self.stream_of[owned] = assay_stream_id
         return assay_id
+
+    def _splice(
+        self, stream_id: str | None, input_type: str | None, new_type: str
+    ) -> None:
+        """What SEEK's ``fix_assay_linkage_for_new_assays`` does.
+
+        A stream is a line. A new assay whose input type an assay already in the
+        stream takes is put in front of that assay: the existing assay's Sample
+        Type is relinked to take its input from the new one.
+        """
+        if stream_id is None:
+            return
+        for held, held_input in self.input_links.items():
+            if self.stream_of.get(held) == stream_id and held_input == input_type:
+                self.input_links[held] = new_type
+                return
 
     def sample_type_input_type_id(self, sample_type_id: str) -> str | None:
         return self.input_links.get(sample_type_id)
@@ -240,6 +267,7 @@ class _FakeSeek:
         assay_ids: Any = None,
         study_id: str | None = None,
     ) -> str:
+        self._check_inputs(sample_type_id, data)
         self.calls.append(
             (
                 "sample",
@@ -250,7 +278,27 @@ class _FakeSeek:
                 },
             )
         )
-        return self._next()
+        sample_id = self._next()
+        self.sample_type_of[sample_id] = sample_type_id
+        return sample_id
+
+    def _check_inputs(self, sample_type_id: str, data: dict[str, Any]) -> None:
+        """Refuse an Input naming a sample of another type, as SEEK does (422).
+
+        Only samples this fake created are checked; one a test declares as left
+        by an earlier push has no recorded type.
+        """
+        wanted = self.input_links.get(sample_type_id)
+        for key, value in data.items():
+            if not key.startswith("Input ("):
+                continue
+            for sample_id in value if isinstance(value, list) else [value]:
+                held = self.sample_type_of.get(str(sample_id))
+                if held is not None and held != wanted:
+                    raise _RejectedError(
+                        f"SEEK rejected POST /samples (422): /data/attributes/{key}: "
+                        "is not a valid Registered Sample List"
+                    )
 
     def create_sample_type(
         self, *, title: str, project_id: str, attributes: list[dict[str, Any]]
@@ -270,6 +318,10 @@ class _FakeSeek:
     existing_studies: dict[tuple[str, str], str] = field(default_factory=dict)
     existing_assays: dict[tuple[str, str], str] = field(default_factory=dict)
     input_links: dict[str, str | None] = field(default_factory=dict)
+    # The stream each assay-owned Sample Type sits in, and each created
+    # sample's type: what SEEK's splicing and Input check read.
+    stream_of: dict[str, str | None] = field(default_factory=dict)
+    sample_type_of: dict[str, str] = field(default_factory=dict)
     existing_samples: dict[tuple[str, str], str] = field(default_factory=dict)
     existing_sample_values: dict[str, dict[str, Any]] = field(default_factory=dict)
 
@@ -412,20 +464,30 @@ class TestCompliantStructure:
         study = _of_kind(seek, "study")[0]
         assert study["source_attributes"] and study["collection_attributes"]
 
-    def test_each_study_gets_exactly_one_assay_stream(self) -> None:
+    def test_each_assay_of_a_study_gets_its_own_stream(self) -> None:
+        # Both assays take the sample collection as input; SEEK splices the
+        # second in front of the first when they share a stream, which
+        # relinks the first assay's Input and makes SEEK refuse its materials.
         seek = _FakeSeek()
         sync_dataset_to_seek(seek, _dataset(assays=2), project_id="1")
-        assert len(_of_kind(seek, "stream")) == 1
+        assert len(_of_kind(seek, "stream")) == 2
 
-    def test_every_assay_hangs_off_that_stream(self) -> None:
+    def test_two_assays_of_a_study_keep_their_materials(self) -> None:
+        # Sharing a stream, SEEK splices the second assay in front of the first
+        # and refuses the first assay's materials as invalid Input.
+        seek = _FakeSeek()
+        result = sync_dataset_to_seek(seek, _dataset(assays=2), project_id="1")
+        assert not result.errors, result.errors
+
+    def test_every_assay_hangs_off_a_stream(self) -> None:
         seek = _FakeSeek()
         sync_dataset_to_seek(seek, _dataset(assays=2), project_id="1")
         assays = _of_kind(seek, "assay")
         assert len(assays) == 2
-        # All under one stream, and none left dangling as a bare EXP assay --
-        # an assay outside a stream does not render in SEEK's ISA study view.
+        # None left dangling as a bare EXP assay -- an assay outside a stream
+        # does not render in SEEK's ISA study view.
         assert all(a["assay_stream_id"] is not None for a in assays)
-        assert len({a["assay_stream_id"] for a in assays}) == 1
+        assert len({a["assay_stream_id"] for a in assays}) == 2
 
     def test_each_assay_owns_its_own_sample_type(self) -> None:
         # A stream chains its types together, so two assays of the same profile
@@ -876,10 +938,8 @@ class TestAssayReferenceIsDeclaredNotGuessed:
         material = next(
             s for s in _of_kind(seek, "sample") if s["data"].get("Title") == "ASSAY1"
         )
-        # ASSAY0 was created first, so its own sample type id is lower; what
-        # matters is that the material's assay is the declared one.
-        declared = seek.assay_types  # assay id -> {title: sample type id}
-        assay0_type = next(iter(declared[min(declared)].values()))
+        assay0 = next(a for a in _of_kind(seek, "assay") if a["title"] == "Assay 0")
+        assay0_type = next(iter(seek.assay_types[assay0["id"]].values()))
         assert material["sample_type_id"] == assay0_type, (
             "the material was filed under the coincidentally-matching Assay, "
             "not the one its reference names"
@@ -1043,6 +1103,7 @@ def test_a_reused_study_without_a_stream_gets_one_back() -> None:
         "Study one - Source": "12",
         "Study one - Sample Collection": "13",
     }
+    seek.input_links["13"] = "12"
     result = sync_dataset_to_seek(seek, _dataset(), project_id="1")
     assert not result.errors, result.errors
     streams = _of_kind(seek, "stream")

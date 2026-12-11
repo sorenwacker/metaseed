@@ -34,6 +34,7 @@ _RESPONSES: dict[str, Any] = {
     # A study serves its assays too; the API sync hangs Samples off an Assay
     # rather than an ObservationUnit, so the importer reads both routes.
     "/studies/10/assays": {"data": []},
+    "/studies/10/sample_types": {"data": []},
     "/observation_units/2": {
         "data": {
             "id": "2",
@@ -121,6 +122,7 @@ _CHAIN_RESPONSES: dict[str, Any] = {
     },
     "/studies/11/observation_units": {"data": []},
     "/studies/11/assays": {"data": [{"id": "30"}, {"id": "31"}]},
+    "/studies/11/sample_types": {"data": []},
     "/assays/30": {
         "data": {
             "id": "30",
@@ -424,3 +426,82 @@ def test_the_imported_chain_is_nested_not_flattened():
     assert dataset.get_entity(sample.id).entity_type == "Sample"
     (material,) = dataset.get_children(sample.id)
     assert dataset.get_entity(material.id).entity_type == "AssayMaterial"
+
+
+def _chain_study_with_its_types() -> dict[str, Any]:
+    """The chain study as SEEK serves it with its Study-owned Sample Types listed.
+
+    Adds what walking from the Assays cannot reach -- a collection sample no
+    Assay uses -- and a data file produced from the material, as the CropXR
+    phenotyping chain has.
+    """
+    import copy
+
+    responses = copy.deepcopy(_CHAIN_RESPONSES)
+    responses["/studies/11/sample_types"] = {"data": [{"id": "42"}, {"id": "41"}]}
+    responses["/sample_types/42"]["data"]["relationships"] = {
+        "samples": {"data": [{"id": "52"}]}
+    }
+    responses["/sample_types/41"]["data"]["relationships"] = {
+        "samples": {"data": [{"id": "51"}, {"id": "53"}]}
+    }
+    responses["/samples/53"] = {
+        "data": {
+            "id": "53",
+            "attributes": {
+                "title": "SMP-unmeasured",
+                "attribute_map": {
+                    "Input (Title)": [{"id": 52, "type": "Sample", "title": "SRC-1"}],
+                    "Title": "SMP-unmeasured",
+                    "sample_name": "SMP-unmeasured",
+                },
+            },
+            "relationships": {"sample_type": {"data": {"id": "41"}}},
+        }
+    }
+    responses["/assays/31"]["data"]["relationships"]["samples"]["data"].append(
+        {"id": "54"}
+    )
+    responses["/samples/54"] = {
+        "data": {
+            "id": "54",
+            "attributes": {
+                "title": "FILE-1",
+                "attribute_map": {
+                    "Input (Title)": [{"id": 50, "type": "Sample", "title": "MAT-1"}],
+                    "Title": "FILE-1",
+                    "material_name": "FILE-1",
+                },
+            },
+            "relationships": {"sample_type": {"data": {"id": "40"}}},
+        }
+    }
+    return responses
+
+
+def _labels_by_parent(dataset) -> dict[str, list[tuple[str, str]]]:
+    found: dict[str, list[tuple[str, str]]] = {}
+
+    def walk(nodes, parent):
+        for node in nodes:
+            found.setdefault(node.entity_type, []).append((node.label, parent))
+            walk(node.children, node.label)
+
+    walk(dataset.get_tree(), None)
+    return found
+
+
+def test_a_collection_sample_no_assay_uses_is_imported():
+    dataset = import_from_seek(_FakeSeek(_chain_study_with_its_types()), "9")  # type: ignore[arg-type]
+    samples = {label for label, _ in _labels_by_parent(dataset)["Sample"]}
+    assert "SMP-unmeasured" in samples
+
+
+def test_a_data_file_nests_under_the_material_it_was_produced_from():
+    # Read as source -> sample -> material, the importer took the material for
+    # a collection sample and the collection sample for a source.
+    dataset = import_from_seek(_FakeSeek(_chain_study_with_its_types()), "9")  # type: ignore[arg-type]
+    found = _labels_by_parent(dataset)
+    assert {label for label, _ in found["Source"]} == {"SRC-1"}
+    assert ("FILE-1", "MAT-1") in found["AssayMaterial"]
+    assert ("MAT-1", "SMP-1") in found["AssayMaterial"]

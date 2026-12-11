@@ -229,6 +229,32 @@ def _read_observation_units(
     return ous
 
 
+def _study_type_samples(client: SeekClient, study_id: str) -> list[tuple[str, bool]]:
+    """``(sample id, is a source)`` of every sample in the Study's own Sample Types.
+
+    SEEK keeps a Study's sources and collection samples in Study-owned Sample
+    Types, which its ISA-JSON export reads directly; a collection sample no
+    Assay takes as input is reachable only this way. A type with no input link
+    holds sources. ``[]`` on an instance that does not serve the route.
+    """
+    try:
+        rows = client.get(f"/studies/{study_id}/sample_types").get("data", [])
+    except SeekApiError as exc:
+        if 400 <= exc.status_code < 500:
+            return []
+        raise
+    found: list[tuple[str, bool]] = []
+    for row in rows if isinstance(rows, list) else []:
+        detail = client.get(f"/sample_types/{row['id']}").get("data", {})
+        attributes = (detail.get("attributes") or {}).get("sample_attributes") or []
+        is_source = not any(
+            _is_input_attribute(str(a.get("title", ""))) for a in attributes
+        )
+        samples = (detail.get("relationships") or {}).get("samples", {}).get("data")
+        found.extend((str(ref["id"]), is_source) for ref in samples or [])
+    return found
+
+
 def _read_assays_and_chain(
     client: SeekClient, study_id: str, reader: _SampleReader
 ) -> tuple[
@@ -237,25 +263,45 @@ def _read_assays_and_chain(
     dict[str, tuple[dict[str, Any], str | None]],
     list[tuple[dict[str, Any], str]],
 ]:
-    """A study's Assays plus the ISA material chain recovered from their samples.
+    """A study's Assays plus the ISA material chain, from the Study and its Assays.
 
-    The API sync attaches Samples to an Assay, not to an ObservationUnit, so a
-    dataset pushed that way is invisible to the ObservationUnit walk. Assay
-    streams are skipped — they are sync plumbing, not Assays. A sample naming an
-    input is an assay material at the end of the ISA chain; following its input
-    links back recovers the collection Sample and the Source, which SEEK stores
-    in Study-owned Sample Types no relationship walk reaches.
+    The Study's own Sample Types give its sources and collection samples,
+    including any no Assay uses. Assay streams are skipped -- they are sync
+    plumbing, not Assays. An assay sample naming an input is an assay material;
+    its input may be a collection sample or another material (a data file
+    produced from a material), so materials nest under whatever they name. An
+    input the Study's types did not list is fetched and placed by its own input
+    links: none makes it a source.
 
     Returns:
-        ``(assays, chain_sources, chain_samples, materials)`` — assays with
+        ``(assays, chain_sources, chain_samples, materials)`` -- assays with
         their inputless samples under ``_samples``; chain sources by SEEK id;
         chain samples by SEEK id as ``(resource, source id or None)``; materials
-        as ``(resource, parent chain-sample id)``.
+        in creation order (every input before its successors) as
+        ``(resource, input id)``.
     """
-    assays: list[dict[str, Any]] = []
     chain_sources: dict[str, dict[str, Any]] = {}
     chain_samples: dict[str, tuple[dict[str, Any], str | None]] = {}
-    materials: list[tuple[dict[str, Any], str]] = []
+
+    def add_chain(sample_id: str, is_source: bool | None = None) -> None:
+        if sample_id in chain_sources or sample_id in chain_samples:
+            return
+        sample = reader.fetch(sample_id)
+        inputs = _input_ref_ids(sample)
+        if is_source if is_source is not None else not inputs:
+            reader.union(sample, reader.source_fields)
+            chain_sources[sample_id] = sample
+            return
+        reader.union(sample, reader.sample_fields)
+        chain_samples[sample_id] = (sample, inputs[0] if inputs else None)
+        for source_id in inputs[:1]:
+            add_chain(source_id, True)
+
+    for sample_id, is_source in _study_type_samples(client, study_id):
+        add_chain(sample_id, is_source)
+
+    assays: list[dict[str, Any]] = []
+    pending: dict[str, tuple[dict[str, Any], str]] = {}
     for assay_ref in _assays(client, study_id):
         assay = client.get(f"/assays/{assay_ref['id']}")["data"]
         if _is_assay_stream(assay):
@@ -270,20 +316,27 @@ def _read_assays_and_chain(
                 a_samples.append(sample)
                 continue
             reader.union(sample, reader.material_fields)
-            parent_id = input_ids[0]
-            materials.append((sample, parent_id))
-            if parent_id not in chain_samples:
-                parent = reader.fetch(parent_id)
-                reader.union(parent, reader.sample_fields)
-                grandparent_ids = _input_ref_ids(parent)
-                source_id = grandparent_ids[0] if grandparent_ids else None
-                chain_samples[parent_id] = (parent, source_id)
-                if source_id is not None and source_id not in chain_sources:
-                    source = reader.fetch(source_id)
-                    reader.union(source, reader.source_fields)
-                    chain_sources[source_id] = source
+            pending[str(sample["id"])] = (sample, input_ids[0])
         assay["_samples"] = a_samples
         assays.append(assay)
+
+    # An input no Study type and no Assay listed: a chain sample read by link.
+    for _, input_id in list(pending.values()):
+        if input_id not in pending:
+            add_chain(input_id)
+    materials: list[tuple[dict[str, Any], str]] = []
+    placed: set[str] = set()
+    while pending:
+        ready = [
+            key
+            for key, (_, input_id) in pending.items()
+            if input_id not in pending or input_id in placed
+        ]
+        if not ready:  # a cycle of inputs: place the rest as they come
+            ready = list(pending)
+        for key in ready:
+            materials.append(pending.pop(key))
+            placed.add(key)
     return assays, chain_sources, chain_samples, materials
 
 
@@ -333,7 +386,9 @@ def import_from_seek(
             "Study": {
                 # "Sample" directly under Study catches a chain sample whose
                 # input names no Source, so a partial chain still nests.
-                "fields": _core_fields("ObservationUnit", "Assay", "Source", "Sample")
+                "fields": _core_fields(
+                    "ObservationUnit", "Assay", "Source", "Sample", "AssayMaterial"
+                )
             },
             "ObservationUnit": {"fields": _core_fields("Sample")},
             "Assay": {"fields": _core_fields("Sample")},
@@ -341,8 +396,10 @@ def import_from_seek(
             "Sample": {
                 "fields": _core_fields("AssayMaterial") + list(sample_fields.values())
             },
+            # A material produced from another material (a data file from
+            # the material it measures) nests under it.
             "AssayMaterial": {
-                "fields": _core_fields() + list(material_fields.values())
+                "fields": _core_fields("AssayMaterial") + list(material_fields.values())
             },
         },
     }
@@ -401,13 +458,17 @@ def import_from_seek(
                 skip_validation=True,
             )
             chain_sample_entity_ids[seek_id] = entity.id
-        for material, parent_id in study["_materials"]:
-            dataset.create_entity(
+        material_entity_ids: dict[str, str] = {}
+        for material, input_id in study["_materials"]:
+            entity = dataset.create_entity(
                 "AssayMaterial",
                 _sample_data(material),
-                parent_id=chain_sample_entity_ids[parent_id],
+                parent_id=chain_sample_entity_ids.get(input_id)
+                or material_entity_ids.get(input_id)
+                or study_entity.id,
                 skip_validation=True,
             )
+            material_entity_ids[str(material["id"])] = entity.id
         for assay in study["_assays"]:
             assay_entity = dataset.create_entity(
                 "Assay", core(assay), parent_id=study_entity.id, skip_validation=True
