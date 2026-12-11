@@ -11,6 +11,7 @@ See docs/architecture/dcat.md.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any
 
 from metaseed.dcat.model import (
@@ -51,6 +52,22 @@ def _as_str_list(value: Any) -> list[str]:
     if isinstance(value, list):
         return [str(v) for v in value]
     return [str(value)]
+
+
+def _source_iris(values: list[str]) -> list[str]:
+    """Source records as IRIs: a URL as it is, an accession as its landing page.
+
+    DCAT-AP requires an IRI; an accession of no known repository is left out
+    (#580).
+    """
+    from metaseed.dcat.publication import accession_url
+
+    iris: list[str] = []
+    for value in values:
+        iri = value if re.match(r"^https?://\S+$", value) else accession_url(value)
+        if iri and iri not in iris:
+            iris.append(iri)
+    return iris
 
 
 def _contact_from(contacts: Any) -> DcatContactPoint | None:
@@ -146,7 +163,7 @@ def build_dcat_dataset(
         else _as_str_list(d("dcat:keyword")),
         themes=list(cm.themes) if cm and cm.themes else _as_str_list(d("dcat:theme")),
         related=related,
-        source=_as_str_list(d("dct:source")),
+        source=_source_iris(_as_str_list(d("dct:source"))),
         conforms_to=_as_str_list(d("dct:conformsTo")),
     )
 

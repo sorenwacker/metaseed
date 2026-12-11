@@ -16,6 +16,7 @@ Pure and dependency-free, so a host can build a published card without the
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, field_validator
@@ -39,6 +40,19 @@ ORIGIN_LANDING_PAGE: dict[str, str] = {
     "pride": "https://www.ebi.ac.uk/pride/archive/projects/{accession}",
     "metabolights": "https://www.ebi.ac.uk/metabolights/{accession}",
 }
+
+#: The repository an accession belongs to, by the prefix its registry assigns.
+_ACCESSION_REPOSITORY: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^PXD\d{6,}$"), "pride"),
+    (re.compile(r"^MTBLS\d+$"), "metabolights"),
+    # INSDC projects, studies, samples, experiments, runs, analyses, assemblies.
+    (
+        re.compile(
+            r"^(?:PRJ[EDN][A-Z]\d+|[EDS]R[PSXRAZ]\d{6,}|SAM[EDN][A-Z]?\d+|GCA_\d+(?:\.\d+)?)$"
+        ),
+        "ena",
+    ),
+)
 
 _SPDX_LICENSE = "https://spdx.org/licenses/{identifier}.html"
 
@@ -123,6 +137,22 @@ def origin_url(profile: str, accession: str) -> str | None:
     if not template or not accession:
         return None
     return template.format(accession=accession)
+
+
+def accession_url(accession: str) -> str | None:
+    """The landing page of an accession, the repository known from its prefix.
+
+    Unlike :func:`origin_url`, which takes the repository from a profile name,
+    this reads it from the accession, so it works for a profile of any name.
+
+    Returns:
+        The URL, or ``None`` for an accession of no prefix listed here.
+    """
+    text = accession.strip()
+    for pattern, repository in _ACCESSION_REPOSITORY:
+        if pattern.match(text):
+            return origin_url(repository, text)
+    return None
 
 
 def _merged(derived: Iterable[str], supplied: Iterable[str]) -> list[str]:
