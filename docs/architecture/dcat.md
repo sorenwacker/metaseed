@@ -90,6 +90,8 @@ falsely claiming someone else's identifier is not.
 
 When neither the dataset nor the caller supplies an identifier, the card has none and its node is a blank node. It is never named after the profile, which would give every dataset of one profile the same IRI. The UI and `metaseed dcat show` pass the dataset name.
 
+DCAT-AP requires `dct:source` to be an IRI, so the accession is written as its record's landing page, the repository known from the accession's prefix, which the registries assign: `PXD` is PRIDE, `MTBLS` MetaboLights, and the INSDC prefixes (`PRJEB`, `PRJNA`, `ERP`, `SRP`, `SAMEA`, `ERR` and the like) ENA, so `PXD012345` becomes `https://www.ebi.ac.uk/pride/archive/projects/PXD012345`. The prefix decides, not the profile's name, since a profile of any name can hold an ENA accession. A URL stays as it is; an accession of no prefix metaseed knows is left out rather than written as text (#580).
+
 `dct:source` is serialized alongside `prov:wasDerivedFrom`, which states the same
 fact for a provenance reader. One model field drives both so they cannot drift.
 `dct:isVersionOf` is reserved for the narrower case of a straight copy.
