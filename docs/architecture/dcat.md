@@ -39,6 +39,7 @@ The source of dataset-level metadata depends on the profile's root entity:
 - **Container-rooted** (MIAPPE/ISA `Investigation`, ENA `Study`): the root
   entity already carries `title`, `description`, dates, `license`, and contacts,
   so most DCAT-AP Dataset properties are **derived** from root-entity fields.
+  Every shipped container-rooted profile (ISA, MIAPPE, REMBI, ENA, MetaboLights, PRIDE, health-ri-core and the SEEK plugin's profiles) maps at least its root's title and description to `dct:title` and `dct:description`, the two properties DCAT-AP requires of a Dataset; `tests/test_dcat/test_dcat_ap_3_conformance.py` validates each shipped example's export against the DCAT-AP 3 shapes and `tests/test_dcat/test_every_root_maps_a_title.py` checks the annotations (#577).
 - **Record-rooted** (Darwin Core `Occurrence`, DiSSCo `DigitalSpecimen`): the
   root entity is a single record, not a dataset, so it provides no dataset-level
   metadata. These rely on explicit `CatalogMetadata` (the same pattern Darwin
