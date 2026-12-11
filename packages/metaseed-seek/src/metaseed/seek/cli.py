@@ -188,13 +188,15 @@ def isa_templates(
     """Write a profile as SEEK ISA Template JSON, ready to populate an instance.
 
     Refused, writing nothing, when the templates break a SEEK rule: SEEK would
-    reject them on upload with a message that names no field.
+    reject them on upload with a message that names no field. Also refused when
+    two columns of one name list different terms, since SEEK would give both
+    the vocabulary titled like the column.
     """
-    from metaseed.seek.template_rules import template_problems
+    from metaseed.seek.template_rules import template_problems, vocabulary_clashes
     from metaseed.seek.templates import to_isa_template_json
 
     spec = load_profile_spec(profile, version)
-    problems = template_problems(spec)
+    problems = [*template_problems(spec), *vocabulary_clashes(spec)]
     if problems:
         echo_error(
             f"{len(problems)} SEEK rule(s) broken; no templates written:\n"

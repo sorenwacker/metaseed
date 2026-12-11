@@ -12,8 +12,9 @@ docs/guides/seek-ready-profiles.md, *SEEK's rules for ISA Templates*.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
+from metaseed.seek.model_export import same_terms
 from metaseed.seek.templates import templates_by_entity
 
 if TYPE_CHECKING:
@@ -84,9 +85,150 @@ def seek_template_warnings(profile: ProfileSpec) -> list[str]:
         problems = template_problems(profile)
     except Exception:  # a draft that does not build is validate()'s to report
         return []
-    return [f"SEEK ISA Template: {problem}" for problem in problems] + (
-        _unversioned_template_titles(profile)
+    clashes = [f"SEEK ISA Template: {clash}" for clash in vocabulary_clashes(profile)]
+    return (
+        [f"SEEK ISA Template: {problem}" for problem in problems]
+        + clashes
+        + _unversioned_template_titles(profile)
     )
+
+
+class VocabularyReader(Protocol):
+    """The reads of a SEEK instance the vocabulary check makes."""
+
+    def controlled_vocab_ids_by_title(self) -> dict[str, list[str]]:
+        """Vocabulary title -> the ids of the vocabularies of that title."""
+        ...
+
+    def controlled_vocab_terms(self, vocabulary_id: str) -> list[str]:
+        """A vocabulary's term labels, in order."""
+        ...
+
+
+@dataclass(frozen=True)
+class VocabularyClash:
+    """Template columns of one name whose terms differ.
+
+    SEEK's *Add default Templates* links a column to the vocabulary titled like
+    the column, so these columns would share one vocabulary on an instance.
+
+    Attributes:
+        column: The shared column name.
+        columns: ``(entity, terms)`` per distinct term list, in template order.
+    """
+
+    column: str
+    columns: tuple[tuple[str, tuple[str, ...]], ...]
+
+    def __str__(self) -> str:
+        """The clash as one line naming every entity and its terms."""
+        listed = "; ".join(
+            f"{entity}.{self.column} ({', '.join(terms)})"
+            for entity, terms in self.columns
+        )
+        return (
+            f"columns named {self.column!r} list different terms: {listed}. SEEK "
+            "links a template column to the vocabulary titled like the column, so "
+            "they would share one vocabulary; rename one of them"
+        )
+
+
+@dataclass(frozen=True)
+class VocabularyMismatch:
+    """A column SEEK would link to an instance vocabulary with other terms.
+
+    Attributes:
+        column: The column name, which is the vocabulary title SEEK looks up.
+        entities: The entities whose templates carry the column.
+        vocabulary_id: The instance vocabulary SEEK would take.
+        instance_terms: That vocabulary's terms.
+        profile_terms: The terms the profile lists for the column.
+    """
+
+    column: str
+    entities: tuple[str, ...]
+    vocabulary_id: str
+    instance_terms: tuple[str, ...]
+    profile_terms: tuple[str, ...]
+
+
+def _vocabulary_columns(
+    profile: ProfileSpec,
+) -> dict[str, list[tuple[str, tuple[str, ...]]]]:
+    """Column name -> ``(entity, terms)`` of each template column with a ``CVList``."""
+    columns: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
+    for entity_name, template in templates_by_entity(profile):
+        owner = entity_name or template["metadata"]["name"]
+        for attribute in template["data"]:
+            terms = attribute.get("CVList")
+            if terms:
+                columns.setdefault(attribute["name"], []).append((owner, tuple(terms)))
+    return columns
+
+
+def vocabulary_clashes(profile: ProfileSpec) -> list[VocabularyClash]:
+    """Template columns of one name that list different terms (#521).
+
+    SEEK's *Add default Templates* (``template_extractor.rb``) links each
+    Controlled Vocabulary column to the instance vocabulary titled like the
+    column and creates one from the ``CVList`` only when none exists; the file
+    has no field naming another vocabulary. Columns of one name therefore share
+    one vocabulary, and the terms of all but the first are lost. Terms in
+    another order are the same vocabulary: the order only orders SEEK's display.
+
+    Args:
+        profile: The profile.
+
+    Returns:
+        One clash per column name, in template order; empty when none.
+    """
+    clashes: list[VocabularyClash] = []
+    for column, uses in _vocabulary_columns(profile).items():
+        distinct: dict[frozenset[str], tuple[str, tuple[str, ...]]] = {}
+        for entity, terms in uses:
+            distinct.setdefault(frozenset(terms), (entity, terms))
+        if len(distinct) > 1:
+            clashes.append(VocabularyClash(column, tuple(distinct.values())))
+    return clashes
+
+
+def instance_vocabulary_mismatches(
+    profile: ProfileSpec, client: VocabularyReader
+) -> list[VocabularyMismatch]:
+    """Columns SEEK would link to an instance vocabulary with other terms (#521).
+
+    SEEK looks the vocabulary up with ``find_by(title:)``, which takes the
+    first of that title, the one with the lowest id, whatever terms it holds.
+
+    Args:
+        profile: The profile.
+        client: The connected instance.
+
+    Returns:
+        One mismatch per column name, in template order; empty when every
+        column would get its own terms or a new vocabulary.
+    """
+    ids_by_title = client.controlled_vocab_ids_by_title()
+    mismatches: list[VocabularyMismatch] = []
+    for column, uses in _vocabulary_columns(profile).items():
+        ids = ids_by_title.get(column)
+        if not ids:
+            continue
+        first = min(ids, key=int)
+        held = tuple(client.controlled_vocab_terms(first))
+        wanted = uses[0][1]
+        if same_terms(held, wanted):
+            continue
+        mismatches.append(
+            VocabularyMismatch(
+                column=column,
+                entities=tuple(dict.fromkeys(entity for entity, _ in uses)),
+                vocabulary_id=first,
+                instance_terms=held,
+                profile_terms=wanted,
+            )
+        )
+    return mismatches
 
 
 def _unversioned_template_titles(profile: ProfileSpec) -> list[str]:

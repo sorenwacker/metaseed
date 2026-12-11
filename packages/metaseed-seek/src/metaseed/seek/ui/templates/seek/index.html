@@ -166,8 +166,12 @@
                 <input type="hidden" name="version" id="seek-tpl-version" value="{{ version }}">
                 <button type="submit" class="btn btn-secondary" data-testid="seek-isa-templates">
                     Download ISA Templates (.json) →</button>
+                <button type="button" class="btn btn-secondary" data-testid="seek-template-vocabulary-check"
+                        hx-get="{{ base_url }}/seek/isa-templates/check" hx-include="#seek-profile,#seek-version"
+                        hx-target="#seek-template-vocabularies" hx-swap="innerHTML">Check SEEK →</button>
                 <span class="muted" style="font-size:0.8rem;">for the profile and version selected above</span>
             </form>
+            <div id="seek-template-vocabularies" style="margin-top:0.5rem;"></div>
             <p class="muted" style="font-size:0.8rem; margin-top:0.4rem;">
                 Then, as a SEEK admin: <em>Server admin → Enable/disable features → Add default Templates</em>
                 (shown while ISA-JSON compliance is enabled), upload the file, and wait for the background

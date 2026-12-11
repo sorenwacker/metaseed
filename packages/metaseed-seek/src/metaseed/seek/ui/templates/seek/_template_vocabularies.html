@@ -1,0 +1,26 @@
+{# Template columns SEEK's Add default Templates would link to an instance vocabulary with other terms (#521). #}
+{% if error %}
+<div class="status-block status-block-error" data-testid="seek-template-vocabulary-error">{{ error }}</div>
+{% elif not mismatches %}
+<p class="muted" style="font-size:0.85rem;" data-testid="seek-template-vocabulary-ok">Every vocabulary column
+    gets its own terms on this SEEK: no vocabulary of a column's title holds other terms.</p>
+{% else %}
+<div class="notification notification-error" data-testid="seek-template-vocabulary-mismatch">
+    <strong>SEEK would install these columns with other terms</strong>
+    <span class="muted">— it links a column to the vocabulary titled like the column, whatever terms that holds.
+        Rename the column in the profile, or change the vocabulary on SEEK before uploading.</span>
+    <table class="table" style="font-size:0.82rem; margin-top:0.4rem;">
+        <thead><tr><th>Column</th><th>Templates of</th><th>On this SEEK</th><th>In the profile</th></tr></thead>
+        <tbody>
+        {% for m in mismatches %}
+        <tr>
+            <td>{{ m.column }}</td>
+            <td>{{ m.entities | join(", ") }}</td>
+            <td>vocabulary id {{ m.vocabulary_id }}: {{ m.instance_terms | join(", ") }}</td>
+            <td>{{ m.profile_terms | join(", ") }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}

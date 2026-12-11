@@ -25,6 +25,17 @@
     </div>
     {% endif %}
 
+    {% if preview.vocabulary_clashes %}
+    {# SEEK links a template column to the vocabulary titled like the column (#521). #}
+    <div class="notification notification-error" data-testid="seek-template-vocabulary-clashes" style="margin-bottom:0.6rem;">
+        <strong>Columns of one name list different terms</strong>
+        <span class="muted">— SEEK would give them one vocabulary, so Download ISA Templates is refused until one is renamed in the profile:</span>
+        <ul style="margin:0.3rem 0 0 1.2rem;">
+            {% for clash in preview.vocabulary_clashes %}<li>{{ clash }}</li>{% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
     <details data-testid="seek-preview-sample-types" open>
         <summary style="cursor:pointer; font-weight:600;">Sample Types
             <span class="muted">({{ preview.sample_types|length }}{% if preview.template_bound %}, from the templates installed on SEEK{% endif %})</span></summary>
