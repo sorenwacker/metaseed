@@ -216,8 +216,8 @@ To import it, in SEEK:
   SEEK builds one type per level from the fields of every node of that level in
   the file (`query_all_annotations`), so a profile with two Assay entities gets
   one `FDS Assay - <profile> <version>` type holding both entities' fields. The
-  sync fills it for an entity that names a type (`seek.extended_metadata`) not
-  installed under that name. A type of its own per entity needs the JSON files
+  sync pushes an entity's values into it when the entity names a type in
+  `seek.extended_metadata` and no type of that name is installed. A type of its own per entity needs the JSON files
   under *Extended Metadata Types* (#521).
   A level whose entity has only title, identifier and description (MIAPPE's
   Investigation, for example) still appears in the file but produces no type,

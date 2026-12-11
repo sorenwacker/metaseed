@@ -280,10 +280,10 @@ would never fire. See [Rule Predicates](schema-specs.md#rule-predicates).
 
 Where the result goes:
 
-- With `output_path`, the file is written there and the tool returns `{"path": ..., "format": ..., "bytes": ...}`. The path is on the machine the MCP server runs on; an existing file is not overwritten.
+- With `output_path`, the file is written there and the tool returns `{"path": ..., "format": ..., "bytes": ...}`. The path is on the machine the MCP server runs on. It must end in the format's suffix, `.md` for `markdown` and `.xlsx` for `xlsx`, and an existing file is not overwritten: the file holds text from the draft, which an agent writes, so the tool cannot create a file another program would run, such as a `.pth` file or a shell profile (#572).
 - Without it, `markdown` returns the Markdown text, and `xlsx` returns `{"filename": "<profile>-<version>.xlsx", "media_type": ..., "encoding": "base64", "content": ...}`, since a tool result is text.
 
-From the command line, `metaseed spec export` writes the same documentation: `metaseed spec export draft.yaml --format markdown` prints it, `metaseed spec export --profile miappe --version 1.2 --format xlsx --output miappe.xlsx` writes a workbook. A workbook needs `--output`, and an existing file is not overwritten.
+From the command line, `metaseed spec export` writes the same documentation: `metaseed spec export draft.yaml --format markdown` prints it, `metaseed spec export --profile miappe --version 1.2 --format xlsx --output miappe.xlsx` writes a workbook. A workbook needs `--output`; the output file must end in `.md` or `.xlsx` to match the format, and an existing file is not overwritten.
 
 ## Return values and errors
 
