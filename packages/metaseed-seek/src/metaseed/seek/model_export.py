@@ -113,10 +113,24 @@ class TypeDefinition:
         return self.supported_type == NESTED_SUPPORTED_TYPE
 
     @property
+    def upload_round(self) -> int:
+        """The upload round the type's file belongs to (#528).
+
+        A type that links a nested type names it by its id on the instance, so
+        its file exists only after the nested type is installed: round 2. A
+        nested type links none, so every other type is round 1.
+        """
+        return 2 if any("link" in a for a in self.attributes) else 1
+
+    @property
     def filename(self) -> str:
-        """The name the type's file is saved under."""
+        """The name the type's file is saved under, its upload round first.
+
+        The round leads the name so a set of files handed to an administrator
+        sorts in the order it must be uploaded.
+        """
         prefix = "nested_" if self.nested else ""
-        return f"{prefix}{_slug(self.title)}.json"
+        return f"{self.upload_round}-{prefix}{_slug(self.title)}.json"
 
 
 class _Vocabularies:

@@ -6,10 +6,11 @@
     Metadata Type (<code>seek.extended_metadata</code> on a Study or Assay entity).</p>
 {% else %}
 <table class="table" style="font-size:0.85rem;" data-testid="seek-emt-table">
-    <thead><tr><th>Type</th><th>Kind</th><th>On this SEEK</th></tr></thead>
+    <thead><tr><th>Round</th><th>Type</th><th>Kind</th><th>On this SEEK</th></tr></thead>
     <tbody>
     {% for s in states %}
     <tr>
+        <td data-testid="seek-emt-round">{{ s.definition.upload_round }}</td>
         <td>{{ s.definition.title }}</td>
         <td>{{ "nested" if s.definition.nested else s.definition.supported_type }}</td>
         <td data-testid="seek-emt-state-{{ s.state }}">
@@ -25,11 +26,14 @@
     {% endfor %}
     </tbody>
 </table>
-<p class="muted" style="font-size:0.8rem; margin-top:0.4rem;">
+<p class="muted" style="font-size:0.8rem; margin-top:0.4rem;" data-testid="seek-emt-rounds">
     As a SEEK admin: <em>Server administration → Extended Metadata Types → New</em>, the
-    <strong>JSON file</strong> tab, one file per type. Upload the nested types first, then press
-    <strong>Check SEEK</strong> again: the types that link them become ready. A vocabulary that is waiting
-    is created by <strong>Set up</strong> above.
+    <strong>JSON file</strong> tab, one file per type, in two rounds.
+    <strong>Round 1</strong>: upload the ready files, the nested types and the types that link none.
+    <strong>Round 2</strong>: press <strong>Check SEEK</strong> again; the types that link a nested type
+    become ready, their files carrying the ids round 1 received on this SEEK. Each file name starts with
+    its round, so a set handed to an admin sorts in upload order. A vocabulary that is waiting is created
+    by <strong>Set up</strong> above.
 </p>
 {% endif %}
 {% if without_type %}

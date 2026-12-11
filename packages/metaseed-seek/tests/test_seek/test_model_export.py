@@ -432,9 +432,9 @@ def test_the_cli_writes_the_ready_files_and_lists_the_rest(
     result = CliRunner().invoke(seek_cli.app, args)
 
     assert result.exit_code == 0, result.output
-    access = json.loads((out / "nested_data_access_protocol.json").read_text())
+    access = json.loads((out / "1-nested_data_access_protocol.json").read_text())
     assert access["attributes"][0]["ID"] == 11
-    assert not (out / "test_study_1_3_0.json").exists()
+    assert not (out / "2-test_study_1_3_0.json").exists()
     assert "waiting" in result.output
     assert "Other" in result.output
 
