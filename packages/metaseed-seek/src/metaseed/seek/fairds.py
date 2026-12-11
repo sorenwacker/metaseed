@@ -115,10 +115,11 @@ def to_fair_data_station_model_rdf(profile: ProfileSpec) -> str:
     instances carry. A definitions-only file answered "no new Extended Metadata
     Types". So beside the definitions this emits one skeleton instance per ISA
     level, chained by ``jerm:hasPart``, each carrying a placeholder value for
-    every non-core field of the entity that fills that role.
+    every non-core field of every entity at that level. The file is padded to
+    8 KB, which SEEK 1.18 needs to read an upload at all.
 
-    As in the data exporter, a field name reused across entities resolves to a
-    single (last-wins) global ``schema:<field>`` definition.
+    A field name reused across entities resolves to one global
+    ``schema:<field>`` definition, the first entity's.
     """
     graph = Graph()
     graph.bind("jerm", JERM)

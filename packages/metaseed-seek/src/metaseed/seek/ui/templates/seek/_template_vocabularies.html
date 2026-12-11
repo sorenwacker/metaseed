@@ -1,10 +1,16 @@
-{# Template columns SEEK's Add default Templates would link to an instance vocabulary with other terms (#521). #}
+{# Template columns SEEK's Add default Templates would link to a vocabulary with other terms (#521). #}
+{% if clashes %}
+<div class="status-block status-block-error" data-testid="seek-template-vocabulary-check-clashes">
+    <strong>Columns of one name list different terms</strong>
+    <span class="muted">— on any SEEK they share one vocabulary, created from the first column's terms when none exists. Rename one of them in the profile:</span>
+    <ul style="margin:0.3rem 0 0 1.2rem;">
+        {% for clash in clashes %}<li>{{ clash }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
 {% if error %}
 <div class="status-block status-block-error" data-testid="seek-template-vocabulary-error">{{ error }}</div>
-{% elif not mismatches %}
-<p class="muted" style="font-size:0.85rem;" data-testid="seek-template-vocabulary-ok">Every vocabulary column
-    gets its own terms on this SEEK: no vocabulary of a column's title holds other terms.</p>
-{% else %}
+{% elif mismatches %}
 <div class="status-block status-block-error" data-testid="seek-template-vocabulary-mismatch">
     <strong>SEEK would install these columns with other terms</strong>
     <span class="muted">— it links a column to the vocabulary titled like the column, whatever terms that holds.
@@ -23,4 +29,7 @@
         </tbody>
     </table>
 </div>
+{% elif not clashes %}
+<p class="muted" style="font-size:0.85rem;" data-testid="seek-template-vocabulary-ok">Every vocabulary column
+    gets its own terms on this SEEK: no vocabulary of a column's title holds other terms.</p>
 {% endif %}

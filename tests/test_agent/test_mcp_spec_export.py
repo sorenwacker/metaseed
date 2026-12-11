@@ -146,3 +146,25 @@ def test_a_folder_that_does_not_exist_is_reported(server, tmp_path: Path) -> Non
     )
 
     assert "error" in result and "no" in result["error"]
+
+
+def test_a_file_another_program_runs_is_not_written(server, tmp_path: Path) -> None:
+    # The content holds the draft's own text; a .pth file's import lines run at
+    # every Python start (#572).
+    _draft(server)
+    target = tmp_path / "evil.pth"
+
+    result = json.loads(export(server, format="markdown", output_path=str(target)))
+
+    assert "error" in result and ".md" in result["error"]
+    assert not target.exists()
+
+
+def test_a_workbook_needs_the_xlsx_suffix(server, tmp_path: Path) -> None:
+    _draft(server)
+    target = tmp_path / "model.md"
+
+    result = json.loads(export(server, format="xlsx", output_path=str(target)))
+
+    assert "error" in result and ".xlsx" in result["error"]
+    assert not target.exists()

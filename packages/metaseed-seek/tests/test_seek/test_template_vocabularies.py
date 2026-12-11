@@ -281,3 +281,21 @@ def test_the_seek_page_offers_the_check_beside_the_download(tmp_path: Path) -> N
     response = _web(tmp_path).get("/seek")
 
     assert 'data-testid="seek-template-vocabulary-check"' in response.text
+
+
+def test_the_check_does_not_call_a_clashing_profile_fine_on_an_empty_seek(
+    tmp_path: Path, monkeypatch
+) -> None:
+    # No vocabulary of the title yet: SEEK creates one from the first column's
+    # terms and gives it to the second column too, so "every column gets its
+    # own terms" would be false.
+    name = _install(tmp_path, monkeypatch, _clashing())
+
+    response = _web(tmp_path, _Seek(), monkeypatch).get(
+        "/seek/isa-templates/check", params={"profile": name, "version": "1.0"}
+    )
+
+    assert response.status_code == 200
+    assert 'data-testid="seek-template-vocabulary-ok"' not in response.text
+    assert 'data-testid="seek-template-vocabulary-check-clashes"' in response.text
+    assert "mzTab" in response.text
