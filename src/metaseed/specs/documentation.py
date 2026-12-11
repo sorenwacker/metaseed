@@ -315,11 +315,16 @@ def write_documentation(spec: ProfileSpec, format: str, path: Path) -> int:
     """Write the documentation to a new file and return its size in bytes.
 
     Raises:
-        ValueError: For an unknown format, or when ``path`` exists: a file is
-            never overwritten.
+        ValueError: For an unknown format, when ``path`` exists (a file is
+            never overwritten), or when it cannot be written.
     """
     content = profile_documentation(spec, format)
-    if path.exists():
-        raise ValueError(f"{path} exists; it is not overwritten.")
-    path.write_bytes(content)
+    try:
+        # Exclusive create: a file that appears after a check is not replaced.
+        with path.open("xb") as handle:
+            handle.write(content)
+    except FileExistsError as exc:
+        raise ValueError(f"{path} exists; it is not overwritten.") from exc
+    except OSError as exc:
+        raise ValueError(f"Cannot write {path}: {exc.strerror}.") from exc
     return len(content)

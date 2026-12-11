@@ -136,3 +136,13 @@ def test_the_web_routes_use_the_library_exporter() -> None:
 
     assert explore.profile_markdown is profile_markdown
     assert explore.profile_workbook is profile_workbook
+
+
+def test_a_folder_that_does_not_exist_is_reported(server, tmp_path: Path) -> None:
+    _draft(server)
+
+    result = json.loads(
+        export(server, format="markdown", output_path=str(tmp_path / "no" / "m.md"))
+    )
+
+    assert "error" in result and "no" in result["error"]
