@@ -8,6 +8,8 @@
 
 ### Fixed
 
+- **The Extended Metadata (.ttl) file creates its types on SEEK when it is under 8 KB.** SEEK 1.18 reads the uploaded file back from a temporary file it has not flushed, so a small file arrived empty and SEEK answered "no new Extended Metadata Types" (`seek-ready-template` 5.0, 5.5 KB, among them). A smaller file now ends with a comment that pads it to 8 KB. A live test posts the file to SEEK's preview.
+- **The model TTL carries the fields of every entity of an ISA level** (#521). SEEK builds one Assay type from every Assay node in the file, and the skeleton held only the first Assay entity's fields, so a second one's (`cropxr-data-analysis`'s `AnalysisStep`) had no attribute to land in.
 - **The ISA Templates download refuses two columns of one name with different terms** (#521). SEEK's *Add default Templates* links a column to the vocabulary titled like the column, so CropXR's metabolomics `file_type` column was installed with the sequencing `file_type` terms. The download, `metaseed seek isa-templates` and the SEEK page name both columns and their terms, and `spec validate` warns; the sync is not refused. `cropxr-combined` 2.0.0 and 3.0.0 have this clash; no shipped profile has it. A **Check SEEK** button beside the download lists the columns whose title names a vocabulary on the connected instance with other terms.
 
 ## v0.82.0 (261211)
