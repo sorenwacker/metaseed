@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A public MetaboLights study imports into a dataset that passes the metabolights profile** (#558). Each of 12 sampled public studies failed validation: contacts and publications were attached to the study, which cannot hold them; an assay lost its samples, and when the web service renamed its file, its data files and metabolites too; capitalisation variants, MetaboLights' own assay types, MAF placeholders, decimal commas and quoted ISA-Tab cells were refused. The import now reads them as documented in the MetaboLights import page, and live tests import three real studies.
+
 ## v0.80.0 (261211)
 
 ### Fixed
