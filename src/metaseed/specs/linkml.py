@@ -22,7 +22,12 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from metaseed.specs.schema import EntityDefSpec, FieldSpec, ProfileSpec
+from metaseed.specs.schema import (
+    EntityDefSpec,
+    FieldSpec,
+    ProfileSpec,
+    applies_to_entity,
+)
 
 #: Annotation tags carry this prefix and the profile model's key.
 ANNOTATION_PREFIX = "metaseed_"
@@ -390,6 +395,42 @@ def condition_fields(condition: str) -> list[str] | None:
 
     walk(tree)
     return names
+
+
+def profile_condition_issues(profile: ProfileSpec) -> list[str]:
+    """Each presence condition naming a field an entity it applies to lacks.
+
+    A presence condition reads whether its fields hold a value, and a field the
+    entity does not define never does: ``(first_name AND last_name) OR name``
+    on an entity without ``name`` always demands both names, and a coordinate
+    pair on an entity without either coordinate always passes. Checked at
+    profile load and by ``spec_validate``, beside the predicate checks. A rule
+    for ``all`` entities is not checked: it applies to whichever carry its
+    fields. A comparison is not a presence condition and is not checked here.
+
+    Args:
+        profile: The profile whose rules to check.
+
+    Returns:
+        Human-readable problems naming the rule, the entity and the field;
+        empty when there are none.
+    """
+    issues: list[str] = []
+    for rule in profile.validation_rules:
+        if not rule.condition or rule.applies_to == "all":
+            continue
+        fields = condition_fields(rule.condition) or []
+        for name, entity in profile.entities.items():
+            if not applies_to_entity(rule.applies_to, name):
+                continue
+            declared = {f.name for f in entity.fields}
+            issues.extend(
+                f"validation rule '{rule.name}': condition names field '{field}', "
+                f"which {name} does not define, so the condition never sees it"
+                for field in fields
+                if field not in declared
+            )
+    return issues
 
 
 def _class_expression(node: Node) -> dict[str, Any]:

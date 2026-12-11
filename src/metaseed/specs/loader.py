@@ -27,6 +27,7 @@ from pydantic import ValidationError
 from metaseed.paths import (
     get_user_specs_dir,
 )
+from metaseed.specs.linkml import profile_condition_issues
 from metaseed.specs.ordering import entity_order, is_in_containment_order
 from metaseed.specs.predicates import profile_predicate_issues
 from metaseed.specs.schema import Constraints, EntitySpec, FieldType, ProfileSpec
@@ -269,13 +270,15 @@ def _check_loaded_profile(
     """The checks every loaded profile goes through, whatever its format."""
     _merge_rule_constraints_into_fields(loaded_profile)
 
-    predicate_problems = profile_predicate_issues(loaded_profile)
-    if predicate_problems:
-        # Loudly, once, at load: a predicate naming a field that does not
-        # exist is a rule that never fires, and finding that out from the
-        # record it failed to catch is the defect class it guards against.
+    rule_problems = profile_predicate_issues(loaded_profile)
+    rule_problems += profile_condition_issues(loaded_profile)
+    if rule_problems:
+        # Loudly, once, at load: a predicate or condition naming a field that
+        # does not exist is a rule decided before any record is seen, and
+        # finding that out from the record it failed to catch is the defect
+        # class it guards against.
         raise SpecLoadError(
-            f"Invalid profile {profile_path}: " + "; ".join(predicate_problems)
+            f"Invalid profile {profile_path}: " + "; ".join(rule_problems)
         )
 
     if not is_in_containment_order(loaded_profile):
