@@ -6032,6 +6032,11 @@ details.sidebar-section summary:hover {
     font-size: 0.85rem;
     margin: 0 0 0.75rem;
 }
+.dcat-card-missing {
+    color: var(--clr-warning);
+    font-size: 0.85rem;
+    margin: 0 0 0.75rem;
+}
 .dcat-card-pre {
     background: #f5f5f7;
     color: #1d1d1f;

@@ -26,6 +26,30 @@ if TYPE_CHECKING:
     from metaseed.ui.state import AppState
 
 
+def _missing(state: AppState) -> list[str]:
+    """The DCAT-AP mandatory properties the loaded dataset does not supply."""
+    from metaseed.api.client import MetaseedClient
+    from metaseed.dcat.export import mandatory_properties_not_supplied
+
+    return mandatory_properties_not_supplied(
+        MetaseedClient.from_facade(state.get_or_create_facade()),
+        catalog_metadata=state.catalog_metadata,
+    )
+
+
+def missing_notice(missing: list[str]) -> str:
+    """The sentence naming what the record lacks; empty when it lacks nothing."""
+    if not missing:
+        return ""
+    notice = (
+        f"This record lacks {' and '.join(missing)}, which DCAT-AP requires of a "
+        "dataset. Set them under Edit catalog metadata."
+    )
+    if "dct:title" in missing:
+        notice += " Until then the card uses the dataset name as its title."
+    return notice
+
+
 def _build_card(state: AppState) -> tuple[DcatDataset, str, str]:
     """Resolve and serialize the DCAT card for the loaded dataset.
 
@@ -52,9 +76,15 @@ def _build_card(state: AppState) -> tuple[DcatDataset, str, str]:
     return dataset, to_turtle(dataset), to_jsonld(dataset)
 
 
-def _page(dataset: DcatDataset, turtle: str, jsonld: str) -> str:
+def _page(dataset: DcatDataset, turtle: str, jsonld: str, missing: list[str]) -> str:
     """Render a standalone HTML page for the card."""
     heading = dataset.title or dataset.identifier or "dataset"
+    notice = (
+        f'<p class="missing" data-testid="dcat-missing">'
+        f"{html.escape(missing_notice(missing))}</p>"
+        if missing
+        else ""
+    )
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><title>DCAT card — {html.escape(heading)}</title>
 <style>
@@ -63,12 +93,14 @@ def _page(dataset: DcatDataset, turtle: str, jsonld: str) -> str:
   pre {{ background: #f5f5f7; padding: 1rem; border-radius: 8px; overflow-x: auto;
         font-size: 0.85rem; line-height: 1.4; }}
   .hint {{ color: #555; }}
+  .missing {{ color: #8a4b00; }}
 </style></head>
 <body>
   <h1>DCAT card: {html.escape(heading)}</h1>
   <p class="hint">Catalog/discovery metadata derived from the dataset's root
   entity (and any explicit catalog metadata) — what a data portal or a
   FAIR-assessment tool (F-UJI) would ingest.</p>
+  {notice}
   <h2>Turtle</h2>
   <pre>{html.escape(turtle)}</pre>
   <h2>JSON-LD</h2>
@@ -84,6 +116,7 @@ def register_dcat_routes(app: FastAPI, get_state: Callable[[], AppState]) -> Non
         state = get_state()
         try:
             dataset, turtle, jsonld = _build_card(state)
+            missing = _missing(state)
         except ModuleNotFoundError as exc:
             return JSONResponse({"error": str(exc)}, status_code=501)
         except Exception as exc:  # never leak a 500 stack trace to the client
@@ -97,6 +130,8 @@ def register_dcat_routes(app: FastAPI, get_state: Callable[[], AppState]) -> Non
                 "identifier": dataset.identifier,
                 "turtle": turtle,
                 "jsonld": jsonld,
+                "missing": missing,
+                "missing_notice": missing_notice(missing),
                 # Echo the explicit metadata so the editor form can prefill.
                 "metadata": {
                     "title": (cm.title if cm else None) or "",
@@ -147,7 +182,9 @@ def register_dcat_routes(app: FastAPI, get_state: Callable[[], AppState]) -> Non
     @app.get("/dcat", response_class=HTMLResponse)
     def dcat_card() -> HTMLResponse:
         try:
-            dataset, turtle, jsonld = _build_card(get_state())
+            state = get_state()
+            dataset, turtle, jsonld = _build_card(state)
+            missing = _missing(state)
         except ModuleNotFoundError as exc:
             return HTMLResponse(
                 f"<p>DCAT RDF serialization is unavailable: {html.escape(str(exc))}</p>",
@@ -158,4 +195,4 @@ def register_dcat_routes(app: FastAPI, get_state: Callable[[], AppState]) -> Non
                 f"<p>Could not build the DCAT card: {html.escape(str(exc))}</p>",
                 status_code=500,
             )
-        return HTMLResponse(_page(dataset, turtle, jsonld))
+        return HTMLResponse(_page(dataset, turtle, jsonld, missing))
