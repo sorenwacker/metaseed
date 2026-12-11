@@ -145,3 +145,16 @@ def test_a_folder_that_does_not_exist_is_reported(tmp_path: Path) -> None:
     assert result.exit_code != 0
     assert "Traceback" not in result.output and result.exception is not None
     assert isinstance(result.exception, SystemExit)
+
+
+def test_a_file_another_program_runs_is_not_written(tmp_path: Path) -> None:
+    draft = _draft(tmp_path)
+    target = tmp_path / "evil.pth"
+
+    result = runner.invoke(
+        app, ["spec", "export", str(draft), "--format", "markdown", "-o", str(target)]
+    )
+
+    assert result.exit_code != 0
+    assert ".md" in result.output
+    assert not target.exists()

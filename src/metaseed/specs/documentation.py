@@ -288,6 +288,11 @@ def profile_workbook(spec: ProfileSpec) -> bytes:
 #: The formats :func:`profile_documentation` writes.
 DOCUMENTATION_FORMATS = ("markdown", "xlsx")
 
+#: The suffix a written file of each format must have. The content holds the
+#: specification's own text, so a file of any other suffix could be one another
+#: program runs, such as a ``.pth`` file (#572).
+DOCUMENTATION_SUFFIXES = {"markdown": ".md", "xlsx": ".xlsx"}
+
 
 def profile_documentation(spec: ProfileSpec, format: str) -> bytes:
     """The specification's documentation in ``format``, as file content.
@@ -315,10 +320,14 @@ def write_documentation(spec: ProfileSpec, format: str, path: Path) -> int:
     """Write the documentation to a new file and return its size in bytes.
 
     Raises:
-        ValueError: For an unknown format, when ``path`` exists (a file is
-            never overwritten), or when it cannot be written.
+        ValueError: For an unknown format, a ``path`` whose suffix is not the
+            format's (``.md``, ``.xlsx``), when ``path`` exists (a file is never
+            overwritten), or when it cannot be written.
     """
     content = profile_documentation(spec, format)
+    suffix = DOCUMENTATION_SUFFIXES[format]
+    if path.suffix.lower() != suffix:
+        raise ValueError(f"{path} must end in {suffix} for {format}.")
     try:
         # Exclusive create: a file that appears after a check is not replaced.
         with path.open("xb") as handle:
