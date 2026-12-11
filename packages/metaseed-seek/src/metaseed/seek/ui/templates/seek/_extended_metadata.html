@@ -36,6 +36,14 @@
     by <strong>Set up</strong> above.
 </p>
 {% endif %}
+{% if fds_types %}
+<div class="muted" style="font-size:0.8rem; margin-top:0.4rem;" data-testid="seek-emt-fds">
+    FAIR Data Station types of this profile and version on this SEEK:
+    {% for t in fds_types %}{{ t.title }} (id {{ t.type_ids | join(", id ") }}){% if not loop.last %}; {% endif %}{% endfor %}.
+    SEEK built them from the .ttl below, flat, every attribute a String. For a Study or Assay entity while no
+    type of the entity's own title is on this SEEK, the sync fills the one of its level, by field name.
+</div>
+{% endif %}
 {% if without_type %}
 <p class="muted" style="font-size:0.8rem;" data-testid="seek-emt-without-type">No type named for
     {{ without_type | join(", ") }}: their fields reach SEEK only in the ISA-JSON export.</p>

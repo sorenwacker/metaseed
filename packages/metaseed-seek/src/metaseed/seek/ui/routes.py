@@ -497,11 +497,14 @@ def register_seek_routes(  # noqa: C901
     def _type_states(profile: str, version: str, request: Request) -> Any:
         """The profile's Extended Metadata Types and their state on the instance.
 
-        Returns ``(spec, states, error)``; ``error`` is a message to show
-        instead when the profile is unknown, inconsistent or SEEK unreachable.
+        Returns ``(spec, states, fair_data_station_types, error)``; ``error``
+        is a message to show instead when the profile is unknown, inconsistent
+        or SEEK unreachable. ``fair_data_station_types`` are the flat types
+        SEEK built from the profile's model .ttl, which the sync also fills.
         """
         from metaseed.seek.model_export import (
             ModelExportError,
+            fair_data_station_types,
             read_instance,
             type_definitions,
             type_states,
@@ -510,19 +513,24 @@ def register_seek_routes(  # noqa: C901
         try:
             spec = _load_profile_named(profile, version)
         except ValueError:
-            return None, [], "Unknown profile requested."
+            return None, [], [], "Unknown profile requested."
         try:
             definitions = type_definitions(spec)
         except ModelExportError as exc:
-            return spec, [], str(exc)
+            return spec, [], [], str(exc)
         client, error = _seek_client(request)
         if error:
-            return spec, [], error
+            return spec, [], [], error
         try:
             instance = read_instance(client, definitions)
         except Exception as exc:  # any SEEK or network failure, shown as such
-            return spec, [], f"Could not read SEEK: {exc}"
-        return spec, type_states(definitions, instance), None
+            return spec, [], [], f"Could not read SEEK: {exc}"
+        return (
+            spec,
+            type_states(definitions, instance),
+            fair_data_station_types(spec, instance),
+            None,
+        )
 
     @app.get("/seek/extended-metadata", response_class=HTMLResponse)
     async def seek_extended_metadata(
@@ -533,7 +541,7 @@ def register_seek_routes(  # noqa: C901
             return HTMLResponse("SEEK plugin is disabled", status_code=404)
         from metaseed.seek.model_export import entities_without_type
 
-        spec, states, error = await run_in_threadpool(
+        spec, states, fds_types, error = await run_in_threadpool(
             _type_states, profile, version, request
         )
         return templates.TemplateResponse(
@@ -541,6 +549,7 @@ def register_seek_routes(  # noqa: C901
             "seek/_extended_metadata.html",
             {
                 "states": states,
+                "fds_types": fds_types,
                 "error": error,
                 "profile": profile,
                 "version": version,
@@ -555,7 +564,7 @@ def register_seek_routes(  # noqa: C901
         """Download one Extended Metadata Type file, ids of the connected SEEK."""
         if not _enabled(request):
             return HTMLResponse("SEEK plugin is disabled", status_code=404)
-        _spec, states, error = await run_in_threadpool(
+        _spec, states, _fds_types, error = await run_in_threadpool(
             _type_states, profile, version, request
         )
         if error:
