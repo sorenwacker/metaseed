@@ -24,6 +24,7 @@ from metaseed.seek.roles import SEEK_RECORD_ATTRIBUTES, entity_jerm_class
 from metaseed.seek.templates import (
     LEVEL_ORDER,
     entities_by_level,
+    needs_generated_assay_template,
     seek_level_for,
     template_title,
 )
@@ -180,9 +181,7 @@ def build_model_preview(profile: ProfileSpec) -> ModelPreview:
             template_problems=_template_problems(profile),
             generated_template=(
                 template_title(profile, "assay - data file")
-                if any(
-                    e.seek and e.seek.role == "Assay" for e in profile.entities.values()
-                )
+                if needs_generated_assay_template(profile)
                 else None
             ),
         )

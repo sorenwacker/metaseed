@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The ISA Templates file uploads unchanged when every Assay declares a data-file template** (#544). The file always held a generated `<profile> assay - data file` template, used only for an Assay record with nothing under it, so CropXR had to strip it before an administrator could upload the file, and an installed template cannot be deleted. Such a record now takes an empty Sample Type of the data-file template its Assay entity declares, and the generated template is written only for an Assay entity that declares none. Not a material template: SEEK's ISA-JSON export fails on an assay whose material Sample Type is empty. The live SEEK suite pushes an empty Assay of a profile declaring a data-file template and exports the result.
+
 ## v0.81.0 (261211)
 
 ### Fixed

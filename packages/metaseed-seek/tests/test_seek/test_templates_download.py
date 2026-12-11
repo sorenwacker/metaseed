@@ -12,13 +12,12 @@ import copy
 import pytest
 import yaml
 
-from .test_template_bound import _SPEC
+from .test_template_bound import _SPEC, _with_an_assay_declaring_no_template
 from .test_template_rules import _web_client
 
 
-@pytest.fixture
-def installed(tmp_path, monkeypatch) -> str:
-    spec = copy.deepcopy(_SPEC)
+def _install(tmp_path, monkeypatch, spec: dict) -> str:
+    spec = copy.deepcopy(spec)
     spec["name"] = "test-seek-download"
     spec["version"] = "2.1.0"
     for entity in spec["entities"].values():
@@ -32,6 +31,17 @@ def installed(tmp_path, monkeypatch) -> str:
     return "test-seek-download"
 
 
+@pytest.fixture
+def installed(tmp_path, monkeypatch) -> str:
+    return _install(tmp_path, monkeypatch, _SPEC)
+
+
+@pytest.fixture
+def installed_with_a_bare_assay(tmp_path, monkeypatch) -> str:
+    """An Assay entity declaring no template, which needs the generated one."""
+    return _install(tmp_path, monkeypatch, _with_an_assay_declaring_no_template())
+
+
 def test_the_file_name_carries_the_version(tmp_path, installed) -> None:
     response = _web_client(tmp_path).get(
         "/seek/isa-templates", params={"profile": installed, "version": "2.1.0"}
@@ -42,7 +52,10 @@ def test_the_file_name_carries_the_version(tmp_path, installed) -> None:
     assert 'filename="test-seek-download-isa-templates_2_1_0.json"' in disposition
 
 
-def test_the_page_names_the_generated_assay_template(tmp_path, installed) -> None:
+def test_the_page_names_the_generated_assay_template(
+    tmp_path, installed_with_a_bare_assay
+) -> None:
+    installed = installed_with_a_bare_assay
     preview = (
         _web_client(tmp_path)
         .get("/seek/preview", params={"profile": installed, "version": "2.1.0"})
@@ -61,4 +74,15 @@ def test_the_page_names_the_generated_assay_template(tmp_path, installed) -> Non
         preview.split('data-testid="seek-preview-generated-template"')[1][:600].split()
     )
     assert generated in note
-    assert "no template-bound" in note
+    assert "declares no" in note
+
+
+def test_the_page_names_no_generated_template_when_none_is_needed(
+    tmp_path, installed
+) -> None:
+    preview = (
+        _web_client(tmp_path)
+        .get("/seek/preview", params={"profile": installed, "version": "2.1.0"})
+        .text
+    )
+    assert 'data-testid="seek-preview-generated-template"' not in preview

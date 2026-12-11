@@ -71,13 +71,19 @@ _LIVE_PROFILES = (
 
 
 def _install_templates(seek, name: str, version: str) -> None:
+    from metaseed.specs.loader import SpecLoader
+
+    _install_profile_templates(seek, SpecLoader().load_profile(version, name))
+
+
+def _install_profile_templates(seek, profile) -> None:
     import json
     import time
 
     from metaseed.seek.templates import to_isa_template_json
-    from metaseed.specs.loader import SpecLoader
 
-    document = to_isa_template_json(SpecLoader().load_profile(version, name))
+    name, version = profile.name, profile.version
+    document = to_isa_template_json(profile)
     wanted = {t["metadata"]["name"] for t in document["data"]}
     if wanted <= {row["attributes"]["title"] for row in seek.get("/templates")["data"]}:
         return
@@ -717,6 +723,132 @@ def test_assays_without_materials_do_not_splice_into_another_assays_line(
     assert not result.errors, result.errors
     assert not result.unlinked, f"materials not placed: {result.unlinked}"
     assert len(result.samples) == 5, result.samples
+
+    # 5.0's Assay declares a material template only, so these take the
+    # generated assay template, whose empty type SEEK exports (#544).
+    investigation_id = next(iter(result.investigations.values()))
+    response = seek._send(
+        "GET",
+        f"/investigations/{investigation_id}/export_isa",
+        headers={"Accept": "application/json"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 200, f"{response.status_code} {response.text[:200]}"
+
+
+def _declared_data_file_spec() -> dict:
+    """A template-bound profile whose Assay declares a material and a data-file
+    template, as every CropXR assay does. Its templates stay on the instance:
+    SEEK cannot delete an installed template, so the names are fixed."""
+    import copy
+
+    from .test_template_bound import _SPEC
+
+    spec = copy.deepcopy(_SPEC)
+    spec["name"] = "metaseed-live-declared"
+    spec["version"] = "1.0.0"
+    for entity in spec["entities"].values():
+        seek_config = entity.get("seek") or {}
+        if seek_config.get("template"):
+            short = seek_config["template"].removeprefix("CropXR ")
+            seek_config["template"] = f"metaseed live {short} (1.0.0)"
+    return spec
+
+
+def test_an_empty_assay_takes_the_data_file_template_its_assay_declares(
+    created_in_seek,
+):
+    """SEEK gives every assay a Sample Type. An Assay with nothing under it takes
+    an empty one of the data-file template its Assay entity declares, so the
+    profile's templates file holds no generated template and uploads unchanged
+    (#544); SEEK must accept the push and still export the Investigation."""
+    import uuid
+
+    from metaseed import MetaseedClient
+    from metaseed.seek import sync_dataset_to_seek
+    from metaseed.seek.templates import (
+        needs_generated_assay_template,
+        templates_by_entity,
+    )
+
+    seek = _seek_client()
+    spec = _declared_data_file_spec()
+    profile = MetaseedClient.from_spec(spec).facade.profile_spec
+    assert not needs_generated_assay_template(profile)
+    _install_profile_templates(seek, profile)
+
+    run = uuid.uuid4().hex[:6]
+    c = MetaseedClient.from_spec(spec)
+    inv = c.create_entity(
+        "Investigation",
+        {"identifier": f"I-{run}", "title": f"declared templates {run}"},
+        skip_validation=True,
+    )
+    study = c.create_entity(
+        "Study", {"study_id": f"S-{run}", "title": f"study {run}"}, parent_id=inv.id
+    )
+    c.create_entity(
+        "Source",
+        {"Source Name": f"SRC-{run}"},
+        parent_id=study.id,
+        skip_validation=True,
+    )
+    c.create_entity(
+        "Unit",
+        {"Input": f"SRC-{run}", "subject_id": f"OU-{run}", "type": "plot"},
+        parent_id=study.id,
+        skip_validation=True,
+    )
+    measured = c.create_entity(
+        "Assay",
+        {"identifier": f"A1-{run}", "title": f"measured {run}"},
+        parent_id=study.id,
+        skip_validation=True,
+    )
+    c.create_entity(
+        "Material",
+        {"Input": f"OU-{run}", "experiment_id": f"EXP-{run}", "method": "ruler"},
+        parent_id=measured.id,
+        skip_validation=True,
+    )
+    c.create_entity(
+        "File",
+        {"Input": f"EXP-{run}", "file_name": f"h-{run}.csv", "protocol": "export"},
+        parent_id=measured.id,
+        skip_validation=True,
+    )
+    c.create_entity(
+        "Assay",
+        {"identifier": f"A2-{run}", "title": f"planned {run}"},
+        parent_id=study.id,
+        skip_validation=True,
+    )
+    result = sync_dataset_to_seek(
+        seek, c, project_id=seek.default_project_id(), sharing="download"
+    )
+    created_in_seek.track(seek, result)
+    assert not result.errors, result.errors
+    assert not result.unlinked, result.unlinked
+
+    declared = dict(templates_by_entity(profile))["File"]
+    study_id = next(iter(result.studies.values()))
+    assay_id = seek.find_assay_id_by_title(f"planned {run}", study_id=study_id)
+    (type_id,) = seek.assay_sample_type_ids(assay_id).values()
+    columns = [
+        "Input" if a["title"].startswith("Input (") else a["title"]
+        for a in seek.get(f"/sample_types/{type_id}")["data"]["attributes"][
+            "sample_attributes"
+        ]
+    ]
+    assert columns == [a["name"] for a in declared["data"]], columns
+    investigation_id = next(iter(result.investigations.values()))
+    response = seek._send(
+        "GET",
+        f"/investigations/{investigation_id}/export_isa",
+        headers={"Accept": "application/json"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 200, f"{response.status_code} {response.text[:200]}"
 
 
 def _input_titles(types: dict[str, str], input_of) -> dict[str, str | None]:
