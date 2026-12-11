@@ -304,8 +304,9 @@ def to_isa_template_json(profile: ProfileSpec) -> dict[str, Any]:
         profile: The profile whose Sample-role entities describe the chain.
 
     Returns:
-        A document ready to serialise as the file an administrator uploads under
-        *Templates -> populate*.
+        A document ready to serialise as the file an administrator uploads
+        through *Add default Templates* (*Enable/disable features* in SEEK's
+        server administration).
     """
     return {"data": [template for _, template in templates_by_entity(profile)]}
 

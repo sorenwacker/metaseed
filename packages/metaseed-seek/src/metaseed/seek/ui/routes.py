@@ -416,7 +416,8 @@ def register_seek_routes(  # noqa: C901
 
         SEEK's ISA-JSON exporter reads each Sample Type's Template to tell an
         assay data file from an assay material, so a dataset cannot be exported
-        until an administrator has installed these under *Templates -> populate*.
+        until an administrator has installed these through *Add default
+        Templates* (*Enable/disable features* in SEEK's server administration).
         """
         if not _enabled(request):
             return HTMLResponse("SEEK plugin is disabled", status_code=404)
