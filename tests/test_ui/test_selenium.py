@@ -11,7 +11,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from tests.test_ui.examples import (
     INV_EXAMPLE,
@@ -188,8 +188,12 @@ def fill_inline_cell(driver, field_name: str, row_idx: int, col: str, value: str
     # Now fill the input
     input_testid = f"inline-cell-{field_name}-{row_idx}-{col}"
     element = driver.find_element(By.CSS_SELECTOR, f"[data-testid='{input_testid}']")
-    element.clear()
-    element.send_keys(value)
+    # A column with allowed values is a dropdown (#539): choose, do not type.
+    if element.tag_name == "select":
+        Select(element).select_by_value(value)
+    else:
+        element.clear()
+        element.send_keys(value)
     # Trigger change event for HTMX (which saves the cell)
     driver.execute_script(
         "arguments[0].dispatchEvent(new Event('change', {bubbles: true}))", element
