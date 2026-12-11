@@ -34,7 +34,7 @@ class TestAnnotatedDerivation:
             "description": "desc",
             "submission_date": "2024-01-01",
             "license": "CC-BY-4.0",
-            "pubs": ["doi:1", "doi:2"],
+            "pubs": ["doi:10.1000/1", "doi:10.1000/2"],
         }
         ds = build_dcat_dataset(
             root_fields=fields, root_entity=root, modified="2024-02"
@@ -45,7 +45,7 @@ class TestAnnotatedDerivation:
         assert ds.issued == "2024-01-01"
         assert ds.license == "CC-BY-4.0"
         assert ds.modified == "2024-02"
-        assert ds.related == ["doi:1", "doi:2"]
+        assert ds.related == ["https://doi.org/10.1000/1", "https://doi.org/10.1000/2"]
 
     def test_contact_point_from_annotated_contacts(self):
         fields = _fields(("contacts", "dcat:contactPoint"))
