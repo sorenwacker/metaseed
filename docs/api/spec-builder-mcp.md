@@ -283,6 +283,8 @@ Where the result goes:
 - With `output_path`, the file is written there and the tool returns `{"path": ..., "format": ..., "bytes": ...}`. The path is on the machine the MCP server runs on; an existing file is not overwritten.
 - Without it, `markdown` returns the Markdown text, and `xlsx` returns `{"filename": "<profile>-<version>.xlsx", "media_type": ..., "encoding": "base64", "content": ...}`, since a tool result is text.
 
+From the command line, `metaseed spec export` writes the same documentation: `metaseed spec export draft.yaml --format markdown` prints it, `metaseed spec export --profile miappe --version 1.2 --format xlsx --output miappe.xlsx` writes a workbook. A workbook needs `--output`, and an existing file is not overwritten.
+
 ## Return values and errors
 
 Every tool returns a JSON string. Success returns the affected state (e.g. a
