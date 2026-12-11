@@ -55,6 +55,18 @@ entity types as nested lists.
 | `references[]` | `Dataset.publications[]` |
 | files list | `Dataset.files[]` (DataFile references) |
 
+## How PRIDE's records are read
+
+Measured on 261211 across 25 public projects, PRIDE's records differ from the submission format the profile follows in these ways, and the importer reads them as follows (#559):
+
+- **Species** arrive as NEWT terms (`NEWT:554`) and are stored as NCBITaxon terms (`NCBITaxon:554`); the profile's taxonomy rule checks that form.
+- **File categories.** The archive names two categories differently from the submission format: `EXPERIMENTAL DESIGN` (PRIDE:0000584, an SDRF file) is stored as `EXPERIMENTAL_DESIGN`, and `IMAGE DATA` (PRIDE:0000467, "MS Image file URI", imzML) as `MS_IMAGE_DATA`.
+- **Checksums** are SHA-1; the profile accepts SHA-1 and MD5.
+- **No modifications.** `PRIDE:0000398` ("No PTMs are included in the dataset") is a statement, not a modification, and is not imported as one.
+- **"Not available"** in a protocol field means PRIDE has no protocol; the field stays empty, and validation reports the required field as missing.
+
+The live tests (`-m network`) import PXD013161, PXD010990 and PXD006035 and require the result to pass the profile.
+
 ## Design choices
 
 - **Metadata, not raw data.** RAW/mzML/peak-list files are *referenced* — each

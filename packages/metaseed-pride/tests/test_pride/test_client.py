@@ -110,3 +110,16 @@ def test_project_live_smoke():
     assert isinstance(files, list)
     if files:
         assert "fileName" in files[0]
+
+
+@pytest.mark.network
+@pytest.mark.parametrize("accession", ["PXD013161", "PXD010990", "PXD006035"])
+def test_a_public_project_imports_into_a_valid_dataset(accession):
+    """What PRIDE serves for a public project must pass the pride profile."""
+    from metaseed.pride import import_accession
+
+    issues = [
+        (i.field, str(i.message)[:120])
+        for i in import_accession(accession).validate().issues
+    ]
+    assert not issues, issues
