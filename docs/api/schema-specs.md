@@ -1013,6 +1013,8 @@ field1 OR field2              # At least one has value
 field1 >= field2              # Comparison (dates, numbers)
 ```
 
+A field an entity does not define is always absent, so a presence condition naming one is decided before any record is seen: `(first_name AND last_name) OR name` on an entity without `name` always demands both names, and `(latitude AND longitude) OR (NOT latitude AND NOT longitude)` on an entity without either always passes. Every field a presence condition names must therefore be a field of each entity its `applies_to` lists. A profile with a rule that breaks this fails to load, with an error naming the rule, the entity and the field, as a predicate naming an undeclared field does; `SpecBuilder.validate()`, which the `spec_validate` tool and metaseed-hub's spec builder check run, reports the same problem while a draft is edited. A rule with `applies_to: all` is not checked, since it is written to apply to whichever entities carry its fields. Comparisons (`field1 >= field2`) are not covered by this check.
+
 ### Backward Compatibility
 
 Rules without a `type` field continue to work. The engine infers the type from other fields:
