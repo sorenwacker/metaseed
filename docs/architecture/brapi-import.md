@@ -39,15 +39,6 @@ Public servers verified reachable without credentials (checked 260727):
 Breedbase instances such as `wheat.triticeaetoolbox.org` and `musabase.org` implement BrAPI v2 but answer `401` without a token; pass one via `token=`. Not every deployment exposes BrAPI at the same path — Germinate mounts it under the instance path — so check the server's own API documentation when the `/brapi/v2` root does not answer.
 
 
-## What the live tests show
-
-Measured on 261211 against the BrAPI reference server and FAIDARE (#560):
-
-- **Contacts.** A study's contacts become Persons of the study and of the investigation of its trial, since MIAPPE requires an investigation to name a contact and a BrAPI trial has none of its own.
-- **Germplasm the server does not serve.** The reference server's observation units name germplasm1 to germplasm3, but its `/germplasm` is empty, so the import holds references validation reports as not found. The importer does not invent BiologicalMaterials for them.
-- **Masked e-mail addresses.** FAIDARE writes contact addresses with `_` in place of `@`; validation reports them.
-
-The live test (`-m network`) imports the reference server's study1 and allows only the germplasm references, and only while the server serves no germplasm.
 ## The seam
 
 `base URL → fetch metadata → map (spec-driven) → validate → dataset`, in three
@@ -154,6 +145,9 @@ importer; none is in the specification.
 | Reference server | A data link whose file name has a dot, `image-archive.zip`, used as the `DataFile` identifier | Admitted; the profiles refused a dot until 0.60.2 |
 | Breedbase | The breeding programme's name as the trial's name (`NCSU`), and a study that is a field layout plus measurements: plots, accessions, a few traits | Faithful: that is the record; the dataset is named after the trial |
 | All | A dropped connection or a name that did not resolve part way through thousands of requests | Tries a request three times before giving up |
+| Reference server, FAIDARE | Contacts on the study; a trial has none (261211, #560) | Each contact is a Person of the study and of its trial's investigation, since MIAPPE requires an investigation to name one |
+| Reference server | Observation units naming germplasm1 to germplasm3 while `/germplasm` is empty (261211) | Keeps the references, which validation reports as not found; no BiologicalMaterial is invented. The live test allows them only while the server serves no germplasm |
+| FAIDARE | Contact e-mail addresses with `_` in place of `@` (261211) | Faithful; validation reports them |
 
 ## Testing
 
