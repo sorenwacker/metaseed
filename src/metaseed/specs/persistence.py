@@ -13,12 +13,10 @@ from __future__ import annotations
 import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from metaseed.specs.builder import SpecBuilder
-
-if TYPE_CHECKING:
-    from metaseed.specs.schema import ProfileSpec
+from metaseed.specs.schema import ProfileSpec
 
 
 def _specs_subpath(*parts: str) -> Path:
@@ -114,6 +112,38 @@ def _refuse_breaking_change_to_used_version(
     )
 
 
+def _refuse_what_would_not_load(spec: ProfileSpec) -> None:
+    """Raise when the loader would refuse the profile about to be written (#593).
+
+    A draft is changed in place, and Pydantic checks a model when it is built,
+    not when an attribute is assigned, so the text about to be written is read
+    back as a profile; the loader's rule checks run on the result.
+
+    Raises:
+        ValueError: Naming each problem.
+    """
+    from pydantic import ValidationError
+
+    from metaseed.specs.loader import profile_rule_problems
+    from metaseed.specs.spec_yaml import load_spec_yaml
+
+    try:
+        written = ProfileSpec.model_validate(
+            load_spec_yaml(SpecBuilder.from_spec(spec).to_yaml())
+        )
+    except ValidationError as exc:
+        problems = [
+            f"{'.'.join(str(p) for p in error['loc'])}: {error['msg']}"
+            for error in exc.errors()
+        ]
+    else:
+        problems = profile_rule_problems(written)
+    if problems:
+        raise ValueError(
+            "Not saved: the profile would not load again: " + "; ".join(problems)
+        )
+
+
 def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
     """Save a spec to ``specs/<name>/<version>/profile.yaml``.
 
@@ -127,7 +157,8 @@ def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
     Raises:
         ValueError: If the name is empty, the version is not ``MAJOR.MINOR[.PATCH]``
             or another spelling of a version the profile already holds,
-            or the name conflicts with a built-in spec.
+            the name conflicts with a built-in spec, or the profile would not
+            load again.
         BreakingChangeToUsedVersionError: If the edit breaks a stored version
             that a saved dataset uses.
     """
@@ -159,6 +190,7 @@ def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
             f"'{safe_name}' {spec.version} is the same version as the saved "
             f"{alias}. Save it as {alias}, or as a new version."
         )
+    _refuse_what_would_not_load(spec)
     _refuse_breaking_change_to_used_version(spec, safe_name, version_dir)
     version_dir.mkdir(parents=True, exist_ok=True)
 

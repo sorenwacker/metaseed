@@ -252,6 +252,8 @@ User-created specs are written under the platform data directory
 with a built-in profile. Persistence is independent of both UI and MCP so either
 interface can save a draft.
 
+`save_spec` writes only a profile that loads again (#593). The draft is edited in place, and Pydantic checks a model when it is built, not when an attribute is assigned, so a draft can hold a shape `ProfileSpec` refuses (a `list` field with a `pattern` and no `items`), or a validation rule the loader refuses (a predicate or presence condition naming a field its entity lacks, see [Condition Syntax](../api/schema-specs.md#condition-syntax)). Before anything is written, the text about to be saved is read back as a profile and put through the loader's rule checks (`profile_rule_problems`, the same function the loader calls); a failure is a `ValueError` naming each problem, and no file or directory is created. The web interface's Save, the MCP `spec_save` tool and `metaseed spec save` all go through `save_spec`, so each reports the refusal.
+
 ## Interface adapters
 
 - **UI**: `routes_*.py` hold an in-progress `ProfileSpec` in
