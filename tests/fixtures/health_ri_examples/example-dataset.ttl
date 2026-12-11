@@ -1,0 +1,153 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix dcatap: <http://data.europa.eu/r5r/> .
+
+<http://example.com/dataset> a dcat:Dataset ;
+    dct:title "Example Dataset" ;
+    dct:description "This is an example dataset to test the shapes" ;
+    dct:identifier "test-dataset-id-0" ;
+    dct:issued "2024-05-27T15:00:00+02:00"^^xsd:dateTime ;
+    dcat:theme <http://www.wikidata.org/entity/Q1141613> ;
+    dct:creator [
+        a foaf:Agent ;
+        foaf:name "Test" ;
+        foaf:mbox <mailto:info@example.org> ;
+        dct:identifier "test-creator-id-000" ;
+        foaf:homepage <http://www.example.com/homepage> ;
+    ] ;
+    dcat:keyword "keyword" ;
+    dcat:contactPoint [
+        vcard:hasEmail <mailto:foo.bar@example.org> ;
+        vcard:fn "Test Contact Point" ;
+    ] ;
+    dct:publisher [ a foaf:Agent ;
+        dct:identifier "https://example.org/people/test-author" ;
+        foaf:name "Test Author" ;
+        foaf:mbox <mailto:test.author@example.org> ;
+        foaf:homepage <https://example.org/people/test-author>
+    ] ;
+    dct:license <https://opensource.org/license/mit> ;
+    dct:accessRights <http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC> ;
+    dct:modified "2024-07-11T11:48:00Z"^^xsd:dateTime ;
+    dcatap:applicableLegislation <http://data.europa.eu/eli/reg/2025/327/oj> .
+
+
+<http://example.com/dataset/1> a dcat:Dataset ;
+    dct:creator [ a foaf:Agent  ;
+                  foaf:name "Test Creator A" ;
+                  foaf:mbox <mailto:info@example.org> ;
+                  dct:identifier "test-creator-id-001" ;
+                  foaf:homepage <https://example.org/people/test-creator-a>
+            ] ;
+
+    dct:description "Impact of muggle technical inventions on word's magic presense" ;
+    dct:identifier "test-dataset-id-1" ;
+    dct:issued "1992-03-04T00:00:00Z"^^xsd:dateTime ;
+    dct:publisher [ a foaf:Agent ;
+            dct:identifier "https://example.org/terms/publisher-a" ;
+            foaf:homepage <https://example.org/terms/publisher-a> ;
+            foaf:mbox <mailto:publisher.a@example.org> ;
+            foaf:name "Test Publisher A" ] ;
+    dct:title "Test research project A" ;
+    dcat:keyword " muggles",
+        " technic",
+        "magic" ;
+    dcat:theme <https://example.org/terms/theme-1> ;
+    dcat:contactPoint [
+        vcard:hasEmail <mailto:foo.bar@example.org> ;
+        vcard:fn "Test Contact Point" ;
+    ];
+    dct:license <https://opensource.org/license/mit>;
+    dct:accessRights <http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC> ;
+    dct:modified "2024-07-11T11:48:00Z"^^xsd:dateTime ;
+    dcatap:applicableLegislation <http://data.europa.eu/eli/reg/2025/327/oj> .
+
+
+<http://example.com/dataset/2> a dcat:Dataset ;
+    dct:creator [ a foaf:Agent ;
+                  foaf:name "Test Creator B" ;
+                  foaf:mbox <mailto:test.creator@example.org> ;
+                  dct:identifier "https://example.org/people/test-creator-b" ;
+                  foaf:homepage <https://example.org/people/test-creator-b>
+                ] ;
+    dct:description "Comarative analysis of magic powers of muggle-born and blood wizards " ;
+    dct:identifier "test-dataset-id-12" ;
+    dct:issued "1992-05-25T00:00:00Z"^^xsd:dateTime ;
+    dct:publisher [ a foaf:Agent ;
+                    dct:identifier "https://example.org/terms/publisher-d" ;
+                    foaf:mbox <mailto:test.creator@example.org> ;
+                    foaf:homepage <https://example.org/terms/publisher-d> ;
+                    foaf:name "Test Publisher D" ] ;
+    dct:title "Test research project D" ;
+    dcat:keyword " muggle-born",
+        " pure-blood",
+        "half-blood" ;
+    dcat:theme <https://example.org/terms/theme-2>,
+        <https://example.org/terms/theme-3>,
+        <https://example.org/terms/theme-1>,
+        <https://example.org/terms/theme-4> ;
+        dcat:contactPoint [
+        vcard:hasEmail <mailto:foo.bar@example.org> ;
+        vcard:fn "Test Contact Point" ;
+    ] ;
+    dct:license <https://opensource.org/license/mit>;
+    dct:accessRights <http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC> ;
+    dct:modified "2024-07-11T11:48:00Z"^^xsd:dateTime ;
+    dcatap:applicableLegislation <http://data.europa.eu/eli/reg/2025/327/oj> .
+
+
+<http://example.com/dataset/3> a dcat:Dataset ;
+    dct:creator [ a foaf:Agent ;
+                  foaf:name "Test Creator C" ;
+                  dct:identifier "test-creator-id-003" ;
+                  foaf:homepage <https://example.org/people/test-creator-c>;
+                  foaf:mbox <mailto:test.creator.c@example.org>] ;
+    dct:description "Linguistic analysis of spells" ;
+    dct:identifier "test-dataset-id-3" ;
+    dct:issued "1992-05-26T00:00:00Z"^^xsd:dateTime ;
+    dct:publisher [ a foaf:Agent ;
+                    dct:identifier "https://example.org/terms/publisher-c" ;
+                    foaf:homepage <https://example.org/terms/publisher-c> ;
+                    foaf:mbox  <mailto:publisher.c@example.org> ;
+                    foaf:name "Test Publisher C" ] ;
+    dct:title "Test research project C" ;
+    dcat:keyword "linguastics spell" ;
+    dcat:theme <https://example.org/terms/theme-5> ;
+    dcat:contactPoint [
+        vcard:hasEmail <mailto:foo.bar@example.org> ;
+        vcard:fn "Test Contact Point" ;
+    ] ;
+    dct:license <https://opensource.org/license/mit>;
+    dct:accessRights <http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC> ;
+    dct:modified "2024-07-11T11:48:00Z"^^xsd:dateTime ;
+    dcatap:applicableLegislation <http://data.europa.eu/eli/reg/2025/327/oj> .
+
+
+<http://example.com/dataset/4> a dcat:Dataset ;
+    dct:creator [ a foaf:Agent ;
+                  foaf:name "Test Contact" ;
+                  dct:identifier "test-creator-id-004" ;
+                  foaf:homepage  <https://example.org/people/test-contact> ;
+                  foaf:mbox <mailto:test.contact@example.org>] ;
+    dct:description "Domestics elfs reproduction rate changes in the last 100 years" ;
+    dct:identifier "test-dataset-id-4" ;
+    dct:issued "1992-05-27T00:00:00Z"^^xsd:dateTime ;
+    dct:publisher [ a foaf:Agent ;
+            dct:identifier "https://example.org/terms/publisher-b" ;
+            foaf:homepage <https://example.org/terms/publisher-b> ;
+            foaf:mbox <mailto:publisher.b@example.org> ;
+            foaf:name "Test Publisher B" ] ;
+    dct:title "Test research project B" ;
+    dcat:keyword "domestic elf" ;
+    dcat:theme <https://example.org/terms/theme-6> ;
+    dcat:contactPoint [
+        vcard:hasEmail <mailto:foo.bar@example.org> ;
+        vcard:fn "Test Contact Point" ;
+    ];
+    dct:license <https://opensource.org/license/mit>;
+    dct:accessRights <http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC> ;
+    dct:modified "2024-07-11T11:48:00Z"^^xsd:dateTime ;
+    dcatap:applicableLegislation <http://data.europa.eu/eli/reg/2025/327/oj> .
