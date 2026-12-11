@@ -121,6 +121,12 @@ pip install 'metaseed[dcat]'
 
 so the model and resolver remain usable without it.
 
+### Typed values
+
+DCAT-AP requires some values to be of a class, and a SHACL validator reads that only from an `rdf:type` in the graph (#578). The serializer writes the type with the value: a homepage or landing page is a `foaf:Document`, access rights a `dct:RightsStatement`, a distribution's licence a `dct:LicenseDocument`, and a standard the dataset conforms to a `dct:Standard`.
+
+One range is left unmet on purpose. DCAT-AP 3 wants the record named by `dct:source` to be a `dcat:Dataset`, and a node of that type must carry a title and description. For a record in another repository metaseed has read neither, and it does not invent them, so the source record stays untyped and the DCAT-AP 3 test pins that one violation.
+
 ### Paged catalogues
 
 A catalogue that is too large to serve whole is served in pages. `DcatCatalog.page` describes the page being served as a `DcatCatalogPage`: its own address (`view`), the number of datasets in the whole catalogue (`total_items`), the address of the first page (`first`) and of the next one (`next`, absent on the last page). The serializer writes it in the [Hydra](https://www.hydra-cg.com/spec/latest/core/) paging terms that DCAT harvesters such as CKAN's follow: the catalogue links to the page with `hydra:view`, and the page is a `hydra:PartialCollectionView` carrying `hydra:totalItems`, `hydra:first` and `hydra:next`. `datasets` holds only the page's datasets. How pages are cut, and what a next link continues from, is the publishing platform's choice; metaseed only writes what it is given.
