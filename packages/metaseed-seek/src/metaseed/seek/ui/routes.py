@@ -465,26 +465,32 @@ def register_seek_routes(  # noqa: C901
         """
         if not _enabled(request):
             return HTMLResponse("SEEK plugin is disabled", status_code=404)
-        from metaseed.seek.template_rules import instance_vocabulary_mismatches
+        from metaseed.seek.template_rules import (
+            instance_vocabulary_mismatches,
+            vocabulary_clashes,
+        )
 
-        def check() -> tuple[list[Any], str | None]:
+        def check() -> tuple[list[Any], list[str], str | None]:
             try:
                 spec = _load_profile_named(profile, version)
             except ValueError:
-                return [], "Unknown profile requested."
+                return [], [], "Unknown profile requested."
+            # Columns of one name with other terms share a vocabulary on any
+            # SEEK, an empty one included: SEEK creates it from the first.
+            clashes = [str(clash) for clash in vocabulary_clashes(spec)]
             client, error = _seek_client(request)
             if error:
-                return [], error
+                return [], clashes, error
             try:
-                return instance_vocabulary_mismatches(spec, client), None
+                return instance_vocabulary_mismatches(spec, client), clashes, None
             except Exception as exc:  # any SEEK or network failure, shown as such
-                return [], f"Could not read SEEK: {exc}"
+                return [], clashes, f"Could not read SEEK: {exc}"
 
-        mismatches, error = await run_in_threadpool(check)
+        mismatches, clashes, error = await run_in_threadpool(check)
         return templates.TemplateResponse(
             request,
             "seek/_template_vocabularies.html",
-            {"mismatches": mismatches, "error": error},
+            {"mismatches": mismatches, "clashes": clashes, "error": error},
         )
 
     def _type_states(profile: str, version: str, request: Request) -> Any:
