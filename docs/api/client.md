@@ -263,7 +263,7 @@ A skipped node takes its subtree with it. Re-parenting the orphans to the skippe
 | `node` | The raw payload node, including its dropped subtree |
 | `descendants_dropped` | Number of nodes below it that were dropped with it |
 
-`on_skip` applies to the tree format. The flat format is loaded entity by entity and already drops entities it cannot reconstruct, with a warning log.
+The flat format reports through `on_skip` too (#513). It is loaded entity by entity and drops an entity it cannot place, one with no `_type`, a type the profile does not define, or values the entity cannot be constructed from, whether or not `on_skip` is passed; the callback receives each one with `node` set to the stored entity and `descendants_dropped` 0, since a flat entity holds no subtree. Without `on_skip` the drop is only logged, so a caller that writes back what it loaded passes `on_skip` and refuses when it is called, as `metaseed dataset import` does.
 
 ### Fields the profile does not define
 
