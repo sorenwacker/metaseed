@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The ISA Templates download refuses two columns of one name with different terms** (#521). SEEK's *Add default Templates* links a column to the vocabulary titled like the column, so CropXR's metabolomics `file_type` column was installed with the sequencing `file_type` terms. The download, `metaseed seek isa-templates` and the SEEK page name both columns and their terms, and `spec validate` warns; the sync is not refused. `cropxr-combined` 2.0.0 and 3.0.0 have this clash; no shipped profile has it. A **Check SEEK** button beside the download lists the columns whose title names a vocabulary on the connected instance with other terms.
+
 ## v0.82.0 (261211)
 
 ### Fixed
