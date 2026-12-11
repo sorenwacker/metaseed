@@ -162,7 +162,14 @@ def _add_contact(graph: Graph, contact: DcatContactPoint) -> Node:
     return node
 
 
-def _add_distribution(graph: Graph, dist: DcatDistribution) -> Node:
+def _add_distribution(
+    graph: Graph, dist: DcatDistribution, dataset_license: str | None = None
+) -> Node:
+    """Write one distribution; it carries the dataset's licence if it has none.
+
+    DCAT-AP defines ``dct:license`` on the Distribution, where a harvester
+    reads a dataset's licence (#586).
+    """
     node = BNode()
     graph.add((node, RDF.type, DCAT.Distribution))
     if dist.title:
@@ -177,12 +184,13 @@ def _add_distribution(graph: Graph, dist: DcatDistribution) -> Node:
         graph.add((node, DCTERMS["format"], Literal(dist.format)))
     if dist.byte_size is not None:
         graph.add((node, DCAT.byteSize, Literal(dist.byte_size)))
-    if dist.license:
+    license_ = dist.license or dataset_license
+    if license_:
         _add_typed(
             graph,
             node,
             DCTERMS.license,
-            _uri_or_literal(dist.license),
+            _uri_or_literal(license_),
             DCTERMS.LicenseDocument,
         )
     if dist.checksum:
@@ -256,7 +264,13 @@ def _add_dataset(graph: Graph, dataset: DcatDataset) -> Node:
     if dataset.modified:
         graph.add((node, DCTERMS.modified, Literal(dataset.modified)))
     if dataset.license:
-        graph.add((node, DCTERMS.license, _uri_or_literal(dataset.license)))
+        _add_typed(
+            graph,
+            node,
+            DCTERMS.license,
+            _uri_or_literal(dataset.license),
+            DCTERMS.LicenseDocument,
+        )
     if dataset.access_rights:
         _add_typed(
             graph,
@@ -281,7 +295,9 @@ def _add_dataset(graph: Graph, dataset: DcatDataset) -> Node:
     if dataset.contact_point:
         graph.add((node, DCAT.contactPoint, _add_contact(graph, dataset.contact_point)))
     for dist in dataset.distributions:
-        graph.add((node, DCAT.distribution, _add_distribution(graph, dist)))
+        graph.add(
+            (node, DCAT.distribution, _add_distribution(graph, dist, dataset.license))
+        )
     return node
 
 

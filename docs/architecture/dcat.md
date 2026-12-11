@@ -123,9 +123,13 @@ so the model and resolver remain usable without it.
 
 ### Typed values
 
-DCAT-AP requires some values to be of a class, and a SHACL validator reads that only from an `rdf:type` in the graph (#578). The serializer writes the type with the value: a homepage or landing page is a `foaf:Document`, access rights a `dct:RightsStatement`, a distribution's licence a `dct:LicenseDocument`, and a standard the dataset conforms to a `dct:Standard`.
+DCAT-AP requires some values to be of a class, and a SHACL validator reads that only from an `rdf:type` in the graph (#578). The serializer writes the type with the value: a homepage or landing page is a `foaf:Document`, access rights a `dct:RightsStatement`, a licence a `dct:LicenseDocument`, and a standard the dataset conforms to a `dct:Standard`.
 
 One range is left unmet on purpose. DCAT-AP 3 wants the record named by `dct:source` to be a `dcat:Dataset`, and a node of that type must carry a title and description. For a record in another repository metaseed has read neither, and it does not invent them, so the source record stays untyped and the DCAT-AP 3 test pins that one violation.
+
+### Where the licence goes
+
+DCAT 3 allows `dct:license` on any catalogued resource, so the serializer keeps it on the `dcat:Dataset`. DCAT-AP defines it on the Distribution, Catalog and DataService only, and a harvester such as data.europa.eu reads a dataset's licence from its distributions (#586). Each distribution therefore carries a licence: its own when it has one, otherwise the dataset's. Both are typed `dct:LicenseDocument`. A dataset with no distribution has its licence on the Dataset alone. A published record from metaseed-hub goes through the same serializer, so its distributions carry the release's licence.
 
 ### Paged catalogues
 
