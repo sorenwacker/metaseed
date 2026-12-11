@@ -124,6 +124,7 @@ parts:
 - **Attributes as the overflow, not as a dumping ground.** A column is written as
   an attribute only when the profile declares no field for it. A declared field
   always wins, so the same fact never appears twice.
+- **A timeout that fits ENA's answer times.** ENA computes a `fields=all` report before it sends anything: 44 s for the 916 runs of PRJEB1234 on 261211. The client waits up to 180 s per request; a 30 s timeout failed the import on every retry (#563).
 - **Optional extra.** The network dependency installs only with
   `pip install "metaseed[ena]"`; importing `metaseed.ena.mapper` (the pure
   mapper) needs nothing extra, and importing `metaseed.ena` does not pull in the

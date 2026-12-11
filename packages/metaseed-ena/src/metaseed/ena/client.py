@@ -36,14 +36,17 @@ class EnaClient:
         self,
         *,
         base_url: str = PORTAL_FILEREPORT,
-        timeout: float = 30.0,
+        timeout: float = 180.0,
         http_client: httpx.Client | None = None,
     ) -> None:
         """Initialize the client.
 
         Args:
             base_url: ENA Portal filereport endpoint.
-            timeout: Per-request timeout in seconds.
+            timeout: Per-request timeout in seconds. ENA computes a
+                ``fields=all`` report before it sends a byte: 44 s for the
+                916 runs of PRJEB1234 on 261211, so a 30 s timeout failed on
+                every retry.
             http_client: Optional pre-configured ``httpx.Client`` (e.g. with a
                 mock transport for tests). When omitted, a request is issued
                 directly via ``httpx``.

@@ -62,3 +62,20 @@ def test_read_run_live_smoke():
     assert isinstance(rows, list)
     if rows:
         assert "run_accession" in rows[0]
+
+
+def test_the_client_waits_as_long_as_ena_takes_to_answer(monkeypatch):
+    """On 261211 ENA took 44 s to answer read_run for PRJEB1234 (916 runs) and
+    up to 30 s for its analyses. A 30 s read timeout failed the import on every
+    retry (#563), so the default must leave room for answers that slow."""
+    import metaseed.ena.client as client_module
+
+    seen = {}
+
+    def fake_request_json(url, **kwargs):
+        seen["timeout"] = kwargs["timeout"]
+        return []
+
+    monkeypatch.setattr(client_module, "request_json", fake_request_json)
+    EnaClient().read_run("PRJEB1234")
+    assert seen["timeout"] >= 120
