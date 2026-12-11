@@ -263,5 +263,6 @@ interface can save a draft.
   the one place where whole-object replacement is the correct reading of the
   input.
   The entity editor attempts a rename before it applies the description, ontology term and SEEK role, so a refused rename (a duplicate or invalid name) leaves the entity unchanged.
+  The SEEK role is the one SEEK setting the entity editor shows, so it is the one a save changes: the entity's SEEK template, Extended Metadata Type and groups, measurement type and technology type stay as they are (#523). Choosing *none* clears the role alone; the entity's `seek` block goes only when nothing is left in it.
 - **MCP**: one `SpecBuilder` draft lives in the MCP session. See
   [Spec Builder MCP Tools](../api/spec-builder-mcp.md) for the tool reference.

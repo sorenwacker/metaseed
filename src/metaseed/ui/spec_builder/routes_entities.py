@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from metaseed.specs.builder import SpecBuilder
-from metaseed.specs.schema import SEEK_ROLES
+from metaseed.specs.schema import SEEK_ROLES, SeekEntityConfig
 from metaseed.ui.spec_builder.access import (
     entity_editor_response,
     require_entity,
@@ -22,6 +22,19 @@ from metaseed.ui.spec_builder.access import (
 
 if TYPE_CHECKING:
     from .state import SpecBuilderState
+
+
+def _with_role(
+    seek: SeekEntityConfig | None, role: str | None
+) -> SeekEntityConfig | None:
+    """``seek`` with only its role changed (#523).
+
+    The entity editor shows the role alone, so its template, Extended Metadata
+    Type and groups, measurement and technology types stay. The block goes only
+    when nothing is left in it.
+    """
+    updated = (seek or SeekEntityConfig()).model_copy(update={"role": role})
+    return updated if updated.model_dump(exclude_none=True) else None
 
 
 def register_entity_routes(  # noqa: C901
@@ -122,8 +135,6 @@ def register_entity_routes(  # noqa: C901
         seek_role: str | None = Form(None),
     ) -> HTMLResponse:
         """Update entity metadata, including rename."""
-        from metaseed.specs.schema import SeekEntityConfig
-
         builder = _require_spec()
         assert builder.spec is not None  # guaranteed by _require_spec
         _require_entity(builder, name)
@@ -147,12 +158,12 @@ def register_entity_routes(  # noqa: C901
         entity = builder.spec.entities[final_name]
         entity.description = description.strip()
         entity.ontology_term = ontology_term.strip() or None
-        # Only touch entity.seek when the form actually carried the field, so a
-        # post that omits it (older form / API caller) preserves a saved role.
-        # An empty or unrecognized value clears it (dropdown "— none —").
-        if seek_role is not None:
-            role = seek_role.strip()
-            entity.seek = SeekEntityConfig(role=role) if role in SEEK_ROLES else None
+        # Only touch the role when the form carried the field, so a post that
+        # omits it (an API caller) keeps a saved one. FastAPI reads the "none"
+        # option's empty value as None, so presence comes from the raw form.
+        if "seek_role" in await request.form():
+            role = (seek_role or "").strip()
+            entity.seek = _with_role(entity.seek, role if role in SEEK_ROLES else None)
 
         builder.mark_changed()
 
