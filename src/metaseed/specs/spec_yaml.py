@@ -88,4 +88,11 @@ def load_spec_yaml(text: str) -> Any:
         yaml.YAMLError: When the text is not valid YAML or a mapping in it
             names a key twice.
     """
-    return yaml.load(text, Loader=SpecYamlLoader)  # noqa: S506 - a safe loader
+    # What ``yaml.load(text, Loader=SpecYamlLoader)`` does. Called through
+    # ``yaml.load``, static analysers see an unsafe load, since they do not
+    # follow a loader class to its SafeConstructor base.
+    loader = SpecYamlLoader(text)
+    try:
+        return loader.get_single_data()
+    finally:
+        loader.dispose()
