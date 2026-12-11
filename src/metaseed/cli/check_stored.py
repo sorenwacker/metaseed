@@ -47,29 +47,41 @@ def check_stored_dataset(
         quiet: Print nothing when the dataset is valid.
 
     Returns:
-        Whether every entity is valid.
+        Whether every entity could be placed and is valid.
     """
     from metaseed import MetaseedClient
 
     profile = profile or str(data["profile"])
     version = version or str(data["version"])
     client = MetaseedClient(profile, version)
-    client.load({"entities": data["entities"]})
+    unplaced: list[str] = []
+    client.load(
+        {"entities": data["entities"]},
+        on_skip=lambda skip: unplaced.append(
+            f"{skip.entity_type or 'an entity'}: {skip.reason}"
+        ),
+    )
     result = client.validate()
-    if result.valid and quiet:
+    # Validation sees only what loaded; an entity the profile cannot place is
+    # an error of the file, or the check passed a file it never fully read.
+    valid = result.valid and not unplaced
+    if valid and quiet:
         return True
     name = data.get("name", "")
     typer.echo(f"Dataset {name!r} checked against {profile} {version}")
+    for entry in unplaced:
+        typer.secho(f"  cannot be placed: {entry}", fg=typer.colors.RED)
     for issue in result.issues:
         where = issue.field
         if issue.entity_id:
             entity = client.get_entity(issue.entity_id)
             where = f"{entity.entity_type} {issue.entity_id}: {issue.field}"
         typer.secho(f"  {where}: {issue.message}", fg=typer.colors.RED)
-    if result.valid:
+    if valid:
         echo_success("Validation passed.")
     else:
         typer.secho(
-            f"Validation failed: {len(result.issues)} error(s)", fg=typer.colors.RED
+            f"Validation failed: {len(result.issues) + len(unplaced)} error(s)",
+            fg=typer.colors.RED,
         )
-    return result.valid
+    return valid

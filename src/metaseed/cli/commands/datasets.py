@@ -163,11 +163,26 @@ def import_dataset(
     # an Investigation saved with its Studies inside it was stored as written
     # and stayed one entity for every later command (#500).
     client = MetaseedClient(profile_name, profile_version)
+    unplaced: list[str] = []
     try:
-        client.load({"entities": entities})
+        client.load(
+            {"entities": entities},
+            on_skip=lambda skip: unplaced.append(
+                f"{skip.entity_type or 'an entity'} ({skip.reason})"
+            ),
+        )
     except ValueError as exc:
         echo_error(f"{source}: {exc}")
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc
+    if unplaced:
+        # Stored as loaded, so storing would drop them with nothing but a lower
+        # count to show for it (#513).
+        echo_error(
+            f"{source} holds {len(unplaced)} entities {profile_name} "
+            f"{profile_version} cannot place; nothing was written: "
+            + "; ".join(sorted(set(unplaced))[:5])
+        )
+        raise typer.Exit(ExitCode.INPUT_ERROR)
     data = DatasetData(
         name=name,
         profile=profile_name,
