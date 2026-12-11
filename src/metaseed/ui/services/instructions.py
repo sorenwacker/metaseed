@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from openpyxl.styles import Alignment, Font
 
-from metaseed.ui.services.belongs_to import BELONGS_TO, BELONGS_TO_TYPE
+from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
 
 if TYPE_CHECKING:
     from openpyxl import Workbook

@@ -41,6 +41,7 @@ agent can edit without tracking positions. The single exception is
 | `spec_import_yaml` | `yaml_text` | Start a draft from YAML. |
 | `spec_status` | — | Summary of the draft: name, version, display name, root entity, each entity's field names, and rule names. |
 | `spec_preview_yaml` | — | Current draft serialized to YAML. |
+| `spec_export` | `format`, `profile?`, `version?`, `output_path?` | The specification as documentation: `markdown` or `xlsx`. Without `profile` it exports the active draft; with `profile` and `version`, a built-in or saved profile. See [Exporting a specification](#exporting-a-specification). |
 | `spec_validate` | — | Full model build; returns `{"valid": bool, "issues": [...], "warnings": [...]}` (empty issues = valid; warnings never affect `valid`). |
 | `spec_compare` | `profile`, `version` | Compare the draft against a released version of `profile`; returns the classified changes and the required version bump. |
 | `spec_save` | `name?` | Persist the draft to the user specs directory. |
@@ -269,6 +270,20 @@ operators are `==`, `!=`, `in`, `not_in`, `>`, `>=`, `<`, `<=`, `is_set` and
 requirement depend on a value. A predicate naming a field the counted entity does not declare is
 reported by `spec_validate` as an issue, not a warning: the rule carrying it
 would never fire. See [Rule Predicates](schema-specs.md#rule-predicates).
+
+## Exporting a specification
+
+`spec_export` writes the same documentation the web interface downloads from the spec builder and the profile explorer, so a user reads the model in the same words in either place:
+
+- **`markdown`**: one section per entity in containment order (root first), each a table of its fields with type, requirement, description, constraints and the example the specification gives, then the validation rules.
+- **`xlsx`**: a workbook with the sheets *Entities*, *Fields* and *Rules*.
+
+Where the result goes:
+
+- With `output_path`, the file is written there and the tool returns `{"path": ..., "format": ..., "bytes": ...}`. The path is on the machine the MCP server runs on; an existing file is not overwritten.
+- Without it, `markdown` returns the Markdown text, and `xlsx` returns `{"filename": "<profile>-<version>.xlsx", "media_type": ..., "encoding": "base64", "content": ...}`, since a tool result is text.
+
+From the command line, `metaseed spec export` writes the same documentation: `metaseed spec export draft.yaml --format markdown` prints it, `metaseed spec export --profile miappe --version 1.2 --format xlsx --output miappe.xlsx` writes a workbook. A workbook needs `--output`, and an existing file is not overwritten.
 
 ## Return values and errors
 

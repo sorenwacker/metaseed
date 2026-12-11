@@ -31,12 +31,11 @@ from typing import TYPE_CHECKING, Any
 
 from openpyxl import load_workbook
 
+from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import FieldType
 from metaseed.specs.taxon import is_taxon_field, taxon_term
 from metaseed.ui.services.belongs_to import (
-    BELONGS_TO,
-    BELONGS_TO_TYPE,
     LEGACY_PARENT,
     PARENTS_SHEET,
     parse_joined,

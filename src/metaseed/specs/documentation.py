@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import csv
 import io
+from pathlib import Path
 from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
+from metaseed.specs.heading_note import heading_note
 from metaseed.specs.ordering import child_entity_types, entity_order
 from metaseed.specs.schema import (
     EntityDefSpec,
@@ -24,7 +26,6 @@ from metaseed.specs.schema import (
     ProfileSpec,
     applies_to_entity,
 )
-from metaseed.ui.services.heading_note import heading_note
 
 FIELD_COLUMNS = (
     "Entity",
@@ -282,3 +283,43 @@ def profile_workbook(spec: ProfileSpec) -> bytes:
     buffer = io.BytesIO()
     book.save(buffer)
     return buffer.getvalue()
+
+
+#: The formats :func:`profile_documentation` writes.
+DOCUMENTATION_FORMATS = ("markdown", "xlsx")
+
+
+def profile_documentation(spec: ProfileSpec, format: str) -> bytes:
+    """The specification's documentation in ``format``, as file content.
+
+    Args:
+        spec: The specification.
+        format: ``markdown`` or ``xlsx``.
+
+    Returns:
+        UTF-8 Markdown, or the workbook.
+
+    Raises:
+        ValueError: For any other format.
+    """
+    if format == "markdown":
+        return profile_markdown(spec).encode()
+    if format == "xlsx":
+        return profile_workbook(spec)
+    raise ValueError(
+        f"Unknown format {format!r}; use one of {', '.join(DOCUMENTATION_FORMATS)}."
+    )
+
+
+def write_documentation(spec: ProfileSpec, format: str, path: Path) -> int:
+    """Write the documentation to a new file and return its size in bytes.
+
+    Raises:
+        ValueError: For an unknown format, or when ``path`` exists: a file is
+            never overwritten.
+    """
+    content = profile_documentation(spec, format)
+    if path.exists():
+        raise ValueError(f"{path} exists; it is not overwritten.")
+    path.write_bytes(content)
+    return len(content)

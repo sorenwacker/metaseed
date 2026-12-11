@@ -14,7 +14,7 @@ from typing import Annotated, Any
 import typer
 
 from metaseed.cli.output import ExitCode, echo_error, echo_success
-from metaseed.cli.workspace import emit, parse_assignments
+from metaseed.cli.workspace import emit, load_profile_spec, parse_assignments
 
 app = typer.Typer(
     name="spec", no_args_is_help=True, help="Author a profile specification."
@@ -133,6 +133,58 @@ def status(draft: DRAFT) -> None:
 def preview(draft: DRAFT) -> None:
     """Print the draft as the profile YAML it would become."""
     typer.echo(_open(draft).to_yaml())
+
+
+@app.command("export")
+def export(
+    draft: Annotated[
+        Path | None, typer.Argument(help="The draft YAML file; or give --profile")
+    ] = None,
+    format: Annotated[
+        str, typer.Option("--format", "-f", help="markdown or xlsx")
+    ] = "markdown",
+    profile: Annotated[
+        str | None, typer.Option("--profile", "-p", help="A built-in or saved profile")
+    ] = None,
+    version: Annotated[
+        str | None, typer.Option("--version", "-v", help="The profile's version")
+    ] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="File to write; never overwritten"),
+    ] = None,
+) -> None:
+    """Write the specification as documentation: Markdown or an Excel workbook.
+
+    The documentation the web interface downloads and the ``spec_export`` MCP
+    tool returns. Markdown is printed without ``--output``.
+    """
+    from metaseed.specs.documentation import (
+        profile_documentation,
+        write_documentation,
+    )
+
+    if (draft is None) == (profile is None):
+        echo_error("Give either a draft file or --profile with --version.")
+        raise typer.Exit(ExitCode.INPUT_ERROR)
+    if profile is not None and not version:
+        echo_error(f"Give the --version of {profile} to export.")
+        raise typer.Exit(ExitCode.INPUT_ERROR)
+    if output is None and format == "xlsx":
+        echo_error("A workbook needs --output, the file to write it to.")
+        raise typer.Exit(ExitCode.INPUT_ERROR)
+    spec = (
+        _open(draft).spec if draft is not None else load_profile_spec(profile, version)
+    )
+    try:
+        if output is None:
+            typer.echo(profile_documentation(spec, format).decode())
+            return
+        size = write_documentation(spec, format, output)
+    except ValueError as exc:
+        echo_error(str(exc))
+        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
+    echo_success(f"Wrote {output} ({size} bytes).")
 
 
 @app.command("validate")

@@ -72,6 +72,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | Start a draft from a YAML document | `spec import` | `spec_import_yaml` | `POST /spec-builder/import`, `POST /spec-builder/apply-yaml` |
 | Summarise a draft | `spec status` | `spec_status` | `GET /spec-builder` |
 | Show a draft as YAML | `spec preview` | `spec_preview_yaml` | `GET /spec-builder/preview`, `GET /spec-builder/export` |
+| Export a specification as documentation (Markdown or Excel) | `spec export` | `spec_export` | `GET /spec-builder/export/doc/{format_type}`, `GET /explore/report/{format_type}/{profiles:path}` |
 | Check a draft | `spec validate` | `spec_validate` | — |
 | Save a draft as a profile | `spec save` | `spec_save` | `POST /spec-builder/save` |
 | Delete a saved profile | `spec delete` | — | `DELETE /spec-builder/user-spec/{name}/{version}` |

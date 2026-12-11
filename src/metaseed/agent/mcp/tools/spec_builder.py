@@ -83,6 +83,42 @@ def _load_released(profile: str, version: str) -> ProfileSpec:
         raise ValueError(f"Cannot load profile {profile} v{version}: {exc}") from exc
 
 
+_XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _export(spec: ProfileSpec, format: str, output_path: str | None) -> str:
+    """Render ``spec`` as documentation and return the tool's result.
+
+    Raises:
+        ValueError: For an unknown format or an output path that exists.
+    """
+    import base64
+    from pathlib import Path
+
+    from metaseed.specs.documentation import (
+        profile_documentation,
+        write_documentation,
+    )
+
+    if output_path is not None:
+        target = Path(output_path).expanduser()
+        size = write_documentation(spec, format, target)
+        return json.dumps(
+            {"path": str(target), "format": format, "bytes": size}, indent=2
+        )
+    content = profile_documentation(spec, format)
+    if format == "markdown":
+        return content.decode()
+    return json.dumps(
+        {
+            "filename": f"{spec.name}-{spec.version}.xlsx",
+            "media_type": _XLSX_MEDIA_TYPE,
+            "encoding": "base64",
+            "content": base64.b64encode(content).decode("ascii"),
+        }
+    )
+
+
 def _comparison_payload(
     profile: str, released: ProfileSpec, draft: ProfileSpec
 ) -> dict[str, Any]:
@@ -286,6 +322,35 @@ def register_spec_builder_tools(  # noqa: C901
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
         return builder.to_yaml()
+
+    @mcp.tool()
+    def spec_export(
+        format: str,
+        profile: str | None = None,
+        version: str | None = None,
+        output_path: str | None = None,
+    ) -> str:
+        """Export a specification as documentation: ``markdown`` or ``xlsx``.
+
+        The same documentation the web spec builder and profile explorer
+        download. Without ``profile`` it exports the active draft; with
+        ``profile`` and ``version``, a built-in or saved profile. With
+        ``output_path`` the file is written there (never over an existing
+        file); without it, Markdown comes back as text and a workbook as base64.
+        """
+        try:
+            spec = _export_source(profile, version)
+            return _export(spec, format, output_path)
+        except ValueError as exc:
+            return json.dumps({"error": str(exc)})
+
+    def _export_source(profile: str | None, version: str | None) -> ProfileSpec:
+        """The draft, or the named profile version."""
+        if profile is None:
+            return _require_draft(current_state()).spec
+        if not version:
+            raise ValueError(f"Give the version of {profile} to export.")
+        return _load_released(profile, version)
 
     @mcp.tool()
     def spec_validate() -> str:

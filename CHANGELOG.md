@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **`spec_export` (MCP) and `metaseed spec export` (CLI) export a specification as Markdown or an Excel workbook** (#565). They write the documentation the web spec builder and profile explorer download, for a draft or a built-in or saved profile, to a new file or as the result. The exporter moved from `metaseed.ui.services.spec_documentation` to `metaseed.specs.documentation`, and the column heading note to `metaseed.specs.heading_note`, so the web interface and the MCP use one exporter.
+
 ### Fixed
 
 - **The ISA Templates download refuses two columns of one name with different terms** (#521). SEEK's *Add default Templates* links a column to the vocabulary titled like the column, so CropXR's metabolomics `file_type` column was installed with the sequencing `file_type` terms. The download, `metaseed seek isa-templates` and the SEEK page name both columns and their terms, and `spec validate` warns; the sync is not refused. `cropxr-combined` 2.0.0 and 3.0.0 have this clash; no shipped profile has it. A **Check SEEK** button beside the download lists the columns whose title names a vocabulary on the connected instance with other terms.
