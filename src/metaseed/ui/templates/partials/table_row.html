@@ -12,10 +12,33 @@
         {% set constraints = column_constraints.get(col, {}) if column_constraints else {} %}
         {% set ontologies = column_ontologies.get(col, []) if column_ontologies else [] %}
         {% set ref_info = reference_fields.get(col, {}) if reference_fields else {} %}
+        {% set options = column_options.get(col) if column_options else None %}
         {% set is_ontology = col_type == 'ontology_term' %}
         {% set show_lookup = (ref_info and not is_parent_id) or is_ontology %}
         <span class="cell-display" data-testid="cell-display-{{ row._idx }}-{{ col }}">{{ row.get(col, '')|display }}</span>
         <div class="cell-input-wrapper{% if show_lookup %} has-lookup{% endif %}">
+            {# Allowed values: the dropdown the entity form offers (#539), with
+               an empty first choice and a stored value outside the list kept
+               and marked, so editing the row does not drop it. #}
+            {% if options and not is_parent_id %}
+            {% set cell_value = row.get(col, '')|display %}
+            <select class="form-input form-select cell-input"
+                    name="{{ col }}"
+                    hx-post="/table/{{ parent_entity_type }}/{{ field_name }}/row/{{ row._idx }}/cell"
+                    hx-trigger="change"
+                    hx-swap="none"
+                    data-field="{{ col }}"
+                    data-type="{{ col_type }}"
+                    data-testid="cell-{{ row._idx }}-{{ col }}">
+                <option value=""></option>
+                {% if cell_value and cell_value not in options %}
+                <option value="{{ cell_value }}" selected>{{ cell_value }} (not allowed)</option>
+                {% endif %}
+                {% for choice in options %}
+                <option value="{{ choice }}"{% if cell_value == choice %} selected{% endif %}>{{ choice }}</option>
+                {% endfor %}
+            </select>
+            {% else %}
             <input type="text"
                    class="form-input cell-input{% if show_lookup %} lookup-input{% endif %}"
                    name="{{ col }}"
@@ -53,6 +76,7 @@
                    data-field="{{ col }}"
                    data-type="{{ col_type }}"
                    data-testid="cell-{{ row._idx }}-{{ col }}">
+            {% endif %}
             {% if is_ontology %}
             <button type="button"
                     class="ontology-lookup-btn"

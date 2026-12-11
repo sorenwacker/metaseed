@@ -27,7 +27,8 @@ function activateCell(cell) {
         display.style.display = 'none';
         input.style.display = 'block';
         input.focus();
-        input.select();
+        // A dropdown cell (#539) has no text to select.
+        if (typeof input.select === 'function') { input.select(); }
         activeCell = cell;
     }
 }
@@ -123,6 +124,9 @@ document.addEventListener('keydown', function(e) {
                 e.preventDefault();
                 handled = true;
                 targetCell = getCell(rows, rowIndex - 1, colIndex);
+            } else if (input.tagName === 'SELECT') {
+                e.preventDefault();
+                stepChoice(input, -1);
             }
             break;
 
@@ -131,6 +135,9 @@ document.addEventListener('keydown', function(e) {
                 e.preventDefault();
                 handled = true;
                 targetCell = getCell(rows, rowIndex + 1, colIndex);
+            } else if (input.tagName === 'SELECT') {
+                e.preventDefault();
+                stepChoice(input, 1);
             }
             break;
 
@@ -162,6 +169,31 @@ document.addEventListener('keydown', function(e) {
         activateCell(targetCell);
     }
 });
+
+// The plain arrow keys change a dropdown cell's choice in place. Left to the
+// browser, macOS opens the list instead, so the keys would differ by platform.
+// The value is sent when the cell is left, as a typed one is.
+function stepChoice(select, step) {
+    var index = select.selectedIndex + step;
+    if (index >= 0 && index < select.options.length) {
+        select.selectedIndex = index;
+    }
+}
+
+// A dropdown cell keeps a pasted value outside its list as a marked choice, as
+// it keeps such a stored value, rather than silently dropping it (#539).
+function setCellValue(input, value) {
+    var listed = Array.prototype.some.call(input.options || [], function(option) {
+        return option.value === value;
+    });
+    if (input.tagName === 'SELECT' && value !== '' && !listed) {
+        var option = document.createElement('option');
+        option.value = value;
+        option.textContent = value + ' (not allowed)';
+        input.insertBefore(option, input.options[1] || null);
+    }
+    input.value = value;
+}
 
 function getCell(rows, rowIndex, colIndex) {
     if (rowIndex < 0 || rowIndex >= rows.length) return null;
@@ -301,7 +333,7 @@ function handlePaste(text) {
                 var cellInput = cell.querySelector('.cell-input');
                 var cellDisplay = cell.querySelector('.cell-display');
                 if (cellInput) {
-                    cellInput.value = value;
+                    setCellValue(cellInput, value);
                     if (cellDisplay) cellDisplay.textContent = value;
                 }
                 changes.push({idx: idx, field: colName, value: value});

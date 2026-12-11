@@ -54,7 +54,9 @@ def get_table_column_info(facade: ProfileFacade, entity_type: str) -> dict[str, 
     """Get complete column info for a table (types, constraints, required).
 
     Returns dict with keys: columns, column_types, column_constraints,
-    column_ontologies, required_columns, has_nested_children.
+    column_ontologies, column_options, required_columns, has_nested_children.
+    ``column_options`` holds each string column's allowed values
+    (``FieldSpec.allowed_values()``), which its cells offer as a dropdown.
     """
     helper = facade.get_helper(entity_type)
     if not helper:
@@ -63,6 +65,7 @@ def get_table_column_info(facade: ProfileFacade, entity_type: str) -> dict[str, 
             "column_types": {"value": "string"},
             "column_constraints": {},
             "column_ontologies": {},
+            "column_options": {},
             "required_columns": set(),
             "has_nested_children": False,
         }
@@ -74,6 +77,7 @@ def get_table_column_info(facade: ProfileFacade, entity_type: str) -> dict[str, 
     column_types = {}
     column_constraints = {}
     column_ontologies = {}
+    column_options = {}
     for col in columns:
         info = helper.field_info(col)
         column_types[col] = info.get("type", "string")
@@ -83,12 +87,15 @@ def get_table_column_info(facade: ProfileFacade, entity_type: str) -> dict[str, 
         ontologies = info.get("ontologies")
         if ontologies:
             column_ontologies[col] = ontologies
+        if info.get("options") and column_types[col] == "string":
+            column_options[col] = info["options"]
 
     return {
         "columns": columns,
         "column_types": column_types,
         "column_constraints": column_constraints,
         "column_ontologies": column_ontologies,
+        "column_options": column_options,
         "required_columns": set(helper.required_fields),
         "has_nested_children": bool(helper.nested_fields),
     }
@@ -187,6 +194,7 @@ def build_inline_tables(
             "column_types": col_info["column_types"],
             "column_constraints": col_info["column_constraints"],
             "column_ontologies": col_info["column_ontologies"],
+            "column_options": col_info["column_options"],
             "required_columns": col_info["required_columns"],
             "has_nested_children": col_info["has_nested_children"],
             "reference_fields": ref_fields,
