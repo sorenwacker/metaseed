@@ -445,6 +445,14 @@ classes:
           metaseed_reference: Study.identifier
     annotations:
       metaseed_ontology_term: isaterms:person
+    all_of:
+    - all_of:
+      - slot_conditions:
+          first_name:
+            required: true
+      - slot_conditions:
+          last_name:
+            required: true
   Publication:
     description: A publication associated with an investigation or study
     attributes:
@@ -1192,10 +1200,10 @@ annotations:
       - Publication
       condition: doi OR pubmed_id OR title
     - name: person_name_required
-      description: Person must have name OR (first_name AND last_name)
+      description: Person must have first_name AND last_name
       applies_to:
       - Person
-      condition: (first_name AND last_name) OR name
+      condition: first_name AND last_name
     - name: investigation_has_studies
       description: Investigation must have at least one study
       applies_to:
