@@ -86,6 +86,9 @@ class ModelPreview:
     # The SEEK rules the profile's ISA Templates break, one line each; the page
     # and `seek preview` list them before anyone downloads or syncs.
     template_problems: tuple[str, ...] = ()
+    # Template columns of one name with different terms, one line each: the
+    # download refuses them, the sync does not (#521).
+    vocabulary_clashes: tuple[str, ...] = ()
     # The generated Template the templates file adds for an Assay record with
     # no template-bound material or data file under it, named on the page so
     # the file holds nothing the page does not list (#531).
@@ -179,6 +182,7 @@ def build_model_preview(profile: ProfileSpec) -> ModelPreview:
             extended_metadata=tuple(_extended_metadata(profile)),
             template_bound=True,
             template_problems=_template_problems(profile),
+            vocabulary_clashes=_vocabulary_clashes(profile),
             generated_template=(
                 template_title(profile, "assay - data file")
                 if needs_generated_assay_template(profile)
@@ -206,6 +210,7 @@ def build_model_preview(profile: ProfileSpec) -> ModelPreview:
         sample_types=sample_types,
         extended_metadata=tuple(_extended_metadata(profile)),
         template_problems=_template_problems(profile),
+        vocabulary_clashes=_vocabulary_clashes(profile),
     )
 
 
@@ -214,3 +219,10 @@ def _template_problems(profile: ProfileSpec) -> tuple[str, ...]:
     from metaseed.seek.template_rules import template_problems
 
     return tuple(str(problem) for problem in template_problems(profile))
+
+
+def _vocabulary_clashes(profile: ProfileSpec) -> tuple[str, ...]:
+    """Template columns of one name with different terms, as lines."""
+    from metaseed.seek.template_rules import vocabulary_clashes
+
+    return tuple(str(clash) for clash in vocabulary_clashes(profile))

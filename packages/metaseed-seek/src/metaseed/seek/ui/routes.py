@@ -421,7 +421,7 @@ def register_seek_routes(  # noqa: C901
         if not _enabled(request):
             return HTMLResponse("SEEK plugin is disabled", status_code=404)
 
-        from metaseed.seek.template_rules import template_problems
+        from metaseed.seek.template_rules import template_problems, vocabulary_clashes
         from metaseed.seek.templates import to_isa_template_json
 
         try:
@@ -429,7 +429,8 @@ def register_seek_routes(  # noqa: C901
         except ValueError:
             # Do NOT echo the (attacker-controllable) profile value into HTML.
             return HTMLResponse("Unknown profile requested.", status_code=400)
-        problems = template_problems(spec)
+        # A clash installs a column with another column's terms (#521).
+        problems = [*template_problems(spec), *vocabulary_clashes(spec)]
         if problems:
             # No file SEEK would reject; the SEEK page lists the problems.
             return HTMLResponse(
@@ -451,6 +452,39 @@ def register_seek_routes(  # noqa: C901
             json.dumps(document, indent=2),
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="{stem}.json"'},
+        )
+
+    @app.get("/seek/isa-templates/check", response_class=HTMLResponse)
+    async def seek_isa_templates_check(
+        request: Request, profile: str = "", version: str = ""
+    ) -> HTMLResponse:
+        """List the template columns SEEK would install with other terms (HTMX).
+
+        *Add default Templates* links a column to the vocabulary titled like the
+        column whenever the instance holds one, whatever its terms (#521).
+        """
+        if not _enabled(request):
+            return HTMLResponse("SEEK plugin is disabled", status_code=404)
+        from metaseed.seek.template_rules import instance_vocabulary_mismatches
+
+        def check() -> tuple[list[Any], str | None]:
+            try:
+                spec = _load_profile_named(profile, version)
+            except ValueError:
+                return [], "Unknown profile requested."
+            client, error = _seek_client(request)
+            if error:
+                return [], error
+            try:
+                return instance_vocabulary_mismatches(spec, client), None
+            except Exception as exc:  # any SEEK or network failure, shown as such
+                return [], f"Could not read SEEK: {exc}"
+
+        mismatches, error = await run_in_threadpool(check)
+        return templates.TemplateResponse(
+            request,
+            "seek/_template_vocabularies.html",
+            {"mismatches": mismatches, "error": error},
         )
 
     def _type_states(profile: str, version: str, request: Request) -> Any:
