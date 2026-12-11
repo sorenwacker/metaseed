@@ -1712,9 +1712,10 @@ annotations:
       pattern: ^\S+$
     - name: coordinate_pair
       description: Latitude and longitude must be provided together
+      # BiologicalMaterial has no bare `latitude`/`longitude`; its coordinate
+      # fields are checked by biological_material_coordinate_pair.
       applies_to:
       - Study
-      - BiologicalMaterial
       - MaterialSource
       condition: (latitude AND longitude) OR (NOT latitude AND NOT longitude)
     - name: latitude_range

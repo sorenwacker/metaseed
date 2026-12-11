@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Self
 import yaml
 from pydantic import ValidationError
 
+from metaseed.specs.linkml import profile_condition_issues
 from metaseed.specs.predicates import profile_predicate_issues
 from metaseed.specs.schema import (
     Constraints,
@@ -727,10 +728,11 @@ class SpecBuilder:
             issues.append(f"root_entity '{spec.root_entity}' is not a defined entity")
 
         issues.extend(self._field_issues(spec.entities.items()))
-        # A predicate problem is a defect, not an advisory: the rule carrying it
-        # would never fire. Reported here so a draft is told while it is being
+        # A predicate or condition problem is a defect, not an advisory: the
+        # rule carrying it is decided before any record is seen. Reported here so a draft is told while it is being
         # edited rather than when someone tries to load the saved profile.
         issues.extend(profile_predicate_issues(spec))
+        issues.extend(profile_condition_issues(spec))
 
         try:
             from metaseed.facade.core import ProfileFacade
