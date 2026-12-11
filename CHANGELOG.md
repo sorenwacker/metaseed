@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- **DCAT values DCAT-AP constrains by class carry their type** (#578). A catalogue's homepage, a dataset's access rights, a distribution's licence and a standard conformed to were linked untyped, so DCAT-AP validators, data.europa.eu's among them, reported the hub's public catalogue. They are now typed `foaf:Document`, `dct:RightsStatement`, `dct:LicenseDocument` and `dct:Standard`. A published record and a catalogue page conform to DCAT-AP 3.0.1.
 - **The DCAT record names its source as the repository's landing page** (#580). A PRIDE dataset's `dct:source` and `prov:wasDerivedFrom` were the text `"PXD012345"`; DCAT-AP requires an IRI. An accession now becomes its record's page, the repository known from the accession's prefix (PRIDE, MetaboLights, ENA), and one of no known prefix is left out.
 - **The DCAT record names related publications as IRIs** (#576). A DOI became the text `"doi:10.1234/x"`, an ENA PubMed ID the text `"38123456"`, and an ISA publication the Python text of the whole record; DCAT-AP requires an IRI. DOIs now become `https://doi.org/...`, PubMed IDs `https://pubmed.ncbi.nlm.nih.gov/.../`, and a value naming neither is left out.
 - **`spec_export` and `metaseed spec export` write only a `.md` or `.xlsx` file, matching the format** (#572). The file holds the draft's own text, which an agent sets, so a file of any suffix could be one another program runs, such as a `.pth` file that Python executes at every start.
