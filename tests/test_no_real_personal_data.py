@@ -50,7 +50,22 @@ _PHONE = re.compile(
 
 def _data_files() -> list[Path]:
     """Every fixture and shipped example file worth scanning."""
-    suffixes = {".json", ".yaml", ".yml", ".txt", ".tsv", ".csv", ".xml"}
+    # RDF too: vendored reference records arrive as Turtle or JSON-LD.
+    suffixes = {
+        ".json",
+        ".yaml",
+        ".yml",
+        ".txt",
+        ".tsv",
+        ".csv",
+        ".xml",
+        ".ttl",
+        ".jsonld",
+        ".trig",
+        ".nt",
+        ".rdf",
+        ".owl",
+    }
     files = []
     for root in DATA_ROOTS:
         if not root.is_dir():
