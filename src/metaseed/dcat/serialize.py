@@ -189,9 +189,11 @@ def _add_provenance(graph: Graph, node: Node, dataset: DcatDataset) -> None:
     for origin in dataset.source:
         # Both predicates, one object: dct:source is the DCAT-AP reader's term
         # and prov:wasDerivedFrom the provenance reader's, for the same fact.
-        origin_node = _uri_or_literal(origin)
-        graph.add((node, DCTERMS.source, origin_node))
-        graph.add((node, PROV.wasDerivedFrom, origin_node))
+        # DCAT-AP requires an IRI; text a caller set is left out (#580).
+        if "://" not in origin or not _iri_ok(origin):
+            continue
+        graph.add((node, DCTERMS.source, URIRef(origin)))
+        graph.add((node, PROV.wasDerivedFrom, URIRef(origin)))
     for standard in dataset.conforms_to:
         graph.add((node, DCTERMS.conformsTo, _uri_or_literal(standard)))
 

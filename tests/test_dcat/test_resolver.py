@@ -141,7 +141,7 @@ class TestRealSpecIntegration:
         ds = build_dcat_dataset(
             root_fields=study.fields,
             root_entity={
-                "accession": "PRJ1",
+                "accession": "PRJEB1234",
                 "title": "T",
                 "center_name": "Example Center",
             },
@@ -152,7 +152,7 @@ class TestRealSpecIntegration:
         """A metaseed card describes a dataset derived from the ENA record, not
         the ENA record itself.
 
-        Claiming ``PRJ1`` as ``dct:identifier`` makes two records assert the same
+        Claiming ``PRJEB1234`` as ``dct:identifier`` makes two records assert the same
         identity, so a harvester treats this card as a duplicate of ENA's — and
         any FAIR score it earns is borrowed from ENA's persistent identifier.
         """
@@ -161,12 +161,14 @@ class TestRealSpecIntegration:
 
         ds = build_dcat_dataset(
             root_fields=study.fields,
-            root_entity={"accession": "PRJ1", "title": "T"},
+            root_entity={"accession": "PRJEB1234", "title": "T"},
             fallback_identifier="local-dataset",
         )
 
-        assert ds.source == ["PRJ1"], "the accession must be recorded as provenance"
-        assert ds.identifier != "PRJ1", "the card must not claim ENA's identifier"
+        assert ds.source == ["https://www.ebi.ac.uk/ena/browser/view/PRJEB1234"], (
+            "the accession must be recorded as provenance"
+        )
+        assert ds.identifier != "PRJEB1234", "the card must not claim ENA's identifier"
         assert ds.identifier == "local-dataset"
 
     def test_a_platform_that_originated_the_dataset_can_claim_the_accession(self):
@@ -182,12 +184,12 @@ class TestRealSpecIntegration:
 
         ds = build_dcat_dataset(
             root_fields=study.fields,
-            root_entity={"accession": "PRJ1", "title": "T"},
-            fallback_identifier="PRJ1",
+            root_entity={"accession": "PRJEB1234", "title": "T"},
+            fallback_identifier="PRJEB1234",
         )
 
-        assert ds.identifier == "PRJ1"
-        assert ds.source == ["PRJ1"]
+        assert ds.identifier == "PRJEB1234"
+        assert ds.source == ["https://www.ebi.ac.uk/ena/browser/view/PRJEB1234"]
 
 
 class TestCatalog:
@@ -225,7 +227,9 @@ class TestImportableProfilesDescribeThemselves:
         assert ds.title == "TMT spikes"
         assert ds.description == "A proteomics submission."
         assert ds.keywords == ["proteomics", "TMT"]
-        assert ds.source == ["PXD000001"], "the PXD accession is provenance"
+        assert ds.source == [
+            "https://www.ebi.ac.uk/pride/archive/projects/PXD000001"
+        ], "the PXD accession is provenance"
         assert ds.identifier == "local-1", "not the PRIDE accession"
 
     def test_metabolights_derives_its_descriptive_metadata(self):
@@ -247,5 +251,5 @@ class TestImportableProfilesDescribeThemselves:
         assert ds.title == "A metabolomics study"
         assert ds.description == "Urine samples."
         assert ds.issued == "2012-01-01"
-        assert ds.source == ["MTBLS1"]
+        assert ds.source == ["https://www.ebi.ac.uk/metabolights/MTBLS1"]
         assert ds.identifier == "local-2"

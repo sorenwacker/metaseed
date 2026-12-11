@@ -51,7 +51,9 @@ def test_the_card_carries_the_dataset_s_own_metadata() -> None:
     node = next(graph.subjects(RDF.type, DCAT.Dataset))
 
     assert str(graph.value(node, DCTERMS.title)) == "TMT spikes in Erwinia"
-    assert str(graph.value(node, DCTERMS.source)) == "PXD000001"
+    assert str(graph.value(node, DCTERMS.source)) == (
+        "https://www.ebi.ac.uk/pride/archive/projects/PXD000001"
+    )
     assert str(graph.value(node, DCTERMS.identifier)) == "local-1"
 
 
