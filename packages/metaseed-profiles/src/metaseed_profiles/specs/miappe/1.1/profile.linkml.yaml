@@ -40,6 +40,7 @@ classes:
         examples:
         - value: Drought tolerance in European wheat cultivars
         annotations:
+          metaseed_dcat: dct:title
           metaseed_ontology_term: PPEO:hasName
           metaseed_constraints:
             value:
@@ -52,6 +53,7 @@ classes:
         - value: Multi-year field study assessing drought response across 50 wheat varieties under controlled
             water deficit
         annotations:
+          metaseed_dcat: dct:description
           metaseed_ontology_term: PPEO:hasDescription
       submission_date:
         description: 'Date submitted to archive. Format: ISO 8601 (YYYY-MM-DD).'

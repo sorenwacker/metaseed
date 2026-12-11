@@ -140,3 +140,24 @@ class DcatCatalog(BaseModel):
     """The datasets of the catalogue, or of the page being served."""
     page: DcatCatalogPage | None = None
     """Set when the catalogue is served in pages: which page this is."""
+
+
+#: The properties DCAT-AP 3 requires of a ``dcat:Dataset`` (``sh:minCount 1``
+#: in its shapes), by the card attribute that holds each.
+DATASET_MANDATORY: tuple[tuple[str, str], ...] = (
+    ("title", "dct:title"),
+    ("description", "dct:description"),
+)
+
+
+def missing_mandatory(dataset: DcatDataset) -> list[str]:
+    """The DCAT-AP mandatory Dataset properties the card lacks (#577).
+
+    Args:
+        dataset: The card to check.
+
+    Returns:
+        The properties' prefixed names, e.g. ``["dct:title"]``; empty when the
+        card has them all.
+    """
+    return [term for attr, term in DATASET_MANDATORY if not getattr(dataset, attr)]

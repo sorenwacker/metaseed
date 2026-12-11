@@ -8,7 +8,7 @@ uses, and stores the card's fields where the page stores them: on the dataset's
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -44,6 +44,26 @@ def show(
         echo_error("Format is 'jsonld', 'turtle' or 'fields'.")
         raise typer.Exit(ExitCode.INPUT_ERROR)
     typer.echo(to_jsonld(card) if fmt == "jsonld" else to_turtle(card))
+    _report_missing(dataset, client, data.catalog_metadata)
+
+
+def _report_missing(
+    dataset: str, client: Any, metadata: CatalogMetadata | None
+) -> None:
+    """Name on stderr the DCAT-AP mandatory properties the record lacks (#577)."""
+    from metaseed.dcat.export import mandatory_properties_not_supplied
+
+    missing = mandatory_properties_not_supplied(client, catalog_metadata=metadata)
+    if not missing:
+        return
+    options = " ".join(f"--{term.split(':')[1]} ..." for term in missing)
+    notice = (
+        f"This record lacks {' and '.join(missing)}, which DCAT-AP requires of a "
+        f"dataset. Set them with: metaseed dcat set {dataset} {options}"
+    )
+    if "dct:title" in missing:
+        notice += ". Until then the card uses the dataset name as its title."
+    typer.echo(notice, err=True)
 
 
 @app.command("set")

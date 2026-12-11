@@ -21,6 +21,7 @@ from metaseed.dcat.model import (
     DcatContactPoint,
     DcatDataset,
     DcatDistribution,
+    missing_mandatory,
 )
 from metaseed.dcat.publication import (
     PublicationContext,
@@ -43,6 +44,7 @@ __all__ = [
     "build_dcat_catalog",
     "build_dcat_dataset",
     "build_published_dataset",
+    "missing_mandatory",
     "origin_url",
     "spdx_license_uri",
 ]

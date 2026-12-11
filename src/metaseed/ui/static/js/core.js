@@ -193,6 +193,10 @@ function showDcatCard() {
             var name = data.title || data.identifier || 'this dataset';
             var html = '<p class="dcat-card-hint">Catalog/discovery metadata for <strong>'
                 + esc(name) + '</strong> — what a data portal or a FAIR tool (F-UJI) would ingest.</p>';
+            if (data.missing_notice) {
+                html += '<p class="dcat-card-missing" data-testid="dcat-missing">'
+                    + esc(data.missing_notice) + '</p>';
+            }
 
             // Editor for explicit catalog metadata (needed for profiles whose
             // root entity is not a dataset container, e.g. Darwin Core).

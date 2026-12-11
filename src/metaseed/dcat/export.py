@@ -58,6 +58,28 @@ def build_card(
     )
 
 
+def mandatory_properties_not_supplied(
+    client: MetaseedClient, *, catalog_metadata: CatalogMetadata | None = None
+) -> list[str]:
+    """The DCAT-AP mandatory Dataset properties the dataset does not supply (#577).
+
+    Resolved without a fallback identifier: a card built with one uses it as
+    the title when nothing else gives one, which would hide the gap.
+
+    Args:
+        client: A client holding the dataset to describe.
+        catalog_metadata: The dataset's explicit catalogue metadata.
+
+    Returns:
+        Prefixed property names, e.g. ``["dct:title", "dct:description"]``;
+        empty when the dataset or its catalogue metadata supplies them all.
+    """
+    from metaseed.dcat.model import DcatDataset, missing_mandatory
+
+    card = build_card(client, catalog_metadata=catalog_metadata)
+    return missing_mandatory(card or DcatDataset())
+
+
 def to_dcat(
     client: MetaseedClient,
     *,

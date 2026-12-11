@@ -39,6 +39,7 @@ The source of dataset-level metadata depends on the profile's root entity:
 - **Container-rooted** (MIAPPE/ISA `Investigation`, ENA `Study`): the root
   entity already carries `title`, `description`, dates, `license`, and contacts,
   so most DCAT-AP Dataset properties are **derived** from root-entity fields.
+  Every shipped container-rooted profile (ISA, MIAPPE, REMBI, ENA, MetaboLights, PRIDE, health-ri-core and the SEEK plugin's profiles) maps at least its root's title and description to `dct:title` and `dct:description`, the two properties DCAT-AP requires of a Dataset; `tests/test_dcat/test_dcat_ap_3_conformance.py` validates each shipped example's export against the DCAT-AP 3 shapes and `tests/test_dcat/test_every_root_maps_a_title.py` checks the annotations (#577).
 - **Record-rooted** (Darwin Core `Occurrence`, DiSSCo `DigitalSpecimen`): the
   root entity is a single record, not a dataset, so it provides no dataset-level
   metadata. These rely on explicit `CatalogMetadata` (the same pattern Darwin
@@ -213,6 +214,8 @@ with copy/download buttons and an editor for the explicit `CatalogMetadata`
 round-tripped through dataset save/load. This is how record-rooted profiles
 (Darwin Core, DiSSCo) supply the dataset-level metadata they cannot derive.
 A standalone read-only page is also served at `GET /dcat`.
+
+DCAT-AP requires a Dataset to have a `dct:title` and a `dct:description`. When the card lacks either, the panel, the `/dcat` page and `metaseed dcat show` name the missing properties and where to supply them: the panel's catalog metadata editor, or `metaseed dcat set --title --description`. The record is still shown and downloadable; the notice is on stderr for the CLI, so the record on stdout stays parseable. The check reads what the dataset and its catalogue metadata supply: a card built with the dataset name as its identifier uses that name as its title when nothing else gives one, and the notice says so rather than counting the name as a title. `metaseed.dcat.missing_mandatory(card)` returns the list, and a test reads it back from the DCAT-AP 3 shapes so the two cannot drift (#577). The toolbar's DCAT download is a plain link and carries no notice; the panel beside it does.
 
 A proper *harvestable* endpoint (content negotiation, embedded JSON-LD on a
 landing page) is the remaining export step (#30).

@@ -32,12 +32,15 @@ classes:
         examples:
         - value: Drought response of Arabidopsis thaliana ecotypes
         annotations:
+          metaseed_dcat: dct:title
           metaseed_is_label: true
       description:
         description: What the investigation is about.
         range: string
         examples:
         - value: Growth, transcriptome and metabolite measurements of two ecotypes under progressive drought
+        annotations:
+          metaseed_dcat: dct:description
       submission_date:
         description: When the metadata was submitted.
         range: date
