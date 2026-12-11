@@ -11,10 +11,9 @@ from typing import TYPE_CHECKING, Any
 
 from openpyxl import Workbook
 
+from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
 from metaseed.ui.helpers import to_dict
 from metaseed.ui.services.belongs_to import (
-    BELONGS_TO,
-    BELONGS_TO_TYPE,
     Placement,
     apply_belongs_to_validation,
     holders,

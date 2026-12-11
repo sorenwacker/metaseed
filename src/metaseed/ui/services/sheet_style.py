@@ -28,8 +28,13 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
-from metaseed.ui.services.belongs_to import BELONGS_TO, BELONGS_TO_TYPE
-from metaseed.ui.services.heading_note import NOTE_WIDTH, heading_note, note_height
+from metaseed.specs.heading_note import (
+    BELONGS_TO,
+    BELONGS_TO_TYPE,
+    NOTE_WIDTH,
+    heading_note,
+    note_height,
+)
 
 if TYPE_CHECKING:
     from openpyxl.worksheet.worksheet import Worksheet

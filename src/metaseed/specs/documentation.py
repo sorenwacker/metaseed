@@ -17,6 +17,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 
+from metaseed.specs.heading_note import heading_note
 from metaseed.specs.ordering import child_entity_types, entity_order
 from metaseed.specs.schema import (
     EntityDefSpec,
@@ -24,7 +25,6 @@ from metaseed.specs.schema import (
     ProfileSpec,
     applies_to_entity,
 )
-from metaseed.ui.services.heading_note import heading_note
 
 FIELD_COLUMNS = (
     "Entity",

@@ -15,10 +15,10 @@ import pytest
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
+from metaseed.specs.documentation import profile_markdown, profile_workbook
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.ordering import entity_order
 from metaseed.ui.app import create_app
-from metaseed.ui.services.spec_documentation import profile_markdown, profile_workbook
 from metaseed.ui.state import AppState
 
 

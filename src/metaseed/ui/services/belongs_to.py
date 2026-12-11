@@ -22,15 +22,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
+
 if TYPE_CHECKING:
     from openpyxl import Workbook
     from openpyxl.worksheet.worksheet import Worksheet
-
-#: The heading of the holding record's identifier.
-BELONGS_TO = "Belongs to"
-
-#: The heading of the holding record's entity type, written directly before it.
-BELONGS_TO_TYPE = "Belongs to type"
 
 #: The column workbooks exported before 0.67.0 carry: the parent's identifier.
 LEGACY_PARENT = "_parent"

@@ -6,6 +6,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from metaseed.specs.documentation import (
+    profile_fields_csv,
+    profile_markdown,
+    profile_workbook,
+)
 from metaseed.specs.loader import SpecLoadError
 from metaseed.specs.merge import (
     CSVReportGenerator,
@@ -15,11 +20,6 @@ from metaseed.specs.merge import (
     compare,
 )
 from metaseed.specs.schema import ProfileSpec
-from metaseed.ui.services.spec_documentation import (
-    profile_fields_csv,
-    profile_markdown,
-    profile_workbook,
-)
 from metaseed.ui.spec_provider import SpecProvider
 from metaseed.ui.state import AppState
 
