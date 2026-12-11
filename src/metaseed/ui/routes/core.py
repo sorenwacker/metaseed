@@ -129,8 +129,9 @@ def _open_dataset(manager: Any, state: Any, name: str) -> str | None:
         total = loaded.entity_count + loaded.skipped_count
         warnings.append(
             f"{loaded.skipped_count} of {total} entities could not be "
-            "loaded: their type is not in the profile or their values "
-            "do not fit it."
+            f"loaded: {'; '.join(sorted(set(state.unplaced))[:5])}. Saving "
+            "would delete them from the file, so changes to this dataset are "
+            "not saved."
         )
     if loaded.undeclared:
         fields = ", ".join(f"{key} ({n})" for key, n in loaded.undeclared.items())

@@ -210,3 +210,16 @@ def test_checking_a_stored_file_reports_what_it_cannot_place(tmp_path: Path) -> 
 
     assert result.exit_code != 0
     assert "NoSuchEntity" in result.output
+
+
+def test_the_dataset_page_names_the_entities_and_says_changes_are_not_saved() -> None:
+    _write("test-partial-warning", [_GOOD, _UNKNOWN])
+
+    page = (
+        TestClient(create_app(AppState()))
+        .get("/dataset/test-partial-warning/edit")
+        .text
+    )
+
+    assert "NoSuchEntity" in page
+    assert "changes to this dataset are not saved" in page
