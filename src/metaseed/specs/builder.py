@@ -730,8 +730,9 @@ class SpecBuilder:
 
         issues.extend(self._field_issues(spec.entities.items()))
         # A predicate or condition problem is a defect, not an advisory: the
-        # rule carrying it is decided before any record is seen. Reported here so a draft is told while it is being
-        # edited rather than when someone tries to load the saved profile.
+        # rule carrying it is decided before any record is seen. Reported here
+        # so a draft is told while it is being edited rather than when someone
+        # tries to load the saved profile.
         issues.extend(profile_predicate_issues(spec))
         issues.extend(profile_condition_issues(spec))
 
