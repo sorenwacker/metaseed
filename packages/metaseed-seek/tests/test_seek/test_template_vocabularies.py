@@ -201,6 +201,17 @@ def test_a_column_whose_title_names_an_instance_vocabulary_with_other_terms() ->
     assert mismatch.entities == ("File",)
 
 
+def test_every_column_of_the_title_is_compared_not_only_the_first() -> None:
+    # cropxr-combined 2.0.0 on a SEEK holding the sequencing file_type: the
+    # sequencing column matches, the metabolomics column would get its terms.
+    seek = _Seek(vocabularies=[{"id": "7", "title": "file_type", "terms": _SEQUENCING}])
+
+    (mismatch,) = instance_vocabulary_mismatches(_profile(_clashing()), seek)
+
+    assert mismatch.entities == ("File",)
+    assert list(mismatch.profile_terms) == _METABOLOMICS
+
+
 def test_the_vocabulary_seek_takes_is_the_first_of_the_title() -> None:
     # find_by(title:) takes the first; a newer one with the right terms is not used.
     seek = _Seek(

@@ -205,8 +205,8 @@ def instance_vocabulary_mismatches(
         client: The connected instance.
 
     Returns:
-        One mismatch per column name, in template order; empty when every
-        column would get its own terms or a new vocabulary.
+        One mismatch per column name and term list, in template order; empty
+        when every column would get its own terms or a new vocabulary.
     """
     ids_by_title = client.controlled_vocab_ids_by_title()
     mismatches: list[VocabularyMismatch] = []
@@ -216,17 +216,26 @@ def instance_vocabulary_mismatches(
             continue
         first = min(ids, key=int)
         held = tuple(client.controlled_vocab_terms(first))
-        wanted = uses[0][1]
-        if same_terms(held, wanted):
-            continue
-        mismatches.append(
+        # Each distinct term list is compared: in a profile with a clash, one
+        # column can match while another of the same name would lose its terms.
+        by_terms: dict[frozenset[str], list[str]] = {}
+        wanted: dict[frozenset[str], tuple[str, ...]] = {}
+        for entity, terms in uses:
+            key = frozenset(terms)
+            by_terms.setdefault(key, [])
+            if entity not in by_terms[key]:
+                by_terms[key].append(entity)
+            wanted.setdefault(key, terms)
+        mismatches.extend(
             VocabularyMismatch(
                 column=column,
-                entities=tuple(dict.fromkeys(entity for entity, _ in uses)),
+                entities=tuple(entities),
                 vocabulary_id=first,
                 instance_terms=held,
-                profile_terms=wanted,
+                profile_terms=wanted[key],
             )
+            for key, entities in by_terms.items()
+            if not same_terms(held, wanted[key])
         )
     return mismatches
 
