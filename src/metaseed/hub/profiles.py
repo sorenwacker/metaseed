@@ -12,9 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-import yaml
-
 from metaseed.specs.schema import ProfileSpec
+from metaseed.specs.spec_yaml import load_spec_yaml
 
 # The specs directory profiles are pulled into and pushed from.
 _PROFILE_FILE = "profile.yaml"
@@ -68,7 +67,7 @@ def local_hash(specs_dir: Path, ref: ProfileRef) -> str | None:
         return None
     from metaseed.specs import content_hash
 
-    spec = ProfileSpec.model_validate(yaml.safe_load(path.read_text()))
+    spec = ProfileSpec.model_validate(load_spec_yaml(path.read_text()))
     return content_hash(spec)
 
 

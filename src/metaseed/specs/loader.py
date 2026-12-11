@@ -31,6 +31,7 @@ from metaseed.specs.linkml import profile_condition_issues
 from metaseed.specs.ordering import entity_order, is_in_containment_order
 from metaseed.specs.predicates import profile_predicate_issues
 from metaseed.specs.schema import Constraints, EntitySpec, FieldType, ProfileSpec
+from metaseed.specs.spec_yaml import load_spec_yaml
 from metaseed.specs.versioning import SUPPORTED_SPEC_VERSION
 
 if TYPE_CHECKING:
@@ -43,10 +44,6 @@ _STRING_TYPES = frozenset({FieldType.STRING})
 _NUMERIC_TYPES = frozenset({FieldType.INTEGER, FieldType.FLOAT})
 
 logger = logging.getLogger(__name__)
-
-# libyaml parses a profile about six times faster than the pure-Python loader;
-# both accept the same documents.
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 # Parsed profiles shared by every SpecLoader, keyed by (path, mtime_ns, size) so
 # an edited file is parsed again. Validation builds a loader per nested entity;
@@ -217,7 +214,7 @@ def _parse_profile_file(profile_path: Path, label: str) -> ProfileSpec | None:
     logger.debug("Loading profile from %s", profile_path)
     content = profile_path.read_text(encoding="utf-8")
     try:
-        data = yaml.load(content, Loader=YAML_LOADER)  # noqa: S506 - a safe loader
+        data = load_spec_yaml(content)
     except yaml.YAMLError as e:
         raise SpecLoadError(f"Failed to parse profile {profile_path}: {e}") from e
 
@@ -459,7 +456,7 @@ class SpecLoader:
             SpecLoadError: If the YAML is invalid or doesn't match schema.
         """
         try:
-            data = yaml.safe_load(yaml_str)
+            data = load_spec_yaml(yaml_str)
             if data is None:
                 raise SpecLoadError("Empty YAML content")
             return EntitySpec.model_validate(data)

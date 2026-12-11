@@ -10,7 +10,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import yaml
 
 import metaseed.specs.loader as loader_module
 from metaseed.specs.loader import SpecLoader
@@ -102,8 +101,3 @@ def test_an_edited_file_is_parsed_again(profile_file: Path, parses: list[int]) -
 
     assert reloaded.description == "edited"
     assert len(parses) == 2
-
-
-@pytest.mark.skipif(not yaml.__with_libyaml__, reason="PyYAML built without libyaml")
-def test_the_libyaml_parser_is_used_when_available() -> None:
-    assert loader_module.YAML_LOADER is yaml.CSafeLoader
