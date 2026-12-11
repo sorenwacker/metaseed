@@ -186,7 +186,6 @@ def profiles() -> None:
     """List your local profiles and the hub's published ones."""
     from metaseed.hub.profiles import (
         ProfileRef,
-        local_hash,
         local_profiles,
         profile_pull_target,
     )
@@ -209,13 +208,7 @@ def profiles() -> None:
     emit(
         {
             "local": [
-                {
-                    "name": ref.name,
-                    "version": ref.version,
-                    "on_hub": _held_state(
-                        by_ref.get((ref.name, ref.version)), local_hash(specs_dir, ref)
-                    ),
-                }
+                _local_entry(specs_dir, ref, by_ref.get((ref.name, ref.version)))
                 for ref in local_profiles(specs_dir)
             ],
             # What the hub holds: your drafts and every published
@@ -236,6 +229,20 @@ def profiles() -> None:
             ],
         }
     )
+
+
+def _local_entry(
+    specs_dir: Any, ref: Any, held: dict[str, Any] | None
+) -> dict[str, Any]:
+    """One local profile's listing entry; an unreadable one says why (#596)."""
+    from metaseed.hub.profiles import UnreadableProfileError, local_hash
+
+    entry: dict[str, Any] = {"name": ref.name, "version": ref.version}
+    try:
+        digest = local_hash(specs_dir, ref)
+    except UnreadableProfileError as exc:
+        return {**entry, "on_hub": "unreadable", "error": str(exc)}
+    return {**entry, "on_hub": _held_state(held, digest)}
 
 
 def _held_state(held: dict[str, Any] | None, digest: str | None) -> str:

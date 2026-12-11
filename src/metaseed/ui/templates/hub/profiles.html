@@ -12,11 +12,13 @@
         <tr data-testid="hub-local-profile-{{ ref.name }}-{{ ref.version }}">
             <td>{{ ref.name }} {{ ref.version }}</td>
             <td data-testid="hub-local-state-{{ ref.name }}-{{ ref.version }}">
-                {% if row.visibility == 'published' %}published{% if not row.same %}, with different content{% endif %}
+                {% if row.unreadable %}<span data-testid="hub-local-unreadable-{{ ref.name }}-{{ ref.version }}">unreadable: {{ row.unreadable }}</span>
+                {% elif row.visibility == 'published' %}published{% if not row.same %}, with different content{% endif %}
                 {% elif row.visibility == 'draft' %}your draft{% if not row.same %}, older than this{% endif %}
                 {% else %}not on the hub{% endif %}
             </td>
             <td class="hub-row-actions">
+                {% if not row.unreadable %}
                 {% if row.visibility != 'published' and not (row.visibility == 'draft' and row.same) %}
                 <form hx-post="{{ base_url }}/hub/profiles/{{ ref.name }}/{{ ref.version }}/push" hx-target="#hub-panel" hx-swap="innerHTML" style="display:inline">
                     <button type="submit" class="btn btn-secondary btn-sm"
@@ -53,6 +55,7 @@
                             data-testid="btn-hub-unpublish-profile-{{ ref.name }}-{{ ref.version }}"
                             title="Withdraw it to a private draft">Unpublish</button>
                 </form>
+                {% endif %}
                 {% endif %}
             </td>
         </tr>

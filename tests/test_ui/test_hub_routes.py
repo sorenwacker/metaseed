@@ -323,3 +323,25 @@ def test_a_draft_on_the_hub_has_a_delete_button_that_deletes_it(client, hub) -> 
     deleted = web.post("/hub/profiles/test-remote-draft/0.1/delete")
     assert "Deleted your draft test-remote-draft 0.1" in deleted.text
     assert ("test-remote-draft", "0.1") not in hub.specs
+
+
+def test_an_unreadable_local_profile_is_listed_and_the_rest_still_are(
+    client, hub, tmp_path: Path
+) -> None:
+    """One local profile that does not parse failed the whole panel (#596)."""
+    web, _manager = client
+    good = tmp_path / "specs" / "test-local-profile" / "1.0" / "profile.yaml"
+    good.parent.mkdir(parents=True)
+    good.write_text(PROFILE)
+    bad = tmp_path / "specs" / "test-broken" / "1.0" / "profile.yaml"
+    bad.parent.mkdir(parents=True)
+    bad.write_text("name: test-broken\nname: test-broken-again\n")
+
+    response = web.get("/hub/profiles")
+
+    assert response.status_code == 200
+    panel = response.text
+    assert 'data-testid="btn-hub-push-profile-test-local-profile-1.0"' in panel
+    assert 'data-testid="hub-local-unreadable-test-broken-1.0"' in panel
+    assert "repeated key &#39;name&#39;" in panel
+    assert 'data-testid="btn-hub-push-profile-test-broken-1.0"' not in panel

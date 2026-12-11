@@ -219,6 +219,7 @@ def register_hub_routes(  # noqa: C901
         """User-local profiles to push and hub specifications to pull."""
         from metaseed.hub.profiles import (
             ProfileRef,
+            UnreadableProfileError,
             local_hash,
             local_profiles,
             profile_pull_target,
@@ -234,7 +235,12 @@ def register_hub_routes(  # noqa: C901
         specs_dir = user_specs_dir()
         local: list[dict[str, Any]] = []
         for ref in local_profiles(specs_dir):
-            digest = local_hash(specs_dir, ref)
+            try:
+                digest = local_hash(specs_dir, ref)
+            except UnreadableProfileError as exc:
+                # Listed with the reason, so the other profiles still are (#596).
+                local.append({"ref": ref, "unreadable": str(exc)})
+                continue
             # What the caller's own account holds for this name and version:
             # their publication, else their draft, else nothing.
             mine = [

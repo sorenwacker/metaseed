@@ -281,6 +281,24 @@ class TestHubCommands:
         }
         assert listed == {("test-local-profile", "draft"), ("test-other", "published")}
 
+    def test_profiles_lists_an_unreadable_local_profile_beside_the_rest(
+        self, hub: _FakeHub, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """One local profile that does not parse failed the whole listing (#596)."""
+        specs = tmp_path / "specs"
+        bad = specs / "test-broken" / "1.0" / "profile.yaml"
+        bad.parent.mkdir(parents=True)
+        bad.write_text("name: test-broken\nname: test-broken-again\n")
+        hub.specs[("test-broken", "1.0")] = "published"
+        monkeypatch.setattr(hub_commands, "_specs_dir", lambda: specs)
+
+        result = runner.invoke(app, ["hub", "profiles"])
+
+        assert result.exit_code == 0, result.output
+        (entry,) = json.loads(result.stdout)["local"]
+        assert entry["on_hub"] == "unreadable"
+        assert "repeated key 'name'" in entry["error"]
+
 
 class TestPluginCommands:
     def test_list_reports_every_adapter(self) -> None:
