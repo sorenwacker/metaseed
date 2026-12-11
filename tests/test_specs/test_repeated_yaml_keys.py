@@ -24,7 +24,7 @@ from metaseed.cli import app as cli_app
 from metaseed.cli.migrate_specs import Outcome, migrate_spec_versions
 from metaseed.cli.output import ExitCode
 from metaseed.engine.entity_graph import EntityGraph
-from metaseed.hub.profiles import ProfileRef, local_hash
+from metaseed.hub.profiles import ProfileRef, UnreadableProfileError, local_hash
 from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.linkml import to_linkml_yaml
 from metaseed.specs.loader import SpecLoader, SpecLoadError
@@ -143,7 +143,7 @@ class TestTheSpecLoader:
     ) -> None:
         _install(tmp_path, "profile.yaml", PROFILE)
 
-        with pytest.raises(yaml.YAMLError, match=r"repeated key 'description'"):
+        with pytest.raises(UnreadableProfileError, match=r"repeated key 'description'"):
             local_hash(tmp_path, ProfileRef("test-repeated-key", "1.0"))
 
     def test_migrate_specs_reports_a_repeated_key_as_unreadable(

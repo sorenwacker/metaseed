@@ -12,6 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+import yaml
+from pydantic import ValidationError
+
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.spec_yaml import load_spec_yaml
 
@@ -60,14 +63,27 @@ def local_profiles(specs_dir: Path) -> list[ProfileRef]:
     )
 
 
+class UnreadableProfileError(ValueError):
+    """A local profile file exists but cannot be read as a profile (#596)."""
+
+
 def local_hash(specs_dir: Path, ref: ProfileRef) -> str | None:
-    """The content hash of the local profile, or None when there is none."""
+    """The content hash of the local profile, or None when there is none.
+
+    Raises:
+        UnreadableProfileError: When the file is not valid YAML, repeats a
+            key, or holds content the profile format refuses; the message is
+            the reader's.
+    """
     path = profile_path(specs_dir, ref)
     if not path.exists():
         return None
     from metaseed.specs import content_hash
 
-    spec = ProfileSpec.model_validate(load_spec_yaml(path.read_text()))
+    try:
+        spec = ProfileSpec.model_validate(load_spec_yaml(path.read_text()))
+    except (yaml.YAMLError, ValidationError) as exc:
+        raise UnreadableProfileError(str(exc)) from exc
     return content_hash(spec)
 
 
@@ -181,7 +197,11 @@ def profile_pull_target(
     specs_dir: Path, ref: ProfileRef, remote_hash: str | None
 ) -> ProfilePullTarget:
     """Decide whether the hub's ``ref`` can be written locally."""
-    mine = local_hash(specs_dir, ref)
+    try:
+        mine = local_hash(specs_dir, ref)
+    except UnreadableProfileError:
+        # A file is there, and a pull would replace it unread.
+        return ProfilePullTarget("differs", ref)
     if mine is None:
         return ProfilePullTarget("new", ref)
     if remote_hash is not None and mine == remote_hash:
