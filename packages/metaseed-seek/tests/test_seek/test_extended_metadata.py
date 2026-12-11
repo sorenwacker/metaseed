@@ -291,6 +291,37 @@ def test_of_two_assay_types_of_one_title_the_one_matching_the_profile_is_filled(
     assert assay["extended_metadata"][0] == "22"
 
 
+def test_without_the_profile_s_own_types_the_fair_data_station_types_are_filled() -> (
+    None
+):
+    """The FAIR Data Station route leaves SEEK's titles and a flat model (#529):
+    the Study type carries the grouped fields under their full names."""
+    seek = _FakeSeek()
+    seek.emt_ids = {
+        "FDS Study - cropxr-mini 1.0": "51",
+        "FDS Assay - cropxr-mini 1.0": "52",
+    }
+    seek.emt_attributes = {
+        "51": {
+            "study_id": (None, "String"),
+            "site_latitude": (None, "String"),
+            "site_country": (None, "String"),
+        },
+        "52": {"trait": (None, "String")},
+    }
+
+    result = sync_dataset_to_seek(seek, _dataset(), project_id="1")
+
+    assert not result.errors, result.errors
+    (study,) = _of_kind(seek, "study")
+    (assay,) = _of_kind(seek, "assay")
+    assert study["extended_metadata"] == (
+        "51",
+        {"study_id": "S1", "site_latitude": "51.98", "site_country": "Netherlands"},
+    )
+    assert assay["extended_metadata"] == ("52", {"trait": "height"})
+
+
 def test_with_no_type_matching_the_profile_the_one_of_the_title_is_filled() -> None:
     seek = _seek()
     seek.emt_details = [
