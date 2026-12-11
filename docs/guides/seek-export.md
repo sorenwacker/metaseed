@@ -211,11 +211,18 @@ To import it, in SEEK:
   carry; a file holding only `rdf:Property` definitions yields "no new Extended
   Metadata Types". The **Download Extended Metadata (.ttl)** file therefore
   contains one skeleton instance per ISA level (Investigation → Study → Assay,
-  linked by `jerm:hasPart`) carrying every *non-core* field of the entity that
+  linked by `jerm:hasPart`) carrying every *non-core* field of every entity that
   fills that role, with a placeholder value, plus the property definitions.
+  SEEK builds one type per level from the fields of every node of that level in
+  the file (`query_all_annotations`), so a profile with two Assay entities gets
+  one `FDS Assay - <profile> <version>` type holding both entities' fields. The
+  sync fills it for an entity that names a type (`seek.extended_metadata`) not
+  installed under that name. A type of its own per entity needs the JSON files
+  under *Extended Metadata Types* (#521).
   A level whose entity has only title, identifier and description (MIAPPE's
   Investigation, for example) still appears in the file but produces no type,
   because there is nothing beyond SEEK's core set to add.
+- **The Extended Metadata (.ttl) file is at least 8 KB.** SEEK 1.18's *create from FAIR Data Station TTL* writes the upload to a temporary file and reads it back by path without flushing it, so a file smaller than Ruby's 8 KB write buffer is read as empty and SEEK answers "no new Extended Metadata Types" (`ExtendedMetadataTypesController#create_from_fair_ds_ttl`). A smaller file therefore ends with a Turtle comment that pads it to 8 KB; the comment changes nothing in the graph.
 - SEEK reads the ISA hierarchy **positionally**. A profile whose entities do not
   sit at the expected Investigation → Study → (ObservationUnit →) Sample → Assay
   depth will import at a shifted level. An entity's **SEEK role** (set on the
