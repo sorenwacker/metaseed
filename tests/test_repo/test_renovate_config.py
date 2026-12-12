@@ -1,8 +1,8 @@
 """The dependency-update configuration is Renovate on the best-practices preset.
 
 Dependabot cannot update ``uv.lock``, so its PRs left the lockfile -- what CI
-and installs actually use -- untouched. Renovate's ``uv`` manager regenerates
-it, and ``config:best-practices`` pins Actions to digests and waits out a
+and installs actually use -- untouched. Renovate's ``pep621`` manager reads
+``pyproject.toml`` and regenerates it, and ``config:best-practices`` pins Actions to digests and waits out a
 release before proposing it. This gate keeps the config parseable and on that
 preset, and keeps a Dependabot config from creeping back beside it.
 """
@@ -46,3 +46,41 @@ def test_renovate_runs_from_this_repositorys_own_workflow():
         for line in workflow.splitlines()
         if "uses:" in line
     ), "every action is pinned to a commit"
+
+
+#: Renovate's validator, as both workflows run it.
+VALIDATE = "renovate-config-validator --strict renovate.json"
+
+
+def test_the_config_is_validated_on_every_change_and_before_every_run():
+    """Renovate ends its run on an invalid config and still finishes green, so
+    an invalid setting stopped every update for months unnoticed
+    (sorenwacker/metaseed-hub#145)."""
+    import yaml
+
+    workflows = ROOT / ".github" / "workflows"
+    check = yaml.safe_load((workflows / "renovate-config.yml").read_text())
+    triggers = check.get("on") or check.get(True)
+    assert "renovate.json" in triggers["pull_request"]["paths"]
+    assert VALIDATE in (workflows / "renovate-config.yml").read_text()
+
+    steps = yaml.safe_load((workflows / "renovate.yml").read_text())["jobs"][
+        "renovate"
+    ]["steps"]
+    runs = [step.get("run", "") for step in steps]
+    validated = next(i for i, run in enumerate(runs) if VALIDATE in run)
+    renovated = next(
+        i
+        for i, step in enumerate(steps)
+        if "renovatebot/github-action" in step.get("uses", "")
+    )
+    assert validated < renovated
+
+
+def test_every_rule_names_a_manager_renovate_has():
+    """``uv`` is not a Renovate manager; ``pep621`` reads pyproject.toml and uv.lock."""
+    config = json.loads((ROOT / "renovate.json").read_text())
+    named = {
+        m for rule in config["packageRules"] for m in rule.get("matchManagers", [])
+    }
+    assert "uv" not in named, named
