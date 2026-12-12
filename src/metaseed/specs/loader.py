@@ -16,7 +16,9 @@ User-defined specs are stored in:
 
 from __future__ import annotations
 
+import functools
 import logging
+import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Self
@@ -142,15 +144,39 @@ YAML_PROFILE = "profile.yaml"
 LINKML_PROFILE = "profile.linkml.yaml"
 
 
+@functools.cache
+def _resolved(base: Path) -> Path:
+    """A specs directory, resolved once per process.
+
+    Resolving is a ``realpath``: an ``lstat`` of every component of a path
+    about ten directories deep. Done for every directory on every lookup, it
+    was nearly all the cost of a profile cache hit (#642).
+    """
+    return base.resolve()
+
+
+def _plain_name(part: str) -> bool:
+    """Whether ``part`` names one entry of a directory and nothing else."""
+    separators = [sep for sep in (os.sep, os.altsep) if sep]
+    return part not in ("", ".", "..") and not any(s in part for s in separators)
+
+
 def _inside(base: Path, *parts: str) -> Path | None:
     """``base`` joined with ``parts``, or None when that leaves ``base``.
 
     Profile names and versions come from users (the MCP tools, the API, the
-    command line); ``../`` in one must not reach a file outside the specs
-    directories.
+    command line); ``../`` in one, or a symlink below the specs directory, must
+    not reach a file outside it. Plain names with no symlink below the root
+    cannot leave it, so only they skip the full resolution.
     """
-    root = base.resolve()
-    candidate = root.joinpath(*parts).resolve()
+    root = _resolved(base)
+    candidate = root.joinpath(*parts)
+    below = [root.joinpath(*parts[: n + 1]) for n in range(len(parts))]
+    if all(_plain_name(part) for part in parts) and not any(
+        step.is_symlink() for step in below
+    ):
+        return candidate
+    candidate = candidate.resolve()
     if candidate == root or not candidate.is_relative_to(root):
         return None
     return candidate
@@ -421,7 +447,10 @@ class SpecLoader:
             return None
 
         stat = profile_path.stat()
-        file_key = (str(profile_path.resolve()), stat.st_mtime_ns, stat.st_size)
+        # Already under a resolved specs directory: resolving it again for the
+        # key cost a realpath per hit, and two spellings of one file only parse
+        # it twice.
+        file_key = (str(profile_path), stat.st_mtime_ns, stat.st_size)
         if file_key in _PROFILE_CACHE:
             return _PROFILE_CACHE[file_key]
 

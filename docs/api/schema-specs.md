@@ -107,6 +107,10 @@ found repeated key 'isa_tag' (first on line 14)
 
 The rule applies to every profile or specification document metaseed reads, through one parser, `load_spec_yaml` in `metaseed.specs.spec_yaml`: a `profile.yaml` or `profile.linkml.yaml` in a specs directory, the spec builder's **Import YAML** and its YAML editor, `metaseed spec import` and every `metaseed spec` command that opens a draft, the MCP tool `spec_import_yaml`, `EntityGraph.from_yaml`, `metaseed migrate-specs`, `metaseed seek import-templates`, and the local profiles `metaseed hub profiles` compares with the hub's. Each reports the error in its own way: the spec builder shows it, the command line prints it and exits with an input error (`metaseed migrate-specs` lists the file as unreadable), the MCP tool returns it as `{"error": ...}`, and a profile in a specs directory does not load, so every command or page that needs it shows the `SpecLoadError`. YAML merge keys (`<<: *anchor`) are not repeated keys; a key written next to a merge overrides the merged value as YAML defines. Dataset files are not read through this parser.
 
+## Where a profile is found
+
+`SpecLoader` looks for `<specs directory>/<profile>/<version>/` in the user's specs directory first, then in metaseed's built-in specs, then in each installed plugin's, and the first match wins. The profile name and the version are each one directory name. `../`, a path separator, or a symlink below a specs directory that leads out of it never reaches a file outside the specs directories; names and versions come from the MCP tools, the API and the command line. A loaded profile is cached by its file, modification time and size, so an edited file is read again. A cache hit checks only the profile and version directories for a symlink, and each specs directory is resolved once per process (`tests/test_specs/test_loader_stays_inside_the_specs_directories.py`).
+
 ## Profile Versioning
 
 A spec carries two independent version fields. They are easy to confuse, so state which one is meant:
