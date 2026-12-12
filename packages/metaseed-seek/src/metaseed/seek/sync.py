@@ -27,10 +27,10 @@ from metaseed.seek.placement import (
     place_node,
     placeholder_sample_type_id,
     record_title,
-    sample_level,
 )
 from metaseed.seek.required_templates import missing_templates
 from metaseed.seek.roles import jerm_class_in_profile
+from metaseed.seek.sample_placement import sample_level
 from metaseed.seek.template_rules import template_problems
 from metaseed.seek.templates import (
     LEVEL_ORDER,
