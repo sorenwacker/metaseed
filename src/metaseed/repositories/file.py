@@ -142,7 +142,7 @@ class FileEntityRepository(EntityRepository):
             return
 
         try:
-            with open(self._path) as f:
+            with self._path.open() as f:
                 data = json.load(f)
 
             self._load_error = None

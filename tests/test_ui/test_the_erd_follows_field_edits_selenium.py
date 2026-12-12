@@ -12,6 +12,7 @@ import os
 import socket
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 from selenium import webdriver
@@ -41,7 +42,7 @@ _POSITION = "return getNetwork().getPositions([arguments[0]])[arguments[0]];"
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
     """The metaseed UI on its own port, with throwaway storage."""
-    cwd = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    cwd = str(Path(__file__).resolve().parents[2])
     env = {**os.environ, "METASEED_DATASETS_DIR": str(tmp_path_factory.mktemp("erd"))}
     proc = subprocess.Popen(
         ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", str(PORT)],

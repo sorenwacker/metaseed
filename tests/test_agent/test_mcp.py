@@ -763,7 +763,7 @@ class TestMCPIntegration:
                 f"Dataset file not found. Files: {list(tmp_path.iterdir())}"
             )
 
-            with open(dataset_file) as f:
+            with dataset_file.open() as f:
                 saved_data = json.load(f)
 
             # Should have 2 entities

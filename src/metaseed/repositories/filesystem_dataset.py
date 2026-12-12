@@ -99,7 +99,7 @@ class FilesystemDatasetRepository(DatasetRepository):
 
         for path in sorted(self._dir.glob("*.json")):
             try:
-                with open(path) as f:
+                with path.open() as f:
                     data = json.load(f)
 
                 entity_count = len(data.get("entities", []))
@@ -147,7 +147,7 @@ class FilesystemDatasetRepository(DatasetRepository):
         created = data.created
         if not created and path.exists():
             try:
-                with open(path) as f:
+                with path.open() as f:
                     created = json.load(f).get("created", "")
             except (json.JSONDecodeError, OSError):
                 created = ""
@@ -195,7 +195,7 @@ class FilesystemDatasetRepository(DatasetRepository):
         if not path.exists():
             raise FileNotFoundError(f"Dataset not found: {name}")
 
-        with open(path) as f:
+        with path.open() as f:
             data = json.load(f)
 
         return dataset_data_from_saved(

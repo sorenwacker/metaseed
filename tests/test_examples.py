@@ -131,7 +131,7 @@ def load_example_data(example_file: Path) -> dict:
     Returns:
         Parsed YAML data as a dictionary.
     """
-    with open(example_file, encoding="utf-8") as f:
+    with example_file.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 

@@ -32,7 +32,7 @@ def write_json_atomic(path: Path, data: Any) -> None:
     """
     tmp_path = path.with_name(path.name + ".tmp")
     try:
-        with open(tmp_path, "w") as f:
+        with tmp_path.open("w") as f:
             json.dump(data, f, indent=2, default=str)
         tmp_path.replace(path)
     finally:
