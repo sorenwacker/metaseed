@@ -121,3 +121,17 @@ Renovate refuses a configuration with an invalid setting and ends the run withou
 ## Where the fresh-install smoke test runs
 
 `.github/workflows/fresh-install-smoke.yml` builds the wheel from the commit, installs it into a clean environment with a fresh dependency resolution and all feature extras, and runs the entry points and the imports users hit first. The locked test suite cannot see a dependency bound that resolves to a breaking upstream release; this job can, and it caught one. It runs in three places: before publishing a release (`release.yml`, which gates `publish` on it), on every pull request that changes `pyproject.toml` or `uv.lock`, and weekly (`smoke.yml`), because a new upstream release can break a bound nobody touched. `tests/test_the_fresh_install_smoke_does_not_wait_for_a_release.py` pins all three.
+
+## Which plugins a release publishes
+
+A release publishes an adapter plugin only when that plugin is proven in the same release run: its unit tests and its live suite (its tests marked `network`, against the real service) pass from the tagged commit, with no test skipped. Each leg of `publish-adapter` in `.github/workflows/release.yml` runs the plugin's tests first and publishes only if they pass. A plugin that fails is held back, and metaseed and the other plugins still publish. Its last published version stays installable, because metaseed's extras name plugins by a range (`metaseed-ena>=0.77,<1`). An outage of a service therefore delays that service's plugin, never metaseed, which is why the core gate still excludes `network` tests.
+
+A plugin's live suite covers every action it declares (`AdapterInfo.actions`: import, export, validate). For each action, at least one test runs it against the real service and checks what came back, such as an import that yields a dataset that validates, or an export the service's own schema accepts. A smoke test that a request answers does not count.
+
+A plugin whose live suite does not pass reliably is held back, out of the publish matrix, with an issue naming the condition for its return. Held back now:
+
+| Plugin | Why | Returns when |
+| --- | --- | --- |
+| `metaseed-seek` | Its live suite failed one test in some serial runs against a SEEK instance (#645) | `test_live.py` passes five serial runs in a row, and the release can run it against a SEEK instance |
+
+`metaseed-profiles` holds data, not a service adapter. It is published with metaseed and is proven by metaseed's own suite, which validates every shipped example. `tests/test_repo/test_plugins_are_published_only_when_proven.py` fails when a publish leg stops running its plugin's tests before publishing, when a declared action has no live test, or when a held-back plugin is back in the matrix.

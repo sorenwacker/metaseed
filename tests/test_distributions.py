@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from metaseed import adapters
+from tests.test_repo.test_plugins_are_published_only_when_proven import HELD_BACK
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = sorted(
@@ -269,7 +270,9 @@ def test_every_distribution_is_published_from_its_environment() -> None:
     assert adapters_job["strategy"]["fail-fast"] is False
     for directory in PACKAGES:
         if _importable(directory).startswith("metaseed."):
-            assert _extra(directory) in adapters_published, _name(directory)
+            # Held back until proven (#644), each with its issue.
+            published = _extra(directory) in adapters_published
+            assert published or _extra(directory) in HELD_BACK, _name(directory)
         else:
             wheel_prefix = _name(directory).replace("-", "_")
             assert f"{wheel_prefix}-" in keep, _name(directory)
