@@ -85,7 +85,13 @@ class FilesystemDatasetRepository(DatasetRepository):
         error = self.validate_name(name)
         if error:
             raise ValueError(error)
-        return self._dir / f"{name}.json"
+        # A second line of defence, and the one a code scanner recognises: the
+        # resolved path must lie inside the datasets directory.
+        directory = self._dir.resolve()
+        path = (directory / f"{name}.json").resolve()
+        if not path.is_relative_to(directory):
+            raise ValueError(f"Invalid dataset name: {name!r}")
+        return path
 
     def list(self: Self) -> list[DatasetInfo]:
         """List all saved datasets.
