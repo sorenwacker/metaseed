@@ -1,0 +1,153 @@
+"""On a real SEEK, values of any type fill a FAIR Data Station type as text (#594).
+
+SEEK builds every attribute of a type made from the model TTL as a String. The
+sync fills such a type, ``FDS <Level> - <profile> <version>``, when no type of
+the entity's own title is installed, and sends field values as they are typed.
+This pushes an integer, a float and a boolean into those String attributes and
+reads them back.
+
+Marked ``network`` and skipped by the default run; set ``SEEK_URL`` and an
+administrator's ``SEEK_API_KEY`` or ``SEEK_AUTH`` as for ``test_live.py``, on a
+SEEK with *FAIR Data Station* enabled. The test installs the profile's ISA
+Templates and its FDS Study type once: SEEK cannot delete an installed
+template, so the profile name is fixed and both stay on the instance.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import uuid
+
+import pytest
+
+from metaseed import MetaseedClient
+from metaseed.seek import sync_dataset_to_seek
+from metaseed.seek.fairds import to_fair_data_station_model_rdf
+from metaseed.seek.roles import fair_ds_extended_metadata_title
+
+from .test_live import _install_profile_templates, _seek_client, created_in_seek
+
+pytestmark = pytest.mark.network
+
+__all__ = ["created_in_seek"]
+
+
+def _field(name: str, kind: str) -> dict[str, str]:
+    return {"name": name, "type": kind}
+
+
+# The Study names a type of its own that is never installed, so the sync falls
+# back to the FDS type built from the model TTL.
+_SPEC = {
+    "name": "test-fds-values",
+    "version": "1.0",
+    "root_entity": "Investigation",
+    "entities": {
+        "Investigation": {
+            "seek": {"role": "Investigation"},
+            "fields": [
+                _field("identifier", "string"),
+                _field("title", "string"),
+                {"name": "studies", "type": "list", "items": "Study"},
+            ],
+        },
+        "Study": {
+            "seek": {"role": "Study", "extended_metadata": "test-fds-values study"},
+            "fields": [
+                _field("identifier", "string"),
+                _field("title", "string"),
+                _field("plot_count", "integer"),
+                _field("mean_height", "float"),
+                _field("irrigated", "boolean"),
+            ],
+        },
+    },
+}
+
+
+def _install_fair_ds_types(seek, profile) -> str:
+    """Create the profile's FDS types the way an administrator does; return the
+    Study type's id. SEEK previews the types of the uploaded TTL, then creates
+    the previewed ones on a second submit."""
+    title = fair_ds_extended_metadata_title("Study", profile.name, profile.version)
+    installed = seek.extended_metadata_type_ids()
+    if title in installed:
+        return installed[title]
+    preview = seek._send(
+        "POST",
+        "/extended_metadata_types/create_from_fair_ds_ttl",
+        headers={"Accept": "text/html"},
+        files={
+            "emt_fair_ds_ttl_file": (
+                "model.ttl",
+                to_fair_data_station_model_rdf(profile).encode(),
+                "text/turtle",
+            )
+        },
+    )
+    assert preview.status_code == 200, preview.status_code
+    documents = [
+        html.unescape(value)
+        for value in re.findall(
+            r'name="emt_jsons\[\]"[^>]*value="([^"]*)"', preview.text
+        )
+    ]
+    # SEEK offers no type whose attributes match one already installed, under
+    # whatever title that one has (#607).
+    assert documents, "SEEK previewed no type to create"
+    created = seek._send(
+        "POST",
+        "/extended_metadata_types/submit_jsons",
+        headers={"Accept": "text/html"},
+        data={
+            "emt_jsons[]": documents,
+            "emt_titles[]": [json.loads(d)["title"] for d in documents],
+        },
+        follow_redirects=False,
+    )
+    assert created.status_code < 400, created.status_code
+    return seek.extended_metadata_type_ids()[title]
+
+
+def test_values_of_any_type_fill_a_fair_ds_type_as_text(created_in_seek):
+    # SEEK answers the TTL preview after running SPARQL over the file: slow.
+    seek = _seek_client(timeout=600)
+    profile = MetaseedClient.from_spec(_SPEC).facade.profile_spec
+    _install_profile_templates(seek, profile)
+    type_id = _install_fair_ds_types(seek, profile)
+
+    run = uuid.uuid4().hex[:6]
+    client = MetaseedClient.from_spec(_SPEC)
+    investigation = client.create_entity(
+        "Investigation",
+        {"identifier": f"I-{run}", "title": f"test fds values {run}"},
+        skip_validation=True,
+    )
+    client.create_entity(
+        "Study",
+        {
+            "identifier": f"S-{run}",
+            "title": f"test fds values study {run}",
+            "plot_count": 12,
+            "mean_height": 1.5,
+            "irrigated": True,
+        },
+        parent_id=investigation.id,
+        skip_validation=True,
+    )
+    result = sync_dataset_to_seek(seek, client, project_id=seek.default_project_id())
+    created_in_seek.track(seek, result)
+    assert not result.errors, result.errors
+
+    study_id = next(iter(result.studies.values()))
+    stored = seek.get(f"/studies/{study_id}")["data"]["attributes"][
+        "extended_attributes"
+    ]
+    assert stored["extended_metadata_type_id"] == type_id
+    assert stored["attribute_map"] == {
+        "plot_count": "12",
+        "mean_height": "1.5",
+        "irrigated": "true",
+    }

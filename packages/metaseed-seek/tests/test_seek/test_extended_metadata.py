@@ -97,6 +97,35 @@ def _dataset() -> MetaseedClient:
     return c
 
 
+def test_a_value_of_any_type_is_sent_as_the_text_seek_reads() -> None:
+    # A FAIR Data Station type's attributes are Strings, which store the text as
+    # sent; a boolean was sent as Python's "True" where SEEK's Boolean reads
+    # "true" (#594).
+    root = "isa_study[study][extended_metadata_attributes][data]"
+    pairs = dict(
+        extended_metadata_pairs(
+            "isa_study[study]",
+            "19",
+            {
+                "irrigated": True,
+                "covered": False,
+                "plot_count": 12,
+                "mean_height": 1.5,
+            },
+        )
+    )
+    assert pairs[f"{root}[irrigated]"] == "true"
+    assert pairs[f"{root}[covered]"] == "false"
+    assert pairs[f"{root}[plot_count]"] == "12"
+    assert pairs[f"{root}[mean_height]"] == "1.5"
+    flags = [
+        v
+        for k, v in extended_metadata_pairs("p", "1", {"flags": [True, False]})
+        if k.endswith("[flags][]")
+    ]
+    assert flags == ["true", "false"]
+
+
 def test_the_form_pairs_follow_seeks_permitted_keys() -> None:
     pairs = extended_metadata_pairs(
         "isa_study[study]",
