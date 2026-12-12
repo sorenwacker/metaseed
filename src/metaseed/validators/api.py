@@ -5,7 +5,7 @@ helpers, re-exported from :mod:`metaseed.validators`.
 """
 
 import logging
-from typing import Any
+from typing import Any, Self
 
 from pydantic import BaseModel
 
@@ -258,6 +258,85 @@ def validate(
     return errors
 
 
+class EntityChecks:
+    """The per-entity checks of one validation run, set up once per type.
+
+    Each entity type's spec, Pydantic constraint model and rule engine depend
+    on the type alone, and none keeps state between records, so a run that
+    validates many records builds each once. Built per run, never kept: a
+    profile edited between two runs is read by the next one.
+    """
+
+    def __init__(
+        self: Self,
+        profile: str = "miappe",
+        version: str = "1.2",
+        profile_spec: Any = None,
+    ) -> None:
+        """Set up checks against a profile, by name or as a supplied spec.
+
+        Args:
+            profile: Profile name, resolved when no spec is supplied.
+            version: Profile version.
+            profile_spec: The profile spec carrying the validation rules, when
+                the caller holds it; then nothing is resolved by name for rules.
+        """
+        self._profile = profile
+        self._version = version
+        self._profile_spec = profile_spec
+        self._per_type: dict[str, tuple[Any, Any, Any] | ValidationError] = {}
+
+    def _set_up(self: Self, entity_type: str, entity_spec: Any) -> Any:
+        """The (spec, model, engine) of ``entity_type``, or why it has none."""
+        from metaseed.models.factory import create_model_from_spec
+        from metaseed.specs.loader import SpecLoader, SpecLoadError
+
+        if entity_spec is None:
+            loader = SpecLoader(profile=self._profile)
+            try:
+                entity_spec = loader.load_entity(entity_type, self._version)
+            except (FileNotFoundError, SpecLoadError) as e:
+                return ValidationError(
+                    field=entity_type,
+                    message=f"Unknown entity type: {entity_type} - {e}",
+                    rule="error",
+                )
+        if self._profile_spec is None:
+            engine = create_engine_for_entity(
+                entity_type, self._version, profile=self._profile
+            )
+        else:
+            from metaseed.validators.engine import build_engine_for_entity
+
+            engine = build_engine_for_entity(
+                entity_type, entity_spec, self._profile_spec
+            )
+        return entity_spec, create_model_from_spec(entity_spec), engine
+
+    def errors(
+        self: Self, data: dict[str, Any], entity_type: str, entity_spec: Any = None
+    ) -> list[ValidationError]:
+        """Validate one record of ``entity_type``.
+
+        Args:
+            data: Entity data dictionary to validate.
+            entity_type: Entity type name.
+            entity_spec: The entity's spec, when the caller already holds it.
+
+        Returns:
+            List of validation errors. Empty if validation passes.
+        """
+        if entity_type not in self._per_type:
+            self._per_type[entity_type] = self._set_up(entity_type, entity_spec)
+        set_up = self._per_type[entity_type]
+        if isinstance(set_up, ValidationError):
+            return [set_up]
+        spec, model, engine = set_up
+        errors = _pydantic_constraint_errors(data, spec, entity_type, model)
+        errors.extend(engine.validate(data))
+        return errors
+
+
 def validate_entity(
     data: dict[str, Any],
     entity_type: str,
@@ -297,37 +376,9 @@ def validate_entity(
         ...     version="1.2",
         ... )
     """
-    from metaseed.specs.loader import SpecLoader, SpecLoadError
-
-    errors: list[ValidationError] = []
-
-    if entity_spec is None:
-        loader = SpecLoader(profile=profile)
-        try:
-            entity_spec = loader.load_entity(entity_type, version)
-        except (FileNotFoundError, SpecLoadError) as e:
-            errors.append(
-                ValidationError(
-                    field=entity_type,
-                    message=f"Unknown entity type: {entity_type} - {e}",
-                    rule="error",
-                )
-            )
-            return errors
-
-    # 1. Pydantic validation - checks types, patterns, ranges, etc.
-    errors.extend(_pydantic_constraint_errors(data, entity_spec, entity_type))
-
-    # 2. Custom rule validation from profile spec
-    if profile_spec is None:
-        engine = create_engine_for_entity(entity_type, version, profile=profile)
-    else:
-        from metaseed.validators.engine import build_engine_for_entity
-
-        engine = build_engine_for_entity(entity_type, entity_spec, profile_spec)
-    errors.extend(engine.validate(data))
-
-    return errors
+    return EntityChecks(profile, version, profile_spec).errors(
+        data, entity_type, entity_spec
+    )
 
 
 def validate_entity_with_report(  # noqa: C901 - complexity 18, split in #629

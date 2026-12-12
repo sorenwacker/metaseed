@@ -101,9 +101,13 @@ class ValidationMixin(InstanceDataMixin):
         Returns:
             ValidationResult with any issues found.
         """
-        from metaseed.validators import validate_entity
+        from metaseed.validators.api import EntityChecks
 
         all_issues: list[ValidationIssue] = []
+        # One set-up per entity type for the whole run, not one per node.
+        checks = EntityChecks(
+            self._graph.profile, self._graph.version, self._graph.profile_spec
+        )
 
         def validate_node(node: Any) -> None:
             data = self._data_with_children(node)
@@ -111,12 +115,10 @@ class ValidationMixin(InstanceDataMixin):
             # with skip_validation) still has required fields to report —
             # skipping it made validate() call an entity valid that
             # validate_entity() on the same node calls invalid.
-            errors = validate_entity(
+            errors = checks.errors(
                 data,
-                entity_type=node.entity_type,
-                profile=self._graph.profile,
-                version=self._graph.version,
-                **self._supplied_specs(node.entity_type),
+                node.entity_type,
+                self._supplied_specs(node.entity_type).get("entity_spec"),
             )
 
             all_issues.extend(

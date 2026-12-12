@@ -28,6 +28,21 @@ for error in errors:
     print(f"{error.field}: {error.message}")
 ```
 
+## Validating many records
+
+`EntityChecks` runs both layers on one record at a time and sets each entity type up once: its spec, its Pydantic constraint model and its rule engine are built on first use and reused for the rest of the run. None of them keeps state between records, so each record gets the errors it would get on its own. `validate_entity` is a one-off `EntityChecks`; `MetaseedClient.validate()` and the web interface's **Validate** button use one per run.
+
+```python
+from metaseed.validators.api import EntityChecks
+
+checks = EntityChecks(profile="miappe", version="1.2")
+for record in [{"unique_id": "INV-1", "title": "Trial"}, {"unique_id": "INV-2"}]:
+    for error in checks.errors(record, "Investigation"):
+        print(f"{error.field}: {error.message}")
+```
+
+Build one per run rather than keeping it: a profile edited between two runs is read by the next one.
+
 ## Validation Engine
 
 The `ValidationEngine` collects rules and runs them against data.
