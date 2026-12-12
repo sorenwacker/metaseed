@@ -16,7 +16,8 @@ from metaseed.validators.base import (
     ValidationRule,
     has_value,
 )
-from metaseed.validators.dataset import DatasetValidationResult, DatasetValidator
+from metaseed.validators.dataset import DatasetValidator
+from metaseed.validators.dataset_types import DatasetValidationResult
 from metaseed.validators.engine import (
     ValidationEngine,
     create_engine_for_entity,

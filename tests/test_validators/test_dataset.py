@@ -2,11 +2,8 @@
 
 from pathlib import Path
 
-from metaseed.validators.dataset import (
-    DatasetValidationResult,
-    DatasetValidator,
-    IdRegistry,
-)
+from metaseed.validators.dataset import DatasetValidator
+from metaseed.validators.dataset_types import DatasetValidationResult, IdRegistry
 from tests.builtin_specs import shipped_example_files
 
 
@@ -496,18 +493,18 @@ class TestAReferenceFieldNeedNotHoldOneString:
     """
 
     def test_a_list_of_references_is_checked_item_by_item(self) -> None:
-        from metaseed.validators.dataset import _referenced_ids
+        from metaseed.validators.dataset_types import _referenced_ids
 
         assert _referenced_ids(["STU-1", "STU-2"]) == ["STU-1", "STU-2"]
 
     def test_an_embedded_child_is_not_a_dangling_reference(self) -> None:
         """The entity is right there, and is checked when the walk reaches it."""
-        from metaseed.validators.dataset import _referenced_ids
+        from metaseed.validators.dataset_types import _referenced_ids
 
         assert _referenced_ids({"unique_id": "STU-1"}) == []
 
     def test_a_mixed_list_keeps_only_the_names(self) -> None:
-        from metaseed.validators.dataset import _referenced_ids
+        from metaseed.validators.dataset_types import _referenced_ids
 
         assert _referenced_ids(["STU-1", {"unique_id": "STU-2"}]) == ["STU-1"]
 

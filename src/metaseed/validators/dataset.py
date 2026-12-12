@@ -7,9 +7,8 @@ references between entities are valid.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, NamedTuple, Self, cast
+from typing import Any, Self, cast
 
 import yaml
 
@@ -19,154 +18,14 @@ from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.utils import to_snake_case
 from metaseed.validators.api import _pydantic_constraint_errors
 from metaseed.validators.base import ValidationError
+from metaseed.validators.dataset_types import (
+    DatasetValidationResult,
+    IdRegistry,
+    _referenced_ids,
+    _ReferenceFieldDef,
+)
 from metaseed.validators.engine import create_engine_for_entity
 from metaseed.validators.uniqueness import UniquenessChecker, rules_from_profile
-
-
-class _ReferenceFieldDef(NamedTuple):
-    """A declared reference, resolved for dataset-level checking.
-
-    Attributes:
-        name: The field holding the value.
-        target: The ``Entity.field`` it names.
-        external: Whether the target may live outside this dataset. An external
-            value that happens to name a record here is still checked; one that
-            does not is reported as *not checked* rather than as broken.
-    """
-
-    name: str
-    target: str
-    external: bool = False
-
-
-@dataclass
-class DatasetValidationResult:
-    """Result of dataset validation.
-
-    Attributes:
-        errors: List of validation errors.
-        warnings: List of validation warnings.
-        entity_counts: Count of entities by type.
-        files_checked: List of files that were validated.
-    """
-
-    errors: list[ValidationError] = field(default_factory=list)
-    warnings: list[ValidationError] = field(default_factory=list)
-    entity_counts: dict[str, int] = field(default_factory=dict)
-    files_checked: list[Path] = field(default_factory=list)
-
-    @property
-    def is_valid(self: Self) -> bool:
-        """Return True if no errors were found.
-
-        Counts both kinds. Deliberately unchanged: making it ignore
-        completeness errors would turn every dataset with an unfilled required
-        field from invalid into valid, which is a policy decision for whoever
-        owns the data, not a side effect of classifying rules.
-        """
-        return len(self.errors) == 0
-
-    @property
-    def wrong_values(self: Self) -> list[ValidationError]:
-        """The errors saying something supplied is wrong.
-
-        True now and still true tomorrow: a term from the wrong ontology, an
-        inverted range, an identifier that does not match its profile's
-        pattern. A consumer enforcing a specification on every write blocks on
-        these.
-        """
-        return [e for e in self.errors if e.blocks]
-
-    @property
-    def unfinished(self: Self) -> list[ValidationError]:
-        """The errors saying something is absent or insufficient.
-
-        A required field not filled in, a list short of its minimum. True of
-        every dataset at the moment it is created, so a consumer that blocks on
-        these cannot create anything (#246); report them, and let the person
-        keep working.
-        """
-        return [e for e in self.errors if not e.blocks]
-
-    def merge(self: Self, other: DatasetValidationResult) -> None:
-        """Merge another result into this one.
-
-        Args:
-            other: The result to merge.
-        """
-        self.errors.extend(other.errors)
-        self.warnings.extend(other.warnings)
-        self.files_checked.extend(other.files_checked)
-        for entity_type, count in other.entity_counts.items():
-            self.entity_counts[entity_type] = (
-                self.entity_counts.get(entity_type, 0) + count
-            )
-
-
-class IdRegistry:
-    """Tracks entity IDs for reference validation.
-
-    Used to collect all IDs in a first pass, then validate references
-    in a second pass.
-
-    Example:
-        >>> registry = IdRegistry()
-        >>> registry.register("study", "STU001")
-        >>> registry.exists("study", "STU001")
-        True
-        >>> registry.exists("study", "STU999")
-        False
-    """
-
-    def __init__(self: Self) -> None:
-        """Initialize an empty ID registry."""
-        self._ids: dict[str, set[str]] = {}
-
-    def register(self: Self, entity_type: str, entity_id: str) -> None:
-        """Register an entity ID.
-
-        Args:
-            entity_type: The type of entity (e.g., "study", "observation_unit").
-            entity_id: The unique ID of the entity.
-        """
-        if entity_type not in self._ids:
-            self._ids[entity_type] = set()
-        self._ids[entity_type].add(entity_id)
-
-    def exists(self: Self, entity_type: str, entity_id: str) -> bool:
-        """Check if an entity ID exists.
-
-        Args:
-            entity_type: The type of entity.
-            entity_id: The ID to check.
-
-        Returns:
-            True if the ID exists for the given entity type.
-        """
-        return entity_id in self._ids.get(entity_type, set())
-
-
-def _referenced_ids(value: Any) -> list[str]:
-    """The identifiers a reference field names, if any.
-
-    A reference field does not always hold one string. It can hold several — a
-    study naming its contacts — and it can hold the child itself, embedded,
-    which is how every nested document is written. Both were passed straight to
-    a set lookup, so validating the shipped ISA and MIAPPE examples raised
-    ``TypeError: unhashable type`` and no dataset shaped like them could be
-    validated at all.
-
-    An embedded object is not a dangling reference: the entity is right there.
-    It is checked in its own right when the walk reaches it, so nothing is lost
-    by skipping it here.
-    """
-    if value is None:
-        return []
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, list):
-        return [item for item in value if isinstance(item, str)]
-    return []
 
 
 class DatasetValidator:
@@ -224,6 +83,12 @@ class DatasetValidator:
         self.profile = profile
         self.version = version
         self._loader = SpecLoader(profile=profile)
+        # Resolved once: a lookup per record cost most of a validation's time.
+        self._origin = "the supplied spec" if profile_spec else f"{profile} v{version}"
+        self._profile_spec = self._load_profile_spec()
+        # Per type, not per record: neither keeps state between records.
+        self._engines: dict[str, Any] = {}
+        self._models: dict[str, type] = {}
         self._registry = IdRegistry()
         self._reference_fields: dict[str, list[_ReferenceFieldDef]] = {}
         # (entity, field, target) -> how many externally-scoped values named
@@ -241,9 +106,7 @@ class DatasetValidator:
         self._self_referencing: dict[tuple[str, str], dict[str, str]] = {}
         self._identifier_fields: dict[str, str] = {}
         self._load_reference_fields()
-        self._uniqueness = UniquenessChecker(
-            rules_from_profile(self._load_profile_spec())
-        )
+        self._uniqueness = UniquenessChecker(rules_from_profile(self._profile_spec))
 
     def _start_run(self: Self) -> None:
         """Clear what one validation run accumulates, so the next starts empty.
@@ -266,7 +129,9 @@ class DatasetValidator:
             try:
                 return self._profile_spec.get_entity(entity_type)
             except KeyError:
-                raise SpecLoadError(f"Entity not found: {entity_type}") from None
+                raise SpecLoadError(
+                    f"Entity not found: {entity_type} ({self._origin})"
+                ) from None
         return self._loader.load_entity(entity_type, self.version)
 
     def _entity_names(self: Self) -> list[str]:
@@ -277,11 +142,20 @@ class DatasetValidator:
 
     def _engine_for(self: Self, entity_type: str) -> Any:
         """The rule engine for ``entity_type``, built from what this validator enforces."""
+        if entity_type not in self._engines:
+            self._engines[entity_type] = self._build_engine(entity_type)
+        return self._engines[entity_type]
+
+    def _build_engine(self: Self, entity_type: str) -> Any:
+        """A new rule engine for ``entity_type``; :meth:`_engine_for` keeps it."""
         if self._profile_spec is not None:
             from metaseed.validators.engine import build_engine_for_entity
 
             return build_engine_for_entity(
-                entity_type, self._entity_spec(entity_type), self._profile_spec
+                entity_type,
+                self._entity_spec(entity_type),
+                self._profile_spec,
+                origin=self._origin,
             )
         return create_engine_for_entity(entity_type, self.version, self.profile)
 
@@ -677,7 +551,12 @@ class DatasetValidator:
                 spec = self._entity_spec(etype)
             except (FileNotFoundError, KeyError, ValueError, SpecLoadError):
                 return
-            for error in _pydantic_constraint_errors(d, spec, etype):
+            if etype not in self._models:
+                from metaseed.models.factory import create_model_from_spec
+
+                self._models[etype] = create_model_from_spec(spec)
+            model = self._models[etype]
+            for error in _pydantic_constraint_errors(d, spec, etype, model):
                 field_path = f"{p}.{error.field}" if p else error.field
                 errors.append(
                     ValidationError(
