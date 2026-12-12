@@ -17,18 +17,7 @@ Everything the MCP server and the web interface can do is reachable here too;
 [Capability parity](../specification/capability-parity.md) records which command
 serves which capability, and a test fails when the three surfaces drift apart.
 
-| Group | What it covers |
-|---|---|
-| `metaseed dataset` | The saved datasets: list, show, create, delete, import, export, validate |
-| `metaseed entity` | The entities inside one dataset: list, show, tree, create, update, delete, bulk-update, batch-create, remove-undeclared |
-| `metaseed profile` | What a profile defines: schema, relationships, fields, required, field |
-| `metaseed ontology` | Terms: search, term, suggest, list, validate |
-| `metaseed extract` | Reading metadata out of files: parse, analyze, run, validate, export |
-| `metaseed spec` | Authoring a profile: create, clone, import, status, preview, validate, save, and the entity/field/rule editing commands |
-| `metaseed seek` | FAIRDOM-SEEK: check, preview, provision, sync, isa-rdf, isa-templates, model-ttl, extended-metadata, import-templates |
-| `metaseed hub` | metaseed-hub: check, list, collaborations, push-dataset, pull-dataset, profiles, push-profile, pull-profile |
-| `metaseed plugin` | The optional adapters: list, enable, disable, config, check |
-| `metaseed dcat` | Catalogue records: show, set |
+The groups are `dataset`, `entity`, `profile`, `ontology`, `extract`, `spec`, `plugin`, and the plugins' `seek`, `hub` and `dcat`. [Command reference](cli-reference.md) lists every command with its arguments and options; it is generated from the commands, so it is the same text `--help` prints.
 
 Each group prints its own help: `metaseed dataset --help`.
 
@@ -87,6 +76,8 @@ A hub dataset of the same name that differs is not replaced unless `--replace`
 is given, and a pulled dataset never overwrites a differing local one.
 
 ## Commands
+
+Every command's arguments and options are in the [Command reference](cli-reference.md). This section adds examples and behaviour the help text does not cover.
 
 ### version
 
@@ -350,13 +341,6 @@ One entry per non-conforming spec — its path, the old version, either the new 
 | A repair was attempted and did not complete: a refused collision, or a filesystem error | 1 |
 
 A dry run always exits 0; it reports, it does not judge.
-
-## Global Options
-
-| Option | Description |
-|--------|-------------|
-| `--version` | Show version and exit |
-| `--help` | Show help message and exit |
 
 ## Configuration
 
