@@ -83,6 +83,9 @@ class DatasetValidator:
         self.profile = profile
         self.version = version
         self._loader = SpecLoader(profile=profile)
+        # Resolved once: a lookup per record cost most of a validation's time.
+        self._origin = "the supplied spec" if profile_spec else f"{profile} v{version}"
+        self._profile_spec = self._load_profile_spec()
         self._registry = IdRegistry()
         self._reference_fields: dict[str, list[_ReferenceFieldDef]] = {}
         # (entity, field, target) -> how many externally-scoped values named
@@ -100,9 +103,7 @@ class DatasetValidator:
         self._self_referencing: dict[tuple[str, str], dict[str, str]] = {}
         self._identifier_fields: dict[str, str] = {}
         self._load_reference_fields()
-        self._uniqueness = UniquenessChecker(
-            rules_from_profile(self._load_profile_spec())
-        )
+        self._uniqueness = UniquenessChecker(rules_from_profile(self._profile_spec))
 
     def _start_run(self: Self) -> None:
         """Clear what one validation run accumulates, so the next starts empty.
@@ -125,7 +126,9 @@ class DatasetValidator:
             try:
                 return self._profile_spec.get_entity(entity_type)
             except KeyError:
-                raise SpecLoadError(f"Entity not found: {entity_type}") from None
+                raise SpecLoadError(
+                    f"Entity not found: {entity_type} ({self._origin})"
+                ) from None
         return self._loader.load_entity(entity_type, self.version)
 
     def _entity_names(self: Self) -> list[str]:
@@ -140,7 +143,10 @@ class DatasetValidator:
             from metaseed.validators.engine import build_engine_for_entity
 
             return build_engine_for_entity(
-                entity_type, self._entity_spec(entity_type), self._profile_spec
+                entity_type,
+                self._entity_spec(entity_type),
+                self._profile_spec,
+                origin=self._origin,
             )
         return create_engine_for_entity(entity_type, self.version, self.profile)
 
