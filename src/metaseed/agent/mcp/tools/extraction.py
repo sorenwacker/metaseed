@@ -209,18 +209,17 @@ def register_extraction_tools(mcp: FastMCP, parser_registry: ParserRegistry) -> 
         """
         try:
             parsed = json.loads(data)
-
-            if output_format.lower() == "json":
-                return json.dumps(parsed, indent=2, ensure_ascii=False)
-            import yaml
-
-            result: str = yaml.dump(
-                parsed,
-                default_flow_style=False,
-                sort_keys=False,
-                allow_unicode=True,
-            )
-            return result
-
         except json.JSONDecodeError as e:
             return json.dumps({"error": f"Invalid JSON: {e}"})
+
+        if output_format.lower() == "json":
+            return json.dumps(parsed, indent=2, ensure_ascii=False)
+        import yaml
+
+        result: str = yaml.dump(
+            parsed,
+            default_flow_style=False,
+            sort_keys=False,
+            allow_unicode=True,
+        )
+        return result

@@ -227,6 +227,6 @@ class FilesystemSpecProvider(SpecProvider):
         latest_version = (await self.list_versions(profile))[0]
         try:
             spec = self._loader.load_profile(version=latest_version, profile=profile)
-            return spec.display_name or profile
         except SpecLoadError:
             return profile
+        return spec.display_name or profile

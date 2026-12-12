@@ -6,7 +6,7 @@ Handles preview, export, import, save, and graph data operations.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from fastapi import APIRouter, HTTPException, Request, UploadFile
@@ -30,6 +30,15 @@ from .access import require_spec, spec_in_progress
 if TYPE_CHECKING:
     from ..spec_persistence import SpecPersistence
     from .state import SpecBuilderState
+
+
+def _spec_mapping(data: object) -> dict[str, Any]:
+    """The parsed YAML as a mapping, or 400: a spec's root is always one."""
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=400, detail="Invalid YAML: root must be a mapping"
+        )
+    return data
 
 
 def _safe_filename(name: str) -> str:
@@ -235,13 +244,7 @@ def register_export_routes(  # noqa: C901
         try:
             content = await request.body()
             yaml_content = content.decode("utf-8")
-            data = load_spec_yaml(yaml_content)
-
-            if not isinstance(data, dict):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid YAML: root must be a mapping",
-                )
+            data = _spec_mapping(load_spec_yaml(yaml_content))
 
             # Parse into ProfileSpec
             spec = ProfileSpec.model_validate(data)
@@ -286,13 +289,7 @@ def register_export_routes(  # noqa: C901
         try:
             content = await file.read()
             yaml_content = content.decode("utf-8")
-            data = load_spec_yaml(yaml_content)
-
-            if not isinstance(data, dict):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid YAML: root must be a mapping",
-                )
+            data = _spec_mapping(load_spec_yaml(yaml_content))
 
             # Either format: metaseed's own, or a LinkML schema.
             spec = profile_from_document(data)

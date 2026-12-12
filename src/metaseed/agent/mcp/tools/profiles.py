@@ -31,12 +31,12 @@ def _load_entity_def(
     loader = SpecLoader(profile=profile)
     try:
         spec = loader.load_profile(version=version, profile=profile)
-        entity_def = spec.entities.get(entity_type)
-        if not entity_def:
-            return None, f"Entity '{entity_type}' not found in {profile} v{version}"
-        return entity_def, None
     except SpecLoadError as e:
         return None, str(e)
+    entity_def = spec.entities.get(entity_type)
+    if not entity_def:
+        return None, f"Entity '{entity_type}' not found in {profile} v{version}"
+    return entity_def, None
 
 
 def _field_to_dict(field: FieldSpec) -> dict[str, Any]:
