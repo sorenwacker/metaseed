@@ -209,8 +209,6 @@ select = [
 ignore = [
     "E501",    # line too long (handled by formatter)
     "B008",    # do not perform function calls in argument defaults (FastAPI uses this)
-    "SIM117",  # nested with statements (normal for declarative UI code)
-    "S101",    # assert used (fine in tests)
     "PLR0913", # too many arguments (some functions need them)
     "PLR2004", # magic value comparison (too noisy)
     "TRY003",  # long exception messages (acceptable)
