@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 import pytest
 from tests.builtin_specs import builtin_only_loader
 
-from metaseed.seek.naming import property_uri
+from metaseed.seek.naming import property_iris
 from metaseed.seek.provision import build_provisioning_plan
 
 pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
@@ -50,8 +50,8 @@ def test_every_provisioned_pid_is_a_usable_uri(name, spec) -> None:
         for attribute in sample_type.attributes:
             if attribute.pid is None:
                 continue
-            parsed = urlparse(attribute.pid)
-            assert parsed.scheme and parsed.netloc, f"{name}: {attribute.pid!r}"
+            # SEEK's check (URI::ABS_URI): a scheme, and no whitespace.
+            assert urlparse(attribute.pid).scheme, f"{name}: {attribute.pid!r}"
             assert " " not in attribute.pid, f"{name}: {attribute.pid!r}"
 
 
@@ -61,29 +61,23 @@ def test_every_provisioned_pid_is_a_usable_uri(name, spec) -> None:
     ids=lambda v: v if isinstance(v, str) else "",
 )
 def test_the_pid_is_what_the_export_would_emit(name, spec) -> None:
-    """Both sides must go through property_uri, not concatenate independently.
+    """Both sides must go through property_iris, not build IRIs independently.
 
     Comparing the plan against the helper is what ties the two sites together:
     an export that built its predicate any other way would drift from the pid
     silently, and an import would match nothing.
     """
     plan = build_provisioning_plan(spec)
+    iris = property_iris(spec)
 
     for sample_type in plan.sample_types:
         for attribute in sample_type.attributes:
             if attribute.pid is None:
                 continue
-            local = attribute.pid.rsplit("/", 1)[-1]
-            assert attribute.pid == property_uri(_decoded(local)), (
+            assert attribute.pid == iris[attribute.title], (
                 f"{name}: {attribute.title} pid {attribute.pid!r} is not what "
-                "property_uri would produce, so the export will not match it"
+                "property_iris gives, so the export will not match it"
             )
-
-
-def _decoded(local: str) -> str:
-    from urllib.parse import unquote
-
-    return unquote(local)
 
 
 # Every built-in profile happens to use URI-safe field names, so the checks above
@@ -135,10 +129,9 @@ def test_an_authored_field_name_still_yields_a_usable_pid(field_name) -> None:
 
     pid = pids.get(field_name)
     assert pid is not None, f"{field_name} produced no pid; pids: {pids}"
-    parsed = urlparse(pid)
-    assert parsed.scheme and parsed.netloc, pid
+    assert urlparse(pid).scheme, pid
     assert " " not in pid, pid
-    assert pid == property_uri(field_name), pid
+    assert pid == property_iris(_profile_with_awkward_names())[field_name], pid
 
 
 def test_the_export_names_those_fields_identically() -> None:
@@ -161,8 +154,16 @@ def test_the_export_names_those_fields_identically() -> None:
         for attribute in sample_type.attributes:
             if attribute.pid is None or attribute.title not in AWKWARD_FIELD_NAMES:
                 continue
-            local = attribute.pid.rsplit("/", 1)[-1]
-            assert local in text, (
+            assert attribute.pid in _iris_in(text), (
                 f"{attribute.title}: the export does not carry the pid "
                 f"{attribute.pid!r} that provisioning registered"
             )
+
+
+def _iris_in(turtle: str) -> set[str]:
+    """Every IRI a Turtle document uses, however the serializer abbreviated it."""
+    from rdflib import Graph
+
+    graph = Graph()
+    graph.parse(data=turtle, format="turtle")
+    return {str(term) for triple in graph for term in triple}

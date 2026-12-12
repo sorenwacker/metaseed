@@ -18,7 +18,7 @@ from metaseed.seek.model_export import (
     read_instance,
     type_definitions,
 )
-from metaseed.seek.naming import property_uri
+from metaseed.seek.naming import namespace_iri, property_iris
 
 from .test_model_export import (
     _INSTALLED_NESTED,
@@ -159,7 +159,10 @@ def _fds(
     """A Study type SEEK built from a .ttl: String attributes with their PIDs."""
     built = _top(type_id, title, "Study", [(n, "String", None, None) for n in names])
     for attribute in built["attributes"]:
-        attribute["pid"] = property_uri(attribute["title"])
+        title = attribute["title"]
+        attribute["pid"] = property_iris(_profile()).get(title) or namespace_iri(
+            _profile(), title
+        )
     built["enabled"] = enabled
     return built
 

@@ -21,6 +21,8 @@ from metaseed.seek.fairds import (
 
 JERM = Namespace("http://jermontology.org/ontology/JERMOntology#")
 SCHEMA = Namespace("http://schema.org/")
+#: Where the profile "p" 1.0 names its fields (#609).
+P_FIELDS = Namespace("urn:metaseed:profile:p:1.0#")
 FAIR = Namespace("http://fairbydesign.nl/ontology/")
 
 
@@ -209,10 +211,10 @@ def test_model_rdf_defines_every_field_even_unpopulated():
     graph = Graph()
     graph.parse(data=to_fair_data_station_model_rdf(profile), format="turtle")
 
-    assert (SCHEMA.tissue, RDF.type, RDF.Property) in graph
-    assert (SCHEMA.tissue, RDFS.label, None) in graph
-    assert (SCHEMA.tissue, SCHEMA.valueRequired, None) in graph
-    assert (SCHEMA.tissue, SCHEMA.valuePattern, None) in graph
+    assert (P_FIELDS.tissue, RDF.type, RDF.Property) in graph
+    assert (P_FIELDS.tissue, RDFS.label, None) in graph
+    assert (P_FIELDS.tissue, SCHEMA.valueRequired, None) in graph
+    assert (P_FIELDS.tissue, SCHEMA.valuePattern, None) in graph
     # a core field (identifier) is emitted as data, not a property definition
     assert (SCHEMA.identifier, RDF.type, RDF.Property) not in graph
 
@@ -283,18 +285,18 @@ def test_model_rdf_carries_a_skeleton_instance_per_isa_level():
         assert (node, SCHEMA.identifier, None) in graph
         assert (node, SCHEMA.title, None) in graph
     # every non-core field is carried by the instance filling that role
-    assert (stu, SCHEMA.growth_facility, None) in graph
-    assert (assay, SCHEMA.platform, None) in graph
+    assert (stu, P_FIELDS.growth_facility, None) in graph
+    assert (assay, P_FIELDS.platform, None) in graph
     # Each level is named for the model (name + version) so SEEK titles the
     # Extended Metadata Type "FDS <Level> - p 1.0" instead of a random UUID.
     assert (stu, FAIR.packageName, Literal("p 1.0")) in graph
     assert (assay, FAIR.packageName, Literal("p 1.0")) in graph
-    assert (inv, SCHEMA.growth_facility, None) not in graph
+    assert (inv, P_FIELDS.growth_facility, None) not in graph
     # the empty positional levels carry no non-core predicate, so SEEK makes no
     # Extended Metadata Type for them
-    assert (obs, SCHEMA.growth_facility, None) not in graph
+    assert (obs, P_FIELDS.growth_facility, None) not in graph
     # and the property definitions are still there for the attribute metadata
-    assert (SCHEMA.platform, SCHEMA.valueRequired, Literal(True)) in graph
+    assert (P_FIELDS.platform, SCHEMA.valueRequired, Literal(True)) in graph
 
 
 def _study_with_sample(*, via: str | None) -> MetaseedClient:

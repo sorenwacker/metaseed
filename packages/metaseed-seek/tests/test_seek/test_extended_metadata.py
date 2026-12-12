@@ -355,7 +355,7 @@ def test_a_fair_data_station_type_titled_for_another_profile_is_filled() -> None
     """SEEK creates no type from a .ttl whose types match installed ones by their
     attribute PIDs; it reuses those, titled for another profile or version, and
     the sync fills the one with the profile's PIDs whatever its title (#607)."""
-    from metaseed.seek.naming import property_uri
+    from metaseed.seek.naming import property_iris
 
     study_fields = [
         "study_id",
@@ -378,7 +378,7 @@ def test_a_fair_data_station_type_titled_for_another_profile_is_filled() -> None
                     "type": "String",
                     "vocabulary_id": None,
                     "linked_id": None,
-                    "pid": property_uri(name),
+                    "pid": property_iris(_dataset().profile_spec)[name],
                 }
                 for name in study_fields
             ],
