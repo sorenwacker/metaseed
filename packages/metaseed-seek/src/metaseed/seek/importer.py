@@ -69,9 +69,11 @@ def _core_fields(*with_children: str | None) -> list[dict[str, Any]]:
         {"name": "title", "type": "string"},
         {"name": "description", "type": "string"},
     ]
-    for child in with_children:
-        if child is not None:
-            fields.append({"name": child.lower() + "s", "type": "list", "items": child})
+    fields.extend(
+        {"name": child.lower() + "s", "type": "list", "items": child}
+        for child in with_children
+        if child is not None
+    )
     return fields
 
 

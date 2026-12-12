@@ -116,6 +116,5 @@ def _maf_row(metabolite: dict[str, Any]) -> str:
 def _maf_content(assay: dict[str, Any]) -> str:
     """Render an assay's MAF: the header row plus one row per metabolite."""
     lines = ["\t".join(_MAF_HEADER)]
-    for metabolite in assay.get("metabolites") or []:
-        lines.append(_maf_row(metabolite))
+    lines.extend(_maf_row(metabolite) for metabolite in assay.get("metabolites") or [])
     return "\n".join(lines) + "\n"

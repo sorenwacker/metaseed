@@ -389,15 +389,15 @@ def _sample_qualifiers(
         nested = by_kind[
             "Characteristic" if key == "characteristics" else "FactorValue"
         ]
-        for item in [*embedded, *nested]:
-            quals.append(
-                (
-                    kind,
-                    str(item.get(name_field) or item.get("category", "")),
-                    str(item.get("value", "")),
-                    str(item.get("term_accession", "")),
-                )
+        quals.extend(
+            (
+                kind,
+                str(item.get(name_field) or item.get("category", "")),
+                str(item.get("value", "")),
+                str(item.get("term_accession", "")),
             )
+            for item in [*embedded, *nested]
+        )
     return quals
 
 

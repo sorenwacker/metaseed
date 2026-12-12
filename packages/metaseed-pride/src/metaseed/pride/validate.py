@@ -148,14 +148,16 @@ def validate_submission(client: MetaseedClient) -> list[ValidationError]:
     mtd, files = _parse_submission(text)
     errors: list[ValidationError] = []
 
-    for key in _REQUIRED_SINGLE:
-        if not mtd.get(key):
-            errors.append(_err(f"missing required metadata field '{key}'", key))
-    for key in _REQUIRED_MULTI:
-        if not mtd.get(key):
-            errors.append(
-                _err(f"missing required metadata field '{key}' (at least one)", key)
-            )
+    errors.extend(
+        _err(f"missing required metadata field '{key}'", key)
+        for key in _REQUIRED_SINGLE
+        if not mtd.get(key)
+    )
+    errors.extend(
+        _err(f"missing required metadata field '{key}' (at least one)", key)
+        for key in _REQUIRED_MULTI
+        if not mtd.get(key)
+    )
 
     submission_type = (mtd.get("submission_type") or [""])[0]
     if submission_type and submission_type not in _SUBMISSION_TYPES:

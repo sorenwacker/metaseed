@@ -331,16 +331,15 @@ class DatasetValidator:
         for entity_name in entities:
             try:
                 spec = self._entity_spec(entity_name)
-                refs = []
-                for f in spec.fields:
-                    if f.reference:
-                        refs.append(
-                            _ReferenceFieldDef(
-                                name=f.name,
-                                target=f.reference,
-                                external=f.reference_scope == "external",
-                            )
-                        )
+                refs = [
+                    _ReferenceFieldDef(
+                        name=f.name,
+                        target=f.reference,
+                        external=f.reference_scope == "external",
+                    )
+                    for f in spec.fields
+                    if f.reference
+                ]
                 if refs:
                     # Key by snake_case so lookups during traversal, which use
                     # the snake_case entity type, actually match.
@@ -596,17 +595,17 @@ class DatasetValidator:
                     if current in seen_at:
                         cycle = path[seen_at[current] :]
                         joined = " -> ".join([*cycle, cycle[0]])
-                        for member in cycle:
-                            errors.append(
-                                ValidationError(
-                                    field=f"{etype}.{field_name}",
-                                    message=(
-                                        f"'{member}' is part of a "
-                                        f"{field_name} cycle: {joined}"
-                                    ),
-                                    rule="reference_cycle",
-                                )
+                        errors.extend(
+                            ValidationError(
+                                field=f"{etype}.{field_name}",
+                                message=(
+                                    f"'{member}' is part of a "
+                                    f"{field_name} cycle: {joined}"
+                                ),
+                                rule="reference_cycle",
                             )
+                            for member in cycle
+                        )
                         break
                     seen_at[current] = len(path)
                     path.append(current)

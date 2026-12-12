@@ -111,8 +111,10 @@ class CSVReportGenerator(ReportGenerator):
         # Data rows
         for ed in self.comparison.entity_diffs:
             row: list[Any] = [ed.entity_name, ed.diff_type.value]
-            for profile_id in self.comparison.profiles:
-                row.append("Y" if ed.profiles.get(profile_id, False) else "N")
+            row.extend(
+                ("Y" if ed.profiles.get(profile_id, False) else "N")
+                for profile_id in self.comparison.profiles
+            )
             row.append(len(ed.field_diffs))
             row.append(len(ed.conflicting_fields))
             writer.writerow(row)
@@ -503,8 +505,9 @@ class HTMLReportGenerator(ReportGenerator):
         lines.append("<tr>")
         lines.append("<th>Entity</th>")
         lines.append("<th>Status</th>")
-        for profile_id in self.comparison.profiles:
-            lines.append(f"<th>{_safe(profile_id)}</th>")
+        lines.extend(
+            f"<th>{_safe(profile_id)}</th>" for profile_id in self.comparison.profiles
+        )
         lines.append("<th>Fields</th>")
         lines.append("<th>Conflicts</th>")
         lines.append("</tr>")
@@ -551,8 +554,10 @@ class HTMLReportGenerator(ReportGenerator):
                 if fd.values:
                     lines.append("<table style='margin-top: 8px;'>")
                     lines.append("<tr><th>Attribute</th>")
-                    for profile_id in self.comparison.profiles:
-                        lines.append(f"<th>{_safe(profile_id)}</th>")
+                    lines.extend(
+                        f"<th>{_safe(profile_id)}</th>"
+                        for profile_id in self.comparison.profiles
+                    )
                     lines.append("</tr>")
 
                     for attr, values in fd.values.items():
@@ -581,8 +586,10 @@ class HTMLReportGenerator(ReportGenerator):
             lines.append("<tr>")
             lines.append("<th>Field</th>")
             lines.append("<th>Status</th>")
-            for profile_id in self.comparison.profiles:
-                lines.append(f"<th>{_safe(profile_id)} Type</th>")
+            lines.extend(
+                f"<th>{_safe(profile_id)} Type</th>"
+                for profile_id in self.comparison.profiles
+            )
             lines.append("<th>Changes</th>")
             lines.append("</tr>")
 

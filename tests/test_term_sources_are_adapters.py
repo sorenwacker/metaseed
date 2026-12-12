@@ -63,10 +63,10 @@ ROUTES_VIA = ("get_term_source", "check_term")
 
 
 def _modules() -> list[tuple[str, ast.AST]]:
-    found = []
-    for path in sorted(SRC.rglob("*.py")):
-        found.append((str(path.relative_to(SRC)), ast.parse(path.read_text())))
-    return found
+    return [
+        (str(path.relative_to(SRC)), ast.parse(path.read_text()))
+        for path in sorted(SRC.rglob("*.py"))
+    ]
 
 
 def _type_checking_lines(tree: ast.AST) -> set[int]:

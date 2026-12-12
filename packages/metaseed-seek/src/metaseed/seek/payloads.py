@@ -459,9 +459,7 @@ def extended_metadata_pairs(
             for k, v in value.items():
                 add(f"{key}[{k}]", v)
         elif isinstance(value, list):
-            for v in value:
-                if v not in (None, ""):
-                    pairs.append((f"{key}[]", text(v)))
+            pairs.extend((f"{key}[]", text(v)) for v in value if v not in (None, ""))
         else:
             pairs.append((key, text(value)))
 

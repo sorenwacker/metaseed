@@ -119,16 +119,16 @@ class ValidationMixin(InstanceDataMixin):
                 **self._supplied_specs(node.entity_type),
             )
 
-            for err in errors:
-                all_issues.append(
-                    ValidationIssue(
-                        field=err.field,
-                        message=err.message,
-                        rule=err.rule,
-                        entity_id=node.id,
-                        kind=err.kind.value,
-                    )
+            all_issues.extend(
+                ValidationIssue(
+                    field=err.field,
+                    message=err.message,
+                    rule=err.rule,
+                    entity_id=node.id,
+                    kind=err.kind.value,
                 )
+                for err in errors
+            )
 
             # Always descend; an empty node must not hide its subtree.
             for child in node.children:
@@ -156,18 +156,18 @@ class ValidationMixin(InstanceDataMixin):
                 (self._nested_document(root), to_snake_case(root.entity_type))
                 for root in roots
             ]
-            for err in validator.validate_records(records).errors:
-                all_issues.append(
-                    ValidationIssue(
-                        # Bare name, as every other issue: the record is named
-                        # by entity_id, not encoded into the field path.
-                        field=err.field.rsplit(".", 1)[-1],
-                        message=err.message,
-                        rule=err.rule,
-                        entity_id=err.entity_id,
-                        kind=err.kind.value,
-                    )
+            all_issues.extend(
+                ValidationIssue(
+                    # Bare name, as every other issue: the record is named
+                    # by entity_id, not encoded into the field path.
+                    field=err.field.rsplit(".", 1)[-1],
+                    message=err.message,
+                    rule=err.rule,
+                    entity_id=err.entity_id,
+                    kind=err.kind.value,
                 )
+                for err in validator.validate_records(records).errors
+            )
 
         if all_issues:
             return ValidationResult.failure(all_issues)

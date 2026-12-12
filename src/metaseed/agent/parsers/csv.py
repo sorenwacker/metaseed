@@ -49,11 +49,10 @@ class CSVParser:
 
         # First row is headers
         headers = rows_raw[0]
-        data_rows: list[list[Any]] = []
-
-        for row in rows_raw[1:]:
-            # Pad or trim to the header count.
-            data_rows.append((row + [""] * len(headers))[: len(headers)])
+        # Each row padded or trimmed to the header count.
+        data_rows: list[list[Any]] = [
+            (row + [""] * len(headers))[: len(headers)] for row in rows_raw[1:]
+        ]
 
         table = ParsedTable(
             name=path.stem,

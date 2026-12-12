@@ -37,9 +37,11 @@ def _import_statements() -> list[tuple[str, str]]:
                     names = ", ".join(a.name for a in node.names)
                     found.append((rel, f"from {node.module} import {names}"))
                 elif isinstance(node, ast.Import):
-                    for alias in node.names:
-                        if alias.name.startswith("metaseed"):
-                            found.append((rel, f"import {alias.name}"))
+                    found.extend(
+                        (rel, f"import {alias.name}")
+                        for alias in node.names
+                        if alias.name.startswith("metaseed")
+                    )
     return found
 
 

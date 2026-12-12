@@ -232,10 +232,12 @@ def validate(
         payload.get("extracted", payload) if isinstance(payload, dict) else payload
     )
     context = ExtractionContext(load_profile_spec(profile, version))
-    issues = []
+    issues: list[dict[str, Any]] = []
     for position, instance in enumerate(instances):
-        for issue in context.validate_instance(instance, entity):
-            issues.append({"record": position, **issue.model_dump()})
+        issues.extend(
+            {"record": position, **issue.model_dump()}
+            for issue in context.validate_instance(instance, entity)
+        )
     emit({"records": len(instances), "valid": not issues, "issues": issues})
     if issues:
         raise typer.Exit(ExitCode.VALIDATION_ERROR)

@@ -196,16 +196,15 @@ def create_server(
         loader = SpecLoader(profile=name)
         try:
             entity_spec = loader.load_entity(entity, version=version, profile=name)
-            fields = []
-            for field in entity_spec.fields:
-                fields.append(
-                    {
-                        "name": field.name,
-                        "type": field.type.value,
-                        "required": field.required,
-                        "description": field.description,
-                    }
-                )
+            fields = [
+                {
+                    "name": field.name,
+                    "type": field.type.value,
+                    "required": field.required,
+                    "description": field.description,
+                }
+                for field in entity_spec.fields
+            ]
             return json.dumps(
                 {
                     "name": entity,

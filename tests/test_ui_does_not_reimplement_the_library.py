@@ -48,8 +48,10 @@ def test_no_ui_module_reimplements_a_library_function() -> None:
             for node in ast.walk(tree)
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
         }
-        for name in sorted(defined & LIBRARY_FUNCTIONS):
-            offenders.append(f"{path.relative_to(UI)}: {name}")
+        offenders.extend(
+            f"{path.relative_to(UI)}: {name}"
+            for name in sorted(defined & LIBRARY_FUNCTIONS)
+        )
 
     assert not offenders, (
         "these re-implement what the facade already does; call it instead:\n  "

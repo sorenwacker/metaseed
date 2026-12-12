@@ -57,9 +57,7 @@ def compare_profiles(
         raise typer.Exit(ExitCode.INPUT_ERROR)
 
     # Parse profile specs
-    profile_tuples = []
-    for spec in profiles:
-        profile_tuples.append(_parse_profile_spec(spec))
+    profile_tuples = [_parse_profile_spec(spec) for spec in profiles]
 
     try:
         from metaseed.specs.merge import (
@@ -143,9 +141,7 @@ def merge_profiles(
         raise typer.Exit(ExitCode.INPUT_ERROR)
 
     # Parse profile specs
-    profile_tuples = []
-    for spec in profiles:
-        profile_tuples.append(_parse_profile_spec(spec))
+    profile_tuples = [_parse_profile_spec(spec) for spec in profiles]
 
     # Default name from profiles
     if name is None:

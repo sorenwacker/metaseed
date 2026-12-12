@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from mcp.server.fastmcp import FastMCP
 
 
-def register_extraction_tools(mcp: FastMCP, parser_registry: ParserRegistry) -> None:  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
+def register_extraction_tools(mcp: FastMCP, parser_registry: ParserRegistry) -> None:
     """Register file extraction tools with the MCP server.
 
     Args:
@@ -42,17 +42,16 @@ def register_extraction_tools(mcp: FastMCP, parser_registry: ParserRegistry) -> 
 
         try:
             content = parse_file(path, parser_registry)
-            tables = []
-            for table in content.tables:
-                tables.append(
-                    {
-                        "name": table.name,
-                        "headers": table.headers,
-                        "row_count": table.row_count,
-                        "column_count": table.column_count,
-                        "sample_rows": table.rows[:3] if table.rows else [],
-                    }
-                )
+            tables = [
+                {
+                    "name": table.name,
+                    "headers": table.headers,
+                    "row_count": table.row_count,
+                    "column_count": table.column_count,
+                    "sample_rows": table.rows[:3] if table.rows else [],
+                }
+                for table in content.tables
+            ]
 
             return json.dumps(
                 {
@@ -161,16 +160,15 @@ def register_extraction_tools(mcp: FastMCP, parser_registry: ParserRegistry) -> 
         try:
             # Parse mapping
             mapping_data = json.loads(mapping)
-            field_mappings = []
-            for m in mapping_data.get("mappings", []):
-                field_mappings.append(
-                    FieldMapping(
-                        field_name=m["field"],
-                        source_column=m.get("column"),
-                        confidence=m.get("confidence", 1.0),
-                        default_value=m.get("default"),
-                    )
+            field_mappings = [
+                FieldMapping(
+                    field_name=m["field"],
+                    source_column=m.get("column"),
+                    confidence=m.get("confidence", 1.0),
+                    default_value=m.get("default"),
                 )
+                for m in mapping_data.get("mappings", [])
+            ]
             column_mapping = create_mapping(entity, field_mappings, table_index)
 
             # Create context and extract

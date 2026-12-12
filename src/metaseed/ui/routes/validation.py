@@ -129,15 +129,14 @@ def _get_validation_rules_for_entity(
     try:
         profile_spec = loader.load_profile(version, profile)
         if profile_spec:
-            for rule_spec in profile_spec.validation_rules:
-                if _rule_applies_to_entity(rule_spec.applies_to, entity_type):
-                    rules.append(
-                        ValidationRule(
-                            name=f"{entity_type}: {rule_spec.name}",
-                            description=rule_spec.description
-                            or "Custom validation rule",
-                        )
-                    )
+            rules.extend(
+                ValidationRule(
+                    name=f"{entity_type}: {rule_spec.name}",
+                    description=rule_spec.description or "Custom validation rule",
+                )
+                for rule_spec in profile_spec.validation_rules
+                if _rule_applies_to_entity(rule_spec.applies_to, entity_type)
+            )
     except FileNotFoundError:
         logger.debug("Profile spec not found: %s v%s", profile, version)
     except SpecLoadError:

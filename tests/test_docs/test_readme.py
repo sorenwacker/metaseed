@@ -21,10 +21,11 @@ def _table(heading: str) -> list[list[str]]:
     start = text.index(f"## {heading}")
     end = text.find("\n## ", start + 1)
     section = text[start : end if end > 0 else None]
-    rows = []
-    for line in section.splitlines():
-        if line.startswith("|") and not set(line) <= {"|", "-", " "}:
-            rows.append([cell.strip() for cell in line.strip("|").split("|")])
+    rows = [
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in section.splitlines()
+        if line.startswith("|") and not set(line) <= {"|", "-", " "}
+    ]
     return rows[1:]  # drop the header
 
 

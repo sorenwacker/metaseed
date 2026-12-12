@@ -212,9 +212,11 @@ def test_the_profiles_that_rely_on_this_still_do() -> None:
     for profile, version in (("isa", "1.0"), ("seek", "1.0")):
         spec = SpecLoader(profile=profile).load_profile(version, profile)
         for entity in spec.entities.values():
-            for field in entity.fields:
-                if field.type == "ontology_term" and not field.ontologies:
-                    unrestricted.append(f"{profile}: {field.name}")
+            unrestricted.extend(
+                f"{profile}: {field.name}"
+                for field in entity.fields
+                if field.type == "ontology_term" and not field.ontologies
+            )
 
     assert unrestricted, (
         "no shipped profile declares an unrestricted ontology_term any more; "

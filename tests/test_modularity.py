@@ -79,9 +79,11 @@ def _ui_imports_in(source: str, label: str) -> list[str]:
     relative = label
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name == "metaseed.ui" or alias.name.startswith("metaseed.ui."):
-                    hits.append(f"{relative}:{node.lineno}: import {alias.name}")
+            hits.extend(
+                f"{relative}:{node.lineno}: import {alias.name}"
+                for alias in node.names
+                if alias.name == "metaseed.ui" or alias.name.startswith("metaseed.ui.")
+            )
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             module = node.module or ""
             if module == "metaseed.ui" or module.startswith("metaseed.ui."):

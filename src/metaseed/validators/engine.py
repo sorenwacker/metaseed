@@ -99,27 +99,27 @@ class ValidationEngine:
             rule_name = rule.name
 
             if errors:
-                for error in errors:
-                    checks.append(
-                        ValidationCheck(
-                            field=error.field,
-                            check=rule_name,
-                            passed=False,
-                            message=error.message,
-                        )
+                checks.extend(
+                    ValidationCheck(
+                        field=error.field,
+                        check=rule_name,
+                        passed=False,
+                        message=error.message,
                     )
+                    for error in errors
+                )
             else:
                 # Rule passed - determine which field(s) were checked
                 fields = self._get_rule_fields(rule)
-                for field in fields:
-                    checks.append(
-                        ValidationCheck(
-                            field=field,
-                            check=rule_name,
-                            passed=True,
-                            message=None,
-                        )
+                checks.extend(
+                    ValidationCheck(
+                        field=field,
+                        check=rule_name,
+                        passed=True,
+                        message=None,
                     )
+                    for field in fields
+                )
         return checks
 
     def _get_rule_fields(self: Self, rule: ValidationRule) -> list[str]:

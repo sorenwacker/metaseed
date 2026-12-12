@@ -1008,13 +1008,14 @@ class TestAnnotationOnlyEntitiesAreSynced:
         assay = spec.entities.pop("Assay")
         assay = assay.model_copy(update={"ontology_term": "JERM:Assay", "seek": None})
         spec.entities["Measurement"] = assay
-        study_fields = []
-        for study_field in spec.entities["Study"].fields:
-            study_fields.append(
+        study_fields = [
+            (
                 study_field.model_copy(update={"items": "Measurement"})
                 if study_field.items == "Assay"
                 else study_field
             )
+            for study_field in spec.entities["Study"].fields
+        ]
         spec.entities["Study"] = spec.entities["Study"].model_copy(
             update={"fields": study_fields}
         )
