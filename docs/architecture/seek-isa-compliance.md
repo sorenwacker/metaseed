@@ -111,6 +111,16 @@ Reported separately; none has a workaround inside SEEK's settings.
 | Hash-shaped `sample_attributes` raise `TypeError` | `500` instead of a `4xx` |
 | `isa_exporter.rb:42` interpolates bare `investigation` instead of `@investigation` | the "studies should be ISA-JSON compliant" error raises `NameError`, masking the real cause |
 | `ISAStudy` validates the input attribute's link before `save` assigns it | a placeholder `linked_sample_type_id` is required to create a Study |
+| `SamplesController#authorize_sample_type` redirects a JSON request it refuses to `/` | `302` with an empty body instead of a `403`; see below |
+
+### Authorization that lags behind a write
+
+SEEK answers `can_view?` from its authorization lookup table whenever the table holds a row for the record, and computes the answer only when it holds none. Background workers maintain the table (`AuthLookupUpdateJob`, queue `authlookup`) after each write. A record the sync has just created can therefore be refused for a short time:
+
+- A Sample into a new Sample Type: `authorize_sample_type` finds the type not viewable and redirects to `/` (observed 2026-12-12 on SEEK 1.18.3, one sample in about 230).
+- A Sample linking a Sample created moments before: `validate_added_linked_sample_permissions` refuses it with `422` "includes a new private sample".
+
+Nothing is created in either case: the first is a before-filter, the second a validation. The client treats every answer to a JSON:API request that is not a `2xx` as a refusal (`SeekApiError`), a redirect included, naming the status and the redirect's target. Before, the empty redirect was read as an empty document, and the sync reported only `'data'` (#645).
 
 ## Compliance is not sufficient for export
 
