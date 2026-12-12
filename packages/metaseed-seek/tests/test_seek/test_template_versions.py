@@ -101,3 +101,28 @@ def test_the_sync_uses_templates_installed_before_titles_carried_a_version() -> 
     assert not [m for key, m in result.errors if key.startswith("template:")], (
         result.errors
     )
+
+
+def test_each_download_template_is_reported_as_the_push_finds_it() -> None:
+    """A host asking which Templates are installed gets the push's answer (hub #350).
+
+    A Template installed from an older download, under the title without the
+    version, is installed; a title several Templates carry is ambiguous, with
+    their ids; a title no Template carries is missing.
+    """
+    from metaseed.seek.templates import installed_templates
+
+    profile = _profile()
+    names = [t["metadata"]["name"] for t in to_isa_template_json(profile)["data"]]
+    old, doubled, *absent = names
+    ids = {old.removesuffix(" (3.0)"): ["7"], doubled: ["8", "9"]}
+
+    found = installed_templates(profile, ids)
+
+    assert [t.title for t in found] == names
+    assert (found[0].template_id, found[0].ambiguous) == ("7", None)
+    assert found[1].template_id is None
+    assert found[1].ambiguous is not None and found[1].ambiguous.ids == ("8", "9")
+    assert [(t.template_id, t.ambiguous) for t in found[2:]] == [(None, None)] * len(
+        absent
+    )
