@@ -208,11 +208,9 @@ select = [
 ]
 ignore = [
     "E501",    # line too long (handled by formatter)
-    "B008",    # do not perform function calls in argument defaults (FastAPI uses this)
     "PLR0913", # too many arguments (some functions need them)
     "PLR2004", # magic value comparison (too noisy)
     "TRY003",  # long exception messages (acceptable)
-    "RUF012",  # mutable class attributes (pydantic models use this)
     "PLC0415", # import not at top level (lazy imports are intentional for perf/circular deps)
     "PLR0912", # too many branches (some complex functions are acceptable)
     "PLR0915", # too many statements (some complex functions are acceptable)
@@ -220,15 +218,8 @@ ignore = [
     "TC001",   # move import to type-checking block (not always desirable)
     "TC002",   # move import to type-checking block (not always desirable)
     "TC003",   # move stdlib import to type-checking block (not always desirable)
-    "TRY300",  # return in try block (acceptable pattern)
     "PLW2901", # loop variable overwritten (intentional type conversion)
     "PERF401", # list.extend vs append (marginal perf, less readable)
-    "RUF005",  # iterable unpacking (less readable in some cases)
-    "RET504",  # unnecessary assignment before return (aids debugging)
-    "SIM102",  # nested if (acceptable for type guards)
-    "SIM103",  # return condition directly (less readable for complex conditions)
-    "SIM108",  # ternary operator (less readable for complex expressions)
-    "TRY301",  # raise in try block (acceptable for CLI)
 ]
 
 [tool.ruff.lint.mccabe]
