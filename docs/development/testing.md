@@ -306,6 +306,8 @@ Tests are marked for selective execution:
 
 `make test`, the pre-push hook, the CI `test` job and the release gate all run `-m "not selenium and not network"`; `tests/test_local_test_markers_match_ci.py` fails when one of them spells a different expression.
 
+A test not marked `network` neither reaches an outside host nor waits for one. The root `conftest.py` blocks outbound connections, and it makes the pause between retries of the importer clients' shared helper (`metaseed._http.request_json`) return at once: a client tested against a mocked `500` or a dropped connection still goes through every retry, without the seconds of backoff a real service gets. A `network` test keeps the real pauses. `tests/test_http.py` fails when a retry in a unit test waits.
+
 ```bash
 uv run pytest -m ui           # Only UI tests
 uv run pytest -m selenium     # All browser tests

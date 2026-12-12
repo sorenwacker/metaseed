@@ -152,6 +152,23 @@ def _test_datasets_are_named_for_what_they_are(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _retries_do_not_wait(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Go through every retry without its backoff, unless the test is marked network.
+
+    A mocked ``500`` made each importer's error test wait out the real pauses
+    (3.5 s for ENA and PRIDE, 6 s for BrAPI) for nothing a test can observe. A
+    ``network`` test talks to a real service and keeps them.
+    """
+    if request.node.get_closest_marker("network"):
+        return
+    from metaseed import _http
+
+    monkeypatch.setattr(_http, "_pause", lambda _seconds: None)
+
+
+@pytest.fixture(autouse=True)
 def _block_external_network(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
