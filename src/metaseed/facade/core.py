@@ -123,8 +123,10 @@ class ProfileFacade(EntityGraph):
                 results.append(f"{name} (entity)")
 
             # Check field names
-            for field_name in helper.all_fields:
-                if query in field_name.lower():
-                    results.append(f"{name}.{field_name}")
+            results.extend(
+                f"{name}.{field_name}"
+                for field_name in helper.all_fields
+                if query in field_name.lower()
+            )
 
         return sorted(set(results))

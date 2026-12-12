@@ -67,7 +67,7 @@ def _is_placeholder(value: str) -> bool:
     """
     text = value.strip()
     return (
-        len(text) > 2
+        text[1:-1] != ""
         and text.startswith("<")
         and text.endswith(">")
         and "<" not in text[1:-1]

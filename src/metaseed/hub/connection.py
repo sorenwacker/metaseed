@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
@@ -36,15 +37,18 @@ def describe_failure(exc: Exception, url: str) -> str:
             if detail and detail.lower() not in ("unauthorized", "forbidden", "no"):
                 return f"The hub rejected the token: {detail}"
             return "The hub rejected the token. Check it was copied whole and has not been revoked."
-        if exc.status_code == 404:
+        if exc.status_code == HTTPStatus.NOT_FOUND:
             return (
                 f"{host} answered, but not as a metaseed-hub. Give the hub's base URL."
             )
-        if exc.status_code == 503 and "not checked" in detail.lower():
+        if (
+            exc.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+            and "not checked" in detail.lower()
+        ):
             # The hub is up; it could not ask SRAM about the token. Someone
             # else's downtime must not read as a hub failure or a refusal.
             return f"Not checked: {detail}"
-        if exc.status_code >= 500:
+        if exc.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             return f"{host} is not serving the hub right now (HTTP {exc.status_code})."
         return f"The hub answered HTTP {exc.status_code}: {exc.detail}"
     return f"Could not reach the hub at {host}: {exc}"
@@ -99,7 +103,7 @@ def check_connection(
     try:
         me = client.me()
     except HubApiError as exc:
-        if exc.status_code == 404:
+        if exc.status_code == HTTPStatus.NOT_FOUND:
             # A hub from before this endpoint existed is a real hub running an
             # old version, not a wrong URL -- and telling someone to check a
             # URL that is right sends them the wrong way.

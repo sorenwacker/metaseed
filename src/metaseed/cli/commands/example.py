@@ -140,8 +140,9 @@ def _export_investigation_example_to_excel(data: dict[str, Any], output: Path) -
                 if isinstance(loc, dict):
                     all_locations.append(flatten_entity(loc))
             if "biological_materials" in study:
-                for bm in study["biological_materials"]:
-                    all_bio_materials.append(flatten_entity(bm))
+                all_bio_materials.extend(
+                    flatten_entity(bm) for bm in study["biological_materials"]
+                )
             if "factors" in study:
                 for f in study["factors"]:
                     all_factors.append(flatten_entity(f))

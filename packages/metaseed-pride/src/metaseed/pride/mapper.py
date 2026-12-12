@@ -44,14 +44,13 @@ def _cv_names(values: Any) -> list[str]:
 
 def _species(project: dict[str, Any]) -> list[dict[str, Any]]:
     """Map PRIDE ``organisms`` CV params into ``Species`` records."""
-    rows = []
-    for org in project.get("organisms") or []:
-        rows.append(
-            {
-                "name": org.get("name"),
-                "ncbi_taxonomy_id": _taxon_id(org.get("accession")),
-            }
-        )
+    rows = [
+        {
+            "name": org.get("name"),
+            "ncbi_taxonomy_id": _taxon_id(org.get("accession")),
+        }
+        for org in project.get("organisms") or []
+    ]
     return _clean_all(rows)
 
 
@@ -124,11 +123,9 @@ def _person_name(person: dict[str, Any]) -> str | None:
 
 def _contacts(project: dict[str, Any]) -> list[dict[str, Any]]:
     """Map PRIDE ``submitters`` and ``labPIs`` into ``Contact`` records."""
-    rows = []
-    for sub in project.get("submitters") or []:
-        rows.append(_contact(sub, "submitter"))
-    for pi in project.get("labPIs") or []:
-        rows.append(_contact(pi, "lab head"))
+    rows: list[dict[str, Any]] = []
+    rows.extend(_contact(sub, "submitter") for sub in project.get("submitters") or [])
+    rows.extend(_contact(pi, "lab head") for pi in project.get("labPIs") or [])
     return _clean_all(rows)
 
 

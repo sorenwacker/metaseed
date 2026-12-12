@@ -44,8 +44,10 @@ def test_no_naive_clock_reads_in_the_library() -> None:
     for path in SRC.rglob("*.py"):
         if path.name in EXEMPT_FILES:
             continue
-        for call in _naive_clock_calls(ast.parse(path.read_text())):
-            offenders.append(f"{path.relative_to(SRC)}: {call}")
+        offenders.extend(
+            f"{path.relative_to(SRC)}: {call}"
+            for call in _naive_clock_calls(ast.parse(path.read_text()))
+        )
 
     assert not offenders, (
         "these read the clock without a timezone, which records local time with "

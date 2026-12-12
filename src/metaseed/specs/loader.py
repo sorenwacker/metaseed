@@ -717,7 +717,5 @@ def _version_hint(data: dict[str, Any], error: Mapping[str, Any]) -> str:
 
 def _as_version(value: str) -> tuple[int, ...]:
     """A dotted version as comparable integers, unparseable parts as zero."""
-    parts = []
-    for part in value.split("."):
-        parts.append(int(part) if part.isdigit() else 0)
+    parts = [(int(part) if part.isdigit() else 0) for part in value.split(".")]
     return tuple(parts)

@@ -13,6 +13,7 @@ each method returns the ``result.data`` list.
 from __future__ import annotations
 
 import time
+from http import HTTPStatus
 from json import JSONDecodeError
 from typing import TYPE_CHECKING, Any
 
@@ -26,6 +27,9 @@ except (
     ) from exc
 
 from metaseed._http import request_json
+
+MAX_PAGES = 10_000
+"""A safety net against a server that never reports its last page."""
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -55,7 +59,7 @@ def _not_a_brapi_endpoint(
             f"{url} did not return JSON. It is probably a web page rather than "
             "a BrAPI endpoint"
         )
-    elif status == 404:
+    elif status == HTTPStatus.NOT_FOUND:
         detail = f"{url} does not exist (404)"
     elif status in (401, 403):
         detail = (
@@ -265,6 +269,6 @@ class BrapiClient:
             if not isinstance(total_pages, int) or page + 1 >= total_pages or not data:
                 break
             page += 1
-            if page >= 10_000:  # safety net
+            if page >= MAX_PAGES:
                 break
         return collected

@@ -82,8 +82,8 @@ def creators_from(entries: list[tuple[str, str]]) -> tuple[Creator, ...]:
         entries: ``(name, orcid)`` pairs as a record gives them.
     """
     seen: dict[str, Creator] = {}
-    for name, orcid in entries:
-        name = (name or "").strip()
+    for given, orcid in entries:
+        name = (given or "").strip()
         if name and name not in seen:
             seen[name] = Creator(name, (orcid or "").strip())
     return tuple(seen.values())

@@ -171,8 +171,10 @@ EXPECTED_HEALTH_RI_VIOLATIONS = {
 def _examples() -> list[tuple[str, Path]]:
     found = []
     for root in EXAMPLES_DIRS:
-        for path in sorted(Path(root).glob("*/*/*.yaml")):
-            found.append((f"{path.parent.parent.name}/{path.parent.name}", path))
+        found.extend(
+            (f"{path.parent.parent.name}/{path.parent.name}", path)
+            for path in sorted(Path(root).glob("*/*/*.yaml"))
+        )
     return found
 
 

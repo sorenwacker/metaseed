@@ -695,13 +695,16 @@ class SeekClient:
         SEEK's own interface distinguishes these records, and the same rule the
         Sample Type lookup already used.
         """
-        for row in self.get("/investigations").get("data", []):
-            if row["attributes"].get("title") != title:
+        for listed in self.get("/investigations").get("data", []):
+            if listed["attributes"].get("title") != title:
                 continue
             # The list view carries no ``projects`` relationship, so a title
             # match is confirmed against the item, which does (#260).
-            if "relationships" not in row:
-                row = self.get(f"/investigations/{row['id']}").get("data", row)
+            row = (
+                listed
+                if "relationships" in listed
+                else self.get(f"/investigations/{listed['id']}").get("data", listed)
+            )
             if _relates_to_project(row, project_id):
                 return str(row["id"])
         return None

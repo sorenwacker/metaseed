@@ -248,15 +248,15 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
                 # Only links that can actually be made: a non-owned nested type
                 # cannot be created under this parent, so reporting it as
                 # missing sends an agent after something impossible.
-                for child_type in helper.child_fields.values():
-                    if child_type not in child_types_present:
-                        warnings.append(
-                            {
-                                "entity": label,
-                                "type": etype,
-                                "issue": f"no {child_type} linked",
-                            }
-                        )
+                warnings.extend(
+                    {
+                        "entity": label,
+                        "type": etype,
+                        "issue": f"no {child_type} linked",
+                    }
+                    for child_type in helper.child_fields.values()
+                    if child_type not in child_types_present
+                )
 
                 # Referenced type, but this instance is referenced by nothing.
                 if etype in consumers_of:

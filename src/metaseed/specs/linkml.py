@@ -104,13 +104,11 @@ def _annotated(element: dict[str, Any], *, plain: bool) -> dict[str, Any]:
     """The decoded ``metaseed_`` annotations of a LinkML element."""
     annotations = element.get("annotations") or {}
     decoded: dict[str, Any] = {}
-    for tag, value in annotations.items():
+    for tag, stored in annotations.items():
         if not tag.startswith(ANNOTATION_PREFIX) or tag == ENCODING_TAG:
             continue
-        if isinstance(
-            value, dict
-        ):  # under ``value``, or the expanded {tag, value} form
-            value = value.get("value")
+        # Under ``value``, or the expanded {tag, value} form.
+        value: Any = stored.get("value") if isinstance(stored, dict) else stored
         decoded[tag.removeprefix(ANNOTATION_PREFIX)] = (
             value if plain else json.loads(value)
         )

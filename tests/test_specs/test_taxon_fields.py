@@ -113,11 +113,12 @@ def _ncbi_taxon_fields() -> list[tuple[str, str, str, str]]:
     for profile, version in SHIPPED:
         spec = loader.load_profile(version, profile)
         for entity, definition in spec.entities.items():
-            for field in definition.fields:
-                if is_taxon_field(field) or _NAMES_AN_NCBI_TAXON.match(
-                    field.description or ""
-                ):
-                    found.append((profile, version, entity, field.name))
+            found.extend(
+                (profile, version, entity, field.name)
+                for field in definition.fields
+                if is_taxon_field(field)
+                or _NAMES_AN_NCBI_TAXON.match(field.description or "")
+            )
     return found
 
 

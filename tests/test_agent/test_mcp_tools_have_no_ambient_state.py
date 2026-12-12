@@ -48,15 +48,17 @@ def _violations(tree: ast.Module) -> list[str]:
                 names = ", ".join(alias.name for alias in node.names)
                 found.append(f"line {node.lineno}: imports {names} from the server")
             elif module == "metaseed.agent.mcp.context":
-                for alias in node.names:
-                    if alias.name in _FORBIDDEN_CONTEXT_NAMES:
-                        found.append(
-                            f"line {node.lineno}: chooses its own context ({alias.name})"
-                        )
+                found.extend(
+                    f"line {node.lineno}: chooses its own context ({alias.name})"
+                    for alias in node.names
+                    if alias.name in _FORBIDDEN_CONTEXT_NAMES
+                )
         elif isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name == "metaseed.agent.mcp.server":
-                    found.append(f"line {node.lineno}: imports the server module")
+            found.extend(
+                f"line {node.lineno}: imports the server module"
+                for alias in node.names
+                if alias.name == "metaseed.agent.mcp.server"
+            )
     return found
 
 

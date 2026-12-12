@@ -26,6 +26,9 @@ from .models import (
 )
 from .strategies import MergeStrategy, get_strategy
 
+MIN_PROFILES = 2
+"""A comparison or merge needs at least this many profiles."""
+
 logger = logging.getLogger(__name__)
 
 
@@ -80,8 +83,8 @@ class SpecMerger:
         Raises:
             ValueError: If fewer than 2 profiles provided.
         """
-        if len(profiles) < 2:
-            raise ValueError("At least 2 profiles required for merge")
+        if len(profiles) < MIN_PROFILES:
+            raise ValueError(f"At least {MIN_PROFILES} profiles required for merge")
 
         logger.info(
             "Merging %d profiles with strategy '%s': %s",

@@ -547,15 +547,15 @@ def _field_set_changes(
     new_fields = {f.name: f for f in new.fields}
     found: list[SpecChange] = []
 
-    for name in (n for n in old_fields if n not in new_fields):
-        found.append(
-            _change(
-                ChangeKind.FIELD_REMOVED,
-                f"{entity}.{name}",
-                f"{entity}.{name} was removed",
-                old_fields[name],
-            )
+    found.extend(
+        _change(
+            ChangeKind.FIELD_REMOVED,
+            f"{entity}.{name}",
+            f"{entity}.{name} was removed",
+            old_fields[name],
         )
+        for name in (n for n in old_fields if n not in new_fields)
+    )
     for name in (n for n in new_fields if n not in old_fields):
         field = new_fields[name]
         kind = (
@@ -665,25 +665,25 @@ def _identifier_changes(
 def _entity_changes(old: ProfileSpec, new: ProfileSpec) -> list[SpecChange]:
     """Classify entities removed, added, and edited."""
     found: list[SpecChange] = []
-    for name in (n for n in old.entities if n not in new.entities):
-        found.append(
-            _change(
-                ChangeKind.ENTITY_REMOVED,
-                name,
-                f"entity {name} was removed",
-                old.entities[name],
-            )
+    found.extend(
+        _change(
+            ChangeKind.ENTITY_REMOVED,
+            name,
+            f"entity {name} was removed",
+            old.entities[name],
         )
-    for name in (n for n in new.entities if n not in old.entities):
-        found.append(
-            _change(
-                ChangeKind.ENTITY_ADDED,
-                name,
-                f"entity {name} was added",
-                None,
-                new.entities[name],
-            )
+        for name in (n for n in old.entities if n not in new.entities)
+    )
+    found.extend(
+        _change(
+            ChangeKind.ENTITY_ADDED,
+            name,
+            f"entity {name} was added",
+            None,
+            new.entities[name],
         )
+        for name in (n for n in new.entities if n not in old.entities)
+    )
     for name in (n for n in new.entities if n in old.entities):
         before, after = old.entities[name], new.entities[name]
         found.extend(_entity_metadata_changes(name, before, after))
@@ -702,25 +702,25 @@ def _rule_changes(old: ProfileSpec, new: ProfileSpec) -> list[SpecChange]:
     new_rules: dict[str, ValidationRuleSpec] = {r.name: r for r in new.validation_rules}
     found: list[SpecChange] = []
 
-    for name in (n for n in old_rules if n not in new_rules):
-        found.append(
-            _change(
-                ChangeKind.VALIDATION_RULE_REMOVED,
-                name,
-                f"validation rule {name!r} was removed",
-                old_rules[name],
-            )
+    found.extend(
+        _change(
+            ChangeKind.VALIDATION_RULE_REMOVED,
+            name,
+            f"validation rule {name!r} was removed",
+            old_rules[name],
         )
-    for name in (n for n in new_rules if n not in old_rules):
-        found.append(
-            _change(
-                ChangeKind.VALIDATION_RULE_ADDED,
-                name,
-                f"validation rule {name!r} was added",
-                None,
-                new_rules[name],
-            )
+        for name in (n for n in old_rules if n not in new_rules)
+    )
+    found.extend(
+        _change(
+            ChangeKind.VALIDATION_RULE_ADDED,
+            name,
+            f"validation rule {name!r} was added",
+            None,
+            new_rules[name],
         )
+        for name in (n for n in new_rules if n not in old_rules)
+    )
     for name in (n for n in new_rules if n in old_rules):
         before, after = old_rules[name], new_rules[name]
         if before == after:

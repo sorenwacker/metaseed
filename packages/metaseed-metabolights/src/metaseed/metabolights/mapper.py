@@ -65,9 +65,8 @@ def _metabolite_values(row: dict[str, str]) -> dict[str, str]:
     for key, value in row.items():
         if key != "metabolite_identification" and value.casefold() in _PLACEHOLDERS:
             continue
-        if key in _NUMERIC_MAF_FIELDS and _DECIMAL_COMMA.match(value):
-            value = value.replace(",", ".")
-        values[key] = value
+        decimal_comma = key in _NUMERIC_MAF_FIELDS and _DECIMAL_COMMA.match(value)
+        values[key] = value.replace(",", ".") if decimal_comma else value
     return values
 
 
@@ -418,16 +417,17 @@ def _add_study(
 
     assays = study.get("assays") or []
     held = _assay_file_names(isatab_files)
-    for k, assay in enumerate(assays):
+    for k, listed in enumerate(assays):
+        assay = listed
         if (
-            assay.get("filename") not in isatab_files
+            listed.get("filename") not in isatab_files
             and len(held) == len(assays)
             and held[k] in isatab_files
         ):
             # The web service's ISA-JSON can name an assay file differently from
             # the file the study holds (MTBLS366); the study's own
             # i_Investigation.txt lists the real names in the same order.
-            assay = {**assay, "filename": held[k]}
+            assay = {**listed, "filename": held[k]}
         _add_assay(
             client,
             assay,

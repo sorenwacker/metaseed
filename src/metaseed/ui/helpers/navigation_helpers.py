@@ -79,7 +79,7 @@ def get_reference_fields(
 
             if ref_value:
                 parts = ref_value.split(".")
-                if len(parts) == 2:
+                if ref_value.count(".") == 1:
                     reference_fields[field.name] = {
                         "target_entity": parts[0],
                         "target_field": parts[1],
@@ -105,7 +105,7 @@ def get_reference_fields(
 
         if entity_type in applies_to:
             parts = rule.reference.split(".")
-            if len(parts) != 2:
+            if rule.reference.count(".") != 1:
                 # rule.reference is free-form text from the spec builder; a value
                 # without exactly one dot is not an entity reference. Skip rather
                 # than raise ValueError on the unpacking.

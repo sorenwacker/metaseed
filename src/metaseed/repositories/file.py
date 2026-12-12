@@ -244,9 +244,11 @@ class FileEntityRepository(EntityRepository):
         # if its parent_id points at an entity that is not present (a dangling
         # reference): promoting the latter to root keeps it reachable rather than
         # silently dropping it from the tree.
-        for entity in entities.values():
-            if not entity.parent_id or entity.parent_id not in entities:
-                tree.append(entity)
+        tree.extend(
+            entity
+            for entity in entities.values()
+            if not entity.parent_id or entity.parent_id not in entities
+        )
 
         return tree
 

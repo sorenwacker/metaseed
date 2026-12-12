@@ -132,10 +132,13 @@ def _metadata_lines(dataset: dict[str, Any]) -> list[str]:
         _mtd("submission_type", dataset.get("submission_type")),
         _mtd("reason_for_partial", dataset.get("reason_for_partial")),
     ]
-    for experiment_type in dataset.get("experiment_types") or []:
-        candidates.append(_mtd("experiment_type", experiment_type))
-    for species in dataset.get("species") or []:
-        candidates.append(_mtd("species", species.get("name")))
+    candidates.extend(
+        _mtd("experiment_type", experiment_type)
+        for experiment_type in dataset.get("experiment_types") or []
+    )
+    candidates.extend(
+        _mtd("species", species.get("name")) for species in dataset.get("species") or []
+    )
     # PX requires tissue; emit each distinct sample tissue (order-preserving).
     seen_tissues: set[str] = set()
     for sample in dataset.get("samples") or []:
@@ -143,10 +146,14 @@ def _metadata_lines(dataset: dict[str, Any]) -> list[str]:
         if tissue and tissue not in seen_tissues:
             seen_tissues.add(tissue)
             candidates.append(_mtd("tissue", tissue))
-    for instrument in dataset.get("instruments") or []:
-        candidates.append(_mtd("instrument", instrument.get("name")))
-    for modification in dataset.get("modifications") or []:
-        candidates.append(_mtd("modification", modification.get("name")))
+    candidates.extend(
+        _mtd("instrument", instrument.get("name"))
+        for instrument in dataset.get("instruments") or []
+    )
+    candidates.extend(
+        _mtd("modification", modification.get("name"))
+        for modification in dataset.get("modifications") or []
+    )
     # A dataset's publication was held on the Dataset and never written, so a
     # published submission lost its own citation.
     for publication in dataset.get("publications") or []:

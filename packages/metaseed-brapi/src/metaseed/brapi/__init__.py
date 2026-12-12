@@ -202,9 +202,11 @@ def import_brapi(
                 seen_germplasm.add(key)
                 # Fetched for this study: a server that leaves out
                 # ``studyDbIds`` still told us which study it belongs to.
-                if not item.get("studyDbIds"):
-                    item = {**item, "studyDbIds": [study_id]}
-                germplasm.append(item)
+                germplasm.append(
+                    item
+                    if item.get("studyDbIds")
+                    else {**item, "studyDbIds": [study_id]}
+                )
 
     if not scoped:
         germplasm = client.germplasm()

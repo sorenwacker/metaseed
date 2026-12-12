@@ -301,21 +301,19 @@ class RequiredFieldsRule(ValidationRule):
         Returns:
             List of errors for missing or empty fields.
         """
-        errors = []
-        for field in self.fields:
-            if not has_value(data, field):
-                errors.append(
-                    ValidationError(
-                        field=field,
-                        message=f"Field '{field}' is required",
-                        rule=self.name,
-                        # Absence, not a wrong value: true of every dataset the
-                        # moment it is created, and no value the person types
-                        # while filling in the rest can clear it.
-                        kind=Kind.COMPLETENESS,
-                    )
-                )
-        return errors
+        return [
+            ValidationError(
+                field=field,
+                message=f"Field '{field}' is required",
+                rule=self.name,
+                # Absence, not a wrong value: true of every dataset the moment
+                # it is created, and no value the person types while filling
+                # in the rest can clear it.
+                kind=Kind.COMPLETENESS,
+            )
+            for field in self.fields
+            if not has_value(data, field)
+        ]
 
 
 class UniqueIdPatternRule(ValidationRule):

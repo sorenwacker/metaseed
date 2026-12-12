@@ -99,27 +99,27 @@ class ValidationEngine:
             rule_name = rule.name
 
             if errors:
-                for error in errors:
-                    checks.append(
-                        ValidationCheck(
-                            field=error.field,
-                            check=rule_name,
-                            passed=False,
-                            message=error.message,
-                        )
+                checks.extend(
+                    ValidationCheck(
+                        field=error.field,
+                        check=rule_name,
+                        passed=False,
+                        message=error.message,
                     )
+                    for error in errors
+                )
             else:
                 # Rule passed - determine which field(s) were checked
                 fields = self._get_rule_fields(rule)
-                for field in fields:
-                    checks.append(
-                        ValidationCheck(
-                            field=field,
-                            check=rule_name,
-                            passed=True,
-                            message=None,
-                        )
+                checks.extend(
+                    ValidationCheck(
+                        field=field,
+                        check=rule_name,
+                        passed=True,
+                        message=None,
                     )
+                    for field in fields
+                )
         return checks
 
     def _get_rule_fields(self: Self, rule: ValidationRule) -> list[str]:
@@ -268,10 +268,11 @@ def _parse_comparison(condition: str | None) -> tuple[str, str] | None:
         return None
     if ">=" not in condition and "<=" not in condition:
         return None
-    parts = condition.replace(">=", " ").replace("<=", " ").split()
-    if len(parts) != 2:
-        return None
-    return (parts[1], parts[0]) if ">=" in condition else (parts[0], parts[1])
+    match condition.replace(">=", " ").replace("<=", " ").split():
+        case [left, right]:
+            return (right, left) if ">=" in condition else (left, right)
+        case _:
+            return None
 
 
 def _range_rule(

@@ -16,6 +16,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Self
 
+MAX_DATASET_NAME_LENGTH = 64
+
 
 @dataclass
 class DatasetInfo:
@@ -148,8 +150,8 @@ def validate_dataset_name(name: str) -> str | None:
     # path.
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name):
         return "Name must start with alphanumeric and contain only letters, numbers, hyphens, underscores"
-    if len(name) > 64:
-        return "Name must be 64 characters or less"
+    if len(name) > MAX_DATASET_NAME_LENGTH:
+        return f"Name must be {MAX_DATASET_NAME_LENGTH} characters or less"
     return None
 
 

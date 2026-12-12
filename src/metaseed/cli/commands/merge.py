@@ -7,6 +7,7 @@ import typer
 
 from metaseed.cli.output import ExitCode, echo_error, echo_success
 from metaseed.specs.loader import SpecLoadError
+from metaseed.specs.merge.merger import MIN_PROFILES
 
 
 def _parse_profile_spec(spec: str) -> tuple[str, str]:
@@ -51,14 +52,12 @@ def compare_profiles(
         metaseed compare miappe/1.1 miappe/1.2 -o diff.md -f markdown
         metaseed compare miappe/1.1 isa/1.0 cropxr-phenotyping/0.0.5
     """
-    if len(profiles) < 2:
-        echo_error("At least 2 profiles required for comparison")
+    if len(profiles) < MIN_PROFILES:
+        echo_error(f"At least {MIN_PROFILES} profiles required for comparison")
         raise typer.Exit(ExitCode.INPUT_ERROR)
 
     # Parse profile specs
-    profile_tuples = []
-    for spec in profiles:
-        profile_tuples.append(_parse_profile_spec(spec))
+    profile_tuples = [_parse_profile_spec(spec) for spec in profiles]
 
     try:
         from metaseed.specs.merge import (
@@ -137,14 +136,12 @@ def merge_profiles(
         metaseed merge miappe/1.1 cropxr-phenotyping/0.0.5 -s most_restrictive -o strict.yaml
         metaseed merge miappe/1.1 isa/1.0 -s prefer_miappe/1.1 -n miappe-extended
     """
-    if len(profiles) < 2:
-        echo_error("At least 2 profiles required for merge")
+    if len(profiles) < MIN_PROFILES:
+        echo_error(f"At least {MIN_PROFILES} profiles required for merge")
         raise typer.Exit(ExitCode.INPUT_ERROR)
 
     # Parse profile specs
-    profile_tuples = []
-    for spec in profiles:
-        profile_tuples.append(_parse_profile_spec(spec))
+    profile_tuples = [_parse_profile_spec(spec) for spec in profiles]
 
     # Default name from profiles
     if name is None:

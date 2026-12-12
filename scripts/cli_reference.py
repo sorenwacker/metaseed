@@ -18,6 +18,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+_GROUP_DEPTH = 2
+"""``metaseed <group>``: a group at this depth gets its own section."""
+
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "api" / "cli-reference.md"
 
 HEADER = """# Command reference
@@ -94,7 +97,7 @@ def render() -> str:
     """The reference page as the installed commands describe themselves."""
     blocks = [HEADER.strip()]
     for path, command, is_group in iter_commands():
-        level = "##" if len(path) <= 2 and is_group else "###"
+        level = "##" if len(path) <= _GROUP_DEPTH and is_group else "###"
         blocks.append(f"{level} `{' '.join(path)}`")
         help_text = (command.help or "").split("\f")[0].strip()
         if help_text:

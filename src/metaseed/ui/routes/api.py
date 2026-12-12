@@ -168,7 +168,7 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
             results = []
 
             def validate_recursive(node: TreeNode) -> None:
-                errors = []
+                errors: list[dict[str, str]] = []
                 if node.instance:
                     data = data_with_children(node, facade)
                     validation_errors = validate_entity(
@@ -177,13 +177,10 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
                         profile=facade.profile,
                         version=facade.version,
                     )
-                    for err in validation_errors:
-                        errors.append(
-                            {
-                                "field": err.field,
-                                "message": err.message,
-                            }
-                        )
+                    errors.extend(
+                        {"field": err.field, "message": err.message}
+                        for err in validation_errors
+                    )
 
                 results.append(
                     {

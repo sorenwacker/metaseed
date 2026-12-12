@@ -107,8 +107,8 @@ def export_values(
     for name, value in values.items():
         if name in taxon_fields and value not in (None, ""):
             number = taxon_number(value)
-            if number is None:
-                continue
-            value = number
+            if number is not None:
+                out[name] = number
+            continue
         out[name] = value
     return out
