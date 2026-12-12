@@ -60,7 +60,8 @@ class ProfileFacade(EntityGraph):
 
     def __dir__(self: Self) -> list[str]:
         """Enable tab completion for entities."""
-        return list(self._entities.keys()) + [
+        return [
+            *list(self._entities.keys()),
             "profile",
             "version",
             "entities",

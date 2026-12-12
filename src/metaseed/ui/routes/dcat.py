@@ -41,11 +41,10 @@ def missing_notice(missing: list[str]) -> str:
     """The sentence naming what the record lacks; empty when it lacks nothing."""
     if not missing:
         return ""
-    notice = (
+    return (
         f"This record lacks {' and '.join(missing)}, which DCAT-AP requires of a "
         "dataset. Set them under Edit catalog metadata."
     )
-    return notice
 
 
 def _build_card(state: AppState) -> tuple[DcatDataset, str, str]:

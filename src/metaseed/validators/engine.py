@@ -808,9 +808,10 @@ def build_engine_for_entity(
     engine = ValidationEngine()
     entity_found = False
 
-    if profile_spec is not None:
-        if entity.lower() in [e.lower() for e in profile_spec.entities]:
-            entity_found = True
+    if profile_spec is not None and entity.lower() in [
+        e.lower() for e in profile_spec.entities
+    ]:
+        entity_found = True
 
     if entity_spec is not None:
         entity_found = True

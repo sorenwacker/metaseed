@@ -360,7 +360,7 @@ def register_table_routes(  # noqa: C901
 
         rows = format_table_rows(items)
 
-        response = templates.TemplateResponse(
+        return templates.TemplateResponse(
             request,
             "partials/table.html",
             {
@@ -386,7 +386,6 @@ def register_table_routes(  # noqa: C901
                 },
             },
         )
-        return response
 
     @app.post(
         "/table/{parent_entity_type}/{field_name}/paste", response_class=HTMLResponse

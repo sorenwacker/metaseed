@@ -148,10 +148,7 @@ def to_graph(  # noqa: C901
                 unique_id_to_vis_id[str(id_value)] = vis_id
 
         # Get label
-        if helper:
-            label = helper.get_label(node.instance)
-        else:
-            label = node.label
+        label = helper.get_label(node.instance) if helper else node.label
 
         tooltip = build_tooltip(node.entity_type, label, entity_data)
 

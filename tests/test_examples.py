@@ -52,12 +52,10 @@ def get_all_example_files() -> list[tuple[str, str, Path]]:
     Returns:
         List of (profile_name, version, file_path) tuples.
     """
-    examples = [
+    return [
         (path.parent.parent.name, path.parent.name, path)
         for path in shipped_example_files()
     ]
-
-    return examples
 
 
 def get_all_inline_examples() -> list[tuple[str, str, str, dict]]:
