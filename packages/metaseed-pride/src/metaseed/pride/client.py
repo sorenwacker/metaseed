@@ -21,6 +21,9 @@ except (
 
 from metaseed._http import request_json
 
+MAX_PAGES = 10_000
+"""A safety net against an endpoint that never shrinks the batch."""
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -109,7 +112,7 @@ class PrideClient:
             files.extend(batch)
             # A short (or empty) page is the last one. Cap pages as a safety net
             # against an endpoint that never shrinks the batch.
-            if len(batch) < page_size or page >= 10_000:
+            if len(batch) < page_size or page >= MAX_PAGES:
                 break
             page += 1
         return files

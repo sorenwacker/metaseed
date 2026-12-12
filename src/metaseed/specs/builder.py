@@ -218,7 +218,7 @@ def _name_states_an_identifier(name: str) -> bool:
     if any(lowered.endswith(f"_{hint}") for hint in _IDENTIFIER_NAME_HINTS):
         return True
     # camelCase identifiers such as Darwin Core's `locationID`.
-    return len(name) > 2 and name.endswith("ID")
+    return name.endswith("ID") and name != "ID"
 
 
 def validate_field_name(name: str) -> str | None:

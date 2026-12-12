@@ -21,6 +21,7 @@ current import scope.
 
 from __future__ import annotations
 
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 from metaseed.api.client import MetaseedClient
@@ -79,7 +80,7 @@ def _assays(client: SeekClient, study_id: str) -> list[dict[str, Any]]:
     try:
         data = client.get(f"/studies/{study_id}/assays").get("data", [])
     except SeekApiError as exc:
-        if 400 <= exc.status_code < 500:
+        if HTTPStatus.BAD_REQUEST <= exc.status_code < HTTPStatus.INTERNAL_SERVER_ERROR:
             return []
         raise
     return data if isinstance(data, list) else []
@@ -103,7 +104,7 @@ def _observation_units(client: SeekClient, study_id: str) -> list[dict[str, Any]
         # A 4xx means the instance has no ISA-JSON observation-unit route — degrade
         # to "no observation units". Any other status (5xx) or a connect/timeout
         # error is a real failure and must not masquerade as an empty study.
-        if 400 <= exc.status_code < 500:
+        if HTTPStatus.BAD_REQUEST <= exc.status_code < HTTPStatus.INTERNAL_SERVER_ERROR:
             return []
         raise
     return data if isinstance(data, list) else []
@@ -240,7 +241,7 @@ def _study_type_samples(client: SeekClient, study_id: str) -> list[tuple[str, bo
     try:
         rows = client.get(f"/studies/{study_id}/sample_types").get("data", [])
     except SeekApiError as exc:
-        if 400 <= exc.status_code < 500:
+        if HTTPStatus.BAD_REQUEST <= exc.status_code < HTTPStatus.INTERNAL_SERVER_ERROR:
             return []
         raise
     found: list[tuple[str, bool]] = []

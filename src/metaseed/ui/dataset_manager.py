@@ -27,6 +27,7 @@ from metaseed.repositories.dataset_repository import (
     DatasetData,
     DatasetInfo,
     DatasetRepository,
+    validate_dataset_name,
 )
 from metaseed.repositories.filesystem_dataset import (
     FilesystemDatasetRepository,
@@ -116,7 +117,7 @@ class DatasetManager:
             label = self._state.entity_tree[0].label
             if label and label != f"New {self._state.entity_tree[0].entity_type}":
                 name = re.sub(r"[^a-zA-Z0-9]+", "-", label).strip("-").lower()
-                if name and len(name) <= 64:
+                if validate_dataset_name(name) is None:
                     return name
         return "autosave"
 

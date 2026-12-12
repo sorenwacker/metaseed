@@ -6,6 +6,7 @@ injected for tests; otherwise one is opened per request.
 
 from __future__ import annotations
 
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 try:
@@ -79,7 +80,7 @@ class HubClient:
         else:
             with httpx.Client(timeout=self._timeout) as client:
                 response = client.request(method, url, headers=headers, **kwargs)
-        if response.status_code >= 400:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
             try:
                 detail = response.json().get("detail", response.text)
             except ValueError:
@@ -184,7 +185,7 @@ class HubClient:
             body["audience"] = audience
         response = self._request("POST", "/specs", json=body)
         row: dict[str, Any] = response.json()
-        return row, response.status_code == 201
+        return row, response.status_code == HTTPStatus.CREATED
 
     def delete_spec_draft(self, name: str, version: str) -> bool:
         """Delete the caller's own draft of ``name`` ``version``.
@@ -198,7 +199,7 @@ class HubClient:
         try:
             self._request("DELETE", f"/specs/{name}/{version}")
         except HubApiError as exc:
-            if exc.status_code == 404:
+            if exc.status_code == HTTPStatus.NOT_FOUND:
                 return False
             raise
         return True

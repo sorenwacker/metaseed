@@ -14,6 +14,7 @@ Submission chooses its service separately and deliberately.
 from __future__ import annotations
 
 import socket
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 try:
@@ -53,7 +54,7 @@ def _describe_failure(exc: Exception) -> str:
                 "ENA rejected the Webin credentials. Check the username is the "
                 "Webin-NNNNN account and the password was copied whole."
             )
-        if code >= 500:
+        if code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             return (
                 f"{host} is not answering right now (HTTP {code}). Try again "
                 "once it is back; the credentials were not judged."

@@ -20,6 +20,9 @@ from metaseed.specs.schema import (
     identifying_field,
 )
 
+_DESCRIPTION_WIDTH = 70
+"""Characters of a field description the help shows before cutting it."""
+
 __all__ = ["EntityHelper", "validate_ontology_term"]
 
 logger = logging.getLogger(__name__)
@@ -234,12 +237,14 @@ class EntityHelper:
         for f in self._spec.fields:
             if not f.reference:
                 continue
-            parts = f.reference.split(".", 1)
-            if len(parts) == 2:
-                refs[f.name] = (parts[0], parts[1])
-            else:
-                target = self._identifier_of(parts[0]) if self._identifier_of else None
-                refs[f.name] = (parts[0], target or "")
+            match f.reference.split(".", 1):
+                case [entity, target]:
+                    refs[f.name] = (entity, target)
+                case [entity]:
+                    identifier = (
+                        self._identifier_of(entity) if self._identifier_of else None
+                    )
+                    refs[f.name] = (entity, identifier or "")
         return refs
 
     @property
@@ -402,7 +407,9 @@ class EntityHelper:
         lines = [f"  {req} {f.name}: {type_str}"]
         if f.description:
             desc = (
-                f.description[:70] + "..." if len(f.description) > 70 else f.description
+                f.description[:_DESCRIPTION_WIDTH] + "..."
+                if len(f.description) > _DESCRIPTION_WIDTH
+                else f.description
             )
             lines.append(f"      {desc}")
         return lines

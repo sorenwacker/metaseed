@@ -31,7 +31,7 @@ def _unquote(cell: str) -> str:
     """A cell's value: ISA-Tab may enclose it in double quotes, a quote inside
     doubled (``""``)."""
     value = cell.strip()
-    if len(value) >= 2 and value[0] == value[-1] == '"':
+    if len(value) > 1 and value[0] == value[-1] == '"':
         return value[1:-1].replace('""', '"')
     return value
 
@@ -50,7 +50,7 @@ def read_rows(text: str) -> list[dict[str, str]]:
         One dict per data row, mapping (de-duplicated) header to cell value.
     """
     lines = _split_lines(text)
-    if len(lines) < 2:
+    if not lines[1:]:  # a header and no rows
         return []
     headers = _dedupe(_unquote(h) for h in lines[0].split(TAB))
     rows: list[dict[str, str]] = []
@@ -86,7 +86,7 @@ def _positional_rows(text: str) -> tuple[list[str], list[list[str]]]:
     raw order rather than a de-duplicated dict.
     """
     lines = _split_lines(text)
-    if len(lines) < 2:
+    if not lines[1:]:  # a header and no rows
         return [], []
     headers = [h.strip() for h in lines[0].split(TAB)]
     rows = [[c.strip() for c in line.split(TAB)] for line in lines[1:]]

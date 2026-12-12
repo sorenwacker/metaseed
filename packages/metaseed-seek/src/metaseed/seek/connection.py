@@ -12,6 +12,7 @@ than a shared "check the URL and the key".
 from __future__ import annotations
 
 import socket
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
@@ -52,12 +53,12 @@ def describe_failure(exc: Exception, url: str) -> str:
     if code is not None:
         if code in (401, 403):
             return "SEEK rejected the API key. Check it was copied whole and has not expired."
-        if code >= 500:
+        if code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             return (
                 f"{host} is not serving SEEK right now (HTTP {code}). The instance "
                 "or the proxy in front of it is down; try again once it is back."
             )
-        if code == 404:
+        if code == HTTPStatus.NOT_FOUND:
             return (
                 f"{host} answered, but not as a SEEK API. Give the instance's base "
                 "URL, without /api or a path."

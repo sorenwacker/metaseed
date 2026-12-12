@@ -31,6 +31,9 @@ import yaml
 from metaseed.specs.spec_yaml import load_spec_yaml
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 
+_SEMVER_PARTS = 3
+"""MAJOR.MINOR.PATCH."""
+
 RULE_CONFORMING = "already MAJOR.MINOR or MAJOR.MINOR.PATCH"
 RULE_QUOTED = "quoted the value (YAML parsed it as a number, not a string)"
 RULE_STRIPPED_V = "stripped the leading 'v'"
@@ -152,8 +155,8 @@ def normalize_profile_version(value: str) -> NormalizedVersion:
     if len(components) == 1:
         components.append("0")
         rules.append(RULE_ADDED_MINOR)
-    elif len(components) > 3:
-        components = components[:3]
+    elif len(components) > _SEMVER_PARTS:
+        components = components[:_SEMVER_PARTS]
         lossy = True
         rules.append(RULE_TRUNCATED)
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 from metaseed.repositories.dataset_repository import (
@@ -327,7 +328,7 @@ def source_did_not_answer(exc: Exception) -> bool:
     if isinstance(exc, transport_error):
         return True
     status = getattr(getattr(exc, "response", None), "status_code", None)
-    return isinstance(status, int) and status >= 500
+    return isinstance(status, int) and status >= HTTPStatus.INTERNAL_SERVER_ERROR
 
 
 def import_as_new_dataset(state: AppState, profile: str, value: str) -> dict[str, Any]:

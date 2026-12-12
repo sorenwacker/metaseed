@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import urllib.parse
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, cast
 
 import httpx
@@ -73,7 +74,7 @@ def _make_request(
             return cast("dict[str, Any]", response.json())
     except httpx.HTTPStatusError as e:
         logger.warning("OLS4 API error: %s %s", e.response.status_code, e.response.text)
-        if e.response.status_code >= 500:
+        if e.response.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             raise TermSourceUnavailableError(
                 f"OLS returned {e.response.status_code} for {endpoint}"
             ) from e

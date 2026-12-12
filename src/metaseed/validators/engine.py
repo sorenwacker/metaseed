@@ -268,10 +268,11 @@ def _parse_comparison(condition: str | None) -> tuple[str, str] | None:
         return None
     if ">=" not in condition and "<=" not in condition:
         return None
-    parts = condition.replace(">=", " ").replace("<=", " ").split()
-    if len(parts) != 2:
-        return None
-    return (parts[1], parts[0]) if ">=" in condition else (parts[0], parts[1])
+    match condition.replace(">=", " ").replace("<=", " ").split():
+        case [left, right]:
+            return (right, left) if ">=" in condition else (left, right)
+        case _:
+            return None
 
 
 def _range_rule(

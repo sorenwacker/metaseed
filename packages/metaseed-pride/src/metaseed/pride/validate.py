@@ -14,6 +14,9 @@ from typing import TYPE_CHECKING, Any
 from metaseed.validators.base import ValidationError
 from metaseed.validators.cv import validate_cv_terms
 
+_FILE_TYPE = 2
+"""The file_type column of an FME row: file_id, file_type, file_path."""
+
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
     from metaseed.services.term_check import TermSource
@@ -106,9 +109,9 @@ def _parse_submission(text: str) -> tuple[dict[str, list[str]], list[list[str]]]
     files: list[list[str]] = []
     for line in text.splitlines():
         if line.startswith("MTD\t"):
-            parts = line.split("\t", 2)
-            if len(parts) == 3:
-                mtd.setdefault(parts[1], []).append(parts[2])
+            match line.split("\t", 2):
+                case [_, key, value]:
+                    mtd.setdefault(key, []).append(value)
         elif line.startswith("FME\t"):
             files.append(line.split("\t"))
     return mtd, files
@@ -174,9 +177,9 @@ def validate_submission(client: MetaseedClient) -> list[ValidationError]:
     # per-row validity loop needs rows to exist — the presence rules fire
     # precisely when the section is empty or absent, which is the emptiest
     # possible mapping and must not pass the rules the docstring promises.
-    file_types = [row[2] for row in files if len(row) >= 3]
+    file_types = [row[_FILE_TYPE] for row in files if len(row) > _FILE_TYPE]
     for row in files:
-        ftype = row[2] if len(row) >= 3 else ""
+        ftype = row[_FILE_TYPE] if len(row) > _FILE_TYPE else ""
         if ftype not in _VALID_FILE_TYPES:
             errors.append(_err(f"invalid file_type '{ftype}' in file mapping"))
     if "RAW" not in file_types:

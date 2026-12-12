@@ -11,6 +11,11 @@ from typing import TYPE_CHECKING, Any
 
 from metaseed.engine.node import EntityNode
 
+_LIST_SHOWN_INLINE = 3
+"""A list this long or shorter is shown in a tooltip; a longer one as a count."""
+_TOOLTIP_FIELDS = 8
+"""Fields a tooltip lists before it cuts off."""
+
 if TYPE_CHECKING:
     from metaseed.engine.helper import EntityHelper
     from metaseed.engine.store import EntityStore
@@ -107,7 +112,7 @@ def to_graph(  # noqa: C901 - complexity 41, split in #629
         if isinstance(value, list):
             if not value:
                 return ""
-            if len(value) <= 3:
+            if len(value) <= _LIST_SHOWN_INLINE:
                 return ", ".join(str(v) for v in value)
             return f"{len(value)} items"
         if isinstance(value, dict):
@@ -121,7 +126,7 @@ def to_graph(  # noqa: C901 - complexity 41, split in #629
         lines = [f"{entity_type}: {label}"]
         shown = 0
         for key, value in data.items():
-            if shown >= 8:
+            if shown >= _TOOLTIP_FIELDS:
                 lines.append("...")
                 break
             formatted = format_value(value)

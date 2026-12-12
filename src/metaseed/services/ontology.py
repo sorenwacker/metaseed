@@ -34,6 +34,7 @@ import re
 import time
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from typing import Any, Self, cast
 from urllib.parse import quote
 
@@ -480,7 +481,7 @@ class OntologyService:
                 response.raise_for_status()
                 data = response.json()
         except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
+            if e.response.status_code == HTTPStatus.NOT_FOUND:
                 logger.debug("Term not found: %s", term_id)
                 self._set_cached(cache_key, None)
                 return None
@@ -633,7 +634,7 @@ class OntologyService:
             # empty list and a 200. Reading it as "not beneath" would call
             # every Crop Ontology value wrong, which is the whole failure this
             # check is built to avoid.
-            if e.response.status_code != 404:
+            if e.response.status_code != HTTPStatus.NOT_FOUND:
                 logger.warning("OLS4 ancestor lookup error: %s", e)
             return None
         except httpx.RequestError as e:
@@ -693,10 +694,10 @@ class OntologyService:
         except httpx.HTTPError:
             return None
 
-        if response.status_code == 404:
+        if response.status_code == HTTPStatus.NOT_FOUND:
             self._set_cached(cache_key, False)
             return False
-        if response.status_code >= 400:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
             return None
 
         self._set_cached(cache_key, True)

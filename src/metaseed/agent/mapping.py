@@ -14,6 +14,9 @@ from pydantic import BaseModel, Field
 
 from metaseed.specs.schema import EntitySpec
 
+_WORD_OVERLAP = 0.5
+"""Share of words two column names must have in common to count as similar."""
+
 
 class FieldMapping(BaseModel):
     """Mapping from a source column to an entity field.
@@ -124,7 +127,7 @@ def compute_similarity(name1: str, name2: str) -> float:
     words2 = set(norm2.split())
     if words1 and words2:
         overlap = len(words1 & words2) / max(len(words1), len(words2))
-        if overlap > 0.5:
+        if overlap > _WORD_OVERLAP:
             return 0.7 + (overlap * 0.2)
 
     # Fuzzy match
