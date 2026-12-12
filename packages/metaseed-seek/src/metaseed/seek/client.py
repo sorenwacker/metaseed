@@ -311,8 +311,10 @@ class SeekClient:
 
         The index leaves nested types out, so types are read by id, from 1 to
         the highest indexed id and on until ``_TYPE_SCAN_GAP`` ids past the last
-        type found answer nothing, ``_TYPE_SCAN_WORKERS`` ids at a time. Each entry is ``{id, title, supported_type, attributes}``, an
-        attribute ``{title, type, vocabulary_id, linked_id}``.
+        type found answer nothing, ``_TYPE_SCAN_WORKERS`` ids at a time. Each
+        entry is ``{id, title, supported_type, enabled, attributes}``, an
+        attribute ``{title, type, vocabulary_id, linked_id, pid}``; SEEK
+        identifies a FAIR Data Station type by its attributes' PIDs.
         """
         indexed = [int(i) for i in self.extended_metadata_type_ids().values()]
         highest = max(indexed, default=0)
@@ -345,12 +347,14 @@ class SeekClient:
             "id": str(data.get("id", type_id)),
             "title": attributes.get("title"),
             "supported_type": attributes.get("supported_type"),
+            "enabled": bool(attributes.get("enabled", True)),
             "attributes": [
                 {
                     "title": a.get("title"),
                     "type": (a.get("sample_attribute_type") or {}).get("title"),
                     "vocabulary_id": a.get("sample_controlled_vocab_id"),
                     "linked_id": a.get("linked_extended_metadata_type_id"),
+                    "pid": a.get("pid"),
                 }
                 for a in attributes.get("extended_metadata_attributes") or []
             ],

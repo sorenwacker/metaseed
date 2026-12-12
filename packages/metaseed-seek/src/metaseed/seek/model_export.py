@@ -457,51 +457,83 @@ def type_states(
 
 @dataclass(frozen=True)
 class FairDataStationType:
-    """A flat type SEEK built from the profile's FAIR Data Station file (#529)."""
+    """A flat type SEEK built from a FAIR Data Station file, which the sync fills.
 
+    ``found_by`` is ``"attributes"`` when the type's attribute PIDs are exactly
+    those the profile's model .ttl gives its level, whatever its title (#607),
+    and ``"title"`` when only its title is the profile's (#529).
+    """
+
+    level: str
     title: str
-    type_ids: tuple[str, ...]
+    type_id: str
+    found_by: str
 
 
 def fair_data_station_types(
     profile: ProfileSpec, instance: Instance
 ) -> list[FairDataStationType]:
-    """The FAIR Data Station types of the profile and version the instance holds.
+    """The FAIR Data Station type the sync fills for each level, if any.
 
     Uploading the model .ttl makes SEEK build one flat type per ISA level,
-    titled ``FDS <Level> - <profile> <version>``. The sync fills that type for
-    a Study or Assay entity that names a type when no type of the entity's own
-    title is on the instance (:func:`metaseed.seek.metadata.extended_metadata_for`),
-    so only the levels of such entities are looked up.
+    titled ``FDS <Level> - <profile> <version>``, unless a type of that level
+    with the same attribute PIDs is installed: SEEK then reuses that one, under
+    its own title, and creates none (#607). So a type is found the way SEEK
+    finds it, by an enabled type of the level whose PIDs are exactly the
+    level's; of several, the one of the profile's title, else the newest.
+    Where none has those PIDs, a type of the profile's title is used, as one
+    uploaded from an earlier version of the file. Only the levels of entities
+    that name a type are looked up: the sync falls back to these types for
+    such an entity when no type of its own title is installed
+    (:func:`metaseed.seek.metadata.extended_metadata_for`).
 
     Args:
         profile: The profile whose types the instance may hold.
         instance: What :func:`read_instance` read from the connected SEEK.
 
     Returns:
-        Each such type found, top level first, with the ids of the instance's
-        types of that title.
+        One type per level found, top level first.
     """
+    from metaseed.seek.fairds import level_property_iris
+
     levels = {
         _metadata_level(name, entity)
         for name, entity in profile.entities.items()
         if entity.seek is not None and entity.seek.extended_metadata
     }
+    wanted_pids = level_property_iris(profile)
     found: list[FairDataStationType] = []
     for level in _METADATA_LEVELS:
         if level not in levels:
             continue
         title = fair_ds_extended_metadata_title(level, profile.name, profile.version)
-        ids = sorted(
-            (
-                str(t["id"])
-                for t in instance.types
-                if t["title"] == title and t["supported_type"] == level
-            ),
-            key=int,
+        of_level = sorted(
+            (t for t in instance.types if t["supported_type"] == level),
+            key=lambda t: int(t["id"]),
         )
-        if ids:
-            found.append(FairDataStationType(title, tuple(ids)))
+        pids = wanted_pids.get(level)
+        by_attributes = [
+            t
+            for t in of_level
+            if pids
+            and t.get("enabled", True)
+            and {a.get("pid") for a in t["attributes"]} == pids
+        ]
+        if by_attributes:
+            chosen = next(
+                (t for t in by_attributes if t["title"] == title), by_attributes[-1]
+            )
+            found.append(
+                FairDataStationType(
+                    level, chosen["title"], str(chosen["id"]), "attributes"
+                )
+            )
+            continue
+        titled = [t for t in of_level if t["title"] == title]
+        if titled:
+            found.append(
+                FairDataStationType(level, title, str(titled[-1]["id"]), "title")
+            )
     return found
 
 
@@ -509,15 +541,30 @@ def matching_type_ids(profile: ProfileSpec, client: InstanceReader) -> dict[str,
     """Study and Assay type title -> the id of the instance's type that matches.
 
     SEEK keeps several types of one title; the sync fills the one whose
-    attributes are the profile's (#527). A title with no matching type is left
-    out, and so is every title when the profile's types cannot be built.
+    attributes are the profile's (#527). The FAIR Data Station type found for
+    a level (:func:`fair_data_station_types`) is given under the title the sync
+    falls back to, ``FDS <Level> - <profile> <version>``, whatever its own
+    title. A title with no matching type is left out, and so are the
+    profile's own titles when its types cannot be built.
     """
     try:
         definitions = type_definitions(profile)
     except ModelExportError:
-        return {}
-    return {
-        state.definition.title: state.type_id
-        for state in type_states(definitions, read_instance(client, definitions))
-        if state.type_id is not None and not state.definition.nested
+        definitions = []
+    instance = read_instance(client, definitions)
+    # The FAIR Data Station type found for a level goes under the title the
+    # sync falls back to, whatever its own title on the instance (#607).
+    ids = {
+        fair_ds_extended_metadata_title(t.level, profile.name, profile.version): (
+            t.type_id
+        )
+        for t in fair_data_station_types(profile, instance)
     }
+    ids.update(
+        {
+            state.definition.title: state.type_id
+            for state in type_states(definitions, instance)
+            if state.type_id is not None and not state.definition.nested
+        }
+    )
+    return ids

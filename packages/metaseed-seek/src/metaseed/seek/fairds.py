@@ -56,7 +56,7 @@ from metaseed.specs.taxon import export_values
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
-    from metaseed.specs.schema import EntityDefSpec, FieldSpec, ProfileSpec
+    from metaseed.specs.schema import FieldSpec, ProfileSpec
 
 # Core fields emitted as native schema.org triples (or the identifier), so they
 # do not get a property definition of their own.
@@ -184,12 +184,7 @@ def _emit_skeleton_instances(graph: Graph, profile: ProfileSpec) -> None:
     need attributes there too (#521). A level no entity fills is still emitted,
     empty, so the chain SEEK walks positionally stays intact.
     """
-    by_level: dict[str, list[EntityDefSpec]] = {}
-    for name, entity in profile.entities.items():
-        role = entity.seek.role if entity.seek else None
-        level = entity_jerm_class(name, role, entity.ontology_term)
-        if level in _EXTENDED_METADATA_LEVELS:
-            by_level.setdefault(level, []).append(entity)
+    by_level = _level_field_names(profile)
 
     parent: URIRef | None = None
     path = ""
@@ -215,13 +210,42 @@ def _emit_skeleton_instances(graph: Graph, profile: ProfileSpec) -> None:
         )
         if parent is not None:
             graph.add((parent, JERM.hasPart, uri))
-        for entity in by_level.get(level, []):
-            for field in entity.fields:
-                if is_seek_attribute(field):
-                    # A graph holds a triple once, so a name two entities
-                    # share stays one attribute.
-                    graph.add((uri, URIRef(property_uri(field.name)), Literal("")))
+        for name in by_level.get(level, []):
+            graph.add((uri, URIRef(property_uri(name)), Literal("")))
         parent = uri
+
+
+def _level_field_names(profile: ProfileSpec) -> dict[str, list[str]]:
+    """ISA level -> the SEEK fields of every entity of that level, each name once.
+
+    A name two entities of one level share is one attribute of the level's type.
+    """
+    by_level: dict[str, list[str]] = {}
+    for name, entity in profile.entities.items():
+        role = entity.seek.role if entity.seek else None
+        level = entity_jerm_class(name, role, entity.ontology_term)
+        if level not in _EXTENDED_METADATA_LEVELS:
+            continue
+        names = by_level.setdefault(level, [])
+        for field in entity.fields:
+            if is_seek_attribute(field) and field.name not in names:
+                names.append(field.name)
+    return by_level
+
+
+def level_property_iris(profile: ProfileSpec) -> dict[str, frozenset[str]]:
+    """ISA level -> the property IRIs the model .ttl gives that level's type.
+
+    SEEK builds a type from them, one attribute each with the IRI as its PID,
+    and identifies the type by those PIDs (#607): a type of the level with
+    exactly these PIDs is the one SEEK reuses for the profile's file.
+    A level with no field is left out.
+    """
+    return {
+        level: frozenset(property_uri(name) for name in names)
+        for level, names in _level_field_names(profile).items()
+        if names
+    }
 
 
 # Default id-prefix per JERM role (for readable URIs).

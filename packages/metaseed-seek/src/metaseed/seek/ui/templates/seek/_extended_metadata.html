@@ -39,9 +39,10 @@
 {% if fds_types %}
 <div class="muted" style="font-size:0.8rem; margin-top:0.4rem;" data-testid="seek-emt-fds">
     FAIR Data Station types of this profile and version on this SEEK:
-    {% for t in fds_types %}{{ t.title }} (id {{ t.type_ids | join(", id ") }}){% if not loop.last %}; {% endif %}{% endfor %}.
-    SEEK built them from the .ttl below, flat, every attribute a String. For a Study or Assay entity while no
-    type of the entity's own title is on this SEEK, the sync fills the one of its level, by field name.
+    {% for t in fds_types %}{{ t.level }}: {{ t.title }} (id {{ t.type_id }}), found by its {{ t.found_by }}{% if not loop.last %}; {% endif %}{% endfor %}.
+    SEEK built them from a .ttl, flat, every attribute a String, and reuses a type whose attributes match
+    the file's, under that type's own title. For a Study or Assay entity while no type of the entity's own
+    title is on this SEEK, the sync fills the one of its level, by field name.
 </div>
 {% endif %}
 {% if without_type %}
