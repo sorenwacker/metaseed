@@ -1145,3 +1145,16 @@ def test_two_studies_do_not_share_a_data_file_title() -> None:
 
     titles = [c["title"] for kind, c in seek.calls if kind == "data_file"]
     assert len(set(titles)) == 2, titles
+
+
+class _BrokenSampleWrites(_FakeSeek):
+    def create_sample(self, **_kwargs: Any) -> str:
+        raise KeyError("data")
+
+
+def test_an_unexpected_failure_names_its_kind() -> None:
+    """``str(KeyError('data'))`` is ``'data'``, which told nobody anything (#645)."""
+    result = sync_dataset_to_seek(_BrokenSampleWrites(), _dataset(), project_id="1")
+
+    assert result.errors
+    assert all(message.startswith("KeyError: ") for _, message in result.errors)
