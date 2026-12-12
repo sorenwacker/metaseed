@@ -1,6 +1,6 @@
 # Dataset Repository Architecture
 
-The dataset repository provides a unified API for dataset storage operations, enabling metaseed-hub and other integrations to swap in custom storage backends (e.g., database) while the standalone metaseed uses filesystem storage.
+The dataset repository provides a unified API for dataset storage operations, so that a host application can swap in its own storage backend (for example a database) while the standalone metaseed uses filesystem storage.
 
 ## Overview
 
@@ -18,7 +18,7 @@ graph TB
 
     subgraph Repositories["Repository Implementations"]
         FSR[FilesystemDatasetRepository]
-        DBR[DatabaseDatasetRepository - Hub]
+        DBR[A host's own repository]
     end
 
     subgraph Storage["Storage Backends"]
@@ -143,19 +143,23 @@ manager = resolve_dataset_manager(app, state)
 info = manager.save_dataset("my-experiment")
 ```
 
-### metaseed-hub Integration (Custom Backend)
+### A host's own backend
 
-metaseed-hub swaps in a custom `DatasetRepository` by constructing a
+A host swaps in its own `DatasetRepository` by constructing a
 `DatasetManagerFactory` with it. The factory then hands out managers backed by
-that repository instead of the default filesystem store:
+that repository instead of the default filesystem store. The class below is a
+sketch of such a backend, not code from any project. metaseed-hub does not use
+a repository for datasets: it stores them on its own database models and calls
+only `AsyncDatasetRepository.validate_name`, so its dataset names follow the
+same rules (#479).
 
 ```python
 from metaseed.repositories import DatasetRepository, DatasetInfo, DatasetData
 from metaseed.ui.dataset_manager import DatasetManagerFactory
 
 
-class DatabaseDatasetRepository(DatasetRepository):
-    """Database-backed dataset storage for metaseed-hub."""
+class SqlDatasetRepository(DatasetRepository):
+    """A sketch of database-backed dataset storage."""
 
     def __init__(self, session):
         self._session = session
@@ -180,7 +184,7 @@ class DatabaseDatasetRepository(DatasetRepository):
 
 
 # Build a factory bound to the custom repository, then create managers from it.
-factory = DatasetManagerFactory(sync_repo=DatabaseDatasetRepository(session))
+factory = DatasetManagerFactory(sync_repo=SqlDatasetRepository(session))
 manager = factory.get_manager(state)
 ```
 
