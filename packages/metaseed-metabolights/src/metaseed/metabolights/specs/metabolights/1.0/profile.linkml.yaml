@@ -290,10 +290,20 @@ classes:
     description: An identified or annotated metabolite from the metabolite assignment file.
     attributes:
       database_identifier:
-        description: Identifier in external database (e.g., CHEBI:12345)
+        description: The compound's identifier in ChEBI (CHEBI:17790), HMDB (HMDB0000162) or LIPID MAPS (LMFA01010001); several are separated by ; or |. ChEBI is preferred.
         range: string
         examples:
         - value: CHEBI:17790
+      database:
+        description: The database the identifiers were taken from, as the MAF's database column names it
+        range: string
+        examples:
+        - value: ChEBI
+      database_version:
+        description: The release of that database
+        range: string
+        examples:
+        - value: '245'
       metabolite_identification:
         description: Name or identifier of the metabolite
         range: string
@@ -681,12 +691,12 @@ annotations:
       - Metabolite
       field: inchi
       pattern: ^InChI=.*$
-    - name: chebi_format
-      description: ChEBI ID must follow CHEBI pattern
+    - name: metabolite_identifier_format
+      description: Each metabolite identifier is a ChEBI, HMDB or LIPID MAPS identifier; several are separated by ; or |
       applies_to:
       - Metabolite
       field: database_identifier
-      pattern: ^CHEBI:[0-9]+$
+      pattern: '^(CHEBI:[0-9]+|HMDB[0-9]{5,7}|LM[A-Z]{2}[0-9]{4}[0-9A-Z]{4,6})( *[;|] *(CHEBI:[0-9]+|HMDB[0-9]{5,7}|LM[A-Z]{2}[0-9]{4}[0-9A-Z]{4,6}))*$'
     - name: doi_format
       description: DOI must follow standard format
       applies_to:

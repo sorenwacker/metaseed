@@ -64,6 +64,7 @@ MetaboLights' own records differ from the ISA model the profile follows in sever
 - **Assay files.** The web service's ISA-JSON can name an assay file differently from the file the study holds (MTBLS366, MTBLS6863). When a named file does not exist and the study's `i_Investigation.txt` lists as many assay files as the ISA-JSON has assays, the assay takes the name at the same position. An assay's samples are the `Sample Name` values of its `a_*.txt` file, since the ISA-JSON leaves them empty, and its identifier is the file name without `.txt`.
 - **Quoted cells.** ISA-Tab allows a value in double quotes (MTBLS8183 quotes every InChI); the reader removes them.
 - **MAF placeholders and decimal commas.** "unknown" and "-" mean no value and leave the field empty, except the compound's name. A retention time or m/z written with a decimal comma (MTBLS581: `0,468433333`) is read as the number. A DOI written as `doi:10...` is stored without the prefix.
+- **Metabolite identifiers from several databases.** A MAF's `database_identifier` may hold HMDB or LIPID MAPS identifiers as well as ChEBI ones, several to a cell; they are kept as written and checked by their prefix (see the [profile page](../profiles/metabolights.md#metabolite-identifiers)). The `database` and `database_version` columns are kept as written (#561).
 - **Contact e-mail addresses** are withheld by the public web service, so an imported contact has none, and validation reports it.
 
 The live tests (`-m network`) import MTBLS1, MTBLS8183 and MTBLS366 and require the result to pass the profile apart from those e-mail addresses.
@@ -117,8 +118,8 @@ issues = validate_cv(client)   # [] when every CV accession resolves
 ```
 
 `validate_cv` collects the dataset's controlled-vocabulary accessions — each
-sample's `organism_term` and each identified metabolite's `database_identifier`
-(e.g. a ChEBI id) — and resolves them against OLS4 via the shared
+sample's `organism_term` and each ChEBI identifier in a metabolite's
+`database_identifier`, one by one when the value holds several — and resolves them against OLS4. HMDB and LIPID MAPS identifiers are not looked up: OLS4 does not hold those databases via the shared
 `OntologyService`, returning a `ValidationError` (rule `cv_compliance`) per
 accession that does not exist. A transient OLS4 outage fails open. Pass
 `service=` to inject a stub in tests.

@@ -95,6 +95,14 @@ erDiagram
     Assay ||--o{ Metabolite : metabolites
 ```
 
+## Metabolite identifiers
+
+`Metabolite.database_identifier` holds one or more identifiers of the compound in a public metabolite database. Each is a ChEBI (`CHEBI:17790`), HMDB (`HMDB0001844`) or LIPID MAPS (`LMFA01010001`) identifier, and several in one value are separated by `;` or `|`. ChEBI is MetaboLights' preferred database. The prefix tells which database an identifier belongs to, so the check does not read `database`: in a sample of 40 public studies on 2026-12-12, 29 of the 31 with identifiers left the MAF's `database` column empty, and the two that filled it named a spectral library (`NIST`) or held an HMDB identifier there (#561).
+
+A value that names no database fails the check: a placeholder such as `HMDB` without a number, a laboratory or vendor code, or a mass and retention-time code. KEGG (`C00031`), METLIN and PubChem identifiers fail too, because their form (a bare number, or a letter and digits) does not tell which database they belong to.
+
+`database` and `database_version` keep the MAF columns of the same names, the database and the release of it the identifiers were taken from, so an import keeps them and an export writes them back.
+
 ## Usage
 
 ```python

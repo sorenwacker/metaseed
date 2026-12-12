@@ -58,6 +58,18 @@ def test_read_metabolites_extracts_maf_rows():
     )
 
 
+def test_read_metabolites_keeps_the_database_columns():
+    """The MAF names the database and its release; an import kept neither (#561)."""
+    maf = (
+        "database_identifier\tmetabolite_identification\tdatabase\tdatabase_version\n"
+        "HMDB0000122\tglucose\tHMDB\t5.0\n"
+    )
+
+    (metabolite,) = read_metabolites(maf)
+
+    assert (metabolite["database"], metabolite["database_version"]) == ("HMDB", "5.0")
+
+
 def test_read_data_files_extracts_named_files():
     files = read_data_files(_read("a_*.txt"))
     # The assay file references at least one spectral data file, linked to a sample.

@@ -41,6 +41,28 @@ def test_cv_terms_collects_organism_and_metabolite_accessions():
     assert collected["Assay[0].metabolites[1].database_identifier"] == "CHEBI:0000000"
 
 
+def test_only_chebi_identifiers_are_looked_up_one_by_one():
+    """OLS4 holds ChEBI, not HMDB or LIPID MAPS; a cell may hold several (#561)."""
+    entities = [
+        {
+            "_type": "Assay",
+            "metabolites": [
+                {"database_identifier": "CHEBI:17234|HMDB0000122"},
+                {"database_identifier": "HMDB0001844;LMFA01010001"},
+                {"database_identifier": "CHEBI:15377; CHEBI:16236"},
+            ],
+        },
+    ]
+
+    collected = _cv_terms(entities)
+
+    assert collected == [
+        ("Assay[0].metabolites[0].database_identifier", "CHEBI:17234"),
+        ("Assay[0].metabolites[2].database_identifier", "CHEBI:15377"),
+        ("Assay[0].metabolites[2].database_identifier", "CHEBI:16236"),
+    ]
+
+
 def test_cv_terms_folds_child_node_metabolites():
     """Metabolites attached as child nodes (imported from a MAF) are collected.
 

@@ -188,6 +188,8 @@ _MAF_FIELDS = (
     "metabolite_identification",
     "mass_to_charge",
     "retention_time",
+    "database",
+    "database_version",
 )
 
 
