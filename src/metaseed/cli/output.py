@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Self
 import typer
 
 if TYPE_CHECKING:
-    from metaseed.validators.dataset import DatasetValidationResult
+    from metaseed.validators.dataset_types import DatasetValidationResult
 
 
 class ExitCode(IntEnum):
