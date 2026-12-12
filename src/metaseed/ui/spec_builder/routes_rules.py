@@ -6,7 +6,7 @@ Handles CRUD operations for validation rules within a specification.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -17,7 +17,7 @@ from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.predicates import render_predicate
 from metaseed.specs.schema import ValidationRuleSpec
 
-from .access import require_spec
+from .access import require_spec, spec_in_progress
 from .predicate_form import (
     OPERATORS,
     list_field_options,
@@ -139,10 +139,10 @@ def register_rule_routes(
 
     def _require_rule(builder: SpecBuilderState, idx: int) -> ValidationRuleSpec:
         """Get rule by index, raising HTTPException if not found."""
-        assert builder.spec is not None  # caller resolves via _require_spec
-        if idx < 0 or idx >= len(builder.spec.validation_rules):
+        spec = spec_in_progress(builder)
+        if idx < 0 or idx >= len(spec.validation_rules):
             raise HTTPException(status_code=404, detail="Rule not found")
-        return builder.spec.validation_rules[idx]
+        return spec.validation_rules[idx]
 
     def _rules_list_response(
         request: Request,
@@ -151,21 +151,21 @@ def register_rule_routes(
         success: bool = False,
     ) -> HTMLResponse:
         """Helper to return rules list template response."""
-        assert builder.spec is not None  # caller resolves via _require_spec
+        spec = spec_in_progress(builder)
         return templates.TemplateResponse(
             request,
             "spec_builder/partials/validation_rules_list.html",
             {
-                "rules": builder.spec.validation_rules,
+                "rules": spec.validation_rules,
                 # Rendered here rather than in the template: the one-line
                 # spelling is what a rule reads as, and it exists exactly once.
                 "predicates": {
                     index: render_predicate(rule.where)
-                    for index, rule in enumerate(builder.spec.validation_rules)
+                    for index, rule in enumerate(spec.validation_rules)
                     if rule.where is not None
                 },
                 "editing_rule_idx": builder.editing_rule_idx,
-                "entities": list(builder.spec.entities.keys()),
+                "entities": list(spec.entities.keys()),
                 "error": error,
                 "success": success,
             },
@@ -181,7 +181,7 @@ def register_rule_routes(
         typed_when: tuple[str, list[dict[str, object]]] | None = None,
     ) -> HTMLResponse:
         """Helper to return rule form template response."""
-        assert builder.spec is not None  # caller resolves via _require_spec
+        spec = spec_in_progress(builder)
         # On the error path the rows come back from what was posted, not from
         # the stored rule: a predicate is fiddly enough that losing the typing
         # to report one bad value would be worse than the mistake.
@@ -193,8 +193,8 @@ def register_rule_routes(
             {
                 "rule": rule,
                 "rule_idx": idx,
-                "entities": list(builder.spec.entities.keys()),
-                "list_fields": list_field_options(builder.spec),
+                "entities": list(spec.entities.keys()),
+                "list_fields": list_field_options(spec),
                 "operators": OPERATORS,
                 # None means the stored predicate nests deeper than rows can
                 # express: shown as its one-line spelling and left untouched
@@ -222,7 +222,7 @@ def register_rule_routes(
     ) -> HTMLResponse:
         """Add a new validation rule."""
         builder = _require_spec()
-        assert builder.spec is not None  # _require_spec guarantees spec is set
+        spec = spec_in_progress(builder)
 
         name = name.strip()
         if not name:
@@ -231,13 +231,11 @@ def register_rule_routes(
         # Through the builder, which refuses a duplicate rule name; appending
         # directly let the UI create two rules the library would reject.
         try:
-            SpecBuilder(builder.spec).add_rule(name, description="", applies_to="all")
+            SpecBuilder(spec).add_rule(name, description="", applies_to="all")
         except ValueError:
-            existing = next(
-                (r for r in builder.spec.validation_rules if r.name == name), None
-            )
+            existing = next((r for r in spec.validation_rules if r.name == name), None)
             if existing is not None:
-                idx = builder.spec.validation_rules.index(existing)
+                idx = spec.validation_rules.index(existing)
                 return _rule_form_response(
                     request,
                     builder,
@@ -246,8 +244,8 @@ def register_rule_routes(
                     error=f"A validation rule named '{name}' already exists.",
                 )
             raise
-        new_rule = builder.spec.validation_rules[-1]
-        builder.editing_rule_idx = len(builder.spec.validation_rules) - 1
+        new_rule = spec.validation_rules[-1]
+        builder.editing_rule_idx = len(spec.validation_rules) - 1
         builder.mark_changed()
 
         return _rule_form_response(request, builder, new_rule, builder.editing_rule_idx)
@@ -264,6 +262,13 @@ def register_rule_routes(
     async def update_validation_rule(
         request: Request,
         idx: int,
+        # Repeated fields: a missing one is a fresh empty list per request.
+        when_field: Annotated[list[str], Form(default_factory=list)],
+        when_op: Annotated[list[str], Form(default_factory=list)],
+        when_value: Annotated[list[str], Form(default_factory=list)],
+        where_field: Annotated[list[str], Form(default_factory=list)],
+        where_op: Annotated[list[str], Form(default_factory=list)],
+        where_value: Annotated[list[str], Form(default_factory=list)],
         name: str = Form(...),
         description: str = Form(""),
         rule_type: str = Form(""),
@@ -287,13 +292,7 @@ def register_rule_routes(
         where_keep: str = Form(""),
         when_join: str = Form("all"),
         when_keep: str = Form(""),
-        when_field: list[str] = Form([]),
-        when_op: list[str] = Form([]),
-        when_value: list[str] = Form([]),
         require: str = Form(""),
-        where_field: list[str] = Form([]),
-        where_op: list[str] = Form([]),
-        where_value: list[str] = Form([]),
     ) -> HTMLResponse:
         """Update a validation rule."""
         builder = _require_spec()
@@ -375,8 +374,8 @@ def register_rule_routes(
                     ],
                 ),
             )
-        assert builder.spec is not None  # _require_spec guarantees spec is set
-        builder.spec.validation_rules[idx] = updated
+        spec = spec_in_progress(builder)
+        spec.validation_rules[idx] = updated
 
         builder.editing_rule_idx = None
         builder.mark_changed()
@@ -389,8 +388,8 @@ def register_rule_routes(
         builder = _require_spec()
         _require_rule(builder, idx)  # Validate idx exists
 
-        assert builder.spec is not None  # _require_spec guarantees spec is set
-        del builder.spec.validation_rules[idx]
+        spec = spec_in_progress(builder)
+        del spec.validation_rules[idx]
         builder.editing_rule_idx = None
         builder.mark_changed()
 

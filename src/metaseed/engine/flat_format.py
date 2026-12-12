@@ -266,11 +266,11 @@ class FlatFormatReader:
             elif old_parent_id:
                 parent_entry = (node, old_parent_id, False)
 
-            return (node, id_for_index, old_node_id, parent_entry)
-
         except (ValidationError, ValueError, TypeError) as exc:
             on_skip(entity_data, f"it could not be created: {exc}")
             return None
+        else:
+            return (node, id_for_index, old_node_id, parent_entry)
 
     def _container_of(
         self: Self, child: EntityNode, candidates: list[EntityNode]

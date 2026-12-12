@@ -14,7 +14,7 @@ different links, which a profile-time projection cannot express.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeGuard
 
 from metaseed.seek.attribute_types import attribute_type_title, is_cv_field
 from metaseed.seek.payloads import isa_sample_attribute
@@ -76,8 +76,11 @@ def entity_level(entity: EntityDefSpec | None) -> str | None:
     return _TITLE_TAG_LEVELS[field.isa_tag] if field and field.isa_tag else None
 
 
-def is_template_bound(entity: EntityDefSpec | None) -> bool:
-    """Whether the entity's own fields are the Sample Type's columns."""
+def is_template_bound(entity: EntityDefSpec | None) -> TypeGuard[EntityDefSpec]:
+    """Whether the entity's own fields are the Sample Type's columns.
+
+    A ``TypeGuard``: a template-bound entity is never ``None``.
+    """
     return entity_level(entity) is not None
 
 
@@ -161,7 +164,6 @@ def sample_type_attribute_plans(
         # The entity's fields ARE the installed template's columns: nothing is
         # synthesized, the tagged fields supply the structural attributes, and
         # an untagged column takes the level's characteristic/comment tag.
-        assert entity is not None
         for field in entity.fields:
             if field.is_nested():
                 continue

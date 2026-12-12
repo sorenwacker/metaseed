@@ -6,7 +6,7 @@ Handles preview, export, import, save, and graph data operations.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from fastapi import APIRouter, HTTPException, Request, UploadFile
@@ -25,11 +25,20 @@ from metaseed.specs.spec_yaml import load_spec_yaml
 
 from ..helpers.spec_builder_helpers import spec_to_yaml
 from ..routes.explore import documentation_download
-from .access import require_spec
+from .access import require_spec, spec_in_progress
 
 if TYPE_CHECKING:
     from ..spec_persistence import SpecPersistence
     from .state import SpecBuilderState
+
+
+def _spec_mapping(data: object) -> dict[str, Any]:
+    """The parsed YAML as a mapping, or 400: a spec's root is always one."""
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=400, detail="Invalid YAML: root must be a mapping"
+        )
+    return data
 
 
 def _safe_filename(name: str) -> str:
@@ -107,8 +116,8 @@ def register_export_routes(  # noqa: C901
     async def preview_yaml(request: Request) -> HTMLResponse:
         """Get YAML preview of the current spec."""
         builder = _require_spec()
-        assert builder.spec is not None  # guaranteed by _require_spec
-        yaml_content = spec_to_yaml(builder.spec)
+        spec = spec_in_progress(builder)
+        yaml_content = spec_to_yaml(spec)
 
         return templates.TemplateResponse(
             request,
@@ -120,9 +129,9 @@ def register_export_routes(  # noqa: C901
     async def export_yaml(_request: Request) -> StreamingResponse:
         """Download the spec as a YAML file."""
         builder = _require_spec()
-        assert builder.spec is not None  # guaranteed by _require_spec
-        yaml_content = spec_to_yaml(builder.spec)
-        filename = f"{_safe_filename(builder.spec.name or '')}.yaml"
+        spec = spec_in_progress(builder)
+        yaml_content = spec_to_yaml(spec)
+        filename = f"{_safe_filename(spec.name or '')}.yaml"
 
         return StreamingResponse(
             iter([yaml_content]),
@@ -136,11 +145,11 @@ def register_export_routes(  # noqa: C901
         from metaseed.specs.linkml import to_linkml_yaml
 
         builder = _require_spec()
-        assert builder.spec is not None  # guaranteed by _require_spec
-        filename = f"{_safe_filename(builder.spec.name or '')}.linkml.yaml"
+        spec = spec_in_progress(builder)
+        filename = f"{_safe_filename(spec.name or '')}.linkml.yaml"
 
         return StreamingResponse(
-            iter([to_linkml_yaml(builder.spec)]),
+            iter([to_linkml_yaml(spec)]),
             media_type="application/x-yaml",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
@@ -149,14 +158,14 @@ def register_export_routes(  # noqa: C901
     async def export_documentation(format_type: str) -> Response:
         """Download the draft's documentation, as Markdown or an ``xlsx`` workbook."""
         builder = _require_spec()
-        assert builder.spec is not None  # guaranteed by _require_spec
-        return documentation_download(builder.spec, format_type)
+        spec = spec_in_progress(builder)
+        return documentation_download(spec, format_type)
 
     @router.post("/save", response_class=HTMLResponse)
     async def save_to_filesystem(request: Request) -> HTMLResponse:
         """Save the spec to the specs directory."""
         builder = _require_spec()
-        assert builder.spec is not None  # guaranteed by _require_spec
+        spec = spec_in_progress(builder)
 
         # Apply any included metadata from the form
         form_data = await request.form()
@@ -167,19 +176,19 @@ def register_export_routes(  # noqa: C901
             return value if isinstance(value, str) else None
 
         if name := _form_text("name"):
-            builder.spec.name = name.strip()
+            spec.name = name.strip()
         if version := _form_text("version"):
-            builder.spec.version = version.strip()
+            spec.version = version.strip()
         if display_name := _form_text("display_name"):
-            builder.spec.display_name = display_name.strip()
+            spec.display_name = display_name.strip()
         if description := _form_text("description"):
-            builder.spec.description = description.strip()
+            spec.description = description.strip()
         if root_entity := _form_text("root_entity"):
-            builder.spec.root_entity = root_entity.strip()
+            spec.root_entity = root_entity.strip()
         if ontology := _form_text("ontology"):
-            builder.spec.ontology = ontology.strip()
+            spec.ontology = ontology.strip()
 
-        if not builder.spec.name:
+        if not spec.name:
             return templates.TemplateResponse(
                 request,
                 "spec_builder/partials/save_result.html",
@@ -190,7 +199,7 @@ def register_export_routes(  # noqa: C901
             # Notes travel through the port with the spec: computing a path
             # from the returned location and writing beside it went around the
             # abstraction that decides where specs live at all.
-            saved_path = await persistence.save(builder.spec, notes=builder.notes)
+            saved_path = await persistence.save(spec, notes=builder.notes)
 
             builder.mark_saved()
             return templates.TemplateResponse(
@@ -235,13 +244,7 @@ def register_export_routes(  # noqa: C901
         try:
             content = await request.body()
             yaml_content = content.decode("utf-8")
-            data = load_spec_yaml(yaml_content)
-
-            if not isinstance(data, dict):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid YAML: root must be a mapping",
-                )
+            data = _spec_mapping(load_spec_yaml(yaml_content))
 
             # Parse into ProfileSpec
             spec = ProfileSpec.model_validate(data)
@@ -286,13 +289,7 @@ def register_export_routes(  # noqa: C901
         try:
             content = await file.read()
             yaml_content = content.decode("utf-8")
-            data = load_spec_yaml(yaml_content)
-
-            if not isinstance(data, dict):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid YAML: root must be a mapping",
-                )
+            data = _spec_mapping(load_spec_yaml(yaml_content))
 
             # Either format: metaseed's own, or a LinkML schema.
             spec = profile_from_document(data)

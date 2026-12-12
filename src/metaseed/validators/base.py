@@ -24,9 +24,7 @@ def has_value(data: dict[str, Any], field: str) -> bool:
         return False
     if isinstance(value, str) and value == "":
         return False
-    if isinstance(value, list) and len(value) == 0:
-        return False
-    return True
+    return not (isinstance(value, list) and len(value) == 0)
 
 
 @dataclass

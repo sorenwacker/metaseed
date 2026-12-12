@@ -8,7 +8,7 @@ synthesized in-process; nothing reads the user's spec directory.
 from __future__ import annotations
 
 import copy
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
@@ -713,7 +713,7 @@ class TestPredicateEdits:
         )
         return spec
 
-    LEAD = {"field": "role", "op": "==", "value": "lead"}
+    LEAD: ClassVar = {"field": "role", "op": "==", "value": "lead"}
 
     def test_adding_one_to_an_upper_bound_rejects_less(self) -> None:
         old = self._with_rule(max_items=1)

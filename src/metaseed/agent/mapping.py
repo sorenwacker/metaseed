@@ -97,8 +97,7 @@ def normalize_name(name: str) -> str:
     # Remove non-alphanumeric except spaces
     name = re.sub(r"[^a-zA-Z0-9\s]", "", name)
     # Normalize whitespace
-    name = " ".join(name.split()).lower()
-    return name
+    return " ".join(name.split()).lower()
 
 
 def compute_similarity(name1: str, name2: str) -> float:

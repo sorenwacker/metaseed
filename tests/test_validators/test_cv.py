@@ -10,6 +10,8 @@ the point of the port: this validator works against any adapter, and OLS is one.
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 import pytest
 
 from metaseed.validators.cv import validate_cv_terms
@@ -23,8 +25,8 @@ class _FakeService:
     must keep an unreachable service from flagging a dataset.
     """
 
-    KNOWN = {"MS:1000031", "CHEBI:17234"}
-    CARRIES = {"ms", "chebi"}
+    KNOWN: ClassVar = {"MS:1000031", "CHEBI:17234"}
+    CARRIES: ClassVar = {"ms", "chebi"}
 
     def __init__(self, *, outage: bool = False) -> None:
         self.outage = outage

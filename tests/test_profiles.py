@@ -168,9 +168,11 @@ class TestProfileFactoryEdgeCases:
     def test_get_default_profile_no_profiles_raises(self) -> None:
         """get_default_profile raises ValueError when no profiles available."""
         factory = ProfileFactory()
-        with patch.object(factory, "list_profiles", return_value=[]):
-            with pytest.raises(ValueError, match="No profiles available"):
-                factory.get_default_profile()
+        with (
+            patch.object(factory, "list_profiles", return_value=[]),
+            pytest.raises(ValueError, match="No profiles available"),
+        ):
+            factory.get_default_profile()
 
     def test_get_default_profile_without_miappe(self) -> None:
         """get_default_profile returns first profile when miappe not available."""
@@ -182,7 +184,9 @@ class TestProfileFactoryEdgeCases:
     def test_create_no_versions_raises(self) -> None:
         """create raises ValueError when profile has no versions."""
         factory = ProfileFactory()
-        with patch.object(factory, "list_profiles", return_value=["test-profile"]):
-            with patch.object(factory, "get_latest_version", return_value=None):
-                with pytest.raises(ValueError, match="No versions found"):
-                    factory.create("test-profile")
+        with (
+            patch.object(factory, "list_profiles", return_value=["test-profile"]),
+            patch.object(factory, "get_latest_version", return_value=None),
+            pytest.raises(ValueError, match="No versions found"),
+        ):
+            factory.create("test-profile")

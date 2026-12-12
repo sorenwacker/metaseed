@@ -19,6 +19,7 @@ from metaseed.ui.spec_builder.access import (
     entity_editor_response,
     require_entity,
     require_spec,
+    spec_in_progress,
 )
 
 if TYPE_CHECKING:
@@ -47,8 +48,8 @@ def register_field_routes(
 
     def _spec_builder(state: SpecBuilderState) -> SpecBuilder:
         """The library builder over the state's spec, which _require_spec set."""
-        assert state.spec is not None  # _require_spec guarantees it
-        return SpecBuilder(state.spec)
+        spec = spec_in_progress(state)
+        return SpecBuilder(spec)
 
     def _require_field(entity: EntityDefSpec, idx: int) -> FieldSpec:
         """Get field by index, raising HTTPException if not found."""
@@ -77,13 +78,13 @@ def register_field_routes(
     ) -> HTMLResponse:
         """Add a new field to an entity."""
         builder = _require_spec()
-        assert builder.spec is not None  # _require_spec guarantees spec is set
+        spec = spec_in_progress(builder)
         _require_entity(builder, entity_name)
         name = name.strip()
         try:
             # add_field also creates the parent identifier and target
             # back-reference for nested fields.
-            SpecBuilder.from_spec(builder.spec).add_field(
+            SpecBuilder.from_spec(spec).add_field(
                 entity_name, name, field_type, items=items.strip() or None
             )
         except ValueError as error:
@@ -91,7 +92,7 @@ def register_field_routes(
                 request, builder, entity_name, error=str(error)
             )
 
-        entity = builder.spec.entities[entity_name]
+        entity = spec.entities[entity_name]
         builder.editing_field_idx = next(
             i for i, f in enumerate(entity.fields) if f.name == name
         )

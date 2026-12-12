@@ -4,7 +4,7 @@ This module generates vis.js compatible graph data for visualizing
 differences between profile specifications.
 """
 
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
 from metaseed.specs.schema import FieldSpec, ValidationRuleSpec
 
@@ -39,7 +39,7 @@ class DiffVisualizer:
     # green on Added.
     # The font is the dark shade the stylesheet's badge text uses. The page
     # draws exactly what it is sent and keeps no colour table of its own.
-    COLORS = {
+    COLORS: ClassVar = {
         DiffType.UNCHANGED: {
             "background": "#c8e6c9",
             "border": "#4caf50",

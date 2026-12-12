@@ -85,25 +85,26 @@ def _get_entity_field_info(state: AppState, entity_type: str) -> dict[str, Any] 
     """
     try:
         facade = state.get_or_create_facade()
-        helper = facade.get_helper(entity_type)
-        if not helper:
-            return None
-
-        valid_fields = [f.name for f in helper._spec.fields]
-        required_fields = [f.name for f in helper._spec.fields if f.required]
-        field_types = {
-            f.name: (f.type.value if hasattr(f.type, "value") else str(f.type))
-            for f in helper._spec.fields
-        }
-
-        return {
-            "identifier_field": helper.identifier_field,
-            "valid_fields": valid_fields,
-            "required_fields": required_fields,
-            "field_types": field_types,
-        }
     except Exception:
+        # The profile could not be built: no field information to offer.
         return None
+    helper = facade.get_helper(entity_type)
+    if not helper:
+        return None
+
+    valid_fields = [f.name for f in helper._spec.fields]
+    required_fields = [f.name for f in helper._spec.fields if f.required]
+    field_types = {
+        f.name: (f.type.value if hasattr(f.type, "value") else str(f.type))
+        for f in helper._spec.fields
+    }
+
+    return {
+        "identifier_field": helper.identifier_field,
+        "valid_fields": valid_fields,
+        "required_fields": required_fields,
+        "field_types": field_types,
+    }
 
 
 def _creation_hints(state: AppState, entity_type: str) -> dict[str, Any] | None:
@@ -121,37 +122,38 @@ def _creation_hints(state: AppState, entity_type: str) -> dict[str, Any] | None:
     """
     try:
         facade = state.get_or_create_facade()
-        helper = facade.get_helper(entity_type)
-        if not helper:
-            return None
-
-        # child_fields, not nested_fields: the repository validates a
-        # parent-child pair against the spec's `owns:` markers, so a
-        # merely-nested type is advice the create call would reject.
-        children = sorted(set(helper.child_fields.values()))
-        consumers = []
-        for other in facade.entities:
-            other_helper = facade.get_helper(other)
-            if not other_helper:
-                continue
-            for field, (
-                target_type,
-                _target_field,
-            ) in other_helper.reference_fields.items():
-                if target_type == entity_type:
-                    consumers.append(f"{other}.{field}")
-
-        hints: dict[str, Any] = {}
-        if children:
-            hints["expected_children"] = children
-            hints["typical_next"] = (
-                f"Create {children[0]} entities with parent_id set to this entity"
-            )
-        if consumers:
-            hints["cross_ref_consumers"] = sorted(consumers)
-        return hints or None
     except Exception:
+        # The profile could not be built: no hints to offer.
         return None
+    helper = facade.get_helper(entity_type)
+    if not helper:
+        return None
+
+    # child_fields, not nested_fields: the repository validates a
+    # parent-child pair against the spec's `owns:` markers, so a
+    # merely-nested type is advice the create call would reject.
+    children = sorted(set(helper.child_fields.values()))
+    consumers = []
+    for other in facade.entities:
+        other_helper = facade.get_helper(other)
+        if not other_helper:
+            continue
+        for field, (
+            target_type,
+            _target_field,
+        ) in other_helper.reference_fields.items():
+            if target_type == entity_type:
+                consumers.append(f"{other}.{field}")
+
+    hints: dict[str, Any] = {}
+    if children:
+        hints["expected_children"] = children
+        hints["typical_next"] = (
+            f"Create {children[0]} entities with parent_id set to this entity"
+        )
+    if consumers:
+        hints["cross_ref_consumers"] = sorted(consumers)
+    return hints or None
 
 
 def _field_constraint_detail(

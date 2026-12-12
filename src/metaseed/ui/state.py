@@ -310,10 +310,7 @@ class AppState:
 
         # Create TreeNode wrapper for backward compatibility
         helper = facade.get_helper(entity_type)
-        if helper:
-            label = helper.get_label(entity_node.instance)
-        else:
-            label = entity_node.label
+        label = helper.get_label(entity_node.instance) if helper else entity_node.label
 
         node = TreeNode(
             id=entity_node.id,
@@ -373,10 +370,7 @@ class AppState:
 
         # Return TreeNode wrapper
         helper = facade.get_helper(entity_node.entity_type)
-        if helper:
-            label = helper.get_label(entity_node.instance)
-        else:
-            label = entity_node.label
+        label = helper.get_label(entity_node.instance) if helper else entity_node.label
 
         return TreeNode(
             id=entity_node.id,

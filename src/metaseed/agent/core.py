@@ -500,55 +500,70 @@ class ExtractionContext:
                     )
                 )
 
-            if constraints.pattern and isinstance(value, str):
-                if not _pattern_matches(constraints.pattern, value):
-                    errors.append(
-                        ValidationIssue(
-                            field=field_spec.name,
-                            message=f"Value does not match pattern: {constraints.pattern}",
-                            value=value,
-                        )
+            if (
+                constraints.pattern
+                and isinstance(value, str)
+                and not _pattern_matches(constraints.pattern, value)
+            ):
+                errors.append(
+                    ValidationIssue(
+                        field=field_spec.name,
+                        message=f"Value does not match pattern: {constraints.pattern}",
+                        value=value,
                     )
+                )
 
-            if constraints.min_length is not None and isinstance(value, str):
-                if len(value) < constraints.min_length:
-                    errors.append(
-                        ValidationIssue(
-                            field=field_spec.name,
-                            message=f"Value must be at least {constraints.min_length} characters",
-                            value=value,
-                        )
+            if (
+                constraints.min_length is not None
+                and isinstance(value, str)
+                and len(value) < constraints.min_length
+            ):
+                errors.append(
+                    ValidationIssue(
+                        field=field_spec.name,
+                        message=f"Value must be at least {constraints.min_length} characters",
+                        value=value,
                     )
+                )
 
-            if constraints.max_length is not None and isinstance(value, str):
-                if len(value) > constraints.max_length:
-                    errors.append(
-                        ValidationIssue(
-                            field=field_spec.name,
-                            message=f"Value must be at most {constraints.max_length} characters",
-                            value=value,
-                        )
+            if (
+                constraints.max_length is not None
+                and isinstance(value, str)
+                and len(value) > constraints.max_length
+            ):
+                errors.append(
+                    ValidationIssue(
+                        field=field_spec.name,
+                        message=f"Value must be at most {constraints.max_length} characters",
+                        value=value,
                     )
+                )
 
-            if constraints.minimum is not None and isinstance(value, int | float):
-                if value < constraints.minimum:
-                    errors.append(
-                        ValidationIssue(
-                            field=field_spec.name,
-                            message=f"Value must be at least {constraints.minimum}",
-                            value=value,
-                        )
+            if (
+                constraints.minimum is not None
+                and isinstance(value, int | float)
+                and value < constraints.minimum
+            ):
+                errors.append(
+                    ValidationIssue(
+                        field=field_spec.name,
+                        message=f"Value must be at least {constraints.minimum}",
+                        value=value,
                     )
+                )
 
-            if constraints.maximum is not None and isinstance(value, int | float):
-                if value > constraints.maximum:
-                    errors.append(
-                        ValidationIssue(
-                            field=field_spec.name,
-                            message=f"Value must be at most {constraints.maximum}",
-                            value=value,
-                        )
+            if (
+                constraints.maximum is not None
+                and isinstance(value, int | float)
+                and value > constraints.maximum
+            ):
+                errors.append(
+                    ValidationIssue(
+                        field=field_spec.name,
+                        message=f"Value must be at most {constraints.maximum}",
+                        value=value,
                     )
+                )
 
             errors.extend(self._validate_cardinality(value, field_spec))
 

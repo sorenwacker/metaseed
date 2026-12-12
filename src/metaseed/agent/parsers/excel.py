@@ -17,7 +17,7 @@ class ExcelParser:
     only reads the OOXML formats.
     """
 
-    extensions = [".xlsx", ".xlsm"]
+    extensions: tuple[str, ...] = (".xlsx", ".xlsm")
 
     def can_parse(self: Self, path: Path) -> bool:
         """Check if this parser can handle the file."""

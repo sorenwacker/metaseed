@@ -630,9 +630,8 @@ def _add_assay(
 
     # The ISA-JSON payload leaves ``dataFiles`` empty; recover DataFiles from the
     # assay's ``a_*.txt`` file and Metabolites from its MAF (``m_*.tsv``) (#146).
-    if not json_data_files:
-        if assay_file:
-            _add_data_files_from_isatab(client, assay_file, parent_id=assay_entity.id)
+    if not json_data_files and assay_file:
+        _add_data_files_from_isatab(client, assay_file, parent_id=assay_entity.id)
     maf_file = _maf_for_assay(
         isatab_files, _maf_from_comments(assay.get("comments") or [])
     )

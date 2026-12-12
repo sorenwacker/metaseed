@@ -264,7 +264,8 @@ def push_dataset(
         return PushOutcome("create", plan, row["id"], provenance(hub, direction="push"))
     if plan.kind == "identical" or not replace:
         return PushOutcome(plan.kind, plan, plan.remote_id)
-    assert plan.remote_id is not None
+    if plan.remote_id is None:
+        raise ValueError(f"A {plan.kind!r} push plan names no hub dataset to replace")
     hub.update_dataset(plan.remote_id, data=data)
     return PushOutcome(
         "replaced", plan, plan.remote_id, provenance(hub, direction="push")

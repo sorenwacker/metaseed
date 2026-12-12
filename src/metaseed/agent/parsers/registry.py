@@ -44,7 +44,7 @@ class ParsedTable(BaseModel):
 class FileParser(Protocol):
     """Protocol for file parsers."""
 
-    extensions: list[str]
+    extensions: tuple[str, ...]
 
     def can_parse(self, path: Path) -> bool:
         """Check if this parser can handle the file."""
@@ -91,7 +91,7 @@ class ParserRegistry:
 
     def supported_extensions(self: Self) -> list[str]:
         """List all supported file extensions."""
-        extensions = []
+        extensions: list[str] = []
         for parser in self._parsers:
             extensions.extend(parser.extensions)
         return sorted(set(extensions))

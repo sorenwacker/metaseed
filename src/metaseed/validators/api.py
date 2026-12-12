@@ -166,10 +166,7 @@ def _validate_nested(
         # nested children unvalidated. An empty dict is still a claimed child
         # (its required fields must be reported); an absent field is not.
         single = field.type.value == "entity"
-        if single:
-            items = [value] if isinstance(value, dict) else []
-        else:
-            items = value or []
+        items = ([value] if isinstance(value, dict) else []) if single else value or []
 
         if not items:
             continue

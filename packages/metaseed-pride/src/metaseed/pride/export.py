@@ -232,8 +232,7 @@ def _files_for_sample(
 ) -> list[dict[str, Any]]:
     """Return the data files that reference ``sample`` by name."""
     name = sample.get("name")
-    matched = [f for f in files if name in (f.get("sample_refs") or [])]
-    return matched
+    return [f for f in files if name in (f.get("sample_refs") or [])]
 
 
 def to_pride_sdrf(client: MetaseedClient) -> dict[str, str]:
