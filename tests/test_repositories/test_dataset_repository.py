@@ -172,6 +172,17 @@ class TestFilesystemDatasetRepository:
         with pytest.raises(ValueError):
             repo.load(evil_name)
 
+    def test_a_path_outside_the_directory_is_refused_even_past_the_name_check(
+        self, repo, monkeypatch
+    ):
+        """The resolved path must stay in the datasets directory whatever the
+        name check lets through: the second line of defence, and the guard
+        the code scanner can see (#624)."""
+        monkeypatch.setattr(repo, "validate_name", lambda _name: None)
+
+        with pytest.raises(ValueError):
+            repo.load("../escape")
+
     def test_delete_rejects_path_traversal(self, repo, tmp_path):
         """delete() must not unlink files outside the datasets directory."""
         victim = tmp_path / "victim.json"

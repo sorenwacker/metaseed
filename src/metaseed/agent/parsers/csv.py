@@ -23,7 +23,7 @@ class CSVParser:
         # Detect delimiter
         delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
 
-        with open(path, newline="", encoding="utf-8-sig") as f:
+        with path.open(newline="", encoding="utf-8-sig") as f:
             # Sniff the dialect only when the extension does not dictate the
             # delimiter. A .tsv is tab-separated by definition, so never let the
             # sniffer override that (e.g. a header that contains commas).

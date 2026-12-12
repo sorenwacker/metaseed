@@ -20,7 +20,7 @@ class JSONParser:
 
     def parse(self: Self, path: Path) -> ParsedContent:
         """Parse JSON file into structured content."""
-        with open(path, encoding="utf-8") as f:
+        with path.open(encoding="utf-8") as f:
             data = json.load(f)
 
         tables = []

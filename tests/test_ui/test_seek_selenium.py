@@ -20,6 +20,7 @@ import socket
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 import pytest
 from selenium import webdriver
@@ -38,13 +39,13 @@ BASE_URL = f"http://127.0.0.1:{PORT}"
 @pytest.fixture(scope="module")
 def server():
     """Start a hermetic metaseed server (isolated settings dir) for the module."""
-    cwd = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    cwd = str(Path(__file__).resolve().parents[2])
     data_dir = tempfile.mkdtemp(prefix="metaseed-seek-e2e-")
     env = {
         **os.environ,
         "XDG_DATA_HOME": data_dir,  # redirect settings.json
         # Isolate datasets too (the datasets dir ignores XDG_DATA_HOME).
-        "METASEED_DATASETS_DIR": os.path.join(data_dir, "datasets"),
+        "METASEED_DATASETS_DIR": str(Path(data_dir) / "datasets"),
     }
 
     proc = subprocess.Popen(

@@ -17,6 +17,7 @@ import os
 import socket
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 from selenium import webdriver
@@ -56,7 +57,7 @@ if (!results) {
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
     """The metaseed UI on its own port, with throwaway dataset storage."""
-    cwd = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    cwd = str(Path(__file__).resolve().parents[2])
     env = {
         **os.environ,
         "METASEED_DATASETS_DIR": str(tmp_path_factory.mktemp("lookup-datasets")),

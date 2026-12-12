@@ -1181,7 +1181,7 @@ class TestDatasetStability:
 
         # Read the JSON file directly
         datasets_dir = get_datasets_dir()
-        with open(datasets_dir / "test-unique-id-ref.json") as f:
+        with (datasets_dir / "test-unique-id-ref.json").open() as f:
             data = json.load(f)
 
         # Find Study entity in saved data

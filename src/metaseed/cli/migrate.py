@@ -30,7 +30,7 @@ def migrate_dataset(path: Path, dry_run: bool = True) -> dict[str, Any]:
     Returns:
         Migration report with changes made.
     """
-    with open(path) as f:
+    with path.open() as f:
         data = json.load(f)
 
     entities = data.get("entities", [])
@@ -127,7 +127,7 @@ def migrate_dataset(path: Path, dry_run: bool = True) -> dict[str, Any]:
     }
 
     if not dry_run and changes:
-        with open(path, "w") as f:
+        with path.open("w") as f:
             json.dump(data, f, indent=2, default=str)
         report["saved"] = True
     else:

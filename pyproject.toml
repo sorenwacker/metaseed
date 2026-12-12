@@ -230,7 +230,6 @@ ignore = [
     "SIM102",  # nested if (acceptable for type guards)
     "SIM103",  # return condition directly (less readable for complex conditions)
     "SIM108",  # ternary operator (less readable for complex expressions)
-    "PTH123",  # Path.open vs open (both are fine)
     "TRY301",  # raise in try block (acceptable for CLI)
 ]
 
@@ -253,7 +252,6 @@ max-complexity = 15
     "PLR2004", # magic values in tests
     "N806",    # variable naming - tests use Model as class reference
     "N812",    # import alias - selenium EC convention
-    "PTH",     # pathlib - existing tests use os.path
     "BLE001",  # a test may catch anything to report or clean up
 ]
 # Boundaries: an MCP tool, a web route or a CLI command turns any failure into a

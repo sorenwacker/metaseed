@@ -85,7 +85,13 @@ class FilesystemDatasetRepository(DatasetRepository):
         error = self.validate_name(name)
         if error:
             raise ValueError(error)
-        return self._dir / f"{name}.json"
+        # A second line of defence, and the one a code scanner recognises: the
+        # resolved path must lie inside the datasets directory.
+        directory = self._dir.resolve()
+        path = (directory / f"{name}.json").resolve()
+        if not path.is_relative_to(directory):
+            raise ValueError(f"Invalid dataset name: {name!r}")
+        return path
 
     def list(self: Self) -> list[DatasetInfo]:
         """List all saved datasets.
@@ -99,7 +105,7 @@ class FilesystemDatasetRepository(DatasetRepository):
 
         for path in sorted(self._dir.glob("*.json")):
             try:
-                with open(path) as f:
+                with path.open() as f:
                     data = json.load(f)
 
                 entity_count = len(data.get("entities", []))
@@ -147,7 +153,7 @@ class FilesystemDatasetRepository(DatasetRepository):
         created = data.created
         if not created and path.exists():
             try:
-                with open(path) as f:
+                with path.open() as f:
                     created = json.load(f).get("created", "")
             except (json.JSONDecodeError, OSError):
                 created = ""
@@ -195,7 +201,7 @@ class FilesystemDatasetRepository(DatasetRepository):
         if not path.exists():
             raise FileNotFoundError(f"Dataset not found: {name}")
 
-        with open(path) as f:
+        with path.open() as f:
             data = json.load(f)
 
         return dataset_data_from_saved(
