@@ -227,11 +227,14 @@ def test_a_dropped_connection_is_tried_again(monkeypatch) -> None:
 
 
 def test_a_connection_that_keeps_dropping_is_reported(monkeypatch) -> None:
+    """Tried ATTEMPTS times in all, not ATTEMPTS times around a second loop (#640)."""
     from metaseed.brapi import client as client_module
 
     monkeypatch.setattr(client_module, "RETRY_PAUSE_SECONDS", 0.0)
+    attempts: list[int] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        attempts.append(len(attempts) + 1)
         raise httpx.ConnectError("no route", request=request)
 
     client = BrapiClient(
@@ -240,6 +243,7 @@ def test_a_connection_that_keeps_dropping_is_reported(monkeypatch) -> None:
 
     with pytest.raises(httpx.ConnectError):
         client.studies()
+    assert len(attempts) == client_module.ATTEMPTS
 
 
 @pytest.mark.network
