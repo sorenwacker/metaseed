@@ -165,7 +165,7 @@ def _retries_do_not_wait(
         return
     from metaseed import _http
 
-    monkeypatch.setattr(_http, "_pause", lambda _seconds: None)
+    monkeypatch.setattr(_http, "pause", lambda _seconds: None)
 
 
 @pytest.fixture(autouse=True)
