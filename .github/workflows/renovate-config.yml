@@ -1,0 +1,27 @@
+name: Renovate config
+
+# Renovate refuses a configuration with an invalid setting and ends its run
+# without updating anything, and the run still finishes green. A rule naming a
+# manager Renovate does not have (`uv`) kept this repository without a single
+# Renovate update from 2026-08-25 to 2026-12-12 (sorenwacker/metaseed-hub#145). Renovate's own
+# validator, in strict mode, fails a pull request that would do that again.
+
+on:
+  pull_request:
+    paths:
+      - renovate.json
+      - .github/workflows/renovate.yml
+      - .github/workflows/renovate-config.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Validate renovate.json
+        run: npx --yes --package renovate@44.264.1 -- renovate-config-validator --strict renovate.json
