@@ -12,6 +12,8 @@ ids so the hierarchy links up.
 
 from __future__ import annotations
 
+import html
+import re
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
@@ -120,6 +122,28 @@ class SeekApiError(RuntimeError):
             self.add_note(f"SEEK refused this request: {self.request_body}")
 
 
+# SEEK renders a refused form's errors with its error_messages_for helper: a
+# div with id error_explanation holding one <li> per message.
+_ERROR_LIST = re.compile(r'id="error_explanation".*?<ul>(.*?)</ul>', re.DOTALL)
+_LIST_ITEM = re.compile(r"<li>(.*?)</li>", re.DOTALL)
+_TAG = re.compile(r"<[^>]+>")
+
+
+def _form_errors(page: str) -> list[str]:
+    """The messages of a SEEK page's error list; empty when it has none.
+
+    A refused form (``/isa_assays``, ``/isa_studies``) answers with the whole
+    page; its first 500 characters were the ``<head>`` and said nothing.
+    """
+    found = _ERROR_LIST.search(page)
+    if found is None:
+        return []
+    return [
+        " ".join(html.unescape(_TAG.sub("", item)).split())
+        for item in _LIST_ITEM.findall(found.group(1))
+    ]
+
+
 def _error_detail(response: httpx.Response) -> str:
     """Summarise SEEK's error body, falling back to the raw text.
 
@@ -137,6 +161,9 @@ def _error_detail(response: httpx.Response) -> str:
     try:
         body = response.json()
     except ValueError:
+        messages = _form_errors(response.text)
+        if messages:
+            return "; ".join(messages)[:500]
         return (response.text or "no response body").strip()[:500]
 
     errors = body.get("errors") if isinstance(body, dict) else None
