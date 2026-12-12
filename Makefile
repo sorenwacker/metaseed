@@ -1,4 +1,4 @@
-.PHONY: install setup test test-ui test-cov demo test-export test-validation lint typecheck format docs docs-build ui dev clean help
+.PHONY: install setup test test-ui test-cov demo test-export test-validation lint typecheck format docs docs-build cli-reference ui dev clean help
 
 help:
 	@echo "Available targets:"
@@ -63,6 +63,9 @@ docs:
 
 docs-build:
 	uv run python -m mkdocs build
+
+cli-reference:
+	uv run python scripts/cli_reference.py
 
 ui:
 	uv run metaseed ui

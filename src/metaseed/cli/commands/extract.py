@@ -17,15 +17,13 @@ from typing import Annotated, Any
 
 import typer
 
+from metaseed.cli.options import ProfileOption, VersionOption
 from metaseed.cli.output import ExitCode, echo_error, echo_success
 from metaseed.cli.workspace import emit, load_profile_spec
 
 app = typer.Typer(
     name="extract", no_args_is_help=True, help="Extract metadata from files."
 )
-
-ProfileOption = Annotated[str | None, typer.Option("--profile", "-p")]
-VersionOption = Annotated[str | None, typer.Option("--version", "-v")]
 
 
 def _parsed(source: Path) -> Any:

@@ -13,6 +13,7 @@ from typing import Annotated, Any
 import typer
 import yaml
 
+from metaseed.cli.options import ProfileOption, VersionOption
 from metaseed.cli.output import ExitCode, echo_error, echo_success
 from metaseed.cli.workspace import emit, load_profile_spec, open_dataset
 from metaseed.settings import Settings
@@ -48,8 +49,8 @@ def check() -> None:
 
 @app.command("preview")
 def preview(
-    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
-    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
+    profile: ProfileOption = None,
+    version: VersionOption = None,
 ) -> None:
     """Show the SEEK model a profile would create, without touching an instance."""
     from metaseed.seek.preview import build_model_preview
@@ -75,8 +76,8 @@ def preview(
 
 @app.command("provision")
 def provision(
-    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
-    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
+    profile: ProfileOption = None,
+    version: VersionOption = None,
     project_id: Annotated[
         str | None, typer.Option("--project", help="SEEK project id")
     ] = None,
@@ -165,7 +166,12 @@ def sync(
 @app.command("isa-rdf")
 def isa_rdf(
     dataset: Annotated[str, typer.Argument(help="Dataset name")],
-    output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output", "-o", help="File to write; standard output when omitted"
+        ),
+    ] = None,
 ) -> None:
     """Write a dataset as FAIR Data Station ISA RDF."""
     from metaseed.seek.fairds import to_fair_data_station_rdf
@@ -181,9 +187,14 @@ def isa_rdf(
 
 @app.command("isa-templates")
 def isa_templates(
-    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
-    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
-    output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
+    profile: ProfileOption = None,
+    version: VersionOption = None,
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output", "-o", help="File to write; standard output when omitted"
+        ),
+    ] = None,
 ) -> None:
     """Write a profile as SEEK ISA Template JSON, ready to populate an instance.
 
@@ -214,9 +225,12 @@ def isa_templates(
 
 @app.command("extended-metadata")
 def extended_metadata(
-    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
-    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
-    output: Annotated[Path, typer.Option("--output", "-o")] = Path(),
+    profile: ProfileOption = None,
+    version: VersionOption = None,
+    output: Annotated[
+        Path,
+        typer.Option("--output", "-o", help="Directory to write the type files into"),
+    ] = Path(),
 ) -> None:
     """Write the profile's Extended Metadata Type files for the connected SEEK.
 
@@ -261,9 +275,14 @@ def extended_metadata(
 
 @app.command("model-ttl")
 def model_ttl(
-    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
-    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
-    output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
+    profile: ProfileOption = None,
+    version: VersionOption = None,
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output", "-o", help="File to write; standard output when omitted"
+        ),
+    ] = None,
 ) -> None:
     """Write a profile as the FAIR Data Station model, in Turtle."""
     from metaseed.seek.fairds import to_fair_data_station_model_rdf

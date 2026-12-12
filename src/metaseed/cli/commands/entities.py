@@ -46,7 +46,9 @@ def _walk(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
 @app.command("list")
 def list_entities(
     dataset: Annotated[str, typer.Argument(help="Dataset name")],
-    entity_type: Annotated[str | None, typer.Option("--type", "-t")] = None,
+    entity_type: Annotated[
+        str | None, typer.Option("--type", "-t", help="List only entities of this type")
+    ] = None,
 ) -> None:
     """List a dataset's entities, optionally of one type."""
     client, _data = open_dataset(dataset)

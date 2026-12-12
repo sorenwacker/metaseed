@@ -150,6 +150,7 @@ nav:
   - API Reference:
       - MetaseedClient: api/client.md
       - CLI: api/cli.md
+      - Command reference: api/cli-reference.md
       - Facade: api/facade.md
       - Spec Builder MCP: api/spec-builder-mcp.md
       - Validators: api/validators.md

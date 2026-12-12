@@ -69,11 +69,27 @@ def _report_missing(
 @app.command("set")
 def set_fields(
     dataset: Annotated[str, typer.Argument(help="Dataset name")],
-    title: Annotated[str | None, typer.Option("--title")] = None,
-    description: Annotated[str | None, typer.Option("--description")] = None,
-    publisher: Annotated[str | None, typer.Option("--publisher")] = None,
-    license_: Annotated[str | None, typer.Option("--license")] = None,
-    landing_page: Annotated[str | None, typer.Option("--landing-page")] = None,
+    title: Annotated[
+        str | None, typer.Option("--title", help="dct:title of the dataset")
+    ] = None,
+    description: Annotated[
+        str | None, typer.Option("--description", help="dct:description of the dataset")
+    ] = None,
+    publisher: Annotated[
+        str | None,
+        typer.Option(
+            "--publisher", help="dct:publisher: who makes the dataset available"
+        ),
+    ] = None,
+    license_: Annotated[
+        str | None, typer.Option("--license", help="dct:license: the licence URI")
+    ] = None,
+    landing_page: Annotated[
+        str | None,
+        typer.Option(
+            "--landing-page", help="dcat:landingPage: the web page about the dataset"
+        ),
+    ] = None,
     keywords: Annotated[
         list[str] | None, typer.Option("--keyword", help="Repeatable")
     ] = None,
