@@ -15,6 +15,7 @@ template, so the profile name is fixed and both stay on the instance.
 
 from __future__ import annotations
 
+import copy
 import html
 import json
 import re
@@ -67,14 +68,13 @@ _SPEC = {
 }
 
 
-def _install_fair_ds_types(seek, profile) -> str:
-    """Create the profile's FDS types the way an administrator does; return the
-    Study type's id. SEEK previews the types of the uploaded TTL, then creates
-    the previewed ones on a second submit."""
-    title = fair_ds_extended_metadata_title("Study", profile.name, profile.version)
-    installed = seek.extended_metadata_type_ids()
-    if title in installed:
-        return installed[title]
+def _upload_model_ttl(seek, profile) -> list[str]:
+    """Create the types SEEK previews for the profile's model .ttl, the way an
+    administrator does: SEEK previews the types of the uploaded file, then
+    creates the previewed ones on a second submit. Returns their titles.
+
+    SEEK previews no type whose attribute PIDs match an installed one's, under
+    whatever title that one has (#607), so the list can be empty."""
     preview = seek._send(
         "POST",
         "/extended_metadata_types/create_from_fair_ds_ttl",
@@ -94,32 +94,35 @@ def _install_fair_ds_types(seek, profile) -> str:
             r'name="emt_jsons\[\]"[^>]*value="([^"]*)"', preview.text
         )
     ]
-    # SEEK offers no type whose attributes match one already installed, under
-    # whatever title that one has (#607).
-    assert documents, "SEEK previewed no type to create"
+    if not documents:
+        return []
+    titles = [json.loads(d)["title"] for d in documents]
     created = seek._send(
         "POST",
         "/extended_metadata_types/submit_jsons",
         headers={"Accept": "text/html"},
-        data={
-            "emt_jsons[]": documents,
-            "emt_titles[]": [json.loads(d)["title"] for d in documents],
-        },
+        data={"emt_jsons[]": documents, "emt_titles[]": titles},
         follow_redirects=False,
     )
     assert created.status_code < 400, created.status_code
+    return titles
+
+
+def _install_fair_ds_types(seek, profile) -> str:
+    """The id of the profile's FDS Study type, created from its .ttl if absent."""
+    title = fair_ds_extended_metadata_title("Study", profile.name, profile.version)
+    if title not in seek.extended_metadata_type_ids():
+        assert title in _upload_model_ttl(seek, profile), (
+            "SEEK reused an installed type instead of creating " + title
+        )
     return seek.extended_metadata_type_ids()[title]
 
 
-def test_values_of_any_type_fill_a_fair_ds_type_as_text(created_in_seek):
-    # SEEK answers the TTL preview after running SPARQL over the file: slow.
-    seek = _seek_client(timeout=600)
-    profile = MetaseedClient.from_spec(_SPEC).facade.profile_spec
-    _install_profile_templates(seek, profile)
-    type_id = _install_fair_ds_types(seek, profile)
-
+def _push_study(seek, spec: dict, created_in_seek) -> dict:
+    """Push one Investigation and Study with an integer, a float and a boolean;
+    return the Study's stored Extended Metadata."""
     run = uuid.uuid4().hex[:6]
-    client = MetaseedClient.from_spec(_SPEC)
+    client = MetaseedClient.from_spec(spec)
     investigation = client.create_entity(
         "Investigation",
         {"identifier": f"I-{run}", "title": f"test fds values {run}"},
@@ -140,14 +143,48 @@ def test_values_of_any_type_fill_a_fair_ds_type_as_text(created_in_seek):
     result = sync_dataset_to_seek(seek, client, project_id=seek.default_project_id())
     created_in_seek.track(seek, result)
     assert not result.errors, result.errors
-
     study_id = next(iter(result.studies.values()))
-    stored = seek.get(f"/studies/{study_id}")["data"]["attributes"][
-        "extended_attributes"
-    ]
+    return seek.get(f"/studies/{study_id}")["data"]["attributes"]["extended_attributes"]
+
+
+def test_values_of_any_type_fill_a_fair_ds_type_as_text(created_in_seek):
+    # SEEK answers the TTL preview after running SPARQL over the file: slow.
+    seek = _seek_client(timeout=600)
+    profile = MetaseedClient.from_spec(_SPEC).facade.profile_spec
+    _install_profile_templates(seek, profile)
+    type_id = _install_fair_ds_types(seek, profile)
+
+    stored = _push_study(seek, _SPEC, created_in_seek)
+
     assert stored["extended_metadata_type_id"] == type_id
     assert stored["attribute_map"] == {
         "plot_count": "12",
         "mean_height": "1.5",
         "irrigated": "true",
     }
+
+
+def test_a_type_seek_reuses_under_another_profile_s_title_is_filled(
+    created_in_seek,
+):
+    """A second profile with the same Study fields: SEEK creates no Study type
+    from its .ttl, since the first profile's has the same attribute PIDs, and
+    the sync fills that one (#607)."""
+    seek = _seek_client(timeout=600)
+    first = MetaseedClient.from_spec(_SPEC).facade.profile_spec
+    _install_profile_templates(seek, first)
+    type_id = _install_fair_ds_types(seek, first)
+    spec = copy.deepcopy(_SPEC)
+    spec["name"] = "test-fds-reuse"
+    spec["entities"]["Study"]["seek"]["extended_metadata"] = "test-fds-reuse study"
+    second = MetaseedClient.from_spec(spec).facade.profile_spec
+    _install_profile_templates(seek, second)
+    own_title = fair_ds_extended_metadata_title("Study", second.name, second.version)
+
+    assert own_title not in _upload_model_ttl(seek, second)
+    assert own_title not in seek.extended_metadata_type_ids()
+
+    stored = _push_study(seek, spec, created_in_seek)
+
+    assert stored["extended_metadata_type_id"] == type_id
+    assert stored["attribute_map"]["plot_count"] == "12"

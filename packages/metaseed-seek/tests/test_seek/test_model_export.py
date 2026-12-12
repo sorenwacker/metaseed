@@ -389,12 +389,14 @@ def test_the_client_reads_nested_types_the_index_leaves_out() -> None:
             "sample_attribute_type": {"title": "String"},
             "sample_controlled_vocab_id": None,
             "linked_extended_metadata_type_id": linked,
+            "pid": "http://schema.org/a",
         }
         body = {
             "id": type_id,
             "attributes": {
                 "title": title,
                 "supported_type": supported_type,
+                "enabled": type_id != "1",
                 "extended_metadata_attributes": [attribute],
             },
         }
@@ -410,6 +412,11 @@ def test_the_client_reads_nested_types_the_index_leaves_out() -> None:
 
     assert types["location"]["supported_type"] == "ExtendedMetadata"
     assert types["Test study 1.3.0"]["attributes"][0]["linked_id"] == "1"
+    # SEEK identifies a FAIR Data Station type by its PIDs, and uses an enabled
+    # one only (#607).
+    assert types["Test study 1.3.0"]["attributes"][0]["pid"] == "http://schema.org/a"
+    assert types["Test study 1.3.0"]["enabled"] is True
+    assert types["location"]["enabled"] is False
 
 
 def _install(tmp_path: Path, monkeypatch) -> None:
