@@ -345,3 +345,18 @@ def test_an_unreadable_local_profile_is_listed_and_the_rest_still_are(
     assert 'data-testid="hub-local-unreadable-test-broken-1.0"' in panel
     assert "repeated key &#39;name&#39;" in panel
     assert 'data-testid="btn-hub-push-profile-test-broken-1.0"' not in panel
+
+
+def test_a_failing_collaborations_call_is_reported_not_hidden(client, hub) -> None:
+    """An expired token made the panel drop the audience control without a word,
+    as if the hub predated collaborations (#620)."""
+    web, _manager = client
+
+    def refuse() -> list[dict[str, Any]]:
+        raise HubApiError(401, "token expired")
+
+    hub.collaborations = refuse
+
+    panel = web.get("/hub/profiles").text
+
+    assert "token expired" in panel
