@@ -122,6 +122,8 @@ SEEK answers `can_view?` from its authorization lookup table whenever the table 
 
 Nothing is created in either case: the first is a before-filter, the second a validation. The client treats every answer to a JSON:API request that is not a `2xx` as a refusal (`SeekApiError`), a redirect included, naming the status and the redirect's target. Before, the empty redirect was read as an empty document, and the sync reported only `'data'` (#645).
 
+Because nothing was created, a create refused in one of these two ways is sent again: up to four tries, with pauses of 2, 4 and 8 seconds, long enough for SEEK's job runner, which polls its queues every 5 seconds by default. Any other refusal fails at once, and a refusal that outlasts the tries is reported as above. `packages/metaseed-seek/tests/test_seek/test_creates_wait_for_seek_authorization.py` covers both cases.
+
 ## Compliance is not sufficient for export
 
 A compliant structure is what SEEK's *validation* requires. Its *exporter* requires more, and the difference only appears once the Study holds Samples.
