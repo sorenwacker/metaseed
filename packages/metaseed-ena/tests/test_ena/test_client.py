@@ -64,6 +64,30 @@ def test_read_run_live_smoke():
         assert "run_accession" in rows[0]
 
 
+@pytest.mark.network
+def test_a_public_run_imports_into_a_valid_dataset():
+    """An accession goes through the import action end to end (#644).
+
+    The run, its experiment, sample and study arrive linked as ENA serves
+    them, and the result passes the ena profile.
+    """
+    from metaseed.ena import import_accession
+
+    client = import_accession("ERR164407")
+    by_type: dict[str, list[dict]] = {}
+    for entity in client.serialize()["entities"]:
+        by_type.setdefault(entity["_type"], []).append(entity)
+    (run,) = by_type["Run"]
+    (experiment,) = by_type["Experiment"]
+    (sample,) = by_type["Sample"]
+
+    assert run["accession"] == "ERR164407"
+    assert run["experiment_ref"] == experiment["accession"]
+    assert experiment["sample_ref"] == sample["accession"]
+    assert sample["study_ref"] == by_type["Study"][0]["accession"]
+    assert not client.validate().issues
+
+
 def test_the_client_waits_as_long_as_ena_takes_to_answer(monkeypatch):
     """On 261211 ENA took 44 s to answer read_run for PRJEB1234 (916 runs) and
     up to 30 s for its analyses. A 30 s read timeout failed the import on every
