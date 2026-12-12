@@ -62,3 +62,29 @@ def test_the_message_stays_one_line() -> None:
 
 def test_a_large_body_is_cut() -> None:
     assert len(_refusal("x" * 20000).request_body) <= 4000
+
+
+def _redirecting_client() -> SeekClient:
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(302, headers={"Location": "http://seek.test/"})
+
+    transport = httpx.MockTransport(answer)
+    return SeekClient("http://seek.test", http_client=httpx.Client(transport=transport))
+
+
+def test_a_redirect_is_a_refusal() -> None:
+    """SEEK redirects a JSON request it refuses in a before-filter to ``/``.
+
+    Seen 2026-12-12 on a Sample into a Sample Type whose authorization had not
+    caught up; read as an empty document, it surfaced as ``KeyError: 'data'``.
+    """
+    with pytest.raises(SeekApiError) as raised:
+        _redirecting_client().create_investigation(title="test-sample", project_id="1")
+
+    assert raised.value.status_code == 302
+    assert "redirected to http://seek.test/" in str(raised.value)
+
+
+def test_a_redirect_on_a_read_is_a_refusal() -> None:
+    with pytest.raises(SeekApiError):
+        _redirecting_client().get("/samples/1")

@@ -9,6 +9,7 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING, Any
 
+from metaseed.seek.client import SeekApiError
 from metaseed.seek.context import SyncContext
 from metaseed.seek.isa_types import (
     entity_level,
@@ -163,11 +164,22 @@ def place_node(
                 )
             )
     except Exception as exc:  # noqa: BLE001 - raising mid-batch loses the record of what SEEK already holds; reported per node
-        r.errors.append((node.id, str(exc)))
+        r.errors.append((node.id, _failure(exc)))
     ctx.placed_nodes += 1
     if ctx.on_progress is not None:
         ctx.on_progress(ctx.placed_nodes, ctx.total_nodes)
     return next_investigation, next_study, next_assay, next_sample, next_depth
+
+
+def _failure(exc: Exception) -> str:
+    """What to report for a node SEEK could not take.
+
+    A refusal names itself ("SEEK rejected ..."); anything else is named by its
+    kind, since ``str(KeyError('data'))`` is just ``'data'`` (#645).
+    """
+    if isinstance(exc, SeekApiError):
+        return str(exc)
+    return f"{type(exc).__name__}: {exc}"
 
 
 def placeholder_sample_type_id(

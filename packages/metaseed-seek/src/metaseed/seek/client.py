@@ -104,6 +104,10 @@ def _error_detail(response: httpx.Response) -> str:
         A single line naming each reported problem, or the body when it is not
         the JSON:API shape.
     """
+    if response.is_redirect:
+        # SEEK's before-filters redirect a JSON request they refuse, e.g. a
+        # Sample into a Sample Type its authorization lookup does not show yet.
+        return f"redirected to {response.headers.get('location', 'nowhere')}"
     try:
         body = response.json()
     except ValueError:
@@ -190,7 +194,7 @@ class SeekClient:
     ) -> Any:
         """Issue a request and return the parsed JSON body (``{}`` if empty)."""
         response = self._send(method, path, headers=self._headers(), json=json)
-        if response.is_error:
+        if not response.is_success:
             # SEEK answers a rejected write with a JSON:API ``errors`` array
             # naming the offending attribute. Raising the bare status turned
             # every failure into an unactionable "422 Unprocessable Content".
@@ -278,7 +282,7 @@ class SeekClient:
             f"/templates/{template_id}/template_attributes",
             headers={"Accept": "application/json", "User-Agent": USER_AGENT},
         )
-        if response.is_error:
+        if not response.is_success:
             raise SeekApiError(response) from None
         return {row["title"]: str(row["id"]) for row in response.json() or []}
 
