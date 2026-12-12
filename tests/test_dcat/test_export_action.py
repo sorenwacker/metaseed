@@ -14,7 +14,7 @@ from metaseed.specs.loader import SpecLoader
 
 rdflib = pytest.importorskip("rdflib")
 
-from metaseed.dcat.export import to_dcat  # noqa: E402
+from metaseed.dcat.export import to_dcat, to_dcat_jsonld, to_dcat_turtle  # noqa: E402
 
 
 def _client() -> MetaseedClient:
@@ -86,4 +86,15 @@ def test_the_export_is_offered_for_every_profile(profile: str) -> None:
     whose profile name cannot be known here."""
     keys = {a.key for a in adapters.actions_for_profile(profile, kind="export")}
 
-    assert "dcat" in keys, f"{profile} is not offered the DCAT card"
+    assert {"dcat-turtle", "dcat-jsonld"} <= keys, (
+        f"{profile} is not offered the DCAT card"
+    )
+
+
+def test_each_format_s_export_writes_one_file_of_the_card() -> None:
+    # One file per action, so a host downloads it as that file (#480).
+    both = to_dcat(_client())
+
+    assert to_dcat_turtle(_client()) == {"dcat.ttl": both["dcat.ttl"]}
+    assert to_dcat_jsonld(_client()) == {"dcat.jsonld": both["dcat.jsonld"]}
+    assert to_dcat_turtle(MetaseedClient("pride", "1.0")) == {}

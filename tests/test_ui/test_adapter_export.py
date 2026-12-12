@@ -11,19 +11,25 @@ from metaseed.ui.app import create_app
 from metaseed.ui.routes.import_export import export_options_for_profile
 from metaseed.ui.state import AppState
 
+_DCAT = {"dcat-turtle", "dcat-jsonld"}
+
 
 def test_export_options_are_profile_specific():
     """Each profile is offered its own repository format, plus the DCAT
-    catalogue record, which describes a dataset under any profile."""
-    assert {o["key"] for o in export_options_for_profile("ena")} == {"ena", "dcat"}
-    assert {o["key"] for o in export_options_for_profile("pride")} == {"pride", "dcat"}
+    catalogue record, which describes a dataset under any profile, once per
+    serialization (#480)."""
+    assert {o["key"] for o in export_options_for_profile("ena")} == {"ena", *_DCAT}
+    assert {o["key"] for o in export_options_for_profile("pride")} == {
+        "pride",
+        *_DCAT,
+    }
     assert {o["key"] for o in export_options_for_profile("metabolights")} == {
         "metabolights",
-        "dcat",
+        *_DCAT,
     }
     # A profile with no repository adapter is offered no repository format —
     # only the universal record, never another profile's exporter.
-    assert {o["key"] for o in export_options_for_profile("darwin-core")} == {"dcat"}
+    assert {o["key"] for o in export_options_for_profile("darwin-core")} == _DCAT
 
 
 def test_adapter_export_returns_zip_of_files():
@@ -126,9 +132,40 @@ def test_dcat_export_carries_the_users_catalog_metadata():
 
     state.catalog_metadata = CatalogMetadata(title="The Explicit Title")
 
-    response = client.get("/export/adapter/dcat")
+    response = client.get("/export/adapter/dcat-jsonld")
     assert response.status_code == 200
-    bundle = zipfile.ZipFile(io.BytesIO(response.content))
-    jsonld = bundle.read("dcat.jsonld").decode()
 
-    assert "The Explicit Title" in jsonld
+    assert "The Explicit Title" in response.text
+
+
+def test_the_dcat_record_downloads_as_one_file_per_format():
+    """A zip holding the record twice made the person unpack it to get the one
+    file they wanted (#480)."""
+    import json
+
+    import pytest
+
+    rdflib = pytest.importorskip("rdflib")
+    client = TestClient(create_app(AppState()), follow_redirects=True)
+    client.get("/load-example/miappe/1.1")
+
+    turtle = client.get("/export/adapter/dcat-turtle")
+    jsonld = client.get("/export/adapter/dcat-jsonld")
+
+    assert turtle.status_code == jsonld.status_code == 200
+    assert turtle.headers["content-type"].startswith("text/turtle")
+    assert jsonld.headers["content-type"].startswith("application/ld+json")
+    assert turtle.headers["content-disposition"].endswith('-dcat.ttl"')
+    assert jsonld.headers["content-disposition"].endswith('-dcat.jsonld"')
+    assert len(rdflib.Graph().parse(data=turtle.text, format="turtle")) > 0
+    assert json.loads(jsonld.text)["@type"] == "dcat:Dataset"
+
+
+def test_the_toolbar_offers_the_dcat_record_in_each_format():
+    client = TestClient(create_app(AppState()), follow_redirects=True)
+
+    page = client.get("/load-example/miappe/1.1").text
+
+    assert 'data-testid="btn-export-dcat-turtle"' in page
+    assert 'data-testid="btn-export-dcat-jsonld"' in page
+    assert "DCAT record (Turtle)" in page and "DCAT record (JSON-LD)" in page

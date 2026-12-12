@@ -127,7 +127,7 @@ def test_a_plugin_adapter_is_listed_beside_the_built_ins(plugin_package, announc
     assert adapters.get_adapter("demo").name == "Demo archive"
     assert {
         a.key for a in adapters.actions_for_profile("demo-profile", kind="export")
-    } == {"demo", "dcat"}
+    } == {"demo", "dcat-turtle", "dcat-jsonld"}
     assert adapters.find_action("demo") is not None
     assert adapters.broken_plugins() == ()
 

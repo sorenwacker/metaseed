@@ -59,8 +59,8 @@ class TestActions:
         # submission, so they ship together rather than as rival controls.
         exports = adapters.actions_for_profile("pride", kind="export")
         # One PRIDE export (px + SDRF travel together), plus the DCAT record,
-        # which is offered for every profile.
-        assert {a.key for a in exports} == {"pride", "dcat"}
+        # which is offered for every profile, once per serialization.
+        assert {a.key for a in exports} == {"pride", "dcat-turtle", "dcat-jsonld"}
         assert all(a.kind == "export" for a in exports)
 
         imports = adapters.actions_for_profile("metabolights", kind="import")
@@ -167,7 +167,7 @@ class TestActions:
         from an adapter that does not serve it."""
         keys = {a.key for a in adapters.actions_for_profile("darwin-core")}
 
-        assert keys == {"dcat"}
+        assert keys == {"dcat-turtle", "dcat-jsonld"}
 
     def test_find_action_unknown_key_is_none(self):
         assert adapters.find_action("does-not-exist") is None
