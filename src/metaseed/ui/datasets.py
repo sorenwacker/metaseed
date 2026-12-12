@@ -1,7 +1,8 @@
-"""Dataset persistence for the UI.
+"""Dataset operations for the UI: persistence, import and validation.
 
-This module provides helper functions for dataset operations.
-All operations use DatasetManagerFactory for proper dependency injection.
+Persistence and import use DatasetManagerFactory for dependency injection.
+Validation asks the one validator, ``MetaseedClient.validate()``, about the
+open dataset's facade.
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from metaseed.repositories.dataset_repository import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+    from metaseed.api.schema import ValidationResult
 
     from .dataset_manager import DatasetManagerFactory
     from .state import AppState
@@ -423,3 +426,17 @@ def auto_save(
     save_error = manager.auto_save()
     set_current_dataset_name(state, manager.current_dataset)
     return save_error
+
+
+def validate_open_dataset(state: AppState) -> ValidationResult:
+    """What the one validator reports on the dataset open in ``state``.
+
+    ``MetaseedClient.validate()``: the per-entity checks against the facade's
+    own spec, then references, declared uniqueness and reference cycles
+    (docs/specification/system-specification.md). The web UI still holds a
+    facade rather than a client (ADR 008, step 3), so it is wrapped here, in
+    the one module that already does, and nowhere else.
+    """
+    from metaseed.api.client import MetaseedClient
+
+    return MetaseedClient.from_facade(state.get_or_create_facade()).validate()

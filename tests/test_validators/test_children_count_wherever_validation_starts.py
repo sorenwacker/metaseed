@@ -96,7 +96,9 @@ def test_a_field_is_not_guessed_between_several_of_one_type() -> None:
 
 @pytest.mark.parametrize(
     "module",
-    ["agent/mcp/tools/validation.py", "ui/routes/api.py", "api/validation.py"],
+    # ui/routes/api.py left the list when its Validate route moved to the one
+    # validator, ``validate()``, which api/validation.py covers (#636).
+    ["agent/mcp/tools/validation.py", "api/validation.py"],
 )
 def test_no_validation_entry_point_dumps_a_node_on_its_own(module: str) -> None:
     """The defect was a second and a third tree walk, then a single-entity tool.

@@ -145,14 +145,16 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
 
     @app.get("/api/validate")
     async def validate_dataset_api() -> JSONResponse:
-        """Validate all entities in the current dataset recursively.
+        """Validate the current dataset with the one validator.
+
+        What ``MetaseedClient.validate()`` reports on the open dataset's facade
+        -- the per-entity checks and the dataset-level ones -- grouped by the
+        entity each issue names (docs/specification/system-specification.md).
 
         Returns:
             JSON with validation summary and per-entity results.
         """
-        from metaseed.engine.children import data_with_children
-        from metaseed.ui.datasets import get_current_dataset_name
-        from metaseed.validators import validate_entity
+        from metaseed.ui.datasets import get_current_dataset_name, validate_open_dataset
 
         state = get_state()
         manager = resolve_dataset_manager(app, state)
@@ -164,39 +166,41 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
                 manager.load_dataset(current_dataset)
 
         try:
-            facade = state.get_or_create_facade()
+            issues = validate_open_dataset(state).issues
+            by_entity: dict[str | None, list[dict[str, str]]] = {}
+            for issue in issues:
+                by_entity.setdefault(issue.entity_id, []).append(
+                    {"field": issue.field, "message": issue.message}
+                )
             results = []
 
-            def validate_recursive(node: TreeNode) -> None:
-                errors: list[dict[str, str]] = []
-                if node.instance:
-                    data = data_with_children(node, facade)
-                    validation_errors = validate_entity(
-                        data=data,
-                        entity_type=node.entity_type,
-                        profile=facade.profile,
-                        version=facade.version,
-                    )
-                    errors.extend(
-                        {"field": err.field, "message": err.message}
-                        for err in validation_errors
-                    )
-
+            def collect(node: TreeNode) -> None:
+                errors = by_entity.pop(node.id, [])
                 results.append(
                     {
                         "id": node.id,
                         "entity_type": node.entity_type,
                         "label": node.label,
-                        "valid": len(errors) == 0,
+                        "valid": not errors,
                         "errors": errors,
                     }
                 )
-
                 for child in node.children:
-                    validate_recursive(child)
+                    collect(child)
 
             for node in state.entity_tree:
-                validate_recursive(node)
+                collect(node)
+            # An issue naming no node in the tree is still reported, not lost.
+            for entity_id, errors in by_entity.items():
+                results.append(
+                    {
+                        "id": entity_id,
+                        "entity_type": "Dataset",
+                        "label": current_dataset or "dataset",
+                        "valid": False,
+                        "errors": errors,
+                    }
+                )
 
             return JSONResponse(
                 content={
@@ -211,11 +215,11 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
         except Exception:
             # The cause goes to the log; the client gets that it failed, not
             # the exception's text, which can name paths and internals.
-            logger.exception("Graph could not be built")
+            logger.exception("Dataset could not be validated")
             return JSONResponse(
                 status_code=500,
                 content={
-                    "error": "The graph could not be built. The server log has the cause."
+                    "error": "The dataset could not be validated. The server log has the cause."
                 },
             )
 

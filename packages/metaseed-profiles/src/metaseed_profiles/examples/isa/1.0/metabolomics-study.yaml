@@ -716,7 +716,7 @@ studies:
                 value: Unlabeled extract
 
         data_files:
-          - assay_id: a_metabolome_lcms_pos
+          - assay_id: a_metabolome_lcms_pos.txt
             filename: Col0_Control_0h_Rep1_pos.raw
             label: Raw Data File
             derives_from:
