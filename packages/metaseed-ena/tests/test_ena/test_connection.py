@@ -141,3 +141,16 @@ class TestItIsReachableFromTheSettingsPage:
             check_connection.__module__,
             check_connection.__qualname__,
         )
+
+
+def test_a_bug_while_checking_the_credentials_is_raised() -> None:
+    """Every exception read as a connection failure, a bug included (#620)."""
+
+    def broken(_request: httpx.Request) -> httpx.Response:
+        raise TypeError("a bug")
+
+    with pytest.raises(TypeError):
+        check_connection(
+            {"webin_username": "Webin-0", "webin_password": "test"},
+            http_client=_client(broken),
+        )

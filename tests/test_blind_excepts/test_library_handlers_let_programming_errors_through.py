@@ -111,3 +111,99 @@ def test_a_failure_finding_the_parent_is_raised_not_read_as_no_parent() -> None:
         _find_parent_from_references(
             state, "ObservationUnit", {reference: "test-ref"}, BrokenService()
         )
+
+
+class _FailingSource:
+    """A term source whose every question fails, as a broken plugin's would."""
+
+    def __init__(self, *, finds: bool = True) -> None:
+        self._finds = finds
+
+    def get_term_sync(self, term_id: str) -> object | None:
+        if not self._finds:
+            return None
+        raise RuntimeError("test source broke on get_term_sync")
+
+    def has_ontology_sync(self, _ontology_id: str) -> bool | None:
+        raise RuntimeError("test source broke on has_ontology_sync")
+
+    def is_within_sync(self, _term_id: str, _ancestor: str) -> bool | None:
+        raise RuntimeError("test source broke on is_within_sync")
+
+
+class _KnownTerm(_FailingSource):
+    def get_term_sync(self, term_id: str) -> object | None:
+        return {"id": term_id, "label": "test term"}
+
+
+@pytest.mark.parametrize(
+    ("source", "within", "question"),
+    [
+        (_FailingSource(), None, "get_term_sync"),
+        (_FailingSource(finds=False), None, "has_ontology_sync"),
+        (_KnownTerm(), "TO:0000001", "is_within_sync"),
+    ],
+)
+def test_a_term_source_failing_is_not_checked_and_logged(
+    caplog, source: Any, within: str | None, question: str
+) -> None:
+    """A bug in a source read as "the ontology service did not answer", with
+    nothing in the log to tell it from an outage (#620)."""
+    from metaseed.services.term_check import Outcome, check_term
+
+    with caplog.at_level(logging.WARNING, logger="metaseed.services.term_check"):
+        verdict = check_term("TO:0000002", ["to"], source=source, within=within)
+
+    assert verdict.outcome is Outcome.NOT_CHECKED
+    assert f"test source broke on {question}" in caplog.text
+
+
+def test_a_router_source_failing_to_say_what_it_holds_is_logged(caplog) -> None:
+    from metaseed.services.terms import TermRouter
+
+    router = TermRouter(sources=[_FailingSource()])
+
+    with caplog.at_level(logging.WARNING, logger="metaseed.services.terms"):
+        assert router.has_ontology_sync("to") is None
+
+    assert "test source broke on has_ontology_sync" in caplog.text
+
+
+def _hub_client(handler: Any) -> httpx.Client:
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+_HUB = {"url": "https://hub.test", "token": "msh_test"}
+
+
+def test_a_hub_that_answers_with_a_page_is_diagnosed() -> None:
+    from metaseed.hub.connection import check_connection
+
+    check = check_connection(
+        _HUB,
+        http_client=_hub_client(lambda _r: httpx.Response(200, text="<html></html>")),
+    )
+
+    assert check.ok is False
+
+
+def test_a_bug_while_checking_the_hub_is_raised() -> None:
+    from metaseed.hub.connection import check_connection
+
+    def broken(_request: httpx.Request) -> httpx.Response:
+        raise TypeError("a bug")
+
+    with pytest.raises(TypeError):
+        check_connection(_HUB, http_client=_hub_client(broken))
+
+
+def test_a_bug_while_asking_an_old_hub_its_version_is_raised() -> None:
+    from metaseed.hub.connection import check_connection
+
+    def old_hub(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/me"):
+            return httpx.Response(404, json={"detail": "Not Found"})
+        raise TypeError("a bug")
+
+    with pytest.raises(TypeError):
+        check_connection(_HUB, http_client=_hub_client(old_hub))
