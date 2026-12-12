@@ -146,10 +146,15 @@ domain ontology plays **no** part in the matching.
    import never creates Sample Types — it matches each RDF sample to an existing
    one by exact-string equality of attribute `pid` URIs, needing at least one
    shared non-blank PID (`sample.rb#find_closest_matching_sample_type`). The data
-   RDF emits each field as `http://schema.org/<field>`, so *that* URI is the PID —
-   not the field's ontology term (e.g. `PPEO:hasPlantAnatomicalEntity`).
-   → provision sets each attribute's `pid` to the same `http://schema.org/<field>`
-   URI the RDF emits, so the two paths meet.
+   RDF emits each field under its property IRI, so *that* IRI is the PID.
+   `metaseed.seek.naming.property_iris(profile)` gives it: the field's
+   `ontology_term` when it is a full IRI or a CURIE with a declared prefix and no
+   other field of the profile shares it, else
+   `urn:metaseed:profile:<profile>:<version>#<field>` (see the SEEK export guide, #609).
+   → provision sets each attribute's `pid` to the same IRI the RDF emits, so the
+   two paths meet. A Sample Type provisioned before #609 keeps its
+   `http://schema.org/<field>` PIDs; metaseed finds it by title, but SEEK's own
+   FAIR Data Station import no longer matches it to a newly written file.
 
 2. **Blank PIDs never match.** SEEK drops blank PIDs (`compact_blank`); an
    attribute a sample should populate must carry the URI from (1). → provision

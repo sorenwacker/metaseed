@@ -164,19 +164,31 @@ def test_values_of_any_type_fill_a_fair_ds_type_as_text(created_in_seek):
     }
 
 
+def _variant(name: str, *, terms: bool) -> dict:
+    """``_SPEC`` under another name; with ``terms``, its Study fields carry
+    ontology_term IRIs, which become their property IRIs (#609)."""
+    spec = copy.deepcopy(_SPEC)
+    spec["name"] = name
+    spec["entities"]["Study"]["seek"]["extended_metadata"] = f"{name} study"
+    if terms:
+        for field in spec["entities"]["Study"]["fields"]:
+            field["ontology_term"] = f"http://example.org/terms/{field['name']}"
+    return spec
+
+
 def test_a_type_seek_reuses_under_another_profile_s_title_is_filled(
     created_in_seek,
 ):
-    """A second profile with the same Study fields: SEEK creates no Study type
-    from its .ttl, since the first profile's has the same attribute PIDs, and
-    the sync fills that one (#607)."""
+    """Two profiles whose Study fields name the same terms: SEEK creates no
+    Study type from the second's .ttl, since the first's has the same attribute
+    PIDs, and the sync fills that one (#607, #609)."""
     seek = _seek_client(timeout=600)
-    first = MetaseedClient.from_spec(_SPEC).facade.profile_spec
+    first = MetaseedClient.from_spec(
+        _variant("test-fds-shared-a", terms=True)
+    ).facade.profile_spec
     _install_profile_templates(seek, first)
     type_id = _install_fair_ds_types(seek, first)
-    spec = copy.deepcopy(_SPEC)
-    spec["name"] = "test-fds-reuse"
-    spec["entities"]["Study"]["seek"]["extended_metadata"] = "test-fds-reuse study"
+    spec = _variant("test-fds-shared-b", terms=True)
     second = MetaseedClient.from_spec(spec).facade.profile_spec
     _install_profile_templates(seek, second)
     own_title = fair_ds_extended_metadata_title("Study", second.name, second.version)
@@ -187,4 +199,25 @@ def test_a_type_seek_reuses_under_another_profile_s_title_is_filled(
     stored = _push_study(seek, spec, created_in_seek)
 
     assert stored["extended_metadata_type_id"] == type_id
+    assert stored["attribute_map"]["plot_count"] == "12"
+
+
+def test_a_profile_sharing_only_field_names_gets_a_type_of_its_own(
+    created_in_seek,
+):
+    """Field names alone no longer make two profiles one SEEK type: the
+    second's .ttl creates its own Study type and the sync fills it (#609)."""
+    seek = _seek_client(timeout=600)
+    first = MetaseedClient.from_spec(_SPEC).facade.profile_spec
+    _install_profile_templates(seek, first)
+    first_type = _install_fair_ds_types(seek, first)
+    spec = _variant("test-fds-separate", terms=False)
+    second = MetaseedClient.from_spec(spec).facade.profile_spec
+    _install_profile_templates(seek, second)
+
+    own_type = _install_fair_ds_types(seek, second)
+    stored = _push_study(seek, spec, created_in_seek)
+
+    assert own_type != first_type
+    assert stored["extended_metadata_type_id"] == own_type
     assert stored["attribute_map"]["plot_count"] == "12"

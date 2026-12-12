@@ -99,13 +99,13 @@ def test_plan_leads_with_title_and_description():
     assert [a.pos for a in attrs] == [1, 2, 3, 4, 5, 6]
 
 
-def test_plan_sets_schema_org_pid_on_field_attributes_only():
+def test_plan_sets_the_property_iri_as_pid_on_field_attributes_only():
     plan = build_provisioning_plan(_profile())
     attrs = {a.title: a for a in plan.sample_types[0].attributes}
     # PID must equal the URI the data RDF emits for that field, so an FDS import
     # matches the sample to this Sample Type.
-    assert attrs["count"].pid == "http://schema.org/count"
-    assert attrs["organism"].pid == "http://schema.org/organism"
+    assert attrs["count"].pid == "urn:metaseed:profile:testprofile:1.0#count"
+    assert attrs["organism"].pid == "urn:metaseed:profile:testprofile:1.0#organism"
     # Core Title/Description are matched by attribute title, not PID.
     assert attrs["Title"].pid is None and attrs["Description"].pid is None
 
@@ -195,14 +195,15 @@ def test_execute_creates_cv_before_sample_type_and_threads_id():
     ]
 
 
-def test_execute_posts_schema_org_pids():
+def test_execute_posts_the_property_iris_as_pids():
     plan = build_provisioning_plan(_profile())
     seek = _FakeSeek(existing_cvs={}, existing_sample_types={})
     execute_provisioning_plan(seek, plan, project_id="1")  # type: ignore[arg-type]
 
     st_call = next(c[1] for c in seek.calls if c[0] == "create_sample_type")
     count = next(a for a in st_call["attributes"] if a["title"] == "count")
-    assert count["pid"] == "http://schema.org/count"  # else FDS import can't match
+    # else FDS import can't match
+    assert count["pid"] == "urn:metaseed:profile:testprofile:1.0#count"
     title = next(a for a in st_call["attributes"] if a["title"] == "Title")
     assert "pid" not in title  # core Title has no PID
 
@@ -252,15 +253,15 @@ class TestPropertyUriEscaping:
     """
 
     def test_a_name_with_a_space_is_encoded(self) -> None:
-        from metaseed.seek.naming import property_uri
+        from metaseed.seek.naming import namespace_iri
 
-        assert property_uri("Source Name") == "http://schema.org/Source%20Name"
+        assert namespace_iri(_profile(), "Source Name").endswith("#Source%20Name")
 
     def test_an_ordinary_name_is_left_alone(self) -> None:
-        """Encoding must not move URIs already provisioned in a SEEK instance."""
-        from metaseed.seek.naming import property_uri
+        """SEEK labels the attribute by the fragment, so it is the name itself."""
+        from metaseed.seek.naming import namespace_iri
 
-        assert property_uri("growth_medium") == "http://schema.org/growth_medium"
+        assert namespace_iri(_profile(), "growth_medium").endswith("#growth_medium")
 
     def test_every_provisioned_pid_is_a_valid_uri(self) -> None:
         """The plan is what gets posted, so the check belongs on the plan."""
@@ -300,27 +301,44 @@ class TestPropertyUriEscaping:
         ]
         assert pids, "the profile should produce attributes carrying a pid"
         for pid in pids:
-            parsed = urlparse(pid)
-            assert parsed.scheme and parsed.netloc, pid
+            # SEEK's check (URI::ABS_URI): a scheme, and no whitespace.
+            assert urlparse(pid).scheme, pid
             assert " " not in pid, pid
 
     def test_the_data_rdf_uses_the_same_uri(self) -> None:
         """Provisioning and the data RDF must agree or an import matches nothing."""
         pytest.importorskip("rdflib")
-        from rdflib import Graph, URIRef
+        from rdflib import Graph
 
-        from metaseed.seek.fairds import _emit_property_definition
-        from metaseed.seek.naming import property_uri
-        from metaseed.specs.schema import FieldSpec, FieldType
-
-        graph = Graph()
-        _emit_property_definition(
-            graph, "Source Name", FieldSpec(name="Source Name", type=FieldType.STRING)
+        from metaseed.seek.fairds import to_fair_data_station_model_rdf
+        from metaseed.specs.schema import (
+            EntityDefSpec,
+            FieldSpec,
+            FieldType,
+            ProfileSpec,
         )
 
-        emitted = {str(s) for s in graph.subjects()}
-        assert property_uri("Source Name") in emitted
-        assert URIRef("http://schema.org/Source Name") not in set(graph.subjects())
+        spec = ProfileSpec(
+            version="1.0",
+            name="spaced",
+            root_entity="Source",
+            entities={
+                "Source": EntityDefSpec(
+                    seek=SeekEntityConfig(role="Sample"),
+                    fields=[FieldSpec(name="Source Name", type=FieldType.STRING)],
+                )
+            },
+        )
+        pid = next(
+            attribute.pid
+            for sample_type in build_provisioning_plan(spec).sample_types
+            for attribute in sample_type.attributes
+            if attribute.title == "Source Name"
+        )
+        graph = Graph()
+        graph.parse(data=to_fair_data_station_model_rdf(spec), format="turtle")
+
+        assert pid in {str(s) for s in graph.subjects()}
 
     def test_a_dataset_with_a_spaced_field_name_exports(self) -> None:
         """Exporting is where the unencoded URI actually bit.
@@ -334,7 +352,7 @@ class TestPropertyUriEscaping:
         pytest.importorskip("rdflib")
         from metaseed import MetaseedClient
         from metaseed.seek.fairds import to_fair_data_station_rdf
-        from metaseed.seek.naming import property_uri
+        from metaseed.seek.naming import namespace_iri
         from metaseed.specs.schema import (
             EntityDefSpec,
             FieldSpec,
@@ -370,8 +388,13 @@ class TestPropertyUriEscaping:
         rdf = to_fair_data_station_rdf(client)
         text = rdf.decode() if isinstance(rdf, bytes) else rdf
 
-        assert "schema.org/Source Name" not in text, "an unserializable URI"
-        assert property_uri("Source Name").rsplit("/", 1)[-1] in text
+        from rdflib import Graph
+
+        graph = Graph()
+        graph.parse(data=text, format="turtle")
+        assert namespace_iri(spec, "Source Name") in {
+            str(p) for p in graph.predicates()
+        }
 
 
 class TestCvIdsAreNamespacedByEntity:
