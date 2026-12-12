@@ -13,7 +13,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from metaseed.seek.model_export import read_instance, type_definitions
+from metaseed.seek.model_export import (
+    fair_data_station_types,
+    read_instance,
+    type_definitions,
+)
+from metaseed.seek.naming import property_uri
 
 from .test_model_export import (
     _INSTALLED_NESTED,
@@ -121,17 +126,88 @@ _FDS_STUDY = _top(
 _OTHER_VERSION = _top("42", "FDS Study - test-model 1.2.0", "Study", [])
 
 
-def test_the_fair_data_station_types_of_the_profile_version_are_found() -> None:
-    from metaseed.seek.model_export import fair_data_station_types
-
-    seek = _Seek([_FDS_STUDY, _OTHER_VERSION], _VOCABULARIES)
+def _found(*types) -> list[tuple[str, str, str, str]]:
     profile = _profile()
-    definitions = type_definitions(profile)
+    instance = read_instance(
+        _Seek(list(types), _VOCABULARIES), type_definitions(profile)
+    )
+    return [
+        (t.level, t.title, t.type_id, t.found_by)
+        for t in fair_data_station_types(profile, instance)
+    ]
 
-    found = fair_data_station_types(profile, read_instance(seek, definitions))
 
-    assert [(t.title, t.type_ids) for t in found] == [
-        ("FDS Study - test-model 1.3.0", ("41",))
+def test_the_fair_data_station_types_of_the_profile_version_are_found() -> None:
+    assert _found(_FDS_STUDY, _OTHER_VERSION) == [
+        ("Study", "FDS Study - test-model 1.3.0", "41", "title")
+    ]
+
+
+# The profile's Study-level SEEK fields, which the model .ttl gives the Study.
+_STUDY_FIELDS = (
+    "study_id",
+    "site_latitude",
+    "cultural_practices",
+    "access_commercial_use",
+    "access_teaching_use",
+)
+
+
+def _fds(
+    type_id: str, title: str, names: tuple[str, ...], *, enabled: bool = True
+) -> dict:
+    """A Study type SEEK built from a .ttl: String attributes with their PIDs."""
+    built = _top(type_id, title, "Study", [(n, "String", None, None) for n in names])
+    for attribute in built["attributes"]:
+        attribute["pid"] = property_uri(attribute["title"])
+    built["enabled"] = enabled
+    return built
+
+
+def test_a_fair_data_station_type_is_found_by_its_attributes_whatever_its_title() -> (
+    None
+):
+    # SEEK reuses an installed type with the same attribute PIDs, built for
+    # another profile or version or renamed, and creates none of the profile's
+    # title (#607).
+    reused = _fds("43", "FDS Study - another-model 2.0", _STUDY_FIELDS)
+
+    assert _found(reused) == [
+        ("Study", "FDS Study - another-model 2.0", "43", "attributes")
+    ]
+
+
+def test_a_type_with_other_attributes_or_disabled_is_not_found_by_attributes() -> None:
+    one_more = _fds("44", "FDS Study - wider 1.0", (*_STUDY_FIELDS, "extra"))
+    one_less = _fds("45", "FDS Study - narrower 1.0", _STUDY_FIELDS[:-1])
+    disabled = _fds("46", "FDS Study - off 1.0", _STUDY_FIELDS, enabled=False)
+
+    assert _found(one_more, one_less, disabled) == []
+
+
+def test_of_several_matching_types_the_profile_s_title_then_the_newest_is_found() -> (
+    None
+):
+    other = _fds("47", "FDS Study - another-model 2.0", _STUDY_FIELDS)
+    own = _fds("48", "FDS Study - test-model 1.3.0", _STUDY_FIELDS)
+    newer = _fds("49", "FDS Study - third-model 1.0", _STUDY_FIELDS)
+
+    assert _found(other, own, newer) == [
+        ("Study", "FDS Study - test-model 1.3.0", "48", "attributes")
+    ]
+    assert _found(other, newer) == [
+        ("Study", "FDS Study - third-model 1.0", "49", "attributes")
+    ]
+
+
+def test_a_type_found_by_attributes_wins_over_one_of_the_title_with_others() -> None:
+    # An upload of an earlier version of the file leaves a type of the title
+    # with other attributes; a type with the profile's PIDs is the one to fill.
+    stale = _fds("50", "FDS Study - test-model 1.3.0", _STUDY_FIELDS[:2])
+    current = _fds("51", "FDS Study - another-model 2.0", _STUDY_FIELDS)
+
+    assert _found(stale, current) == [
+        ("Study", "FDS Study - another-model 2.0", "51", "attributes")
     ]
 
 
@@ -148,8 +224,28 @@ def test_check_seek_lists_the_fair_data_station_types_the_sync_fills(
     )
     assert block is not None
     text = " ".join(block.group(1).split())
-    assert "FDS Study - test-model 1.3.0 (id 41)" in text
+    assert "Study: FDS Study - test-model 1.3.0 (id 41), found by its title" in text
     assert "the sync fills" in text
+
+
+def test_check_seek_names_a_type_it_found_by_its_attributes(
+    tmp_path: Path, monkeypatch
+) -> None:
+    reused = _fds("43", "FDS Study - another-model 2.0", _STUDY_FIELDS)
+    client = _web(
+        tmp_path, monkeypatch, _Seek([*_INSTALLED_NESTED, reused], _VOCABULARIES)
+    )
+
+    listing = client.get("/seek/extended-metadata", params=_PARAMS).text
+
+    block = re.search(
+        r'data-testid="seek-emt-fds"[^>]*>(.*?)</div>', listing, re.DOTALL
+    )
+    assert block is not None
+    text = " ".join(block.group(1).split())
+    assert (
+        "Study: FDS Study - another-model 2.0 (id 43), found by its attributes" in text
+    )
 
 
 def test_check_seek_lists_no_fair_data_station_types_where_there_are_none(

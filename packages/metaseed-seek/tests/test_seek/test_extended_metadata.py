@@ -351,6 +351,56 @@ def test_without_the_profile_s_own_types_the_fair_data_station_types_are_filled(
     assert assay["extended_metadata"] == ("52", {"trait": "height"})
 
 
+def test_a_fair_data_station_type_titled_for_another_profile_is_filled() -> None:
+    """SEEK creates no type from a .ttl whose types match installed ones by their
+    attribute PIDs; it reuses those, titled for another profile or version, and
+    the sync fills the one with the profile's PIDs whatever its title (#607)."""
+    from metaseed.seek.naming import property_uri
+
+    study_fields = [
+        "study_id",
+        "study_start_date",
+        "site_latitude",
+        "site_country",
+        "not_in_seek",
+    ]
+    seek = _FakeSeek()
+    seek.emt_ids = {"FDS Study - another-profile 2.0": "89"}
+    seek.emt_details = [
+        {
+            "id": "89",
+            "title": "FDS Study - another-profile 2.0",
+            "supported_type": "Study",
+            "enabled": True,
+            "attributes": [
+                {
+                    "title": name,
+                    "type": "String",
+                    "vocabulary_id": None,
+                    "linked_id": None,
+                    "pid": property_uri(name),
+                }
+                for name in study_fields
+            ],
+        }
+    ]
+    seek.emt_attributes = {"89": dict.fromkeys(study_fields, (None, "String"))}
+
+    sync_dataset_to_seek(seek, _dataset(), project_id="1")
+
+    (study,) = _of_kind(seek, "study")
+    assert study["extended_metadata"] == (
+        "89",
+        {
+            "study_id": "S1",
+            "study_start_date": "2026-03-01",
+            "site_latitude": "51.98",
+            "site_country": "Netherlands",
+            "not_in_seek": "x",
+        },
+    )
+
+
 def test_with_no_type_matching_the_profile_the_one_of_the_title_is_filled() -> None:
     seek = _seek()
     seek.emt_details = [
