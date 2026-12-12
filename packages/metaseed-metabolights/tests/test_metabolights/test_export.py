@@ -111,6 +111,20 @@ def test_maf_maps_metabolite_fields_to_columns():
     assert cell["search_engine"] == ""
 
 
+def test_the_database_columns_survive_a_maf_round_trip():
+    """A MAF read in and written out keeps its database columns (#561)."""
+    from metaseed.isatab.reader import read_metabolites
+
+    maf = (
+        "database_identifier\tmetabolite_identification\tdatabase\tdatabase_version\n"
+        "HMDB0000122\tglucose\tHMDB\t5.0\n"
+    )
+    docs = to_metabolights(_client_with_metabolites(read_metabolites(maf)))
+    header, row = _maf(docs)[0], _maf(docs)[1]
+    cell = dict(zip(header, row, strict=True))
+    assert (cell["database"], cell["database_version"]) == ("HMDB", "5.0")
+
+
 def test_maf_absent_field_renders_empty():
     docs = to_metabolights(
         _client_with_metabolites([{"metabolite_identification": "alanine"}])
