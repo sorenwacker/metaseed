@@ -272,10 +272,13 @@ def register_hub_routes(  # noqa: C901
         ]
         # A panel cannot offer an audience it has no way to obtain, and a hub
         # that predates collaborations reports none, which hides the control.
+        # A failure to ask is said, not read as "none" (#620).
+        collaborations_error = None
         try:
             collaborations = hub.collaborations()
-        except Exception:
+        except Exception as exc:
             collaborations = []
+            collaborations_error = _failure(exc, hub)
         return templates.TemplateResponse(
             request,
             "hub/profiles.html",
@@ -284,6 +287,7 @@ def register_hub_routes(  # noqa: C901
                 "local": local,
                 "remote": remote,
                 "collaborations": collaborations,
+                "collaborations_error": collaborations_error,
                 "hub_url": hub.url,
             },
         )

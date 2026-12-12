@@ -79,7 +79,7 @@ def _capabilities_of(source: object) -> SourceCapabilities:
     if callable(asks):
         try:
             declared = asks()
-        except Exception:
+        except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
             logger.warning(
                 "term source %s failed to describe itself",
                 type(source).__name__,
@@ -114,7 +114,13 @@ def _owns(source: object, ontology_id: str | None) -> bool:
         return False
     try:
         return asks(ontology_id) is True
-    except Exception:
+    except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
+        logger.warning(
+            "term source %s failed to say whether it holds %s",
+            type(source).__name__,
+            ontology_id,
+            exc_info=True,
+        )
         return False
 
 
@@ -176,7 +182,7 @@ class TermRouter:
         for source in ordered:
             try:
                 term: object | None = source.get_term_sync(term_id)
-            except Exception:
+            except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
                 # Logged rather than swallowed: a source that always fails is a
                 # misconfiguration, and silence is how it survives.
                 logger.warning(
@@ -293,7 +299,7 @@ class TermRouter:
                 continue
             try:
                 answer: bool | None = asks(term_id, ancestor)
-            except Exception:
+            except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
                 logger.warning(
                     "term source %s failed placing %s under %s",
                     type(source).__name__,
@@ -319,7 +325,13 @@ class TermRouter:
                 continue
             try:
                 answer = asks(ontology_id)
-            except Exception:
+            except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
+                logger.warning(
+                    "term source %s failed to say whether it holds %s",
+                    type(source).__name__,
+                    ontology_id,
+                    exc_info=True,
+                )
                 unknown = True
                 continue
             if answer is True:
@@ -392,7 +404,7 @@ class TermRouter:
                         continue
                 else:
                     results = searches(query, ontology, limit)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged
                 logger.warning(
                     "term source %s failed searching %r",
                     type(source).__name__,

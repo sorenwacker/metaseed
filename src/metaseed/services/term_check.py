@@ -19,6 +19,7 @@ check silently reported "fine" when it had learned nothing.
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -27,6 +28,8 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from metaseed.specs.schema import FieldSpec
+
+logger = logging.getLogger(__name__)
 
 
 class TermSourceUnavailableError(RuntimeError):
@@ -274,7 +277,7 @@ def check_term(
 
         try:
             source = get_term_source()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - builds plugin sources; reported as not checked
             # A source that cannot even be built (e.g. a malformed local
             # vocabulary file) is a configuration problem, not a verdict on
             # this value. Crashing here buried the cause deep in a validator.
@@ -287,8 +290,10 @@ def check_term(
 
     try:
         term = source.get_term_sync(value)
-    except Exception:
-        # Someone else's outage is not this dataset's problem.
+    except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
+        # Someone else's outage is not this dataset's problem; the log tells an
+        # outage from a broken source (#620).
+        logger.warning("term source failed looking up %s", value, exc_info=True)
         return TermVerdict(
             Outcome.NOT_CHECKED,
             f"'{value}' could not be checked: the ontology service did not answer.",
@@ -303,9 +308,12 @@ def check_term(
         hosts = getattr(source, "has_ontology_sync", None)
         try:
             available = hosts(prefix) if callable(hosts) else True
-        except Exception:
+        except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
             # Asked outside the lookup's guard above, so an outage here would
             # otherwise escape as a crash instead of a verdict.
+            logger.warning(
+                "term source failed saying whether it holds %s", prefix, exc_info=True
+            )
             return TermVerdict(
                 Outcome.NOT_CHECKED,
                 f"'{value}' could not be checked: the ontology service did not answer.",
@@ -355,7 +363,10 @@ def _branch_verdict(
         )
     try:
         answer = asks(value, within)
-    except Exception:
+    except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
+        logger.warning(
+            "term source failed placing %s under %s", value, within, exc_info=True
+        )
         return TermVerdict(
             Outcome.NOT_CHECKED,
             f"'{value}' could not be checked against {within}: the ontology "

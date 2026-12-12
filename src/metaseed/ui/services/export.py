@@ -5,6 +5,7 @@ Builds Excel workbook from AppState entity tree.
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from io import BytesIO
 from typing import TYPE_CHECKING, Any
@@ -35,6 +36,8 @@ if TYPE_CHECKING:
 # value beginning with one of these (e.g. a collaborator-supplied field like
 # ``=HYPERLINK(...)``) would otherwise round-trip into a live formula on export.
 FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
+
+logger = logging.getLogger(__name__)
 
 
 def _escape_formula(value: object) -> object:
@@ -333,13 +336,19 @@ def _load_spec(facade: Any) -> Any:
     A workbook must still export when the specification cannot be loaded, just
     without the dropdowns, notes and rules that come from it.
     """
-    from metaseed.specs.loader import SpecLoader
+    from metaseed.specs.loader import SpecLoader, SpecLoadError
 
     try:
         return facade.profile_spec or SpecLoader().load_profile(
             facade.version, facade.profile
         )
-    except Exception:
+    except SpecLoadError as exc:
+        logger.warning(
+            "exporting %s %s without its specification: %s",
+            facade.profile,
+            facade.version,
+            exc,
+        )
         return None
 
 

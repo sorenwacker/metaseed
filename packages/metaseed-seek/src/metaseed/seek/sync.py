@@ -21,6 +21,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import httpx
+
+from metaseed.seek.client import SeekApiError
 from metaseed.seek.context import SyncContext, SyncResult
 from metaseed.seek.model_export import matching_type_ids
 from metaseed.seek.placement import (
@@ -85,7 +88,8 @@ def _create_study_data_file(
             original_filename=f"{len(files)} files in external storage",
             description="Files: " + ", ".join(fn for fn, _ in files),
         )
-    except Exception as exc:  # one study's files must not abort the sync
+    except (SeekApiError, httpx.HTTPError) as exc:
+        # SEEK refusing one study's files must not abort the sync.
         result.errors.append((node_id, str(exc)))
 
 

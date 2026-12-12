@@ -3,6 +3,9 @@
    or one of the collaborations the hub says this token may name. #}
 <div class="hub-status hub-status-ok" data-testid="hub-profiles">
     <h4>Your profiles</h4>
+    {% if collaborations_error %}
+    <p class="text-muted" data-testid="hub-collaborations-error">Publishing goes to everyone on the hub only: the collaborations could not be listed. {{ collaborations_error }}</p>
+    {% endif %}
     {% if local %}
     <table class="hub-plan">
         <thead><tr><th>Profile</th><th>In your account on {{ hub_url }}</th><th></th></tr></thead>

@@ -15,6 +15,7 @@ from typing import Annotated, Any, Self, cast
 
 import yaml
 from pydantic import BaseModel, StringConstraints, TypeAdapter, ValidationError
+from pydantic_core import SchemaError
 
 from metaseed.agent.mapping import ColumnMapping, FieldMapping, suggest_mapping
 from metaseed.agent.parsers import ParsedContent, ParserRegistry
@@ -47,7 +48,7 @@ def _pattern_matches(pattern: str, value: str) -> bool:
     """
     try:
         adapter = _pattern_matcher(pattern)
-    except Exception:
+    except SchemaError:
         return True
     try:
         adapter.validate_python(value)

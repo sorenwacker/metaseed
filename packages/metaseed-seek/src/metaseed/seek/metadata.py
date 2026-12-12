@@ -13,6 +13,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import httpx
+
+from metaseed.seek.client import SeekApiError
 from metaseed.seek.roles import SEEK_RECORD_ATTRIBUTES
 from metaseed.seek.values import is_seek_attribute
 
@@ -61,7 +64,7 @@ def registered_data_file(
                 url=value,
                 original_filename=basename,
             )
-        except Exception as exc:
+        except (SeekApiError, httpx.HTTPError) as exc:
             # SEEK checks the URL when registering a remote file; one it cannot
             # reach is a value not sent, not a record not created.
             ctx.result.notes.append(

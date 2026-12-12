@@ -263,50 +263,45 @@ def _find_parent_from_references(
 
     Returns:
         Tuple of (parent_node_id, parent_field_name) or (None, None) if not found.
+        A failure is raised, not read as "no parent": the entity would be
+        created without the parent its data names (#620).
     """
-    try:
-        facade = state.get_or_create_facade()
-        helper = facade.get_helper(entity_type)
-        if not helper:
-            return None, None
+    facade = state.get_or_create_facade()
+    helper = facade.get_helper(entity_type)
+    if not helper:
+        return None, None
 
-        # Check each reference field, using the facade's parsed reference map
-        # ({field_name: (target_entity, target_field)}) rather than re-parsing specs.
-        for field_name, (
-            target_entity_type,
-            target_field,
-        ) in helper.reference_fields.items():
-            # Get the reference value from entity data
-            ref_value = entity_data.get(field_name)
-            if not ref_value:
-                continue
+    # Check each reference field, using the facade's parsed reference map
+    # ({field_name: (target_entity, target_field)}) rather than re-parsing specs.
+    for field_name, (
+        target_entity_type,
+        target_field,
+    ) in helper.reference_fields.items():
+        # Get the reference value from entity data
+        ref_value = entity_data.get(field_name)
+        if not ref_value:
+            continue
 
-            # Find the parent entity by searching all entities of target type
-            all_entities = service.list_entities(target_entity_type)
-            entities_list = all_entities.get("entities", {}).get(target_entity_type, [])
+        # Find the parent entity by searching all entities of target type
+        all_entities = service.list_entities(target_entity_type)
+        entities_list = all_entities.get("entities", {}).get(target_entity_type, [])
 
-            for entity in entities_list:
-                entity_id = entity.get("id")
-                data = entity.get("data", {})
-                # Check if this entity's target field matches the reference value
-                if data.get(target_field) == ref_value:
-                    # Found the parent! Also find which field on parent holds children of this type
-                    parent_helper = facade.get_helper(target_entity_type)
-                    # The parent's field for this child type, when it has
-                    # exactly one; linking.py decides (ADR 006).
-                    parent_field = None
-                    if parent_helper:
-                        try:
-                            parent_field = choose_parent_field(
-                                parent_helper, entity_type
-                            )
-                        except ValueError:
-                            parent_field = None
-                    return entity_id, parent_field
-
-    except Exception:  # noqa: S110
-        # Silently return None on any error - parent detection is optional
-        pass
+        for entity in entities_list:
+            entity_id = entity.get("id")
+            data = entity.get("data", {})
+            # Check if this entity's target field matches the reference value
+            if data.get(target_field) == ref_value:
+                # Found the parent! Also find which field on parent holds children of this type
+                parent_helper = facade.get_helper(target_entity_type)
+                # The parent's field for this child type, when it has
+                # exactly one; linking.py decides (ADR 006).
+                parent_field = None
+                if parent_helper:
+                    try:
+                        parent_field = choose_parent_field(parent_helper, entity_type)
+                    except ValueError:
+                        parent_field = None
+                return entity_id, parent_field
 
     return None, None
 

@@ -85,7 +85,9 @@ def check_connection(
         return ConnectionCheck(ok=False, message=str(exc))
     try:
         projects = client.list_projects()
-    except Exception as exc:  # every failure is a diagnosis, not a crash
+    except (SeekApiError, httpx.HTTPError, ValueError) as exc:
+        # Refused, unreachable, or answered with something that is not JSON:
+        # each is a diagnosis. A bug is raised (#620).
         return ConnectionCheck(
             ok=False, message=describe_failure(exc, config.get("url", ""))
         )
