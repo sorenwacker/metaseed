@@ -209,7 +209,6 @@ select = [
 ignore = [
     "E501",    # the formatter sets line length; what it leaves long are strings and comments it does not break
     "PLR0913", # parameters mirror external fields and options: SEEK API attributes (24 of 64), CLI options, form fields
-    "PLR2004", # 21 of 48 hits are HTTP status codes, the rest small arity checks; to replace with HTTPStatus and names (#626)
     "TRY003",  # the message naming the offending value is what a user reads; a class per message adds nothing a caller catches
     "PLC0415", # plugins and optional dependencies load on first use, and some modules would import each other at load time
     "PLR0912", # C901 gates complexity, with each exception named in its noqa (#629); this counts one part of the same thing
@@ -218,7 +217,6 @@ ignore = [
     "TC001",   # Pydantic and FastAPI resolve annotations at runtime, so a type-only import is often needed at runtime
     "TC002",   # Pydantic and FastAPI resolve annotations at runtime, so a type-only import is often needed at runtime
     "TC003",   # Pydantic and FastAPI resolve annotations at runtime, so a type-only import is often needed at runtime
-    "PLW2901", # 13 loops rebind their variable; to rename them (#626)
     "PERF401", # 54 append-in-a-loop sites; to rewrite as comprehensions (#626)
 ]
 
