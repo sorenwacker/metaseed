@@ -149,16 +149,55 @@ jobs:
     # the pypi environment (ADR 007). fail-fast is off: an adapter whose
     # pending publisher is not registered yet fails alone, and its job is
     # re-run once it is.
+    #
+    # A plugin is published only when proven in this run: its unit tests and
+    # its live suite (tests marked network, against the real service) pass from
+    # the tagged commit with nothing skipped. A leg that fails holds back that
+    # plugin alone (docs/development/contributing.md, "Which plugins a release
+    # publishes"). seek is held back until its live suite passes reliably
+    # (#645); tests/test_repo/test_plugins_are_published_only_when_proven.py.
     needs: [release, fresh-install-smoke]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        adapter: [ena, pride, metabolights, brapi, seek]
+        adapter: [ena, pride, metabolights, brapi]
     environment: pypi-${{ matrix.adapter }}
     permissions:
+      contents: read   # check out the tagged commit to test it
       id-token: write  # mint the short-lived OIDC token PyPI verifies
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0  # hatch-vcs versions the workspace from the tag
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
+
+      - name: Install the plugin and its test dependencies
+        run: uv sync --extra dev --extra ${{ matrix.adapter }}
+
+      - name: Test the plugin against its service
+        # Unit and live tests together. Browser tests need a server this job
+        # does not start; they are not the plugin's.
+        run: |
+          uv run python -m pytest packages/metaseed-${{ matrix.adapter }}/tests \
+            -m "not selenium" -p no:randomly --junitxml=plugin-tests.xml
+
+      - name: Hold the plugin back if any test skipped
+        # A live test that skipped proved nothing about the service.
+        run: |
+          skipped=$(uv run python -c "import xml.etree.ElementTree as E; r = E.parse('plugin-tests.xml').getroot(); print(sum(int(s.get('skipped', 0)) for s in r.iter('testsuite')))")
+          if [ "$skipped" != "0" ]; then
+            echo "::error::${skipped} test(s) skipped; metaseed-${{ matrix.adapter }} is not published."
+            exit 1
+          fi
+
       - name: Download the built distributions
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
