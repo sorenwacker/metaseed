@@ -32,7 +32,7 @@ from metaseed.seek.attribute_types import (
 )
 from metaseed.seek.isa_types import is_template_bound
 from metaseed.seek.model_export import same_terms
-from metaseed.seek.naming import property_uri
+from metaseed.seek.naming import property_iris
 from metaseed.seek.ports import Provisioner
 from metaseed.seek.roles import sample_role_entities
 
@@ -169,9 +169,10 @@ def build_provisioning_plan(
     Every Sample Type leads with a ``Title`` (``is_title``) and ``Description``
     attribute — the two SEEK's FAIR-Data-Station importer populates from a
     sample's core annotations — followed by one PID-carrying attribute per
-    non-core scalar field. A field's PID is ``http://schema.org/<field>``, the
-    same URI :func:`metaseed.seek.fairds.to_fair_data_station_rdf` emits, so an
-    imported sample matches the provisioned type by attribute PID.
+    non-core scalar field. A field's PID is its property IRI
+    (:func:`metaseed.seek.naming.property_iris`), the IRI
+    :func:`metaseed.seek.fairds.to_fair_data_station_rdf` emits, so an imported
+    sample matches the provisioned type by attribute PID.
 
     Args:
         profile: The metaseed profile to provision.
@@ -186,6 +187,7 @@ def build_provisioning_plan(
     cvs: dict[str, CvPlan] = {}  # dedup by title
     sample_types: list[SampleTypePlan] = []
 
+    iris = property_iris(profile)
     for entity_name in sorted(sample_role_entities(profile)):
         entity = profile.entities[entity_name]
 
@@ -251,7 +253,7 @@ def build_provisioning_plan(
                     required=field.required,
                     is_title=False,
                     pos=pos,
-                    pid=property_uri(field.name),
+                    pid=iris[field.name],
                     cv_title=cv_title,
                 )
             )

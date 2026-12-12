@@ -134,7 +134,7 @@ def sample_attribute(
     FAIR-Data-Station import matches an RDF sample to a Sample Type by exact
     string equality of attribute PIDs, discarding blank ones — so an attribute a
     sample's field should populate on import must carry the *same* URI the data
-    RDF emits for that field (``http://schema.org/<field>``).
+    RDF emits for that field (:func:`metaseed.seek.naming.property_iris`).
 
     ``sample_controlled_vocab_id`` binds a Controlled Vocabulary to the attribute
     and ``linked_sample_type_id`` binds another Sample Type. SEEK's

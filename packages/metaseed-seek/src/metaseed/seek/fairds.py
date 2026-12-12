@@ -44,7 +44,7 @@ except (
         "Install with: pip install 'metaseed[seek]'"
     ) from exc
 
-from metaseed.seek.naming import property_uri
+from metaseed.seek.naming import namespace_iri, property_iris
 from metaseed.seek.roles import JERM_CLASSES as _JERM
 from metaseed.seek.roles import (
     entity_jerm_class,
@@ -85,11 +85,15 @@ def _slug(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", value).strip("-") or "x"
 
 
-def _emit_property_definition(graph: Graph, name: str, spec: FieldSpec) -> None:
-    """Emit one ``rdf:Property`` definition SEEK turns into an EMT attribute."""
-    # Percent-encoded, so a name with a space yields a URI rdflib can serialize
-    # and SEEK accepts -- and the same one provisioning registered.
-    prop = URIRef(property_uri(name))
+def _emit_property_definition(
+    graph: Graph, iri: str, name: str, spec: FieldSpec
+) -> None:
+    """Emit one ``rdf:Property`` definition SEEK turns into an EMT attribute.
+
+    ``iri`` comes from :func:`~metaseed.seek.naming.property_iris`, the IRI
+    provisioning registered, and ``rdfs:label`` gives SEEK the field's name.
+    """
+    prop = URIRef(iri)
     graph.add((prop, RDF.type, RDF.Property))
     graph.add((prop, RDFS.label, Literal(name)))
     if spec.description:
@@ -126,12 +130,13 @@ def to_fair_data_station_model_rdf(profile: ProfileSpec) -> str:
     graph.bind("schema", SCHEMA)
     graph.bind("fair", FAIR)
     seen: set[str] = set()
+    iris = property_iris(profile)
     for entity in profile.entities.values():
         for field in entity.fields:
             if not is_seek_attribute(field) or field.name in seen:
                 continue
             seen.add(field.name)
-            _emit_property_definition(graph, field.name, field)
+            _emit_property_definition(graph, iris[field.name], field.name, field)
     _emit_skeleton_instances(graph, profile)
     serialized: str = graph.serialize(format="turtle")
     return _padded_for_seek_upload(serialized)
@@ -185,6 +190,7 @@ def _emit_skeleton_instances(graph: Graph, profile: ProfileSpec) -> None:
     empty, so the chain SEEK walks positionally stays intact.
     """
     by_level = _level_field_names(profile)
+    iris = property_iris(profile)
 
     parent: URIRef | None = None
     path = ""
@@ -211,7 +217,7 @@ def _emit_skeleton_instances(graph: Graph, profile: ProfileSpec) -> None:
         if parent is not None:
             graph.add((parent, JERM.hasPart, uri))
         for name in by_level.get(level, []):
-            graph.add((uri, URIRef(property_uri(name)), Literal("")))
+            graph.add((uri, URIRef(iris[name]), Literal("")))
         parent = uri
 
 
@@ -241,8 +247,9 @@ def level_property_iris(profile: ProfileSpec) -> dict[str, frozenset[str]]:
     exactly these PIDs is the one SEEK reuses for the profile's file.
     A level with no field is left out.
     """
+    iris = property_iris(profile)
     return {
-        level: frozenset(property_uri(name) for name in names)
+        level: frozenset(iris[name] for name in names)
         for level, names in _level_field_names(profile).items()
         if names
     }
@@ -328,6 +335,7 @@ def to_fair_data_station_rdf(client: MetaseedClient) -> str:  # noqa: C901
     """
     fields, roles = _profile_index(client)
     profile_entities = client.profile_spec.entities
+    iris = property_iris(client.profile_spec)
     values_by_node = {
         e.get("_node_id"): e for e in client.serialize().get("entities", [])
     }
@@ -451,11 +459,10 @@ def to_fair_data_station_rdf(client: MetaseedClient) -> str:  # noqa: C901
             if key == "description":
                 graph.add((uri, SCHEMA.description, Literal(value)))
             else:
-                # Percent-encoded through the same helper provisioning uses: a
-                # field named with a space is what SEEK matches an imported
-                # sample to its attribute by, and rdflib refuses to serialize
-                # the unencoded form at all.
-                graph.add((uri, URIRef(property_uri(key)), Literal(value)))
+                # The IRI provisioning registered: SEEK matches an imported
+                # sample to its attribute by it.
+                iri = iris.get(key) or namespace_iri(client.profile_spec, key)
+                graph.add((uri, URIRef(iri), Literal(value)))
                 if key in entity_fields:
                     used[key] = entity_fields[key]
 
@@ -467,7 +474,7 @@ def to_fair_data_station_rdf(client: MetaseedClient) -> str:  # noqa: C901
 
     # Property definitions -> SEEK builds Extended Metadata attributes from these.
     for name, spec in used.items():
-        _emit_property_definition(graph, name, spec)
+        _emit_property_definition(graph, iris[name], name, spec)
 
     serialized: str = graph.serialize(format="turtle")
     return serialized
