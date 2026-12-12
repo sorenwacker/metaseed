@@ -61,8 +61,6 @@ def _report_missing(
         f"This record lacks {' and '.join(missing)}, which DCAT-AP requires of a "
         f"dataset. Set them with: metaseed dcat set {dataset} {options}"
     )
-    if "dct:title" in missing:
-        notice += ". Until then the card uses the dataset name as its title."
     typer.echo(notice, err=True)
 
 

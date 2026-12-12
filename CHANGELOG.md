@@ -11,6 +11,7 @@
 
 ### Changed
 
+- **A DCAT card takes no title from the dataset name** (#600). A record whose dataset and catalogue metadata give no title went out with the storage name as `dct:title` (`darwin-core-1_0-example`), which a DCAT-AP validator accepted. It now carries no `dct:title`, so the record shows as incomplete until a title is set (`metaseed dcat set --title`, or the panel's catalogue metadata editor). The dataset name stays the identifier. Of the shipped examples, Darwin Core 1.0 and DiSSCo 0.4 are affected; the notice no longer says the name stands in.
 - **Each Extended Metadata Type file name starts with its upload round** (#528): `1-nested_location.json`, `2-cropxr_combined_study_3_0_0.json`. A type that links a nested type names it by its id on the connected SEEK, so its file is offered only after the nested types are installed; the SEEK page now says the setup takes two rounds and shows each type's round, and a set of files handed to an administrator sorts in upload order. `metaseed seek extended-metadata` writes the same names.
 
 ### Fixed

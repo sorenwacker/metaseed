@@ -45,8 +45,6 @@ def missing_notice(missing: list[str]) -> str:
         f"This record lacks {' and '.join(missing)}, which DCAT-AP requires of a "
         "dataset. Set them under Edit catalog metadata."
     )
-    if "dct:title" in missing:
-        notice += " Until then the card uses the dataset name as its title."
     return notice
 
 
@@ -71,7 +69,7 @@ def _build_card(state: AppState) -> tuple[DcatDataset, str, str]:
         MetaseedClient.from_facade(facade),
         catalog_metadata=state.catalog_metadata,
         identifier=name,
-    ) or DcatDataset(identifier=name, title=name)
+    ) or DcatDataset(identifier=name)
 
     return dataset, to_turtle(dataset), to_jsonld(dataset)
 
