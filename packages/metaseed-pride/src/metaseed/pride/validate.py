@@ -98,6 +98,9 @@ _VALID_FILE_TYPES = frozenset(
         "FASTA",
         "SPECTRUM_LIBRARY",
         "MS_IMAGE_DATA",
+        # PRIDE:0000584, an SDRF file. PRIDE serves it for submitted projects,
+        # and the profile accepts it (#646).
+        "EXPERIMENTAL_DESIGN",
         "OTHER",
     }
 )
