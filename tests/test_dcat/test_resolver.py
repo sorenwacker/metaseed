@@ -102,10 +102,19 @@ class TestRecordRootedAndOverrides:
         assert ds.title == "Explicit"
         assert ds.description == "Derived desc"
 
-    def test_fallback_identifier_and_title(self):
+    def test_the_fallback_is_an_identifier_never_a_title(self):
+        """A storage name is no title; DCAT-AP must see the title missing (#600)."""
         ds = build_dcat_dataset(root_fields=[], fallback_identifier="ds-7")
         assert ds.identifier == "ds-7"
-        assert ds.title == "ds-7"
+        assert ds.title is None
+
+    def test_a_mapped_title_is_kept_beside_the_fallback(self):
+        ds = build_dcat_dataset(
+            root_fields=_fields(("title", "dct:title")),
+            root_entity={"title": "Drought trial"},
+            fallback_identifier="ds-7",
+        )
+        assert (ds.identifier, ds.title) == ("ds-7", "Drought trial")
 
 
 class TestFromEntities:

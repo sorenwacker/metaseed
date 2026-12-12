@@ -103,8 +103,9 @@ def build_dcat_dataset(
         root_entity: The root entity's field values.
         catalog_metadata: Explicit dataset-level metadata (overrides derived).
         modified: Dataset modification timestamp (``dct:modified``).
-        fallback_identifier: Used for identifier/title when nothing else applies
-            (typically the dataset name).
+        fallback_identifier: The identifier when the dataset supplies none
+            (typically the dataset name). Never used as the title: a storage
+            name is no title, and DCAT-AP must see a missing one (#600).
 
     Returns:
         The resolved DCAT dataset (explicit metadata wins over derived).
@@ -146,7 +147,7 @@ def build_dcat_dataset(
 
     return DcatDataset(
         identifier=identifier,
-        title=title or fallback_identifier,
+        title=title,
         description=_first(
             cm.description if cm else None, _scalar(d("dct:description"))
         ),
