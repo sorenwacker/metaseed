@@ -6,7 +6,7 @@ Handles CRUD operations for validation rules within a specification.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -262,6 +262,13 @@ def register_rule_routes(
     async def update_validation_rule(
         request: Request,
         idx: int,
+        # Repeated fields: a missing one is a fresh empty list per request.
+        when_field: Annotated[list[str], Form(default_factory=list)],
+        when_op: Annotated[list[str], Form(default_factory=list)],
+        when_value: Annotated[list[str], Form(default_factory=list)],
+        where_field: Annotated[list[str], Form(default_factory=list)],
+        where_op: Annotated[list[str], Form(default_factory=list)],
+        where_value: Annotated[list[str], Form(default_factory=list)],
         name: str = Form(...),
         description: str = Form(""),
         rule_type: str = Form(""),
@@ -285,13 +292,7 @@ def register_rule_routes(
         where_keep: str = Form(""),
         when_join: str = Form("all"),
         when_keep: str = Form(""),
-        when_field: list[str] = Form([]),
-        when_op: list[str] = Form([]),
-        when_value: list[str] = Form([]),
         require: str = Form(""),
-        where_field: list[str] = Form([]),
-        where_op: list[str] = Form([]),
-        where_value: list[str] = Form([]),
     ) -> HTMLResponse:
         """Update a validation rule."""
         builder = _require_spec()

@@ -12,7 +12,7 @@ from metaseed.agent.parsers.registry import ParsedContent, ParsedTable
 class CSVParser:
     """Parser for CSV files."""
 
-    extensions = [".csv", ".tsv"]
+    extensions: tuple[str, ...] = (".csv", ".tsv")
 
     def can_parse(self: Self, path: Path) -> bool:
         """Check if this parser can handle the file."""

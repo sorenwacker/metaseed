@@ -7,6 +7,7 @@ ontologies — and are still tested at that boundary.
 """
 
 import json
+from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
@@ -21,7 +22,7 @@ from .helpers import get_tool
 class _FakeSource:
     """A term source holding two PATO terms, or failing outright."""
 
-    TERMS = {"PATO:0000015": "temperature", "PATO:0000146": "cold"}
+    TERMS: ClassVar = {"PATO:0000015": "temperature", "PATO:0000146": "cold"}
 
     def __init__(self, *, down: bool = False) -> None:
         self.down = down

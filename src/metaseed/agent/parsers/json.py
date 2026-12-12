@@ -12,7 +12,7 @@ from metaseed.agent.parsers.registry import ParsedContent, ParsedTable
 class JSONParser:
     """Parser for JSON files."""
 
-    extensions = [".json"]
+    extensions: tuple[str, ...] = (".json",)
 
     def can_parse(self: Self, path: Path) -> bool:
         """Check if this parser can handle the file."""
