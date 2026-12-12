@@ -1629,22 +1629,24 @@ class TestMCPDatasetSafety:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            with patch(
+        with (
+            patch("metaseed.ui.datasets.auto_save"),
+            patch(
                 "metaseed.ui.datasets.get_current_dataset_name",
                 return_value="actual-dataset",
-            ):
-                result = create_fn.fn(
-                    entity_type="Investigation",
-                    data='{"unique_id": "INV-001", "title": "Test"}',
-                    expected_dataset="expected-dataset",
-                )
-                data = json.loads(result)
+            ),
+        ):
+            result = create_fn.fn(
+                entity_type="Investigation",
+                data='{"unique_id": "INV-001", "title": "Test"}',
+                expected_dataset="expected-dataset",
+            )
+            data = json.loads(result)
 
-                assert "error" in data
-                assert "mismatch" in data["error"].lower()
-                assert "expected-dataset" in data["error"]
-                assert "actual-dataset" in data["error"]
+            assert "error" in data
+            assert "mismatch" in data["error"].lower()
+            assert "expected-dataset" in data["error"]
+            assert "actual-dataset" in data["error"]
 
     def test_create_entity_with_correct_expected_dataset(self):
         """Create entity succeeds when expected_dataset matches."""
@@ -1658,24 +1660,26 @@ class TestMCPDatasetSafety:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            with patch(
+        with (
+            patch("metaseed.ui.datasets.auto_save"),
+            patch(
                 "metaseed.ui.datasets.get_current_dataset_name",
                 return_value="my-dataset",
-            ):
-                result = create_fn.fn(
-                    entity_type="Investigation",
-                    data='{"unique_id": "INV-001", "title": "Test"}',
-                    expected_dataset="my-dataset",
-                )
-                data = json.loads(result)
+            ),
+        ):
+            result = create_fn.fn(
+                entity_type="Investigation",
+                data='{"unique_id": "INV-001", "title": "Test"}',
+                expected_dataset="my-dataset",
+            )
+            data = json.loads(result)
 
-                if "error" in data:
-                    pytest.skip(f"Profile not available: {data['error']}")
+            if "error" in data:
+                pytest.skip(f"Profile not available: {data['error']}")
 
-                assert data["status"] == "created"
-                assert "_dataset" in data
-                assert data["_dataset"]["dataset"] == "my-dataset"
+            assert data["status"] == "created"
+            assert "_dataset" in data
+            assert data["_dataset"]["dataset"] == "my-dataset"
 
     def test_batch_create_with_wrong_expected_dataset(self):
         """Batch create fails if expected_dataset doesn't match."""
@@ -1714,22 +1718,24 @@ class TestMCPDatasetSafety:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            with patch(
+        with (
+            patch("metaseed.ui.datasets.auto_save"),
+            patch(
                 "metaseed.ui.datasets.get_current_dataset_name", return_value="test-ds"
-            ):
-                result = create_fn.fn(
-                    entity_type="Investigation",
-                    data='{"unique_id": "INV-001", "title": "Test"}',
-                )
-                data = json.loads(result)
+            ),
+        ):
+            result = create_fn.fn(
+                entity_type="Investigation",
+                data='{"unique_id": "INV-001", "title": "Test"}',
+            )
+            data = json.loads(result)
 
-                if "error" in data:
-                    pytest.skip(f"Profile not available: {data['error']}")
+            if "error" in data:
+                pytest.skip(f"Profile not available: {data['error']}")
 
-                assert "_dataset" in data
-                assert data["_dataset"]["dataset"] == "test-ds"
-                assert data["_dataset"]["profile"] == "miappe"
+            assert "_dataset" in data
+            assert data["_dataset"]["dataset"] == "test-ds"
+            assert data["_dataset"]["profile"] == "miappe"
 
 
 class TestEntityLabelFields:

@@ -129,11 +129,13 @@ def test_the_agent_tool_says_unchecked_rather_than_not_found() -> None:
     from metaseed.agent.mcp.tools import ontology as ontology_tools
     from metaseed.services.term_check import TermSourceUnavailableError
 
-    with patch.object(
-        ontology_tools.httpx, "Client", side_effect=httpx.ConnectError("down")
+    with (
+        patch.object(
+            ontology_tools.httpx, "Client", side_effect=httpx.ConnectError("down")
+        ),
+        pytest.raises(TermSourceUnavailableError),
     ):
-        with pytest.raises(TermSourceUnavailableError):
-            ontology_tools._make_request("/ontologies/pato/terms/x")
+        ontology_tools._make_request("/ontologies/pato/terms/x")
 
     def _unreachable(endpoint, params=None):
         raise TermSourceUnavailableError("OLS could not be reached")

@@ -80,9 +80,11 @@ def test_the_loopback_names_are_answered(client: TestClient, host: str) -> None:
 def test_the_live_update_connection_refuses_another_site(client: TestClient) -> None:
     # Refused at the handshake: entering the connection raises. An accepted
     # connection would enter and leave cleanly, and the raises check fails.
-    with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/ws", headers={"Origin": FOREIGN}):
-            pass
+    with (
+        pytest.raises(WebSocketDisconnect),
+        client.websocket_connect("/ws", headers={"Origin": FOREIGN}),
+    ):
+        pass
 
 
 def test_the_bound_address_is_one_of_its_names(monkeypatch) -> None:
