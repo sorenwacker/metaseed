@@ -39,7 +39,7 @@ make docs
 - **Linter**: ruff
 - **Type hints**: Required for all public functions
 - **Docstrings**: Google style
-- **Max file length**: 1000 lines per Python source file, in the core and in every plugin package under `packages/` (`tests/test_source_files_stay_within_the_size_limit.py`)
+- **Max file length**: 1000 lines per source file (Python, stylesheet, script, template), in the core and in every plugin package under `packages/` (`tests/test_source_files_stay_within_the_size_limit.py`). The one exception is `ui/static/css/style.css`, capped at its current length until it is split (#632). Profile specifications are data, not code, and are not counted.
 - **Lint exceptions**: a rule is switched off only where it cannot be followed, and the place says why. An inline suppression names the rule and the reason on the same line (`# noqa: BLE001 - importers are plugins that may raise anything`); a rule ignored in `pyproject.toml` carries its reason in the comment beside it and must still hide at least one hit, or it is removed. `tests/test_lint_exceptions_state_a_reason.py` enforces both (#626).
 - **No `assert` in library code**: `python -O` removes it, so a check that must hold is an `if` that raises, or a type that carries the guarantee (a parameter that cannot be `None`, a `TypeGuard`). Tests assert freely. ruff's `S101` enforces it outside the tests (#626).
 - **Paths**: `pathlib` in source, tests and scripts (`Path.open`, `Path.read_text`, `Path.parent`), never `os.path` or a bare `open()`. ruff's `PTH` rules enforce it with no exemption (#624).
