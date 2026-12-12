@@ -88,3 +88,31 @@ def test_a_redirect_is_a_refusal() -> None:
 def test_a_redirect_on_a_read_is_a_refusal() -> None:
     with pytest.raises(SeekApiError):
         _redirecting_client().get("/samples/1")
+
+
+# What SEEK's error_messages_for renders into a form it refuses, inside the
+# whole page; seen 2026-12-12 from POST /isa_assays (422).
+REFUSED_FORM = """<!doctype html>
+<html lang="en"><head><title>SEEK</title>
+<link rel="stylesheet" href="/assets/application.css" /></head>
+<body><div id="error_explanation" class="error_explanation">
+<h2>2 errors prohibited this isa assay from being saved</h2>
+<p>There were problems with the following fields:</p>
+<ul><li>[Assay]: Study must be selected and valid</li>
+<li>[Sample type]: Should have exactly one attribute with the &#39;protocol&#39; ISA tag selected</li></ul>
+</div><form action="/isa_assays"></form></body></html>"""
+
+
+def test_a_refused_form_reports_seek_s_messages() -> None:
+    response = httpx.Response(
+        422,
+        html=REFUSED_FORM,
+        request=httpx.Request("POST", "http://seek.test/isa_assays"),
+    )
+
+    detail = SeekApiError(response).detail
+
+    assert detail == (
+        "[Assay]: Study must be selected and valid; [Sample type]: Should have "
+        "exactly one attribute with the 'protocol' ISA tag selected"
+    )

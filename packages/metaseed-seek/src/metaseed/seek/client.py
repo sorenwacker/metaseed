@@ -12,7 +12,10 @@ ids so the hierarchy links up.
 
 from __future__ import annotations
 
+import html
+import re
 from concurrent.futures import ThreadPoolExecutor
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 try:
@@ -24,6 +27,7 @@ except (
         "SEEK support requires httpx. Install with: pip install 'metaseed[seek]'"
     ) from exc
 
+from metaseed import _http
 from metaseed.seek import payloads
 
 if TYPE_CHECKING:
@@ -65,6 +69,30 @@ def client_from_settings(
     return SeekClient(url, token=token, timeout=timeout, http_client=http_client)
 
 
+#: Tries of a create SEEK refuses while its authorization lags, and the first
+#: pause between them (doubling): 2, 4 and 8 s outlast the 5 s SEEK's job
+#: runner waits between polls of its queues.
+CREATE_ATTEMPTS = 4
+LAG_PAUSE_SECONDS = 2
+#: SEEK's refusal of a link to a Sample its lookup does not show as visible yet.
+_PRIVATE_SAMPLE = "includes a new private sample"
+
+
+def _authorization_lags(refusal: SeekApiError) -> bool:
+    """Whether SEEK refused because its authorization lookup lags a write.
+
+    Its before-filters redirect a JSON request they refuse (a Sample Type not
+    yet viewable); its link validation refuses a Sample not yet viewable.
+    Neither creates anything, so the request can be sent again.
+    """
+    if HTTPStatus.MULTIPLE_CHOICES <= refusal.status_code < HTTPStatus.BAD_REQUEST:
+        return True
+    return (
+        refusal.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+        and _PRIVATE_SAMPLE in refusal.detail
+    )
+
+
 #: Characters of a refused request kept on its error.
 _REQUEST_BODY_LIMIT = 4000
 
@@ -94,6 +122,28 @@ class SeekApiError(RuntimeError):
             self.add_note(f"SEEK refused this request: {self.request_body}")
 
 
+# SEEK renders a refused form's errors with its error_messages_for helper: a
+# div with id error_explanation holding one <li> per message.
+_ERROR_LIST = re.compile(r'id="error_explanation".*?<ul>(.*?)</ul>', re.DOTALL)
+_LIST_ITEM = re.compile(r"<li>(.*?)</li>", re.DOTALL)
+_TAG = re.compile(r"<[^>]+>")
+
+
+def _form_errors(page: str) -> list[str]:
+    """The messages of a SEEK page's error list; empty when it has none.
+
+    A refused form (``/isa_assays``, ``/isa_studies``) answers with the whole
+    page; its first 500 characters were the ``<head>`` and said nothing.
+    """
+    found = _ERROR_LIST.search(page)
+    if found is None:
+        return []
+    return [
+        " ".join(html.unescape(_TAG.sub("", item)).split())
+        for item in _LIST_ITEM.findall(found.group(1))
+    ]
+
+
 def _error_detail(response: httpx.Response) -> str:
     """Summarise SEEK's error body, falling back to the raw text.
 
@@ -111,6 +161,9 @@ def _error_detail(response: httpx.Response) -> str:
     try:
         body = response.json()
     except ValueError:
+        messages = _form_errors(response.text)
+        if messages:
+            return "; ".join(messages)[:500]
         return (response.text or "no response body").strip()[:500]
 
     errors = body.get("errors") if isinstance(body, dict) else None
@@ -531,7 +584,23 @@ class SeekClient:
         self._request("DELETE", path)
 
     def _create(self, path: str, document: Mapping[str, Any]) -> str:
-        """POST a JSON:API document and return the created resource id."""
+        """POST a JSON:API document and return the created resource id.
+
+        A create SEEK refuses because its authorization lookup has not caught up
+        with an earlier write is sent again after a pause; nothing was created
+        (docs/architecture/seek-isa-compliance.md, "Authorization that lags
+        behind a write").
+        """
+        for attempt in range(CREATE_ATTEMPTS - 1):
+            try:
+                return self._post_new(path, document)
+            except SeekApiError as refusal:
+                if not _authorization_lags(refusal):
+                    raise
+            _http.pause(LAG_PAUSE_SECONDS * 2**attempt)
+        return self._post_new(path, document)
+
+    def _post_new(self, path: str, document: Mapping[str, Any]) -> str:
         body = self._request("POST", path, json=document)
         return str(body["data"]["id"])
 

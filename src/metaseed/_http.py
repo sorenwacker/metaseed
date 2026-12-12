@@ -21,8 +21,12 @@ if TYPE_CHECKING:
 _RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
 
-def _pause(seconds: float) -> None:
-    """Wait between two tries; the one place a retry waits, so tests can skip it."""
+def pause(seconds: float) -> None:
+    """Wait between two tries; the one place a retry waits, so tests can skip it.
+
+    Callers outside this module call it as ``_http.pause`` so that the unit-test
+    fixture replacing it reaches them too.
+    """
     time.sleep(seconds)
 
 
@@ -71,12 +75,12 @@ def request_json(
         except httpx.TransportError:  # TimeoutException is a TransportError subclass
             if attempt >= retries:
                 raise
-            _pause(backoff * 2**attempt)
+            pause(backoff * 2**attempt)
             attempt += 1
             continue
 
         if response.status_code in _RETRYABLE_STATUS and attempt < retries:
-            _pause(backoff * 2**attempt)
+            pause(backoff * 2**attempt)
             attempt += 1
             continue
 
