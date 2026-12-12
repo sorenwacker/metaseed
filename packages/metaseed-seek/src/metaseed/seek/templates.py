@@ -21,6 +21,7 @@ title and the title flag is ``title`` rather than ``is_title``.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from metaseed.seek.isa_types import (
@@ -129,6 +130,56 @@ def find_template_id(
     return None
 
 
+@dataclass(frozen=True)
+class InstalledTemplate:
+    """One Template of a profile's download, as the push finds it on an instance.
+
+    Attributes:
+        title: The Template's title in the download.
+        template_id: The installed Template the push uses, or None.
+        ambiguous: Set when the title the push looks up belongs to several
+            installed Templates; the push refuses it rather than choose.
+    """
+
+    title: str
+    template_id: str | None
+    ambiguous: AmbiguousTemplateError | None = None
+
+
+def installed_templates(
+    profile: ProfileSpec, ids_per_title: Mapping[str, Sequence[str]]
+) -> list[InstalledTemplate]:
+    """Each Template the download writes, found on an instance as the push finds it.
+
+    A Template is looked up by its title and, for a generated one, by the title
+    without the version that downloads carried before it was added, so a host
+    asking which Templates are installed gets the push's answer (hub #350).
+
+    Args:
+        profile: The profile.
+        ids_per_title: Installed Template ids per title, as
+            :meth:`~metaseed.seek.client.SeekClient.template_ids_per_title`
+            reads them.
+
+    Returns:
+        One entry per Template of the download, in its order.
+    """
+    found: list[InstalledTemplate] = []
+    suffix = f" ({profile.version})"
+    for template in to_isa_template_json(profile)["data"]:
+        name = template["metadata"]["name"]
+        titles = [name]
+        if name.endswith(suffix):
+            titles.append(name.removesuffix(suffix))
+        try:
+            found.append(
+                InstalledTemplate(name, find_template_id(ids_per_title, titles))
+            )
+        except AmbiguousTemplateError as exc:
+            found.append(InstalledTemplate(name, None, exc))
+    return found
+
+
 def ambiguous_templates(
     profile: ProfileSpec, ids_per_title: Mapping[str, Sequence[str]]
 ) -> list[AmbiguousTemplateError]:
@@ -137,18 +188,9 @@ def ambiguous_templates(
     Checked over the Templates the download writes, so a sync can refuse before
     it creates anything.
     """
-    problems: list[AmbiguousTemplateError] = []
-    for template in to_isa_template_json(profile)["data"]:
-        name = template["metadata"]["name"]
-        titles = [name]
-        suffix = f" ({profile.version})"
-        if name.endswith(suffix):
-            titles.append(name.removesuffix(suffix))
-        try:
-            find_template_id(ids_per_title, titles)
-        except AmbiguousTemplateError as exc:
-            problems.append(exc)
-    return problems
+    return [
+        t.ambiguous for t in installed_templates(profile, ids_per_title) if t.ambiguous
+    ]
 
 
 def sample_chain_entities(profile: ProfileSpec) -> list[str]:
