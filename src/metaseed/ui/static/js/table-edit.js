@@ -80,7 +80,7 @@ document.addEventListener('keydown', function(e) {
 
     var row = activeCell.closest('tr');
     var colIndex = Array.from(row.querySelectorAll('.editable-cell')).indexOf(activeCell);
-    var rows = Array.from(document.querySelectorAll('#table-body tr'));
+    var rows = tableRows(activeCell);
     var rowIndex = rows.indexOf(row);
 
     var targetCell = null;
@@ -195,6 +195,14 @@ function setCellValue(input, value) {
     input.value = value;
 }
 
+// The rows of the table holding ``cell``: the nested-list table or one of a
+// form's inline tables. A fixed id found only the first, so Tab, Enter and
+// paste did nothing in an inline table (#602).
+function tableRows(cell) {
+    var body = cell.closest('tbody');
+    return body ? Array.from(body.querySelectorAll(':scope > tr')) : [];
+}
+
 function getCell(rows, rowIndex, colIndex) {
     if (rowIndex < 0 || rowIndex >= rows.length) return null;
     var cells = rows[rowIndex].querySelectorAll('.editable-cell');
@@ -295,7 +303,7 @@ document.addEventListener('paste', function(e) {
 });
 
 function handlePaste(text) {
-    var table = document.getElementById('data-table');
+    var table = activeCell.closest('table.data-table');
     if (!table) return;
 
     var parentType = table.getAttribute('data-parent-type');
@@ -310,7 +318,7 @@ function handlePaste(text) {
     var startColIndex = cells.indexOf(activeCell);
     var columns = cells.map(function(c) { return c.getAttribute('data-col'); });
 
-    var allRows = Array.from(document.querySelectorAll('#table-body tr'));
+    var allRows = tableRows(activeCell);
     var rowOffset = allRows.indexOf(startRow);
 
     rows.forEach(function(rowText, ri) {
