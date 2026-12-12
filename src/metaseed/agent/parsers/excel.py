@@ -89,12 +89,8 @@ class ExcelParser:
         data_rows: list[list[Any]] = []
 
         for row in rows_raw[1:]:
-            # Normalize row length to match headers
-            if len(row) < len(headers):
-                row = row + [None] * (len(headers) - len(row))
-            elif len(row) > len(headers):
-                row = row[: len(headers)]
-            data_rows.append(row)
+            # Pad or trim to the header count.
+            data_rows.append((row + [None] * len(headers))[: len(headers)])
 
         return ParsedTable(
             name=sheet_name,

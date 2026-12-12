@@ -87,7 +87,8 @@ def sample_data(
     """
     data: dict[str, Any] = {}
     core_winner: dict[str, int] = {}  # attribute -> priority of the value it holds
-    for key, value in values.items():
+    for key, given in values.items():
+        value = given
         if key.startswith("_") or value in (None, "", [], {}):
             continue
         if key in text_list_fields and isinstance(value, list):

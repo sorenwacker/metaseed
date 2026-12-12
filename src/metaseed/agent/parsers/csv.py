@@ -52,12 +52,8 @@ class CSVParser:
         data_rows: list[list[Any]] = []
 
         for row in rows_raw[1:]:
-            # Pad or trim to match header count
-            if len(row) < len(headers):
-                row = row + [""] * (len(headers) - len(row))
-            elif len(row) > len(headers):
-                row = row[: len(headers)]
-            data_rows.append(row)
+            # Pad or trim to the header count.
+            data_rows.append((row + [""] * len(headers))[: len(headers)])
 
         table = ParsedTable(
             name=path.stem,

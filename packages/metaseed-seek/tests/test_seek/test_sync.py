@@ -1010,9 +1010,11 @@ class TestAnnotationOnlyEntitiesAreSynced:
         spec.entities["Measurement"] = assay
         study_fields = []
         for study_field in spec.entities["Study"].fields:
-            if study_field.items == "Assay":
-                study_field = study_field.model_copy(update={"items": "Measurement"})
-            study_fields.append(study_field)
+            study_fields.append(
+                study_field.model_copy(update={"items": "Measurement"})
+                if study_field.items == "Assay"
+                else study_field
+            )
         spec.entities["Study"] = spec.entities["Study"].model_copy(
             update={"fields": study_fields}
         )

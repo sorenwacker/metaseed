@@ -180,7 +180,8 @@ def extended_metadata_for(
     metadata_fields = {
         f.name for f in entity.fields if is_seek_attribute(f) and f.name not in record
     }
-    for name, value in values.items():
+    for name, given in values.items():
+        value = given
         # Identity and description fields are the record itself (its title,
         # its description), not metadata attributes beside it.
         if name not in metadata_fields or value in (None, "", [], {}):
