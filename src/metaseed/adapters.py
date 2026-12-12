@@ -334,14 +334,23 @@ ADAPTERS: tuple[AdapterInfo, ...] = (
         extra="dcat",
         requires=("rdflib",),
         actions=(
+            # One action per serialization, each one file, so the record
+            # downloads as that file rather than in a zip of both (#480).
+            # Every profile: a catalogue record describes any dataset, and the
+            # adapter key names a vocabulary rather than a profile, so the
+            # usual key-names-the-profile convention offers it to none.
             Action(
                 "export",
-                "dcat",
-                "DCAT record (JSON-LD + Turtle)",
-                "metaseed.dcat.export:to_dcat",
-                # Every profile: a catalogue record describes any dataset, and
-                # the adapter key names a vocabulary rather than a profile, so
-                # the usual key-names-the-profile convention offers it to none.
+                "dcat-turtle",
+                "DCAT record (Turtle)",
+                "metaseed.dcat.export:to_dcat_turtle",
+                profiles=("*",),
+            ),
+            Action(
+                "export",
+                "dcat-jsonld",
+                "DCAT record (JSON-LD)",
+                "metaseed.dcat.export:to_dcat_jsonld",
                 profiles=("*",),
             ),
         ),

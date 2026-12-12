@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import zipfile
 from io import BytesIO
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
 
 from fastapi import Form, HTTPException, UploadFile
@@ -36,6 +37,21 @@ if TYPE_CHECKING:
     from fastapi.templating import Jinja2Templates
 
     from ..state import AppState
+
+
+# Media types of the files an export writes, by suffix; anything else is text.
+_MEDIA_TYPES = {
+    ".ttl": "text/turtle",
+    ".jsonld": "application/ld+json",
+    ".json": "application/json",
+    ".xml": "application/xml",
+    ".tsv": "text/tab-separated-values",
+}
+
+
+def _media_type(name: str) -> str:
+    """The media type a downloaded export file is served with."""
+    return _MEDIA_TYPES.get(PurePosixPath(name).suffix, "text/plain")
 
 
 def export_options_for_profile(profile: str) -> list[dict[str, str]]:
@@ -128,7 +144,7 @@ def register_export_routes(
 
     @app.get("/export/adapter/{fmt}")
     async def export_adapter(fmt: str, _request: Request) -> StreamingResponse:
-        """Export the current dataset via an adapter, as a zip of its files."""
+        """Export the current dataset via an adapter: one file as itself, several as a zip."""
         action = adapters.find_action(fmt)
         if action is None or action.kind != "export":
             raise HTTPException(status_code=404, detail=f"Unknown export format: {fmt}")
@@ -198,13 +214,26 @@ def register_export_routes(
                 ),
             )
 
+        stem = generate_filename(state).rsplit(".", 1)[0] or "dataset"
+        if len(files) == 1:
+            # One file downloads as itself: a zip of one made the person
+            # unpack it for nothing (#480).
+            ((name, content),) = files.items()
+            name = PurePosixPath(name).name
+            return StreamingResponse(
+                BytesIO(content.encode()),
+                media_type=_media_type(name),
+                headers={
+                    "Content-Disposition": f'attachment; filename="{stem}-{name}"'
+                },
+            )
+
         buffer = BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
             for name, content in files.items():
                 archive.writestr(name, content)
         buffer.seek(0)
 
-        stem = generate_filename(state).rsplit(".", 1)[0] or "dataset"
         return StreamingResponse(
             buffer,
             media_type="application/zip",
