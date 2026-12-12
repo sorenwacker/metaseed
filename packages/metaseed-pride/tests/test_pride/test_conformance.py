@@ -53,3 +53,47 @@ def _px_violations(text: str) -> list[str]:
 def test_pride_export_is_px_conformant():
     px = to_pride_submission(import_accession("PXD000001"))["submission.px"]
     assert _px_violations(px) == []
+
+
+@pytest.mark.parametrize("version", ["1.0", "2.0"])
+def test_the_submission_rules_accept_the_file_types_the_profile_does(version):
+    """A file the profile accepts must not fail the PX rules (#646).
+
+    #562 added EXPERIMENTAL_DESIGN (PRIDE:0000584, an SDRF file) to the
+    profile and the importer but not to the rules, so every real submission
+    carrying its SDRF failed them.
+    """
+    from metaseed.pride.validate import _VALID_FILE_TYPES
+    from metaseed.specs.loader import SpecLoader
+
+    data_file = SpecLoader().load_profile(version, "pride").entities["DataFile"]
+    file_type = next(f for f in data_file.fields if f.name == "file_type")
+
+    assert set(file_type.constraints.enum) == set(_VALID_FILE_TYPES)
+
+
+@pytest.mark.network
+@pytest.mark.parametrize("accession", ["PXD000001", "PXD013161"])
+def test_a_public_project_exports_a_bundle_the_submission_rules_accept(accession):
+    """The download a host offers, checked by the plugin's own PX rules.
+
+    Values PRIDE does not serve for a project (a tissue, a reason for a
+    PARTIAL submission) are reported against their MTD field; the document
+    the exporter writes must have no fault of its own.
+    """
+    from metaseed.pride import validate_submission
+    from metaseed.pride.export import to_pride_bundle
+
+    client = import_accession(accession)
+    bundle = to_pride_bundle(client)
+    files = [e for e in client.serialize()["entities"] if e["_type"] == "DataFile"]
+    fme = [ln for ln in bundle["submission.px"].splitlines() if ln.startswith("FME\t")]
+
+    assert _px_violations(bundle["submission.px"]) == []
+    assert len(fme) == len(files) > 0
+    faults = [
+        (e.field, e.message)
+        for e in validate_submission(client)
+        if e.field == "submission.px"
+    ]
+    assert not faults, faults

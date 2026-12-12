@@ -189,8 +189,8 @@ issues = validate_submission(client)   # [] when the submission.px is compliant
 (submitter, lab head, project, keywords, `submission_type`, `experiment_type`,
 `species`, `tissue`, `instrument`), `submission_type` one of COMPLETE/PARTIAL,
 `reason_for_partial` present for PARTIAL, and a well-formed file mapping (at least
-one RAW file, valid file types, and a RESULT (COMPLETE) or SEARCH (PARTIAL)
-file). Each violation is a `ValidationError` with rule `px_structure`.
+one RAW file, each file type one the `pride` profile's `file_type` lists, and a RESULT (COMPLETE) or SEARCH (PARTIAL)
+file). Each violation is a `ValidationError` with rule `px_structure`. A value PRIDE does not serve for a project, such as a tissue or the reason for a PARTIAL submission, is reported against its `MTD` field; an exported project must have no fault in the document itself (`test_a_public_project_exports_a_bundle_the_submission_rules_accept`, live).
 
 ## Testing
 
