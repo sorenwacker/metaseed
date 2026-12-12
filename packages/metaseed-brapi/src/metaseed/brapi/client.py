@@ -12,7 +12,6 @@ each method returns the ``result.data`` list.
 
 from __future__ import annotations
 
-import time
 from http import HTTPStatus
 from json import JSONDecodeError
 from typing import TYPE_CHECKING, Any
@@ -214,21 +213,20 @@ class BrapiClient:
     def _request(
         self, url: str, params: Mapping[str, str] | None, headers: dict[str, str]
     ) -> Any:
-        """One GET, tried again after a transport error; the last error is raised."""
-        for attempt in range(1, ATTEMPTS + 1):
-            try:
-                return request_json(
-                    url,
-                    params=params,
-                    headers=headers,
-                    timeout=self._timeout,
-                    http_client=self._client,
-                )
-            except httpx.TransportError:
-                if attempt == ATTEMPTS:
-                    raise
-                time.sleep(RETRY_PAUSE_SECONDS * 2 ** (attempt - 1))
-        raise AssertionError("unreachable")
+        """One GET, tried ATTEMPTS times in all; the last error is raised.
+
+        The shared helper retries; a loop of its own around it once made a
+        connection that stayed down 12 tries over about 16 seconds (#640).
+        """
+        return request_json(
+            url,
+            params=params,
+            headers=headers,
+            timeout=self._timeout,
+            retries=ATTEMPTS - 1,
+            backoff=RETRY_PAUSE_SECONDS,
+            http_client=self._client,
+        )
 
     def _get(
         self, path: str, params: Mapping[str, str] | None = None
