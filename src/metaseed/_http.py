@@ -21,6 +21,11 @@ if TYPE_CHECKING:
 _RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
 
+def _pause(seconds: float) -> None:
+    """Wait between two tries; the one place a retry waits, so tests can skip it."""
+    time.sleep(seconds)
+
+
 def request_json(
     url: str,
     *,
@@ -66,12 +71,12 @@ def request_json(
         except httpx.TransportError:  # TimeoutException is a TransportError subclass
             if attempt >= retries:
                 raise
-            time.sleep(backoff * 2**attempt)
+            _pause(backoff * 2**attempt)
             attempt += 1
             continue
 
         if response.status_code in _RETRYABLE_STATUS and attempt < retries:
-            time.sleep(backoff * 2**attempt)
+            _pause(backoff * 2**attempt)
             attempt += 1
             continue
 
