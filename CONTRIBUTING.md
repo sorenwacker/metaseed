@@ -40,6 +40,7 @@ make docs
 - **Type hints**: Required for all public functions
 - **Docstrings**: Google style
 - **Max file length**: 1000 lines per Python source file, in the core and in every plugin package under `packages/` (`tests/test_source_files_stay_within_the_size_limit.py`)
+- **Exceptions**: library code catches the exceptions it expects. Catching every exception (`except Exception`) belongs at a boundary, where any failure has to become a message: an MCP tool (`agent/mcp/tools/`), a web route (`ui/routes/`, the SEEK plugin's `seek/ui/`) or a CLI command (`cli/commands/`). Elsewhere a blind catch is allowed only where the code cannot know what may be raised, such as a call into a plugin or another service, and then it reports the failure (an error in the result, a log entry with the traceback, or a *not checked* verdict) and carries `# noqa: BLE001` with the reason. ruff's `BLE` rule enforces this outside the boundary modules (#620).
 
 ### Pre-commit Hooks
 

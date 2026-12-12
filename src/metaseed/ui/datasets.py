@@ -355,7 +355,7 @@ def import_as_new_dataset(state: AppState, profile: str, value: str) -> dict[str
         raise
     except EmptyImportError:
         return {"identifier": value, "status": "empty"}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - importers are plugins that may raise anything; reported per identifier
         status = "not_checked" if source_did_not_answer(exc) else "failed"
         return {"identifier": value, "status": status, "detail": str(exc)[:200]}
 

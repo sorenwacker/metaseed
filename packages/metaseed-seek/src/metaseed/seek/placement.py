@@ -162,7 +162,7 @@ def place_node(
                     "Investigation) to include it",
                 )
             )
-    except Exception as exc:  # one bad node must not abort the batch
+    except Exception as exc:  # noqa: BLE001 - raising mid-batch loses the record of what SEEK already holds; reported per node
         r.errors.append((node.id, str(exc)))
     ctx.placed_nodes += 1
     if ctx.on_progress is not None:

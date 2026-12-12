@@ -690,7 +690,7 @@ class OntologyService:
                 timeout=DEFAULT_TIMEOUT,
                 headers={"User-Agent": USER_AGENT},
             )
-        except Exception:
+        except httpx.HTTPError:
             return None
 
         if response.status_code == 404:

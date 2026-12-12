@@ -740,7 +740,7 @@ class SpecBuilder:
             from metaseed.facade.core import ProfileFacade
 
             ProfileFacade(spec.name or "draft", spec.version, spec=spec)
-        except Exception as exc:  # surface any build failure as an issue
+        except Exception as exc:  # noqa: BLE001 - a draft may break the model build anywhere; the failure is the issue reported
             issues.append(f"model build failed: {exc}")
 
         return issues

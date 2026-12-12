@@ -370,7 +370,7 @@ def execute_provisioning_plan(
             )
             result.cv_ids[cv.title] = cv_id
             result.created.append(f"CV: {cv.title}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - raising mid-batch loses the record of what SEEK already holds; reported per item
             result.errors.append(f"CV {cv.title}: {exc}")
 
     for st in plan.sample_types:
@@ -414,7 +414,7 @@ def execute_provisioning_plan(
             )
             result.sample_type_ids[st.entity_type] = st_id
             result.created.append(f"Sample Type: {st.title}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - raising mid-batch loses the record of what SEEK already holds; reported per item
             result.errors.append(f"Sample Type {st.title}: {exc}")
 
     return result

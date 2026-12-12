@@ -204,6 +204,7 @@ select = [
     "TC",     # flake8-type-checking
     "TRY",    # tryceratops
     "C901",   # mccabe cyclomatic complexity (gate new complexity; see [mccabe])
+    "BLE",    # blind except: only boundaries catch everything (CONTRIBUTING, #620)
 ]
 ignore = [
     "E501",    # line too long (handled by formatter)
@@ -253,7 +254,14 @@ max-complexity = 15
     "N806",    # variable naming - tests use Model as class reference
     "N812",    # import alias - selenium EC convention
     "PTH",     # pathlib - existing tests use os.path
+    "BLE001",  # a test may catch anything to report or clean up
 ]
+# Boundaries: an MCP tool, a web route or a CLI command turns any failure into a
+# message rather than a crash, so catching every exception is their job (#620).
+"src/metaseed/agent/mcp/tools/**/*.py" = ["BLE001"]
+"src/metaseed/ui/routes/**/*.py" = ["BLE001"]
+"src/metaseed/cli/commands/**/*.py" = ["BLE001"]
+"packages/metaseed-seek/src/metaseed/seek/ui/**/*.py" = ["BLE001"]
 "scripts/**/*.py" = [
     "T201",    # print is the output of a developer CLI utility
     "S101",    # assert - the fixture recorder asserts its de-identification

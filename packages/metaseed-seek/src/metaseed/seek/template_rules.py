@@ -83,7 +83,7 @@ def seek_template_warnings(profile: ProfileSpec) -> list[str]:
         return []
     try:
         problems = template_problems(profile)
-    except Exception:  # a draft that does not build is validate()'s to report
+    except Exception:  # noqa: BLE001 - a draft may break the template build anywhere; validate() reports it beside these warnings, and raising would lose that report
         return []
     clashes = [f"SEEK ISA Template: {clash}" for clash in vocabulary_clashes(profile)]
     return (

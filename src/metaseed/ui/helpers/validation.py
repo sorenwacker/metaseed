@@ -311,7 +311,7 @@ def _update_existing_child(
         logger.warning(f"Validation error updating {child_type}: {e}")
         result.add_error(child_type, _format_validation_error(child_type, e))
         result.add_failed_item(field_name, item)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a form item's save may fail anywhere; reported as an error on the form
         # Reported like a validation failure: an item that vanishes from the
         # rebuilt form with only a log line is silent data loss in the UI.
         logger.warning(f"Error updating {child_type}: {e}")
@@ -349,7 +349,7 @@ def _create_new_child(
         logger.warning(f"Validation error creating {child_type} with {cleaned}: {e}")
         result.add_error(child_type, _format_validation_error(child_type, e))
         result.add_failed_item(field_name, item)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a form item's save may fail anywhere; reported as an error on the form
         # Reported like a validation failure: an item that vanishes from the
         # rebuilt form with only a log line is silent data loss in the UI.
         logger.warning(f"Error creating {child_type}: {e}")

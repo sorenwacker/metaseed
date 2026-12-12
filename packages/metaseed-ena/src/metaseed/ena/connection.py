@@ -99,9 +99,9 @@ def check_connection(
                     WEBIN_TEST_AUTH_URL, json=payload, headers=headers
                 )
         response.raise_for_status()
-    except Exception as exc:
-        # Every failure becomes a sentence: a settings page must report why it
-        # could not check, not raise into the request.
+    except httpx.HTTPError as exc:
+        # Every failure to reach ENA becomes a sentence: a settings page must
+        # report why it could not check. A bug is raised (#620).
         return ConnectionCheck(ok=False, message=_describe_failure(exc))
 
     return ConnectionCheck(

@@ -66,9 +66,12 @@ def _missing_endpoint(client: HubClient, config: Mapping[str, str]) -> str:
     """
     host = urlsplit(config.get("url", "")).netloc or config.get("url", "")
     try:
-        version = client.health().get("version", "an unknown version")
-    except Exception:
+        health = client.health()
+    except (HubApiError, httpx.HTTPError, ValueError):
+        health = None
+    if not isinstance(health, dict):
         return f"{host} answered, but not as a metaseed-hub. Give the hub's base URL."
+    version = health.get("version", "an unknown version")
     return (
         f"{host} is a metaseed-hub running {version}, which does not serve the "
         "endpoints this needs. It has to be updated to a release that has them "
@@ -104,7 +107,9 @@ def check_connection(
         return ConnectionCheck(
             ok=False, message=describe_failure(exc, config.get("url", ""))
         )
-    except Exception as exc:  # every failure is a diagnosis, not a crash
+    except (httpx.HTTPError, ValueError) as exc:
+        # Unreachable, or answered with something that is not JSON: each is a
+        # diagnosis. A bug is raised (#620).
         return ConnectionCheck(
             ok=False, message=describe_failure(exc, config.get("url", ""))
         )

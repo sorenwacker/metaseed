@@ -54,7 +54,7 @@ class ConnectionManager:
             for connection in self.active_connections:
                 try:
                     await connection.send_text(data)
-                except Exception:
+                except Exception:  # noqa: BLE001 - a gone client raises a server-specific error (uvicorn, websockets, wsproto)
                     disconnected.append(connection)
 
         # Clean up disconnected clients
