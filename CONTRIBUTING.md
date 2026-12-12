@@ -39,7 +39,7 @@ make docs
 - **Linter**: ruff
 - **Type hints**: Required for all public functions
 - **Docstrings**: Google style
-- **Max file length**: 1000 lines
+- **Max file length**: 1000 lines per Python source file, in the core and in every plugin package under `packages/` (`tests/test_source_files_stay_within_the_size_limit.py`)
 
 ### Pre-commit Hooks
 
