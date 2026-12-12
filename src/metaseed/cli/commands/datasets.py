@@ -14,6 +14,7 @@ from typing import Annotated, Any
 
 import typer
 
+from metaseed.cli.options import ProfileOption, VersionOption
 from metaseed.cli.output import ExitCode, echo_error, echo_success
 from metaseed.cli.workspace import (
     emit,
@@ -69,8 +70,8 @@ def show_dataset(
 @app.command("create")
 def create_dataset(
     name: Annotated[str, typer.Argument(help="Dataset name")],
-    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
-    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
+    profile: ProfileOption = None,
+    version: VersionOption = None,
 ) -> None:
     """Create an empty dataset bound to a profile version."""
     from metaseed.cli.app import resolve_profile_version
@@ -201,8 +202,8 @@ def import_dataset(
 def import_record(
     name: Annotated[str, typer.Argument(help="Dataset name to write")],
     accession: Annotated[str, typer.Argument(help="Accession or URL of the record")],
-    profile: Annotated[str | None, typer.Option("--profile", "-p")] = None,
-    version: Annotated[str | None, typer.Option("--version", "-v")] = None,
+    profile: ProfileOption = None,
+    version: VersionOption = None,
 ) -> None:
     """Fetch a public record through an import adapter and save it.
 
@@ -298,7 +299,14 @@ def export_dataset(
     fmt: Annotated[
         str, typer.Option("--format", "-f", help="json, yaml, or an adapter key")
     ] = "json",
-    output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output",
+            "-o",
+            help="File to write, or the directory for an export of several files; standard output when omitted",
+        ),
+    ] = None,
 ) -> None:
     """Write a dataset out as JSON, YAML, or through an export adapter.
 

@@ -23,7 +23,9 @@ def search(
     ontology: Annotated[
         str | None, typer.Option("--ontology", "-o", help="Restrict to one")
     ] = None,
-    limit: Annotated[int, typer.Option("--limit", "-n")] = 10,
+    limit: Annotated[
+        int, typer.Option("--limit", "-n", help="Most terms to return")
+    ] = 10,
 ) -> None:
     """Search the ontologies for a term."""
     from metaseed.services.term_check import TermSourceUnavailableError
@@ -61,8 +63,12 @@ def term(
 @app.command("suggest")
 def suggest(
     text: Annotated[str, typer.Argument(help="The value to find a term for")],
-    ontology: Annotated[str | None, typer.Option("--ontology", "-o")] = None,
-    limit: Annotated[int, typer.Option("--limit", "-n")] = 5,
+    ontology: Annotated[
+        str | None, typer.Option("--ontology", "-o", help="Restrict to one")
+    ] = None,
+    limit: Annotated[
+        int, typer.Option("--limit", "-n", help="Most terms to return")
+    ] = 5,
 ) -> None:
     """Suggest terms for a free-text value."""
     from metaseed.services.term_check import TermSourceUnavailableError
@@ -81,7 +87,9 @@ def suggest(
 
 @app.command("list")
 def list_ontologies(
-    limit: Annotated[int, typer.Option("--limit", "-n")] = 50,
+    limit: Annotated[
+        int, typer.Option("--limit", "-n", help="Most ontologies to return")
+    ] = 50,
 ) -> None:
     """List the ontologies the lookup service offers."""
     from metaseed.services.terms import get_term_source

@@ -12,6 +12,7 @@ from typing import Annotated, Any
 
 import typer
 
+from metaseed.cli.options import ProfileOption, VersionOption
 from metaseed.cli.output import ExitCode, echo_error
 from metaseed.cli.workspace import emit, load_profile_spec
 
@@ -41,10 +42,6 @@ def _field_summary(field: Any) -> dict[str, Any]:
         if field.constraints
         else None,
     }
-
-
-ProfileOption = Annotated[str | None, typer.Option("--profile", "-p")]
-VersionOption = Annotated[str | None, typer.Option("--version", "-v")]
 
 
 @app.command("schema")

@@ -59,9 +59,15 @@ def _changing(draft: Path, message: str, change: Any) -> None:
 def create(
     draft: DRAFT,
     name: Annotated[str, typer.Option("--name", "-n", help="Profile name")],
-    version: Annotated[str, typer.Option("--version", "-v")] = "1.0",
-    display_name: Annotated[str | None, typer.Option("--display-name")] = None,
-    description: Annotated[str | None, typer.Option("--description")] = None,
+    version: Annotated[
+        str, typer.Option("--version", "-v", help="Version of the new profile")
+    ] = "1.0",
+    display_name: Annotated[
+        str | None, typer.Option("--display-name", help="Name shown to people")
+    ] = None,
+    description: Annotated[
+        str | None, typer.Option("--description", help="What the profile is for")
+    ] = None,
 ) -> None:
     """Start a new draft."""
     from metaseed.specs.builder import SpecBuilder
@@ -313,7 +319,14 @@ def add_field(
     draft: DRAFT,
     entity: Annotated[str, typer.Argument(help="Entity type")],
     name: Annotated[str, typer.Argument(help="Field name")],
-    field_type: Annotated[str, typer.Option("--type", "-t")] = "string",
+    field_type: Annotated[
+        str,
+        typer.Option(
+            "--type",
+            "-t",
+            help="string, integer, float, boolean, date, datetime, uri, ontology_term, list or entity",
+        ),
+    ] = "string",
     set_: Annotated[
         list[str] | None, typer.Option("--set", "-s", help=SET_HELP)
     ] = None,
