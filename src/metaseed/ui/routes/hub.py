@@ -51,7 +51,7 @@ def user_specs_dir() -> Path:
     return get_user_specs_dir()
 
 
-def register_hub_routes(  # noqa: C901
+def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     app: FastAPI,
     templates: Jinja2Templates,
     get_state: Callable[[], AppState],

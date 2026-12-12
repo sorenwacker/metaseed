@@ -391,7 +391,7 @@ def _handle_validation_error(
     return None
 
 
-def register_entity_tools(  # noqa: C901
+def register_entity_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     mcp: FastMCP, resolve_context: ResolveContext
 ) -> None:
     """Register entity management tools with the MCP server.

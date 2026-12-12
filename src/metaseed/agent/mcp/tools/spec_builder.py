@@ -246,7 +246,7 @@ def _markers(
     )
 
 
-def register_spec_builder_tools(  # noqa: C901
+def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     mcp: FastMCP, resolve_context: ResolveContext
 ) -> None:
     """Register the spec-builder tools with the MCP server.

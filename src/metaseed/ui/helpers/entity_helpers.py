@@ -318,7 +318,7 @@ def nested_chain_surviving(
     return stack
 
 
-def collect_entities_by_type(  # noqa: C901
+def collect_entities_by_type(  # noqa: C901 - complexity 20, split in #629
     state: AppState, facade: ProfileFacade
 ) -> dict[str, list[dict[str, Any]]]:
     """Collect all entities (root and nested) organized by type.

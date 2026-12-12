@@ -38,7 +38,7 @@ def _with_role(
     return updated if updated.model_dump(exclude_none=True) else None
 
 
-def register_entity_routes(  # noqa: C901
+def register_entity_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     router: APIRouter,
     templates: Jinja2Templates,
     get_builder_state: Callable[[], SpecBuilderState],

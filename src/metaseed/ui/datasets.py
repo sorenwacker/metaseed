@@ -177,7 +177,7 @@ def import_dataset(state: AppState, raw: bytes | str) -> dict[str, Any]:
         raise ValueError(f"Invalid JSON: {exc}") from exc
 
     if not isinstance(payload, dict):
-        raise ValueError("Dataset JSON must be an object")  # noqa: TRY004
+        raise ValueError("Dataset JSON must be an object")  # noqa: TRY004 - the import route reports a ValueError as a refused file
 
     return import_payload(state, payload)
 
@@ -193,7 +193,7 @@ def import_payload(state: AppState, payload: dict[str, Any]) -> dict[str, Any]:
     if not profile or entities is None:
         raise ValueError("Dataset JSON must contain 'profile' and 'entities'")
     if not isinstance(entities, list):
-        raise ValueError("Dataset 'entities' must be a list")  # noqa: TRY004
+        raise ValueError("Dataset 'entities' must be a list")  # noqa: TRY004 - the import route reports a ValueError as a refused file
 
     data = dataset_data_from_saved(
         payload, name="", profile=profile, version=payload.get("version") or ""

@@ -325,7 +325,7 @@ def validate_entity(
     return errors
 
 
-def validate_entity_with_report(  # noqa: C901
+def validate_entity_with_report(  # noqa: C901 - complexity 18, split in #629
     data: dict[str, Any],
     entity_type: str,
     profile: str = "miappe",

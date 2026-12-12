@@ -60,7 +60,7 @@ class SeekSyncJob:
         return int(100 * self.placed / self.total) if self.total else 0
 
 
-def register_seek_routes(  # noqa: C901
+def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     app: FastAPI,
     templates: Jinja2Templates,
     get_state: Callable[[], AppState],

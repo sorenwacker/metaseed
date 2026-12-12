@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
 
 
-def register_validation_tools(  # noqa: C901
+def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     mcp: FastMCP, resolve_context: ResolveContext
 ) -> None:
     """Register validation tools with the MCP server.
@@ -170,7 +170,7 @@ def register_validation_tools(  # noqa: C901
             return json.dumps({"error": str(e)})
 
     @mcp.tool()
-    def validate_relationships() -> str:  # noqa: C901
+    def validate_relationships() -> str:  # noqa: C901 - complexity 18, split in #629
         """Report relationship-completeness gaps the schema implies.
 
         Unlike validate_dataset (per-entity field rules), this flags links that

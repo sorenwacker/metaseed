@@ -104,7 +104,7 @@ def _iri_and_ontology(term_id: str) -> tuple[str, str | None] | None:
     return None
 
 
-def register_ontology_tools(  # noqa: C901
+def register_ontology_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     mcp: FastMCP, resolve_context: ResolveContext
 ) -> None:
     """Register ontology lookup tools with the MCP server.

@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from ..state import AppState, TreeNode
 
 
-def register_api_routes(  # noqa: C901
+def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     app: FastAPI,
     get_state: Callable[[], AppState],
 ) -> None:

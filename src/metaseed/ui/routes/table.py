@@ -54,7 +54,7 @@ def _refuse_a_second_entity(
         )
 
 
-def register_table_routes(  # noqa: C901
+def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     app: FastAPI,
     templates: Jinja2Templates,
     get_state: Callable[[], AppState],
