@@ -308,6 +308,8 @@ Tests are marked for selective execution:
 
 A test not marked `network` neither reaches an outside host nor waits for one. The root `conftest.py` blocks outbound connections, and it makes the pause between retries of the importer clients' shared helper (`metaseed._http.request_json`) return at once: a client tested against a mocked `500` or a dropped connection still goes through every retry, without the seconds of backoff a real service gets. A `network` test keeps the real pauses. `tests/test_http.py` fails when a retry in a unit test waits.
 
+A SEEK live test that SEEK refuses fails with the refused request's body in its report: `SeekApiError` carries it as an exception note ("SEEK refused this request: ..."), which pytest prints and the one-line message does not repeat, because a refusal that depends on the instance's state can rarely be repeated on demand (#645). `packages/metaseed-seek/tests/test_seek/test_refusals_are_reported_with_the_request.py` covers this.
+
 ```bash
 uv run pytest -m ui           # Only UI tests
 uv run pytest -m selenium     # All browser tests

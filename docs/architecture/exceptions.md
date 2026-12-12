@@ -31,7 +31,7 @@ Modules below the API raise their own exceptions and the API layer translates th
 | Exception | Module | When raised |
 |-----------|--------|-------------|
 | `SpecLoadError` | `specs/loader.py` | Loading or parsing a YAML specification |
-| `SeekApiError` | `seek/client.py` | A SEEK instance answers with an error status |
+| `SeekApiError` | `seek/client.py` | A SEEK instance answers with an error status. Carries `status_code`, `detail` (what SEEK said was wrong) and `request_body` (what was sent, at most 4000 characters) |
 | `OntologyServiceError` | `services/ontology.py` | An ontology lookup fails |
 
 ## Adding an exception
