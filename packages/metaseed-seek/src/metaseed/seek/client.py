@@ -65,6 +65,10 @@ def client_from_settings(
     return SeekClient(url, token=token, timeout=timeout, http_client=http_client)
 
 
+#: Characters of a refused request kept on its error.
+_REQUEST_BODY_LIMIT = 4000
+
+
 class SeekApiError(RuntimeError):
     """A SEEK request was rejected, carrying what SEEK said was wrong.
 
@@ -77,10 +81,17 @@ class SeekApiError(RuntimeError):
     def __init__(self, response: httpx.Response) -> None:
         self.status_code = response.status_code
         self.detail = _error_detail(response)
+        # What was sent, for a refusal that depends on the instance's state and
+        # cannot be repeated on demand (#645). A note, not the message: pytest
+        # and tracebacks print it, the one line a user sees stays short.
+        sent = response.request.content.decode("utf-8", errors="replace")
+        self.request_body = sent[:_REQUEST_BODY_LIMIT]
         super().__init__(
             f"SEEK rejected {response.request.method} {response.request.url.path} "
             f"({response.status_code}): {self.detail}"
         )
+        if self.request_body:
+            self.add_note(f"SEEK refused this request: {self.request_body}")
 
 
 def _error_detail(response: httpx.Response) -> str:
