@@ -138,16 +138,16 @@ A catalogue that is too large to serve whole is served in pages. `DcatCatalog.pa
 
 ## Downloading the record
 
-The card is a registered export action, so every host that reads the adapter
-registry offers it:
+The card is registered as two export actions, one per serialization, so every host that reads the adapter registry offers it: *DCAT record (Turtle)* (`dcat-turtle`, `to_dcat_turtle`) and *DCAT record (JSON-LD)* (`dcat-jsonld`, `to_dcat_jsonld`). Each writes one file, which the web interface's toolbar downloads as that file rather than in a zip (#480). `to_dcat` gives both serializations at once:
 
 ```python
-from metaseed.dcat.export import to_dcat
+from metaseed.dcat.export import to_dcat, to_dcat_turtle
 
 files = to_dcat(client)   # {"dcat.jsonld": ..., "dcat.ttl": ...}
+turtle = to_dcat_turtle(client)   # {"dcat.ttl": ...}
 ```
 
-It is declared with `profiles=("*",)` — offered for **every** profile, not just
+Both actions are declared with `profiles=("*",)` — offered for **every** profile, not just
 one. That wildcard exists for this case: a catalogue record describes a dataset
 whatever standard its content follows, and the `dcat` adapter key names a
 vocabulary rather than a profile, so the registry's usual "an adapter's key names
