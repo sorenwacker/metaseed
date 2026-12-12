@@ -20,7 +20,7 @@ from ..helpers.spec_builder_helpers import (
     clone_spec,
     create_empty_spec,
 )
-from .access import require_spec
+from .access import require_spec, spec_in_progress
 
 if TYPE_CHECKING:
     from ..spec_persistence import SpecPersistence
@@ -192,8 +192,7 @@ def register_main_routes(  # noqa: C901
     ) -> HTMLResponse:
         """Update profile metadata."""
         builder = _require_spec()
-        spec = builder.spec
-        assert spec is not None  # _require_spec guarantees spec is set
+        spec = spec_in_progress(builder)
         form_data = await request.form()
 
         def text(field: str) -> str:

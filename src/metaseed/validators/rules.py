@@ -706,7 +706,7 @@ class ListCardinalityRule(ValidationRule):
             return self._bound_errors(len(value), None, len(value))
 
         try:
-            matched = self._matching(value)
+            matched = self._matching(self.where, value)
         except PredicateError as exc:
             # Not swallowed into "nothing matched": that would leave the rule
             # quietly satisfied by a predicate that cannot be applied at all.
@@ -719,18 +719,18 @@ class ListCardinalityRule(ValidationRule):
             ]
         return self._bound_errors(len(matched), matched, len(value))
 
-    def _matching(self: Self, items: list[Any]) -> list[tuple[int, Any]]:
+    @staticmethod
+    def _matching(where: Predicate, items: list[Any]) -> list[tuple[int, Any]]:
         """The items the predicate selects, with their positions.
 
         An item that is not a record has no fields to read, so it matches
         nothing. A ``where`` over a list of scalars is rejected at profile load;
         this only keeps a dataset that holds one from crashing the run.
         """
-        assert self.where is not None
         return [
             (index, item)
             for index, item in enumerate(items)
-            if isinstance(item, dict) and evaluate(self.where, item)
+            if isinstance(item, dict) and evaluate(where, item)
         ]
 
     def _bound_errors(

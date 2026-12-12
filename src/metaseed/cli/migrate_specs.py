@@ -436,7 +436,8 @@ def plan_spec_version_migration(files: list[Path]) -> list[SpecVersionMigration]
 
 def _apply(migration: SpecVersionMigration) -> None:
     """Write one planned repair, updating the migration with what happened."""
-    assert migration.rewritten is not None
+    if migration.rewritten is None:
+        raise ValueError(f"{migration.path} has no rewrite planned to apply")
     try:
         migration.path.write_text(migration.rewritten, encoding="utf-8")
         migration.applied = True

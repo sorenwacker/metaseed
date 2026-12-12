@@ -136,7 +136,9 @@ class UniquenessChecker:
                 value = d.get(rule.field)
                 if value is None:
                     continue
-                if rule.where is not None and not self._selected(rule, d, p, errors):
+                if rule.where is not None and not self._selected(
+                    rule, rule.where, d, p, errors
+                ):
                     # Outside the counted subset: not compared, and not recorded
                     # either, or an exempt record would still collide with the
                     # next one that is not exempt.
@@ -179,6 +181,7 @@ class UniquenessChecker:
     def _selected(
         self: Self,
         rule: UniquenessRule,
+        where: Predicate,
         record: dict[str, Any],
         path: str,
         errors: list[ValidationError],
@@ -189,9 +192,8 @@ class UniquenessChecker:
         than read as "not selected": excluding it would leave the rule quietly
         satisfied by a predicate that never worked.
         """
-        assert rule.where is not None
         try:
-            return evaluate(rule.where, record)
+            return evaluate(where, record)
         except PredicateError as exc:
             errors.append(
                 ValidationError(

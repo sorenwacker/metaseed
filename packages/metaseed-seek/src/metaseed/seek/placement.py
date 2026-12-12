@@ -700,7 +700,8 @@ def place_assay(
                     )
                     type_by_entity[name] = owned
                     last_type_at[level] = owned
-        assert first_id is not None
+        if first_id is None:
+            raise ValueError(f"{title!r} has no assay chain to place under its study")
         assay_id = first_id
     # An AssayMaterial names its Assay by identifier, not by nesting under it.
     for key in ("identifier", "unique_id", "name", "title"):

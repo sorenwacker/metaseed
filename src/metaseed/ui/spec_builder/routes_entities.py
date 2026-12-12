@@ -18,6 +18,7 @@ from metaseed.ui.spec_builder.access import (
     entity_editor_response,
     require_entity,
     require_spec,
+    spec_in_progress,
 )
 
 if TYPE_CHECKING:
@@ -62,14 +63,14 @@ def register_entity_routes(  # noqa: C901
         request: Request, builder: SpecBuilderState, error: str | None = None
     ) -> HTMLResponse:
         """Helper to return entity list template response."""
-        assert builder.spec is not None  # guaranteed by _require_spec
+        spec = spec_in_progress(builder)
         return templates.TemplateResponse(
             request,
             "spec_builder/partials/entities_list.html",
             {
-                "entities": builder.spec.entities,
+                "entities": spec.entities,
                 "editing_entity": builder.editing_entity,
-                "root_entity": builder.spec.root_entity,
+                "root_entity": spec.root_entity,
                 "error": error,
             },
         )
@@ -98,10 +99,10 @@ def register_entity_routes(  # noqa: C901
     ) -> HTMLResponse:
         """Add a new entity."""
         builder = _require_spec()
-        assert builder.spec is not None  # guaranteed by _require_spec
+        spec = spec_in_progress(builder)
         name = name.strip()
         try:
-            SpecBuilder.from_spec(builder.spec).add_entity(name)
+            SpecBuilder.from_spec(spec).add_entity(name)
         except ValueError as error:
             return _entity_list_response(request, builder, str(error))
 
@@ -110,8 +111,8 @@ def register_entity_routes(  # noqa: C901
         builder.mark_changed()
 
         # If first entity and no root set, make it the root
-        if not builder.spec.root_entity:
-            builder.spec.root_entity = name
+        if not spec.root_entity:
+            spec.root_entity = name
 
         return _entity_editor_response(request, builder, name)
 
@@ -136,7 +137,7 @@ def register_entity_routes(  # noqa: C901
     ) -> HTMLResponse:
         """Update entity metadata, including rename."""
         builder = _require_spec()
-        assert builder.spec is not None  # guaranteed by _require_spec
+        spec = spec_in_progress(builder)
         _require_entity(builder, name)
 
         # The rename is the step that can be refused, so it runs first: a
@@ -145,7 +146,7 @@ def register_entity_routes(  # noqa: C901
         if new_name and new_name.strip() != name:
             new_name = new_name.strip()
             try:
-                SpecBuilder.from_spec(builder.spec).rename_entity(name, new_name)
+                SpecBuilder.from_spec(spec).rename_entity(name, new_name)
             except ValueError as error:
                 return _entity_editor_response(request, builder, name, error=str(error))
 
@@ -155,7 +156,7 @@ def register_entity_routes(  # noqa: C901
 
             final_name = new_name
 
-        entity = builder.spec.entities[final_name]
+        entity = spec.entities[final_name]
         entity.description = description.strip()
         entity.ontology_term = ontology_term.strip() or None
         # Only touch the role when the form carried the field, so a post that
@@ -173,9 +174,9 @@ def register_entity_routes(  # noqa: C901
     async def delete_entity(request: Request, name: str) -> HTMLResponse:
         """Delete an entity."""
         builder = _require_spec()
-        assert builder.spec is not None  # guaranteed by _require_spec
+        spec = spec_in_progress(builder)
         _require_entity(builder, name)
-        SpecBuilder.from_spec(builder.spec).delete_entity(name)
+        SpecBuilder.from_spec(spec).delete_entity(name)
 
         # Clear editing state if we were editing this entity (UI concern)
         if builder.editing_entity == name:
