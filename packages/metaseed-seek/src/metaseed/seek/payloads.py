@@ -447,6 +447,11 @@ def extended_metadata_pairs(
         (f"{root}[extended_metadata_type_id]", str(type_id))
     ]
 
+    def text(value: Any) -> str:
+        # SEEK's Boolean reads "true"/"false"; a String attribute (every one of
+        # a FAIR Data Station type) stores the text as sent, so send the same.
+        return str(value).lower() if isinstance(value, bool) else str(value)
+
     def add(key: str, value: Any) -> None:
         if value in (None, "", [], {}):
             return
@@ -456,9 +461,9 @@ def extended_metadata_pairs(
         elif isinstance(value, list):
             for v in value:
                 if v not in (None, ""):
-                    pairs.append((f"{key}[]", str(v)))
+                    pairs.append((f"{key}[]", text(v)))
         else:
-            pairs.append((key, str(value)))
+            pairs.append((key, text(value)))
 
     for name, value in data.items():
         add(f"{root}[data][{name}]", value)

@@ -21,7 +21,7 @@ import pytest
 pytestmark = pytest.mark.network
 
 
-def _seek_client():
+def _seek_client(timeout: float = 30.0):
     url = os.environ.get("SEEK_URL")
     auth = os.environ.get("SEEK_AUTH")
     token = os.environ.get("SEEK_API_KEY")
@@ -33,9 +33,9 @@ def _seek_client():
     from metaseed.seek import SeekClient
 
     if token:
-        return SeekClient(url, token=token)
+        return SeekClient(url, token=token, timeout=timeout)
     login, password = auth.split(":", 1)
-    return SeekClient(url, auth=(login, password))
+    return SeekClient(url, auth=(login, password), timeout=timeout)
 
 
 # Children before parents: SEEK rejects deleting a Study that still has Assays.

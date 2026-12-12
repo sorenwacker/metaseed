@@ -128,7 +128,7 @@ SEEK builds the types itself, from the file, and they are not the profile's:
 
 - one type per ISA level with fields, titled by SEEK `FDS <Level> - <profile> <version>` (`FDS Study - cropxr-combined 3.0.0`, `FDS Assay - cropxr-combined 3.0.0`), not with the titles the profile names;
 - one Assay type for every Assay entity of the profile, holding the fields of all of them (for `cropxr-combined` 3.0.0, 23 attributes for five assay kinds);
-- every attribute a String, whatever the field's type: no Controlled Vocabularies and no nested types; a prefix group's fields are attributes under their full names (`site_latitude`).
+- every attribute a String, whatever the field's type: no Controlled Vocabularies and no nested types; a prefix group's fields are attributes under their full names (`site_latitude`). SEEK stores a value of any type there as the text the sync sends: an integer `12` as `12`, a float `1.5` as `1.5`, a boolean as `true` or `false`, the spelling SEEK's own Boolean attributes read (measured on SEEK 1.18.3, #594).
 
 The sync uses these types. For a Study or Assay entity whose own type title is not on the instance, it fills the `FDS <Level> - <profile> <version>` type of the entity's level, by field name, a prefix group's fields under their full names. **Check SEEK** under *Extended Metadata Types* lists the FAIR Data Station types of the selected profile and version it finds on the instance, with their ids, and says so. Once a type of the entity's own title is installed, the sync fills that one instead.
 
