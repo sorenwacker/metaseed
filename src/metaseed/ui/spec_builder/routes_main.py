@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from .state import SpecBuilderState
 
 
-def register_main_routes(  # noqa: C901
+def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     router: APIRouter,
     templates: Jinja2Templates,
     get_builder_state: Callable[[], SpecBuilderState],

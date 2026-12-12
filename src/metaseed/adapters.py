@@ -485,7 +485,7 @@ def _discover() -> tuple[tuple[Plugin, ...], tuple[BrokenPlugin, ...]]:
 
 def reload() -> None:
     """Discard the discovered plugins so the next call discovers again."""
-    global _discovered  # noqa: PLW0603
+    global _discovered  # noqa: PLW0603 - the one process-wide cache
     _discovered = None
 
 

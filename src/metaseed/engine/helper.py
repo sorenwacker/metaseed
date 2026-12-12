@@ -370,48 +370,54 @@ class EntityHelper:
 
     def help(self: Self) -> None:
         """Print detailed help for this entity."""
-        print(f"\n{'=' * 60}")  # noqa: T201
-        print(f"{self._name} ({self._profile} v{self._version})")  # noqa: T201
-        print("=" * 60)  # noqa: T201
+        print(self.help_text())  # noqa: T201 - interactive help: printing is its output
 
+    def help_text(self: Self) -> str:
+        """Detailed help for this entity: description, ontology term, fields."""
+        lines = [f"\n{'=' * 60}", f"{self._name} ({self._profile} v{self._version})"]
+        lines.append("=" * 60)
         if self._spec.description:
-            print(f"\n{self._spec.description}")  # noqa: T201
-
+            lines.append(f"\n{self._spec.description}")
         if self._spec.ontology_term:
-            print(f"\nOntology: {self._spec.ontology_term}")  # noqa: T201
-
-        print(f"\n--- Required Fields ({len(self.required_fields)}) ---")  # noqa: T201
+            lines.append(f"\nOntology: {self._spec.ontology_term}")
+        lines.append(f"\n--- Required Fields ({len(self.required_fields)}) ---")
         for f in self._spec.fields:
             if f.required:
-                self._print_field(f)
-
-        print(f"\n--- Optional Fields ({len(self.optional_fields)}) ---")  # noqa: T201
+                lines.extend(self._field_lines(f))
+        lines.append(f"\n--- Optional Fields ({len(self.optional_fields)}) ---")
         for f in self._spec.fields:
             if not f.required:
-                self._print_field(f)
+                lines.extend(self._field_lines(f))
+        lines.append("")
+        return "\n".join(lines)
 
-        print()  # noqa: T201
-
-    def _print_field(self: Self, f: FieldSpec) -> None:
-        """Print a single field's information."""
+    @staticmethod
+    def _field_lines(f: FieldSpec) -> list[str]:
+        """One field's help: name and type, then its description, shortened."""
         type_str = f.type.value
         if f.items:
             type_str = f"list[{f.items}]" if f.type == FieldType.LIST else f.items
 
         req = "*" if f.required else " "
-        print(f"  {req} {f.name}: {type_str}")  # noqa: T201
+        lines = [f"  {req} {f.name}: {type_str}"]
         if f.description:
-            # Wrap long descriptions
             desc = (
                 f.description[:70] + "..." if len(f.description) > 70 else f.description
             )
-            print(f"      {desc}")  # noqa: T201
+            lines.append(f"      {desc}")
+        return lines
 
     def example(self: Self) -> None:
         """Print example code for creating this entity."""
-        print(f"\n# Create a {self._name}")  # noqa: T201
-        print(f"{self._name} = profile.{self._name}")  # noqa: T201
-        print()  # noqa: T201
+        print(self.example_text())  # noqa: T201 - interactive help: printing is its output
+
+    def example_text(self: Self) -> str:
+        """Example code creating this entity, from the spec's example values."""
+        lines = [
+            f"\n# Create a {self._name}",
+            f"{self._name} = profile.{self._name}",
+            "",
+        ]
 
         # Use spec example if available
         spec_example = self._spec.example or {}
@@ -443,9 +449,8 @@ class EntityHelper:
                     args.append(f'{f.name}="..."')
 
         args_str = ",\n    ".join(args)
-        print(f"instance = {self._name}.create(")  # noqa: T201
-        print(f"    {args_str}")  # noqa: T201
-        print(")")  # noqa: T201
+        lines.extend([f"instance = {self._name}.create(", f"    {args_str}", ")"])
+        return "\n".join(lines)
 
     def validate_ontology_terms(
         self: Self, data: dict[str, Any] | BaseModel, warn: bool = True

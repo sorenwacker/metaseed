@@ -30,7 +30,7 @@ def _get_dataset_manager(context: MCPContext) -> DatasetManager:
     return manager
 
 
-def register_dataset_tools(  # noqa: C901
+def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     mcp: FastMCP,
     resolve_context: ResolveContext,
 ) -> None:

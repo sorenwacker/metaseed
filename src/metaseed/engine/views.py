@@ -57,7 +57,7 @@ def get_tree(
     return [node_to_dict(r) for r in roots]
 
 
-def to_graph(  # noqa: C901
+def to_graph(  # noqa: C901 - complexity 41, split in #629
     store: EntityStore,
     entities: dict[str, EntityHelper],
 ) -> dict[str, Any]:

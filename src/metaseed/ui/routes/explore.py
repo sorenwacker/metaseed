@@ -42,7 +42,7 @@ def _parse_profile_specs(
     return tuples, None
 
 
-def register_explore_routes(  # noqa: C901
+def register_explore_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     app: FastAPI,
     templates: Jinja2Templates,
     _get_state: Callable[[], AppState],

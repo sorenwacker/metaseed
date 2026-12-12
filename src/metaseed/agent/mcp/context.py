@@ -154,7 +154,7 @@ def _build_default_context() -> MCPContext:
             # bound now, which is the defect this exists to avoid.
             MemoryEntityRepository(
                 state,
-                on_change=lambda s: ui_datasets.auto_save(s),  # noqa: PLW0108
+                on_change=lambda s: ui_datasets.auto_save(s),  # noqa: PLW0108 - late binding: auto_save is looked up on each call
             )
         ),
         dataset_factory=DatasetManagerFactory(),

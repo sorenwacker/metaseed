@@ -128,7 +128,7 @@ def _identifier_info(entity_def: Any) -> tuple[str | None, str | None]:
     return identifier, note
 
 
-def register_profile_tools(  # noqa: C901
+def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     mcp: FastMCP, resolve_context: ResolveContext
 ) -> None:
     """Register profile tools with the MCP server.

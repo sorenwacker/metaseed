@@ -80,25 +80,30 @@ class ProfileFacade(EntityGraph):
             helper = getattr(self, entity_name)
             helper.help()
             return
+        print(self.help_text())  # noqa: T201 - interactive help: printing is its output
 
-        print(f"\n{'=' * 60}")  # noqa: T201
-        print(f"{self._profile.upper()} Profile v{self._version}")  # noqa: T201
-        print("=" * 60)  # noqa: T201
-
-        print(f"\nEntities ({len(self._entities)}):")  # noqa: T201
+    def help_text(self: Self) -> str:
+        """The profile overview: its entities with field counts, and usage."""
+        lines = [f"\n{'=' * 60}", f"{self._profile.upper()} Profile v{self._version}"]
+        lines.append("=" * 60)
+        lines.append(f"\nEntities ({len(self._entities)}):")
         for name in sorted(self._entities.keys()):
             helper = self._entities[name]
             req = len(helper.required_fields)
             opt = len(helper.optional_fields)
-            print(f"  {name}: {req} required, {opt} optional fields")  # noqa: T201
-
-        print("\nUsage:")  # noqa: T201
-        print("  profile.Investigation.help()    # Show Investigation fields")  # noqa: T201
-        print("  profile.Investigation.example() # Show example code")  # noqa: T201
-        print("  inv = profile.Investigation(    # Create an instance")  # noqa: T201
-        print("      unique_id='...', title='...'")  # noqa: T201
-        print("  )")  # noqa: T201
-        print()  # noqa: T201
+            lines.append(f"  {name}: {req} required, {opt} optional fields")
+        lines.extend(
+            [
+                "\nUsage:",
+                "  profile.Investigation.help()    # Show Investigation fields",
+                "  profile.Investigation.example() # Show example code",
+                "  inv = profile.Investigation(    # Create an instance",
+                "      unique_id='...', title='...'",
+                "  )",
+                "",
+            ]
+        )
+        return "\n".join(lines)
 
     def search(self: Self, query: str) -> list[str]:
         """Search for entities or fields containing the query string.
