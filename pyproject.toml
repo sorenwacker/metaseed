@@ -217,7 +217,6 @@ ignore = [
     "TC001",   # Pydantic and FastAPI resolve annotations at runtime, so a type-only import is often needed at runtime
     "TC002",   # Pydantic and FastAPI resolve annotations at runtime, so a type-only import is often needed at runtime
     "TC003",   # Pydantic and FastAPI resolve annotations at runtime, so a type-only import is often needed at runtime
-    "PERF401", # 54 append-in-a-loop sites; to rewrite as comprehensions (#626)
 ]
 
 [tool.ruff.lint.mccabe]
