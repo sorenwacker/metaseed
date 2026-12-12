@@ -33,7 +33,10 @@ def _pydantic_message(error: Any, entity_type: str) -> str:
 
 
 def _pydantic_constraint_errors(
-    data: dict[str, Any], entity_spec: Any, entity_type: str
+    data: dict[str, Any],
+    entity_spec: Any,
+    entity_type: str,
+    model_class: type | None = None,
 ) -> list[ValidationError]:
     """Return Pydantic constraint errors for an entity's simple fields.
 
@@ -47,6 +50,8 @@ def _pydantic_constraint_errors(
         data: Entity data dictionary.
         entity_spec: The loaded entity spec.
         entity_type: The entity type's name, for the messages.
+        model_class: The spec's model, when the caller already built it; a
+            caller validating many records of one type builds it once.
 
     Returns:
         List of constraint validation errors (empty if none).
@@ -57,7 +62,7 @@ def _pydantic_constraint_errors(
 
     errors: list[ValidationError] = []
     try:
-        model_class = create_model_from_spec(entity_spec)
+        model_class = model_class or create_model_from_spec(entity_spec)
         nested_field_names = {
             f.name
             for f in entity_spec.fields

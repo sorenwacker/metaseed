@@ -86,6 +86,9 @@ class DatasetValidator:
         # Resolved once: a lookup per record cost most of a validation's time.
         self._origin = "the supplied spec" if profile_spec else f"{profile} v{version}"
         self._profile_spec = self._load_profile_spec()
+        # Per type, not per record: neither keeps state between records.
+        self._engines: dict[str, Any] = {}
+        self._models: dict[str, type] = {}
         self._registry = IdRegistry()
         self._reference_fields: dict[str, list[_ReferenceFieldDef]] = {}
         # (entity, field, target) -> how many externally-scoped values named
@@ -139,6 +142,12 @@ class DatasetValidator:
 
     def _engine_for(self: Self, entity_type: str) -> Any:
         """The rule engine for ``entity_type``, built from what this validator enforces."""
+        if entity_type not in self._engines:
+            self._engines[entity_type] = self._build_engine(entity_type)
+        return self._engines[entity_type]
+
+    def _build_engine(self: Self, entity_type: str) -> Any:
+        """A new rule engine for ``entity_type``; :meth:`_engine_for` keeps it."""
         if self._profile_spec is not None:
             from metaseed.validators.engine import build_engine_for_entity
 
@@ -542,7 +551,12 @@ class DatasetValidator:
                 spec = self._entity_spec(etype)
             except (FileNotFoundError, KeyError, ValueError, SpecLoadError):
                 return
-            for error in _pydantic_constraint_errors(d, spec, etype):
+            if etype not in self._models:
+                from metaseed.models.factory import create_model_from_spec
+
+                self._models[etype] = create_model_from_spec(spec)
+            model = self._models[etype]
+            for error in _pydantic_constraint_errors(d, spec, etype, model):
                 field_path = f"{p}.{error.field}" if p else error.field
                 errors.append(
                     ValidationError(
