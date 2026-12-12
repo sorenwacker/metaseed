@@ -13,6 +13,7 @@ ids so the hierarchy links up.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 try:
@@ -24,6 +25,7 @@ except (
         "SEEK support requires httpx. Install with: pip install 'metaseed[seek]'"
     ) from exc
 
+from metaseed import _http
 from metaseed.seek import payloads
 
 if TYPE_CHECKING:
@@ -63,6 +65,30 @@ def client_from_settings(
         raise ValueError("SEEK URL is not configured (set it on the Plugins page)")
     token = (config.get("api_key") or "").strip() or None
     return SeekClient(url, token=token, timeout=timeout, http_client=http_client)
+
+
+#: Tries of a create SEEK refuses while its authorization lags, and the first
+#: pause between them (doubling): 2, 4 and 8 s outlast the 5 s SEEK's job
+#: runner waits between polls of its queues.
+CREATE_ATTEMPTS = 4
+LAG_PAUSE_SECONDS = 2
+#: SEEK's refusal of a link to a Sample its lookup does not show as visible yet.
+_PRIVATE_SAMPLE = "includes a new private sample"
+
+
+def _authorization_lags(refusal: SeekApiError) -> bool:
+    """Whether SEEK refused because its authorization lookup lags a write.
+
+    Its before-filters redirect a JSON request they refuse (a Sample Type not
+    yet viewable); its link validation refuses a Sample not yet viewable.
+    Neither creates anything, so the request can be sent again.
+    """
+    if HTTPStatus.MULTIPLE_CHOICES <= refusal.status_code < HTTPStatus.BAD_REQUEST:
+        return True
+    return (
+        refusal.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+        and _PRIVATE_SAMPLE in refusal.detail
+    )
 
 
 #: Characters of a refused request kept on its error.
@@ -531,7 +557,23 @@ class SeekClient:
         self._request("DELETE", path)
 
     def _create(self, path: str, document: Mapping[str, Any]) -> str:
-        """POST a JSON:API document and return the created resource id."""
+        """POST a JSON:API document and return the created resource id.
+
+        A create SEEK refuses because its authorization lookup has not caught up
+        with an earlier write is sent again after a pause; nothing was created
+        (docs/architecture/seek-isa-compliance.md, "Authorization that lags
+        behind a write").
+        """
+        for attempt in range(CREATE_ATTEMPTS - 1):
+            try:
+                return self._post_new(path, document)
+            except SeekApiError as refusal:
+                if not _authorization_lags(refusal):
+                    raise
+            _http.pause(LAG_PAUSE_SECONDS * 2**attempt)
+        return self._post_new(path, document)
+
+    def _post_new(self, path: str, document: Mapping[str, Any]) -> str:
         body = self._request("POST", path, json=document)
         return str(body["data"]["id"])
 
