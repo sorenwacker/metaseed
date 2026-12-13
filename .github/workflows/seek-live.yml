@@ -1,0 +1,40 @@
+name: SEEK live suite
+
+# The SEEK plugin's tests against the throwaway SEEK the release starts
+# (packages/metaseed-seek/tests/seek_instance). The release's seek leg runs the
+# same script; this runs it when the instance's files change, so a change that
+# breaks it is found in its pull request rather than on release day, and on
+# demand. Not on every push: a cold SEEK takes minutes to start.
+
+on:
+  pull_request:
+    paths:
+      - packages/metaseed-seek/tests/seek_instance/**
+      - .github/workflows/seek-live.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seek-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0  # hatch-vcs versions the workspace from the tags
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
+
+      - name: Install the plugin and its test dependencies
+        run: uv sync --extra dev --extra ui --extra dcat --extra seek
+
+      - name: Test the SEEK plugin against a throwaway SEEK
+        run: packages/metaseed-seek/tests/seek_instance/run.sh

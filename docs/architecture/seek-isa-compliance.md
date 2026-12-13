@@ -122,7 +122,9 @@ SEEK answers `can_view?` from its authorization lookup table whenever the table 
 
 Nothing is created in either case: the first is a before-filter, the second a validation. The client treats every answer to a JSON:API request that is not a `2xx` as a refusal (`SeekApiError`), a redirect included, naming the status and the redirect's target. Before, the empty redirect was read as an empty document, and the sync reported only `'data'` (#645).
 
-Because nothing was created, a create refused in one of these two ways is sent again: up to four tries, with pauses of 2, 4 and 8 seconds, long enough for SEEK's job runner, which polls its queues every 5 seconds by default. Any other refusal fails at once, and a refusal that outlasts the tries is reported as above. `packages/metaseed-seek/tests/test_seek/test_creates_wait_for_seek_authorization.py` covers both cases.
+- A read of a record created moments before: SEEK answers `403` (observed 2026-12-13, `GET /sample_types/{id}` while importing a study just pushed).
+
+Because nothing was created, a create refused in one of these two ways is sent again: up to four tries, with pauses of 2, 4 and 8 seconds, long enough for SEEK's job runner, which polls its queues every 5 seconds by default. Any other refusal fails at once, and a refusal that outlasts the tries is reported as above. A read SEEK forbids is tried again on the same schedule, since a read changes nothing; a record the user really cannot see therefore takes 14 seconds before its refusal is reported. `packages/metaseed-seek/tests/test_seek/test_creates_wait_for_seek_authorization.py` covers these cases.
 
 ## Compliance is not sufficient for export
 

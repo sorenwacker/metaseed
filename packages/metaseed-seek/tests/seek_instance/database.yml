@@ -1,0 +1,10 @@
+# The live SEEK's database, from the POSTGRES_* variables compose.yaml sets.
+production:
+  adapter: postgresql
+  encoding: unicode
+  pool: 5
+  host: db
+  port: 5432
+  database: <%= ENV["POSTGRES_DB"] %>
+  username: <%= ENV["POSTGRES_USER"] %>
+  password: <%= ENV["POSTGRES_PASSWORD"] %>

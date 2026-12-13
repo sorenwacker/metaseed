@@ -1,0 +1,68 @@
+# A throwaway FAIRDOM-SEEK for the SEEK plugin's live suite: the release runs
+# the suite against it before publishing metaseed-seek, and `make seek-live`
+# runs the same thing locally (docs/development/testing.md). Start it through
+# run.sh, which generates the passwords: none is kept in a file.
+#
+# No Solr: SEEK disables search when SOLR_PORT is unset, and nothing the suite
+# does searches. The workers are needed: they keep SEEK's authorization lookup
+# table and install uploaded ISA Templates.
+name: metaseed-seek-live
+
+x-seek: &seek
+  image: fairdom/seek:1.18.3
+  environment: &seek-env
+    RAILS_ENV: production
+    POSTGRES_DB: seek
+    POSTGRES_USER: seek
+    POSTGRES_PASSWORD: ${SEEK_DB_PASSWORD:?run run.sh, which generates it}
+  volumes:
+    - ./database.yml:/seek/config/database.yml:ro
+    - .:/seek/live:ro
+    # Shared by the server and the workers: an uploaded ISA Template file is
+    # written by one and installed by the other.
+    - filestore:/seek/filestore
+    - cache:/seek/tmp/cache
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: seek
+      POSTGRES_USER: seek
+      POSTGRES_PASSWORD: ${SEEK_DB_PASSWORD:?run run.sh, which generates it}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seek -d seek"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  seek:
+    <<: *seek
+    command: /seek/live/entrypoint.sh
+    ports:
+      - "127.0.0.1:${SEEK_LIVE_PORT:-3344}:3000"
+    environment:
+      <<: *seek-env
+      NO_ENTRYPOINT_WORKERS: 1
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3000/up"]
+      interval: 10s
+      timeout: 5s
+      # Loading the schema on first start takes minutes.
+      retries: 90
+
+  seek_workers:
+    <<: *seek
+    command: /seek/live/workers.sh
+    depends_on:
+      seek:
+        condition: service_healthy
+
+volumes:
+  filestore:
+  cache:

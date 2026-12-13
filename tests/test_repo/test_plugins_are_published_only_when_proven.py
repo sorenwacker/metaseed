@@ -20,7 +20,10 @@ ROOT = Path(__file__).resolve().parents[2]
 RELEASE = ROOT / ".github" / "workflows" / "release.yml"
 
 #: Plugins out of the publish matrix, each with the issue naming its return.
-HELD_BACK = {"seek": 645}
+#: seek was held back from 2026-12-12 until its live suite was reliable (#645).
+HELD_BACK: dict[str, int] = {}
+
+SEEK_INSTANCE = ROOT / "packages" / "metaseed-seek" / "tests" / "seek_instance"
 
 
 def _publish_job() -> dict:
@@ -118,3 +121,89 @@ def test_every_action_of_a_published_plugin_has_a_live_test() -> None:
                 missing.append(f"{adapter.extra}: {action.label} ({action.ref})")
 
     assert not missing, "actions no live test runs: " + "; ".join(missing)
+
+
+def test_the_seek_leg_starts_a_seek_before_testing() -> None:
+    """SEEK is no public service: the leg tests against one it starts itself."""
+    steps = _steps()
+    publish = next(
+        n for n, step in enumerate(steps) if "pypi-publish" in step.get("uses", "")
+    )
+    started = [
+        n
+        for n, step in enumerate(steps)
+        if "seek_instance/run.sh" in step.get("run", "")
+    ]
+    script = (SEEK_INSTANCE / "run.sh").read_text()
+
+    assert started and started[0] < publish, "the seek leg runs no SEEK instance"
+    assert "pytest packages/metaseed-seek/tests" in script
+    assert '"not selenium"' in script and "not network" not in script
+    assert '"$@"' in script, "the leg's --junitxml must reach pytest"
+
+
+def test_the_live_seek_keeps_no_password_in_a_file() -> None:
+    """The passwords are generated per run; a file holds only references."""
+    compose = yaml.safe_load((SEEK_INSTANCE / "compose.yaml").read_text())
+    passwords = [
+        value
+        for service in compose["services"].values()
+        for key, value in (service.get("environment") or {}).items()
+        if "PASSWORD" in key
+    ] + [compose["x-seek"]["environment"]["POSTGRES_PASSWORD"]]
+    script = (SEEK_INSTANCE / "run.sh").read_text()
+
+    assert passwords and all(str(v).startswith("${") for v in passwords), passwords
+    assert "openssl rand" in script
+    assert (
+        "ENV.fetch('SEEK_ADMIN_PASSWORD')"
+        in (SEEK_INSTANCE / "bootstrap.rb").read_text()
+    )
+
+
+def test_make_seek_live_runs_the_release_s_instance() -> None:
+    makefile = (ROOT / "Makefile").read_text()
+
+    assert "\nseek-live:" in makefile
+    target = makefile.split("\nseek-live:", 1)[1].split("\n\n", 1)[0]
+    assert "seek_instance/run.sh" in target
+
+
+def test_a_change_to_the_seek_instance_is_proven_before_a_release() -> None:
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "seek-live.yml").read_text()
+    )
+    # PyYAML reads the bare key `on` as True.
+    triggers = workflow.get("on", workflow.get(True))
+    runs = [
+        step.get("run", "")
+        for job in workflow["jobs"].values()
+        for step in job["steps"]
+    ]
+
+    assert "workflow_dispatch" in triggers
+    assert (
+        "packages/metaseed-seek/tests/seek_instance/**"
+        in (triggers["pull_request"]["paths"])
+    )
+    assert any("seek_instance/run.sh" in run for run in runs)
+
+
+def _install(steps: list[dict]) -> str:
+    return next(step["run"] for step in steps if "uv sync" in step.get("run", ""))
+
+
+def test_the_plugin_tests_get_the_extras_they_import() -> None:
+    """SEEK's tests import the UI and rdflib; a leg without them stops at collection.
+
+    Found by the first run on GitHub's runners (2026-12-13): a local
+    environment holds every extra and hid it.
+    """
+    live = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "seek-live.yml").read_text()
+    )
+    live_install = _install(next(iter(live["jobs"].values()))["steps"])
+    leg_install = _install(_steps())
+
+    for install in (leg_install, live_install):
+        assert "--extra ui" in install and "--extra dcat" in install, install

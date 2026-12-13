@@ -1,4 +1,4 @@
-.PHONY: install setup test test-ui test-cov demo test-export test-validation lint typecheck format docs docs-build cli-reference ui dev clean help
+.PHONY: install setup test seek-live test-ui test-cov demo test-export test-validation lint typecheck format docs docs-build cli-reference ui dev clean help
 
 help:
 	@echo "Available targets:"
@@ -32,6 +32,9 @@ setup:
 # poisons the model caches for later tests when it runs.
 test:
 	uv run pytest -m "not selenium and not network"
+
+seek-live: ## Run the SEEK plugin's tests against a throwaway SEEK (Docker; the release's instance)
+	packages/metaseed-seek/tests/seek_instance/run.sh
 
 test-ui:
 	uv run pytest -m ui
