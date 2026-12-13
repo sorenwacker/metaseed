@@ -24,6 +24,8 @@ from metaseed.facade.profiles import make_package_callable
 from metaseed.provenance import INSDC_POLICY, creators_from, imported_now
 
 if TYPE_CHECKING:
+    import httpx
+
     from metaseed.api.client import MetaseedClient
     from metaseed.ena.client import EnaClient
 
@@ -41,6 +43,7 @@ def import_accession(
     *,
     version: str = "1.0",
     client: EnaClient | None = None,
+    http_client: httpx.Client | None = None,
 ) -> MetaseedClient:
     """Import an ENA accession into an ``ena``-profile dataset.
 
@@ -49,6 +52,9 @@ def import_accession(
             experiment, or run).
         version: ``ena`` profile version.
         client: Optional pre-configured :class:`~metaseed.ena.client.EnaClient`.
+        http_client: Optional ``httpx.Client`` every request of the import
+            goes through, such as one whose transport checks the address a
+            host may contact (#495). Not with ``client``, which brings its own.
 
     Returns:
         A :class:`~metaseed.api.client.MetaseedClient` holding the imported
@@ -58,7 +64,9 @@ def import_accession(
     """
     from metaseed.ena.client import EnaClient
 
-    client = client or EnaClient()
+    if client is not None and http_client is not None:
+        raise ValueError("Pass client or http_client, not both.")
+    client = client or EnaClient(http_client=http_client)
     # Three requests per import, one per Portal result, whatever the study
     # holds. The study and analysis results accept only a study accession,
     # so a run, sample or experiment accession is resolved to its study
