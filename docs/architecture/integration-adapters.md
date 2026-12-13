@@ -58,6 +58,8 @@ carries an `input_label` and `input_placeholder` for the prompt. Without them a
 host would have to hard-code per-adapter wording, which is the coupling the
 registry exists to remove.
 
+An import action also takes an optional keyword `http_client`, an `httpx.Client`, and makes every request through it: `action.resolve()(value, http_client=client)`. A host that must decide which addresses metaseed may contact, such as the hub refusing private networks for a BrAPI URL a user typed, checks the address inside that client's transport, so the check covers every request the import makes and the name is not resolved again outside it (#495). Without it each importer opens its own connections. Each plugin's `test_import.py` imports a whole record through a given client with outside connections blocked, so a request around it fails the test; `tests/test_import_actions_take_the_http_client.py` holds every declared import action, a new plugin's included, to the keyword and its first request.
+
 ## Adapters from outside metaseed
 
 A profile can come from outside metaseed (`SpecLoader` reads the user specs

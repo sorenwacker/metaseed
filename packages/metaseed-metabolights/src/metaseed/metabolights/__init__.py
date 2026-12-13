@@ -24,6 +24,8 @@ from metaseed.metabolights.validate import validate_cv
 from metaseed.provenance import EBI_TERMS_OF_USE, creators_from, imported_now
 
 if TYPE_CHECKING:
+    import httpx
+
     from metaseed.api.client import MetaseedClient
     from metaseed.metabolights.client import MetaboLightsClient
 
@@ -35,6 +37,7 @@ def import_accession(
     *,
     version: str = "1.0",
     client: MetaboLightsClient | None = None,
+    http_client: httpx.Client | None = None,
 ) -> MetaseedClient:
     """Import a MetaboLights study into a ``metabolights``-profile dataset.
 
@@ -43,6 +46,9 @@ def import_accession(
         version: ``metabolights`` profile version.
         client: Optional pre-configured
             :class:`~metaseed.metabolights.client.MetaboLightsClient`.
+        http_client: Optional ``httpx.Client`` every request of the import
+            goes through, such as one whose transport checks the address a
+            host may contact (#495). Not with ``client``, which brings its own.
 
     Returns:
         A :class:`~metaseed.api.client.MetaseedClient` holding the imported
@@ -58,7 +64,9 @@ def import_accession(
     # "install metaseed[metabolights]" error (httpx is imported below, by the try).
     from metaseed.metabolights.client import MetaboLightsClient
 
-    client = client or MetaboLightsClient()
+    if client is not None and http_client is not None:
+        raise ValueError("Pass client or http_client, not both.")
+    client = client or MetaboLightsClient(http_client=http_client)
     document = client.study(accession)
     # The ISA-JSON document leaves samples/dataFiles empty; recover them from the
     # study's ISA-Tab files. Only public studies expose these on the FTP root, so

@@ -26,6 +26,8 @@ from metaseed.brapi.mapper import build_dataset
 from metaseed.provenance import creators_from, imported_now, normalize_license
 
 if TYPE_CHECKING:
+    import httpx
+
     from metaseed.api.client import MetaseedClient
     from metaseed.brapi.client import BrapiClient
 
@@ -104,6 +106,7 @@ def import_brapi(
     study_db_id: str | None = None,
     token: str | None = None,
     client: BrapiClient | None = None,
+    http_client: httpx.Client | None = None,
     version: str = "1.2",
 ) -> MetaseedClient:
     """Import a BrAPI v2 server, trial or study into a ``miappe``-profile dataset.
@@ -120,6 +123,9 @@ def import_brapi(
         token: Optional bearer token for authenticated servers.
         client: Optional pre-configured
             :class:`~metaseed.brapi.client.BrapiClient`.
+        http_client: Optional ``httpx.Client`` every request of the import
+            goes through, such as one whose transport checks the address a
+            host may contact (#495). Not with ``client``, which brings its own.
         version: ``miappe`` profile version.
 
     Returns:
@@ -135,7 +141,9 @@ def import_brapi(
     from metaseed.brapi.client import BrapiClient, BrapiEndpointError
 
     where = parse_address(address)
-    client = client or BrapiClient(where.base_url, token=token)
+    if client is not None and http_client is not None:
+        raise ValueError("Pass client or http_client, not both.")
+    client = client or BrapiClient(where.base_url, token=token, http_client=http_client)
 
     if where.trial_db_id is not None:
         listed = client.trial(where.trial_db_id).get("studies") or []
