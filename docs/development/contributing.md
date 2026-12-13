@@ -128,10 +128,8 @@ A release publishes an adapter plugin only when that plugin is proven in the sam
 
 A plugin's live suite covers every action it declares (`AdapterInfo.actions`: import, export, validate). For each action, at least one test runs it against the real service and checks what came back, such as an import that yields a dataset that validates, or an export the service's own schema accepts. A smoke test that a request answers does not count.
 
-A plugin whose live suite does not pass reliably is held back, out of the publish matrix, with an issue naming the condition for its return. Held back now:
+A plugin whose live suite does not pass reliably is held back, out of the publish matrix, with an issue naming the condition for its return. No plugin is held back now.
 
-| Plugin | Why | Returns when |
-| --- | --- | --- |
-| `metaseed-seek` | Its live suite failed one test in some serial runs against a SEEK instance (#645) | `test_live.py` passes five serial runs in a row, and the release can run it against a SEEK instance |
+SEEK is not a public service the release can call, so the `seek` leg starts one: `packages/metaseed-seek/tests/seek_instance/run.sh` brings up a throwaway FAIRDOM-SEEK 1.18.3 (PostgreSQL, the SEEK server and its workers, no search) on the runner, creates its one administrator, project and API token, runs the plugin's tests against it, and removes it. The passwords are generated for each run and kept in no file. `metaseed-seek` was held back from 2026-12-12 until its live suite passed five serial runs in a row (#645).
 
 `metaseed-profiles` holds data, not a service adapter. It is published with metaseed and is proven by metaseed's own suite, which validates every shipped example. `tests/test_repo/test_plugins_are_published_only_when_proven.py` fails when a publish leg stops running its plugin's tests before publishing, when a declared action has no live test, or when a held-back plugin is back in the matrix.
