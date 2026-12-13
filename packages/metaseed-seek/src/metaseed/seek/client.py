@@ -69,7 +69,7 @@ def client_from_settings(
     return SeekClient(url, token=token, timeout=timeout, http_client=http_client)
 
 
-#: Tries of a create SEEK refuses while its authorization lags, and the first
+#: Tries of a create or read SEEK refuses while its authorization lags, and the first
 #: pause between them (doubling): 2, 4 and 8 s outlast the 5 s SEEK's job
 #: runner waits between polls of its queues.
 CREATE_ATTEMPTS = 4
@@ -255,7 +255,19 @@ class SeekClient:
         return response.json() if response.content else {}
 
     def get(self, path: str) -> Any:
-        """GET ``path`` and return the parsed JSON body."""
+        """GET ``path`` and return the parsed JSON body.
+
+        A read SEEK forbids is tried again: a record written moments before is
+        forbidden while SEEK's authorization lookup lags, and a read changes
+        nothing (docs/architecture/seek-isa-compliance.md).
+        """
+        for attempt in range(CREATE_ATTEMPTS - 1):
+            try:
+                return self._request("GET", path)
+            except SeekApiError as refusal:
+                if refusal.status_code != HTTPStatus.FORBIDDEN:
+                    raise
+            _http.pause(LAG_PAUSE_SECONDS * 2**attempt)
         return self._request("GET", path)
 
     def _form_request(self, path: str, pairs: Sequence[tuple[str, str]]) -> str:
