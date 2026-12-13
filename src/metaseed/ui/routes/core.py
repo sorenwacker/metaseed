@@ -108,6 +108,25 @@ def profile_select_context(base_url: str) -> dict[str, Any]:
     }
 
 
+def dataset_name_step_context(
+    profile: str, version: str, base_url: str
+) -> dict[str, Any] | None:
+    """What the *Name your dataset* step renders with; ``None`` for an unknown choice.
+
+    Args:
+        profile: The chosen standard.
+        version: The chosen version of it.
+        base_url: The prefix the app is mounted under.
+    """
+    chosen = next(
+        (p for p in get_profile_display_info(ProfileFactory()) if p["name"] == profile),
+        None,
+    )
+    if chosen is None or version not in chosen["versions"]:
+        return None
+    return {"profile": chosen, "version": version, "base_url": base_url}
+
+
 def _open_dataset(manager: Any, state: Any, name: str) -> str | None:
     """Load dataset ``name`` as the open one; the warning a lossy load earns.
 
@@ -307,22 +326,13 @@ def register_core_routes(
         request: Request, profile: str, version: str
     ) -> HTMLResponse:
         """The second step of New Dataset: name the dataset of the chosen standard."""
-        chosen = next(
-            (
-                p
-                for p in get_profile_display_info(ProfileFactory())
-                if p["name"] == profile
-            ),
-            None,
-        )
-        if chosen is None or version not in chosen["versions"]:
+        context = dataset_name_step_context(profile, version, base_url)
+        if context is None:
             raise HTTPException(
                 status_code=404, detail=f"No profile {profile} version {version}"
             )
         return templates.TemplateResponse(
-            request,
-            "partials/dataset_name.html",
-            {"profile": chosen, "version": version, "base_url": base_url},
+            request, "partials/dataset_name.html", context
         )
 
     @app.get("/profile/{name}")

@@ -22,7 +22,9 @@
         <div class="dataset-name-input">
             <label for="new-dataset-name" class="form-label">Dataset Name <span class="required">*</span></label>
             <input type="text" id="new-dataset-name" name="dataset" class="form-input"
-                   placeholder="e.g., wheat-drought-2024" data-testid="new-dataset-name" required autofocus>
+                   placeholder="e.g., wheat-drought-2024" data-testid="new-dataset-name" required autofocus
+                   {% if name %}value="{{ name }}"{% endif %}>
+            {% if error %}<p class="form-error" role="alert" data-testid="dataset-name-error">{{ error }}</p>{% endif %}
             <p class="form-hint">Use lowercase letters, numbers, and hyphens.</p>
         </div>
         <button type="submit" class="btn btn-primary" data-testid="btn-create-dataset">Create dataset</button>

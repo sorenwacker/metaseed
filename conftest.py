@@ -11,6 +11,7 @@ HTTP calls with a 30s timeout each, hanging the suite when connectivity is poor.
 
 from __future__ import annotations
 
+import re
 import socket
 
 import pytest
@@ -114,7 +115,8 @@ def _test_datasets_are_named_for_what_they_are(monkeypatch):
     directory (which, before the isolation fixture above, was the user's).
     The gate is on the write itself, so any path -- the UI route, the MCP
     tool, the repository -- is covered; a name the application chooses for
-    a loaded example (``<profile>-<version>-example``) is exempt.
+    a loaded example (``<profile>-<version>-example``, or ``-example-2`` and on
+    when that name is taken) is exempt.
     """
     from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
     from metaseed.ui.dataset_manager import DatasetManager
@@ -132,7 +134,7 @@ def _test_datasets_are_named_for_what_they_are(monkeypatch):
             autosaving["depth"] == 0
             and self.validate_name(name) is None
             and not name.startswith("test-")
-            and not name.endswith("-example")
+            and not re.search(r"-example(-\d+)?$", name)
         ):
             raise AssertionError(
                 f"a test created a dataset named {name!r}; name it "

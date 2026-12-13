@@ -145,12 +145,22 @@ def register_example_routes(
         # Persist the loaded example as a named dataset and open its edit view.
         # The datasets overview at "/" does not render in-memory state, so a bare
         # redirect there would leave the freshly loaded example invisible.
-        from ..datasets import save_dataset, set_current_dataset_name
+        from ..datasets import (
+            free_dataset_name,
+            list_datasets,
+            save_dataset,
+            set_current_dataset_name,
+        )
 
         # Dataset names allow only alphanumerics, hyphens and underscores, so the
         # version's dots must be normalised (e.g. "1.0" -> "1_0").
         safe_version = version.replace(".", "_")
-        dataset_name = f"{profile_name}-{safe_version}-example"
+        # Loaded again, after the user changed the first one, the example gets
+        # the next free name rather than replacing their work (#656).
+        dataset_name = free_dataset_name(
+            f"{profile_name}-{safe_version}-example",
+            (d["name"] for d in list_datasets()),
+        )
         save_dataset(state, dataset_name)
         set_current_dataset_name(state, dataset_name)
 
