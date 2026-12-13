@@ -167,3 +167,23 @@ def test_make_seek_live_runs_the_release_s_instance() -> None:
     assert "\nseek-live:" in makefile
     target = makefile.split("\nseek-live:", 1)[1].split("\n\n", 1)[0]
     assert "seek_instance/run.sh" in target
+
+
+def test_a_change_to_the_seek_instance_is_proven_before_a_release() -> None:
+    workflow = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "seek-live.yml").read_text()
+    )
+    # PyYAML reads the bare key `on` as True.
+    triggers = workflow.get("on", workflow.get(True))
+    runs = [
+        step.get("run", "")
+        for job in workflow["jobs"].values()
+        for step in job["steps"]
+    ]
+
+    assert "workflow_dispatch" in triggers
+    assert (
+        "packages/metaseed-seek/tests/seek_instance/**"
+        in (triggers["pull_request"]["paths"])
+    )
+    assert any("seek_instance/run.sh" in run for run in runs)
