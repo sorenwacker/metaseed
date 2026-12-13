@@ -83,7 +83,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             },
         )
 
-    @router.get("/new", response_class=HTMLResponse)
+    @router.post("/new", response_class=HTMLResponse)
     async def new_spec(request: Request) -> HTMLResponse:
         """Start a new empty spec."""
         builder = get_builder_state()
@@ -104,7 +104,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             },
         )
 
-    @router.get("/clone/{profile}/{version}", response_class=HTMLResponse)
+    @router.post("/clone/{profile}/{version}", response_class=HTMLResponse)
     async def clone_template(
         request: Request, profile: str, version: str
     ) -> HTMLResponse:
@@ -143,7 +143,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             },
         )
 
-    @router.get("/reset", response_class=HTMLResponse)
+    @router.post("/reset", response_class=HTMLResponse)
     async def reset_builder(request: Request) -> HTMLResponse:
         """Reset the spec builder to start over."""
         builder = get_builder_state()

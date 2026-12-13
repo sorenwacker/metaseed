@@ -20,6 +20,8 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_post import post
+
 pytestmark = pytest.mark.selenium
 
 PORT = 8086
@@ -93,7 +95,7 @@ def browser(server):
 
 
 def _open_the_graph(driver) -> None:
-    driver.get(f"{BASE_URL}/load-example/miappe/1.2")
+    post(driver, f"{BASE_URL}/load-example/miappe/1.2")
     driver.get(f"{BASE_URL}/dataset/miappe-1_2-example/edit")
     WebDriverWait(driver, 10).until(
         lambda d: d.find_element(

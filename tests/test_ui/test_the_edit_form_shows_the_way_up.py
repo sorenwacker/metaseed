@@ -23,7 +23,7 @@ from metaseed.ui.state import AppState
 def _example_client() -> tuple[TestClient, AppState]:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     return client, state
 
 

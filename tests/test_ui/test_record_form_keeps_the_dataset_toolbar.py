@@ -16,7 +16,7 @@ from metaseed.ui.state import AppState
 def _opened() -> tuple[TestClient, AppState]:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     return client, state
 
 
@@ -47,7 +47,7 @@ def test_entities_leads_to_the_open_dataset() -> None:
 def test_the_toolbar_links_carry_the_mount_prefix() -> None:
     state = AppState()
     client = TestClient(create_app(state, base_url="/hub"), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     page = client.get(f"/dataset/{state._current_dataset}/edit").text
 
     assert 'href="/hub/export"' in page

@@ -43,7 +43,7 @@
             </button>
             {# The exports act on the whole dataset and sit in its bar above. #}
             {% if not is_edit and example_available %}
-            <a href="{{ base_url }}/load-example/{{ current_profile }}/{{ current_version }}"
+            <a href="{{ base_url }}/load-example/{{ current_profile }}/{{ current_version }}" data-post
                class="btn btn-outline-secondary btn-sm"
                data-testid="btn-load-example"
                title="Load a fully populated example dataset">

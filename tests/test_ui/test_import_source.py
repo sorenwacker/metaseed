@@ -247,7 +247,7 @@ class TestImportControlIsRendered:
         state = AppState()
         client = TestClient(create_app(state), follow_redirects=True)
 
-        response = client.get("/load-example/pride/1.0")
+        response = client.post("/load-example/pride/1.0")
 
         assert response.status_code == 200
         assert "btn-import-" not in response.text

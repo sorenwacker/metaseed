@@ -17,7 +17,7 @@ from metaseed.ui.state import AppState
 def _loaded_isa_example() -> tuple[AppState, TestClient]:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    response = client.get("/load-example/isa/1.0")
+    response = client.post("/load-example/isa/1.0")
     assert response.status_code == 200, response.text
     return state, client
 

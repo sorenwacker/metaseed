@@ -271,18 +271,18 @@ class TestProfileSwitch:
 
     def test_switch_to_miappe(self, client):
         """Switch to miappe profile redirects."""
-        response = client.get("/profile/miappe", follow_redirects=False)
+        response = client.post("/profile/miappe", follow_redirects=False)
         assert response.status_code == 303
         assert response.headers["location"] == "/"
 
     def test_switch_to_isa(self, client):
         """Switch to isa profile redirects."""
-        response = client.get("/profile/isa", follow_redirects=False)
+        response = client.post("/profile/isa", follow_redirects=False)
         assert response.status_code == 303
 
     def test_switch_unknown_profile_400(self, client):
         """Switch to unknown profile returns 400."""
-        response = client.get("/profile/unknown")
+        response = client.post("/profile/unknown")
         assert response.status_code == 400
 
 
@@ -563,7 +563,7 @@ class TestExport:
         """The Excel export sits in the open dataset's bar, above every form."""
         state = AppState()
         client = TestClient(create_app(state), follow_redirects=True)
-        client.get("/load-example/miappe/1.2")
+        client.post("/load-example/miappe/1.2")
         page = client.get(f"/dataset/{state._current_dataset}/edit").text
         assert 'data-testid="btn-export"' in page
 
@@ -864,12 +864,19 @@ class TestProfileDisplayInfo:
         assert "ISA" in response.text
 
     def test_form_with_profile_query_param(self, client):
-        """Form with profile query param uses that profile."""
-        # Try ISA profile
-        response = client.get("/form/Investigation?profile=isa")
+        """With the open profile named, the root entity gets its form, not the picker."""
+        response = client.get(
+            f"/form/Investigation?profile={client.app.state.ui_state.profile}"
+        )
         assert response.status_code == 200
-        # Should show ISA form, not profile selection
+        assert "New Investigation" in response.text
         assert "New Dataset" not in response.text
+
+    def test_a_form_for_another_profile_is_refused(self, client):
+        """A GET no longer switches the session (#656); it says so."""
+        response = client.get("/form/Investigation?profile=isa")
+        assert response.status_code == 409
+        assert "start a new dataset" in response.text
 
 
 class TestTableViewEdgeCases:
@@ -1267,7 +1274,7 @@ class TestSwitchProfileClearsTheVersion:
         state.profile = "miappe"
         state.version = "1.1"
 
-        response = client.get("/profile/isa", follow_redirects=False)
+        response = client.post("/profile/isa", follow_redirects=False)
         assert response.status_code == 303
 
         facade = state.get_or_create_facade()
@@ -1291,13 +1298,13 @@ class TestRedirectsHonorTheBaseUrl:
 
     def test_switch_profile_redirects_inside_the_prefix(self):
         client = self._make_client()
-        response = client.get("/profile/isa", follow_redirects=False)
+        response = client.post("/profile/isa", follow_redirects=False)
         assert response.status_code == 303
         assert response.headers["location"] == "/hub/"
 
     def test_load_example_redirects_inside_the_prefix(self):
         client = self._make_client()
-        response = client.get("/load-example/miappe/1.1", follow_redirects=False)
+        response = client.post("/load-example/miappe/1.1", follow_redirects=False)
         assert response.status_code == 303
         assert response.headers["location"].startswith("/hub/dataset/")
 

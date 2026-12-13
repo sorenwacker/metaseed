@@ -73,7 +73,7 @@ def register_example_routes(
             redirects must carry it or they escape the mount.
     """
 
-    @app.get("/load-example/{profile_name}/{version}")
+    @app.post("/load-example/{profile_name}/{version}")
     async def load_example(profile_name: str, version: str) -> RedirectResponse:
         """Load example data for a profile version."""
         state = get_state()

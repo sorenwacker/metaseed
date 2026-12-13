@@ -13,6 +13,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_post import post
+
 from .ui_server import free_port, ui_server
 
 # Drives a real browser + server; excluded from the pre-push hook for speed.
@@ -85,9 +87,9 @@ def verify_entity_in_preview(driver, entity_name):
 
 def reset_spec_builder(driver):
     """Reset the spec builder state."""
-    driver.get(f"{BASE_URL}/spec-builder/reset")
+    post(driver, f"{BASE_URL}/spec-builder/reset")
     time.sleep(0.5)
-    driver.get(f"{BASE_URL}/spec-builder/new")
+    post(driver, f"{BASE_URL}/spec-builder/new")
     time.sleep(1)
 
 
@@ -210,7 +212,7 @@ class TestEntityCreation:
         not which fields carried the relation.
         """
         reset_spec_builder(driver)
-        driver.get(f"{BASE_URL}/spec-builder/new")
+        post(driver, f"{BASE_URL}/spec-builder/new")
         WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.CSS_SELECTOR, "#editor-content"))
         )
@@ -646,7 +648,7 @@ class TestCloneTemplate:
 
     def test_clone_miappe_template(self, driver):
         """Test cloning MIAPPE as a template."""
-        driver.get(f"{BASE_URL}/spec-builder/clone/miappe/1.2")
+        post(driver, f"{BASE_URL}/spec-builder/clone/miappe/1.2")
         time.sleep(1)
 
         # Should be in editor view with MIAPPE entities
@@ -659,7 +661,7 @@ class TestCloneTemplate:
 
     def test_clone_preserves_entities(self, driver):
         """Test that cloned template preserves all entities."""
-        driver.get(f"{BASE_URL}/spec-builder/clone/miappe/1.2")
+        post(driver, f"{BASE_URL}/spec-builder/clone/miappe/1.2")
         time.sleep(1)
 
         driver.get(f"{BASE_URL}/spec-builder/preview")
@@ -676,7 +678,7 @@ class TestStartPage:
 
     def test_start_page_shows_templates(self, driver):
         """Test that start page shows available templates."""
-        driver.get(f"{BASE_URL}/spec-builder/reset")
+        post(driver, f"{BASE_URL}/spec-builder/reset")
         time.sleep(0.3)
         driver.get(f"{BASE_URL}/spec-builder")
         time.sleep(0.5)
@@ -688,7 +690,7 @@ class TestStartPage:
 
     def test_start_from_scratch_link(self, driver):
         """Test the Start from Scratch link works."""
-        driver.get(f"{BASE_URL}/spec-builder/reset")
+        post(driver, f"{BASE_URL}/spec-builder/reset")
         time.sleep(0.3)
         driver.get(f"{BASE_URL}/spec-builder")
         time.sleep(0.5)
@@ -725,7 +727,7 @@ class TestUserSpecManagement:
         time.sleep(0.5)
 
         # Go to start page
-        driver.get(f"{BASE_URL}/spec-builder/reset")
+        post(driver, f"{BASE_URL}/spec-builder/reset")
         time.sleep(0.3)
         driver.get(f"{BASE_URL}/spec-builder")
         time.sleep(0.5)

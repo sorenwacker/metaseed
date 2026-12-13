@@ -37,7 +37,7 @@ def opened(
     state = AppState()
     app = create_app(state)
     client = TestClient(app, follow_redirects=True)
-    assert client.get("/load-example/isa/1.0").status_code == 200
+    assert client.post("/load-example/isa/1.0").status_code == 200
     manager = resolve_dataset_manager(app, state)
     manager.save_dataset(DATASET)
     assert client.get(f"/dataset/{DATASET}/edit").status_code == 200
@@ -195,7 +195,7 @@ def test_opening_another_dataset_forgets_the_edit(
     state = AppState()
     app = create_app(state)
     client = TestClient(app, follow_redirects=True)
-    assert client.get("/load-example/isa/1.0").status_code == 200
+    assert client.post("/load-example/isa/1.0").status_code == 200
     manager = resolve_dataset_manager(app, state)
     manager.save_dataset("test-isa-a")
     manager.save_dataset("test-isa-b")
@@ -223,7 +223,7 @@ def test_a_dataset_the_ui_manager_last_loaded_is_not_a_reload_of_the_open_one(
     state = AppState()
     app = create_app(state)
     client = TestClient(app, follow_redirects=True)
-    assert client.get("/load-example/isa/1.0").status_code == 200
+    assert client.post("/load-example/isa/1.0").status_code == 200
     manager = resolve_dataset_manager(app, state)
     manager.save_dataset("test-isa-a")
     manager.save_dataset("test-isa-b")

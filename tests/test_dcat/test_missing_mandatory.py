@@ -51,7 +51,7 @@ class TestTheList:
 class TestTheWebInterface:
     def test_the_card_api_names_what_a_record_rooted_example_lacks(self) -> None:
         client = TestClient(create_app())
-        client.get("/load-example/darwin-core/1.0", follow_redirects=True)
+        client.post("/load-example/darwin-core/1.0", follow_redirects=True)
 
         assert client.get("/api/dcat").json()["missing"] == [
             "dct:title",
@@ -61,7 +61,7 @@ class TestTheWebInterface:
     def test_a_record_without_a_title_goes_out_without_one(self) -> None:
         """The dataset name is no title; a harvester must see none (#600)."""
         client = TestClient(create_app())
-        client.get("/load-example/darwin-core/1.0", follow_redirects=True)
+        client.post("/load-example/darwin-core/1.0", follow_redirects=True)
 
         card = client.get("/api/dcat").json()
 
@@ -72,13 +72,13 @@ class TestTheWebInterface:
 
     def test_the_card_api_names_nothing_for_a_complete_record(self) -> None:
         client = TestClient(create_app())
-        client.get("/load-example/miappe/1.2", follow_redirects=True)
+        client.post("/load-example/miappe/1.2", follow_redirects=True)
 
         assert client.get("/api/dcat").json()["missing"] == []
 
     def test_the_card_page_names_the_missing_properties(self) -> None:
         client = TestClient(create_app())
-        client.get("/load-example/darwin-core/1.0", follow_redirects=True)
+        client.post("/load-example/darwin-core/1.0", follow_redirects=True)
 
         body = client.get("/dcat").text
 

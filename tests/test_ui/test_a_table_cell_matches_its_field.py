@@ -39,7 +39,7 @@ def _root_form(profile: str, version: str) -> str:
     """The root entity's edit form, which carries its children's tables."""
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get(f"/load-example/{profile}/{version}")
+    client.post(f"/load-example/{profile}/{version}")
     root = next(n for n in state.nodes_by_id.values() if not n.parent_id)
     return client.get(f"/form/{root.entity_type}/{root.id}").text
 

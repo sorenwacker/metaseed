@@ -26,7 +26,7 @@ def client() -> TestClient:
 
 def _profile_with_a_list(client: TestClient) -> None:
     """A SampleType owning SampleAttributes, and one rule to edit."""
-    client.get("/spec-builder/new")
+    client.post("/spec-builder/new")
     client.post("/spec-builder/entity", data={"name": "SampleType"})
     client.post("/spec-builder/entity", data={"name": "SampleAttribute"})
     client.post(
@@ -239,7 +239,7 @@ class TestARequirementThatDependsOnAValue:
     """`when`/`require` from the same editor, on a conditional rule."""
 
     def _conditional(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "SampleAttribute"})
         client.post(
             "/spec-builder/entity/SampleAttribute/field",
@@ -323,7 +323,7 @@ class TestAFailedEditChangesNothing:
     error response keeps the typed `when` rows as well as the `where` rows."""
 
     def test_a_failing_edit_leaves_the_stored_rule_untouched(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "SampleType"})
         client.post("/spec-builder/validation-rule", data={"name": "steady"})
         client.put(
@@ -358,7 +358,7 @@ class TestAFailedEditChangesNothing:
         assert "renamed" not in preview
 
     def test_the_error_response_keeps_the_typed_when_rows(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "SampleAttribute"})
         client.post("/spec-builder/validation-rule", data={"name": "cv"})
 

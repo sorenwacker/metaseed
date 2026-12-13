@@ -103,7 +103,7 @@ class TestTheLibrary:
 
 def test_the_web_save_shows_the_refusal(specs_root: Path) -> None:
     client = TestClient(create_app(AppState()))
-    client.get("/spec-builder/new")
+    client.post("/spec-builder/new")
     applied = client.post(
         "/spec-builder/apply-yaml", content=yaml.safe_dump(_profile(_REFUSED))
     )

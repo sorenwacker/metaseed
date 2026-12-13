@@ -68,7 +68,7 @@ def test_polling_the_graph_keeps_the_current_dataset_pointer(
 
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/pride/1.0")
+    client.post("/load-example/pride/1.0")
     assert get_current_dataset_name(state) == "pride-1_0-example"
 
     client.get("/api/graph")

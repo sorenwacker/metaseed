@@ -22,6 +22,8 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_post import post
+
 pytestmark = pytest.mark.selenium
 
 PORT = 8084
@@ -113,7 +115,7 @@ def _graph_fetches(driver) -> int:
 def _open_dataset_with_the_graph_showing(driver) -> None:
     # The bundled example gives the graph something to draw, and the dataset
     # page is where the Graph button lives; the entity form has neither.
-    driver.get(f"{BASE_URL}/load-example/miappe/1.2")
+    post(driver, f"{BASE_URL}/load-example/miappe/1.2")
     driver.get(f"{BASE_URL}/dataset/miappe-1_2-example/edit")
     WebDriverWait(driver, 10).until(
         lambda d: d.find_elements(By.CSS_SELECTOR, "[data-testid='btn-view-graph']")

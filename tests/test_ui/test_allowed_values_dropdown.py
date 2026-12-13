@@ -60,7 +60,8 @@ def form_html(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     spec_dir = tmp_path / "metaseed" / "specs" / "test-allowed-values" / "1.0"
     spec_dir.mkdir(parents=True)
     (spec_dir / "profile.yaml").write_text(_PROFILE)
-    response = TestClient(create_app(AppState())).get(
+    state = AppState(profile="test-allowed-values", version="1.0")
+    response = TestClient(create_app(state)).get(
         "/form/Thing?profile=test-allowed-values&version=1.0"
     )
     assert response.status_code == 200, response.text

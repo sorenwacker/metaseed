@@ -38,10 +38,10 @@ def _mark_as_changed(name: str) -> None:
 def test_loading_the_example_again_keeps_the_changed_one() -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     _mark_as_changed(EXAMPLE)
 
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
 
     assert _entity_count(EXAMPLE) == 1
     assert _entity_count(f"{EXAMPLE}-2") > 1
@@ -51,13 +51,13 @@ def test_loading_the_example_again_keeps_the_changed_one() -> None:
 def test_a_new_dataset_named_after_a_saved_one_is_refused() -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     before = _entity_count(EXAMPLE)
     open_entities = len(state.nodes_by_id)
 
-    response = client.get(
-        "/form/Investigation",
-        params={"profile": "miappe", "version": "1.2", "dataset": EXAMPLE},
+    response = client.post(
+        "/new-dataset",
+        data={"profile": "miappe", "version": "1.2", "dataset": EXAMPLE},
     )
 
     assert "already exists" in response.text

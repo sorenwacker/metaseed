@@ -28,7 +28,7 @@ TEMPLATES = (
 def _root_form() -> str:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     root = next(n for n in state.nodes_by_id.values() if not n.parent_id)
     return client.get(f"/form/{root.entity_type}/{root.id}").text
 

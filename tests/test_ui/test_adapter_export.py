@@ -35,7 +35,7 @@ def test_export_options_are_profile_specific():
 def test_adapter_export_returns_zip_of_files():
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/ena/1.0")
+    client.post("/load-example/ena/1.0")
 
     response = client.get("/export/adapter/ena")
 
@@ -55,7 +55,7 @@ def test_export_button_renders_for_matching_profile():
     # unrelated one.
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    response = client.get("/load-example/ena/1.0")
+    response = client.post("/load-example/ena/1.0")
     assert response.status_code == 200
     assert 'data-testid="btn-export-ena"' in response.text
     assert 'data-testid="btn-export-metabolights"' not in response.text
@@ -95,7 +95,7 @@ def test_dataset_page_offers_the_profiles_adapter_exports() -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
 
-    response = client.get("/load-example/pride/1.0")
+    response = client.post("/load-example/pride/1.0")
 
     assert response.status_code == 200
     assert 'data-testid="btn-export-pride"' in response.text
@@ -110,7 +110,7 @@ def test_dataset_page_offers_no_exports_for_a_profile_without_any() -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
 
-    response = client.get("/load-example/darwin-core/1.0")
+    response = client.post("/load-example/darwin-core/1.0")
 
     assert response.status_code == 200
     assert "btn-export-metabolights" not in response.text
@@ -128,7 +128,7 @@ def test_dcat_export_carries_the_users_catalog_metadata():
 
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.1")
+    client.post("/load-example/miappe/1.1")
 
     state.catalog_metadata = CatalogMetadata(title="The Explicit Title")
 
@@ -147,7 +147,7 @@ def test_the_dcat_record_downloads_as_one_file_per_format():
 
     rdflib = pytest.importorskip("rdflib")
     client = TestClient(create_app(AppState()), follow_redirects=True)
-    client.get("/load-example/miappe/1.1")
+    client.post("/load-example/miappe/1.1")
 
     turtle = client.get("/export/adapter/dcat-turtle")
     jsonld = client.get("/export/adapter/dcat-jsonld")
@@ -164,7 +164,7 @@ def test_the_dcat_record_downloads_as_one_file_per_format():
 def test_the_toolbar_offers_the_dcat_record_in_each_format():
     client = TestClient(create_app(AppState()), follow_redirects=True)
 
-    page = client.get("/load-example/miappe/1.1").text
+    page = client.post("/load-example/miappe/1.1").text
 
     assert 'data-testid="btn-export-dcat-turtle"' in page
     assert 'data-testid="btn-export-dcat-jsonld"' in page

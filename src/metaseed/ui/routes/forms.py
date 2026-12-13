@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from fastapi import HTTPException
+from fastapi import Form, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
@@ -55,58 +55,9 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         base_url: The prefix the app is mounted under.
     """
 
-    @app.get("/form/{entity_type}", response_class=HTMLResponse)
-    async def new_entity_form(request: Request, entity_type: str) -> HTMLResponse:
-        """Render a new entity form."""
+    def render_new_form(request: Request, entity_type: str) -> HTMLResponse:
+        """The empty form for a new ``entity_type`` of the open session's profile."""
         state = get_state()
-        profile_factory = ProfileFactory()
-
-        profile = request.query_params.get("profile")
-
-        if not profile:
-            profiles_info = get_profile_display_info(profile_factory)
-            root_entities = {p["root_entity"] for p in profiles_info}
-            if entity_type in root_entities:
-                # The same picker /new-dataset shows, with its links under the
-                # mount and its import controls.
-                return templates.TemplateResponse(
-                    request,
-                    "partials/profile_select.html",
-                    profile_select_context(base_url),
-                )
-
-        version = request.query_params.get("version")
-        dataset = request.query_params.get("dataset")
-
-        if profile and dataset and version:
-            from ..datasets import dataset_exists
-
-            # Pointing the session at a saved dataset's name made the first
-            # record saved replace that dataset (#656).
-            context = dataset_name_step_context(profile, version, base_url)
-            if context is not None and dataset_exists(dataset):
-                return templates.TemplateResponse(
-                    request,
-                    "partials/dataset_name.html",
-                    {
-                        **context,
-                        "name": dataset,
-                        "error": f"A dataset named {dataset!r} already exists. "
-                        "Choose another name, or open it from Datasets.",
-                    },
-                )
-
-        if profile and profile in profile_factory.list_profiles():
-            state.profile = profile
-            state.version = version
-            state.facade = None
-            state.reset()
-
-            if dataset:
-                from ..datasets import set_current_dataset_name
-
-                set_current_dataset_name(state, dataset)
-
         facade = state.get_or_create_facade()
 
         try:
@@ -147,6 +98,84 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "example_available": example_available,
             },
         )
+
+    @app.get("/form/{entity_type}", response_class=HTMLResponse)
+    async def new_entity_form(request: Request, entity_type: str) -> HTMLResponse:
+        """Render a new entity form for the open session; changes nothing else.
+
+        Without a ``profile`` a root entity's form is the standard picker. The
+        session itself is set up by ``POST /new-dataset``: a GET goes through
+        from any website, so it must not reset what is open (#656).
+        """
+        asked = request.query_params.get("profile")
+        open_profile = get_state().profile
+        if asked and asked != open_profile:
+            # This route used to switch the session; answering with the open
+            # profile's form instead would show one standard's form under
+            # another's name.
+            raise HTTPException(
+                status_code=409,
+                detail=f"The open dataset uses {open_profile!r}, not {asked!r}; "
+                "start a new dataset to use another standard.",
+            )
+        if not asked:
+            profiles_info = get_profile_display_info(ProfileFactory())
+            root_entities = {p["root_entity"] for p in profiles_info}
+            if entity_type in root_entities:
+                # The same picker /new-dataset shows, with its links under the
+                # mount and its import controls.
+                return templates.TemplateResponse(
+                    request,
+                    "partials/profile_select.html",
+                    profile_select_context(base_url),
+                )
+        return render_new_form(request, entity_type)
+
+    @app.post("/new-dataset", response_class=HTMLResponse)
+    async def create_dataset(
+        request: Request,
+        profile: str = Form(...),
+        version: str = Form(...),
+        dataset: str = Form(...),
+    ) -> HTMLResponse:
+        """Open a new, empty dataset of the chosen standard under ``dataset``.
+
+        A name in use, or one the repository would refuse, returns the name
+        step with the reason: pointing the session at a saved dataset's name
+        made the first record saved replace that dataset (#656).
+        """
+        from ..datasets import (
+            dataset_exists,
+            set_current_dataset_name,
+            validate_dataset_name,
+        )
+
+        context = dataset_name_step_context(profile, version, base_url)
+        if context is None:
+            raise HTTPException(
+                status_code=404, detail=f"No profile {profile} version {version}"
+            )
+        dataset = dataset.strip()
+        problem = validate_dataset_name(dataset)
+        if problem is None and dataset_exists(dataset):
+            problem = (
+                f"A dataset named {dataset!r} already exists. "
+                "Choose another name, or open it from Datasets."
+            )
+        if problem is not None:
+            return templates.TemplateResponse(
+                request,
+                "partials/dataset_name.html",
+                {**context, "name": dataset, "error": problem},
+            )
+
+        state = get_state()
+        state.profile = profile
+        state.version = version
+        state.facade = None
+        state.reset()
+        set_current_dataset_name(state, dataset)
+        return render_new_form(request, context["profile"]["root_entity"])
 
     @app.get("/form/child/{parent_id}/{child_entity_type}", response_class=HTMLResponse)
     async def new_child_entity_form(

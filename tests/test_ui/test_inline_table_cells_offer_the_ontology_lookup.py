@@ -17,7 +17,7 @@ from metaseed.ui.state import AppState
 def test_an_ontology_column_cell_opens_the_lookup() -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     study = next(n for n in state.nodes_by_id.values() if n.entity_type == "Study")
     page = client.get(f"/form/Study/{study.id}").text
 

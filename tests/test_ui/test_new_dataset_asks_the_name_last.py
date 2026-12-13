@@ -39,7 +39,7 @@ def test_a_version_opens_the_name_step_for_that_choice() -> None:
     assert 'data-testid="new-dataset-name"' in html
     assert 'name="profile" value="miappe"' in html
     assert 'name="version" value="1.2"' in html
-    assert 'hx-get="/form/Investigation"' in html
+    assert 'hx-post="/new-dataset"' in html
     assert 'data-testid="btn-create-dataset"' in html
     assert 'data-testid="btn-choose-standard"' in html
 
@@ -51,9 +51,9 @@ def test_the_name_step_creates_the_dataset_under_that_name() -> None:
     state = AppState()
     client = TestClient(create_app(state))
 
-    page = client.get(
-        "/form/Investigation",
-        params={"profile": "miappe", "version": "1.2", "dataset": "test-named-last"},
+    page = client.post(
+        "/new-dataset",
+        data={"profile": "miappe", "version": "1.2", "dataset": "test-named-last"},
     )
 
     assert page.status_code == 200

@@ -94,7 +94,7 @@ def test_two_profiles_still_export_their_comparison(client) -> None:
 
 
 def test_the_spec_builder_exports_its_draft_as_documentation(client) -> None:
-    client.get("/spec-builder/clone/ena/1.0")
+    client.post("/spec-builder/clone/ena/1.0")
 
     markdown = client.get("/spec-builder/export/doc/markdown")
     assert markdown.status_code == 200

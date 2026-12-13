@@ -32,7 +32,7 @@ def test_the_datasets_page_names_the_missing_profile(
         )
     )
     client = TestClient(create_app(AppState()), follow_redirects=True)
-    assert client.get("/load-example/isa/1.0").status_code == 200
+    assert client.post("/load-example/isa/1.0").status_code == 200
 
     response = client.get("/dataset/test-from-elsewhere/edit")
 

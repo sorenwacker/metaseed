@@ -87,13 +87,14 @@ def test_a_bad_profile_name_in_a_report_request_comes_back_as_text_not_markup():
 
 
 def test_a_profile_pick_and_a_page_label_do_not_build_markup_from_values():
-    # The select value goes into a URL; the profile key goes into innerHTML.
-    # Both are encoded on the way, and this keeps them so.
+    # The profile key goes into innerHTML, encoded on the way, and this keeps
+    # it so. (core.js no longer builds a /profile/ URL from a select: no page
+    # rendered that select, and the switch is posted since #656.)
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2] / "src" / "metaseed" / "ui"
     core = (root / "static" / "js" / "core.js").read_text()
-    assert "'/profile/' + encodeURIComponent(profile)" in core
+    assert "'/profile/'" not in core
     explore = (root / "templates" / "explore" / "index.html").read_text()
     assert "${escapeHtml(profiles[0])}" in explore
     assert "${profiles[0]}" not in explore
