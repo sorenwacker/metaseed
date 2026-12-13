@@ -187,3 +187,23 @@ def test_a_change_to_the_seek_instance_is_proven_before_a_release() -> None:
         in (triggers["pull_request"]["paths"])
     )
     assert any("seek_instance/run.sh" in run for run in runs)
+
+
+def _install(steps: list[dict]) -> str:
+    return next(step["run"] for step in steps if "uv sync" in step.get("run", ""))
+
+
+def test_the_plugin_tests_get_the_extras_they_import() -> None:
+    """SEEK's tests import the UI and rdflib; a leg without them stops at collection.
+
+    Found by the first run on GitHub's runners (2026-12-13): a local
+    environment holds every extra and hid it.
+    """
+    live = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "seek-live.yml").read_text()
+    )
+    live_install = _install(next(iter(live["jobs"].values()))["steps"])
+    leg_install = _install(_steps())
+
+    for install in (leg_install, live_install):
+        assert "--extra ui" in install and "--extra dcat" in install, install
