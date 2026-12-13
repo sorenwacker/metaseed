@@ -34,7 +34,7 @@ jobs:
         uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
 
       - name: Install the plugin and its test dependencies
-        run: uv sync --extra dev --extra seek
+        run: uv sync --extra dev --extra ui --extra dcat --extra seek
 
       - name: Test the SEEK plugin against a throwaway SEEK
         run: packages/metaseed-seek/tests/seek_instance/run.sh

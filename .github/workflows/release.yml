@@ -181,7 +181,9 @@ jobs:
         uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
 
       - name: Install the plugin and its test dependencies
-        run: uv sync --extra dev --extra ${{ matrix.adapter }}
+        # ui and dcat: SEEK's tests drive the UI routes and read RDF; without
+        # them the leg stops at collection.
+        run: uv sync --extra dev --extra ui --extra dcat --extra ${{ matrix.adapter }}
 
       - name: Test the plugin against its service
         # Unit and live tests together. Browser tests need a server this job
