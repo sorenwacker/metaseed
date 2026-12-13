@@ -320,6 +320,25 @@ def imported_dataset_name(
     return None
 
 
+def free_dataset_name(name: str, taken: Iterable[str]) -> str:
+    """``name``, or ``name-2``, ``name-3`` and on: the first no dataset has.
+
+    A name the application chooses itself must never be one in use: saving
+    under it replaces that dataset (#656).
+    """
+    taken = set(taken)
+    candidate, number = name, 1
+    while candidate in taken:
+        number += 1
+        candidate = f"{name}-{number}"
+    return candidate
+
+
+def dataset_exists(name: str) -> bool:
+    """Whether a saved dataset is called ``name``."""
+    return any(d["name"] == name for d in list_datasets())
+
+
 def source_did_not_answer(exc: Exception) -> bool:
     """Whether an import failed on the repository's availability, not the identifier."""
     try:

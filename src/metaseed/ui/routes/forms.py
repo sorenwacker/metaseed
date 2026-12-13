@@ -23,7 +23,11 @@ from ..helpers import (
     get_field_data,
     get_nested_items_for_edit,
 )
-from .core import get_profile_display_info, profile_select_context
+from .core import (
+    dataset_name_step_context,
+    get_profile_display_info,
+    profile_select_context,
+)
 from .crud import undeclared_values
 
 if TYPE_CHECKING:
@@ -73,6 +77,24 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
 
         version = request.query_params.get("version")
         dataset = request.query_params.get("dataset")
+
+        if profile and dataset and version:
+            from ..datasets import dataset_exists
+
+            # Pointing the session at a saved dataset's name made the first
+            # record saved replace that dataset (#656).
+            context = dataset_name_step_context(profile, version, base_url)
+            if context is not None and dataset_exists(dataset):
+                return templates.TemplateResponse(
+                    request,
+                    "partials/dataset_name.html",
+                    {
+                        **context,
+                        "name": dataset,
+                        "error": f"A dataset named {dataset!r} already exists. "
+                        "Choose another name, or open it from Datasets.",
+                    },
+                )
 
         if profile and profile in profile_factory.list_profiles():
             state.profile = profile
