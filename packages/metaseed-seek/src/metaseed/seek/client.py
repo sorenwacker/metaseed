@@ -625,6 +625,20 @@ class SeekClient:
             raise ValueError("SEEK instance has no projects to attach content to")
         return str(projects[0]["id"])
 
+    def current_person(self) -> str | None:
+        """The name of the account the credentials act as; None when anonymous.
+
+        SEEK answers a request with a key it does not know as an anonymous one,
+        so only this request tells a wrong key from a working one (#653).
+        """
+        try:
+            person = self.get("/people/current")["data"]
+        except SeekApiError as refusal:
+            if refusal.status_code == HTTPStatus.NOT_FOUND:
+                return None
+            raise
+        return str(person["attributes"].get("title") or person["id"])
+
     def list_projects(self) -> list[tuple[str, str]]:
         """Return ``(id, title)`` for every project (for a UI selector)."""
         return [

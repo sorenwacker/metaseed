@@ -31,12 +31,16 @@ The SEEK page is hidden until the adapter is enabled and pointed at an instance.
    - **API key** — a SEEK personal access token (optional, but *Provision* and
      *Sync* are disabled without it, since both write to SEEK).
 3. Click **Check connection**. metaseed asks the instance for the projects the
-   key can see and reports one of: connected with the number of visible
-   projects; the host cannot be resolved; nothing answered at the host; the key
-   was rejected (HTTP 401/403); the instance is down (HTTP 5xx); or the URL is
-   not a SEEK API root (HTTP 404). Each message names the cause, so a wrong
-   hostname is not reported as a bad key. The check reads only; it writes
-   nothing to SEEK.
+   key can see, then for the account the key belongs to, and reports one of:
+   connected as that account with the number of visible projects; connected
+   without a key (public data only); the key was not recognised; the host
+   cannot be resolved; nothing answered at the host; the key was rejected
+   (HTTP 401/403); the instance is down (HTTP 5xx); or the URL is not a SEEK
+   API root (HTTP 404). Each message names the cause, so a wrong hostname is
+   not reported as a bad key. SEEK answers a request with a key it does not
+   know as if it had no key, still showing its public projects; asking for the
+   key's account is what tells a mistyped or expired key apart (#653). The
+   check reads only; it writes nothing to SEEK.
 4. Pick the **Project** from the list the check returned and save it. Every
    SEEK resource metaseed creates belongs to this project. The SEEK page
    preselects it; you can still override it there for a single action.
