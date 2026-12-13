@@ -1,8 +1,9 @@
 """Check a stored SEEK configuration against the live instance.
 
-One read-only request (``GET /projects``) answers three questions at once: is
-the URL a reachable SEEK API, does the key work, and which projects can the
-key write into. :func:`describe_failure` turns the ways that request fails
+Two read-only requests: ``GET /projects`` asks whether the URL is a reachable
+SEEK API and which projects are visible, and ``GET /people/current`` whose
+account the key is, since SEEK answers a key it does not know as no key and
+lists its public projects all the same (#653). :func:`describe_failure` turns the ways that request fails
 into sentences that name the cause — a hostname that does not resolve, a port
 nothing answers on, a rejected key, a downed instance, and a URL that is not
 an API root each have a different fix, so each gets its own message rather
@@ -93,8 +94,33 @@ def check_connection(
             ok=False, message=describe_failure(exc, config.get("url", ""))
         )
     noun = "project" if len(projects) == 1 else "projects"
+    if not (config.get("api_key") or "").strip():
+        return ConnectionCheck(
+            ok=True,
+            message=(
+                f"Connected without an API key: {len(projects)} public {noun} "
+                "visible. Provision and Sync need a key."
+            ),
+            projects=projects,
+        )
+    try:
+        account = client.current_person()
+    except (SeekApiError, httpx.HTTPError, ValueError) as exc:
+        return ConnectionCheck(
+            ok=False, message=describe_failure(exc, config.get("url", ""))
+        )
+    if account is None:
+        # SEEK answers an unknown key as no key: the projects above are only
+        # the public ones (#653).
+        return ConnectionCheck(
+            ok=False,
+            message=(
+                "SEEK did not recognise the API key: it answers an unknown key as "
+                "no key at all. Copy the key again, or create a new one in SEEK."
+            ),
+        )
     return ConnectionCheck(
         ok=True,
-        message=f"Connected: {len(projects)} {noun} visible.",
+        message=f"Connected as {account}: {len(projects)} {noun} visible.",
         projects=projects,
     )
