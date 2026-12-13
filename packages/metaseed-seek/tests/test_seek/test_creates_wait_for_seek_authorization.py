@@ -96,3 +96,35 @@ def test_the_pauses_give_seek_s_job_runner_time(monkeypatch) -> None:
         _create(_client([LAG_REDIRECT] * 10, []))
 
     assert pauses == [2, 4, 8]
+
+
+FORBIDDEN = httpx.Response(403, json={"errors": [{"title": "Forbidden"}]})
+SAMPLE_TYPE = {"data": {"id": "19", "type": "sample_types"}}
+
+
+def test_a_read_forbidden_while_authorization_lags_is_tried_again() -> None:
+    """Seen 2026-12-13: importing a study just pushed, SEEK forbade a fresh Sample Type."""
+    sent: list[httpx.Request] = []
+    client = _client([FORBIDDEN, httpx.Response(200, json=SAMPLE_TYPE)], sent)
+
+    assert client.get("/sample_types/19") == SAMPLE_TYPE
+    assert len(sent) == 2
+
+
+def test_a_read_still_forbidden_after_the_tries_is_reported() -> None:
+    sent: list[httpx.Request] = []
+
+    with pytest.raises(SeekApiError) as raised:
+        _client([FORBIDDEN] * 10, sent).get("/sample_types/19")
+
+    assert raised.value.status_code == 403
+    assert len(sent) == 4
+
+
+def test_a_missing_record_is_reported_at_once() -> None:
+    sent: list[httpx.Request] = []
+
+    with pytest.raises(SeekApiError):
+        _client([httpx.Response(404, json={})] * 2, sent).get("/sample_types/19")
+
+    assert len(sent) == 1
