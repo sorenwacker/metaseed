@@ -47,3 +47,15 @@ def test_the_import_asks_through_the_given_client(action: adapters.Action) -> No
 
     with pytest.raises(_ReachedError):
         importer(action.input_placeholder, http_client=client)
+
+
+@pytest.mark.parametrize("action", IMPORT_ACTIONS, ids=lambda a: a.key)
+def test_a_client_and_an_http_client_together_are_refused(
+    action: adapters.Action,
+) -> None:
+    """With both, one would be ignored, and it might be the guarded one."""
+    importer = action.resolve()
+    client = httpx.Client(transport=httpx.MockTransport(_refuse))
+
+    with pytest.raises(ValueError, match="not both"):
+        importer(action.input_placeholder, client=object(), http_client=client)
