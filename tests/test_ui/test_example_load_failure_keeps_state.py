@@ -38,7 +38,7 @@ def test_a_failed_load_keeps_the_session(target: str, error: Exception) -> None:
     client = TestClient(create_app(state), raise_server_exceptions=False)
 
     with patch(target, side_effect=error):
-        response = client.get("/load-example/miappe/1.2", follow_redirects=False)
+        response = client.post("/load-example/miappe/1.2", follow_redirects=False)
 
     assert response.status_code in (400, 500)
     assert "detail" in response.json()

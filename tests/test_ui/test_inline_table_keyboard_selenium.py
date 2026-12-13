@@ -20,6 +20,7 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_post import post
 from tests.test_ui.ui_server import free_port, ui_server
 
 pytestmark = pytest.mark.selenium
@@ -44,7 +45,7 @@ def form(base_url):
         options.add_argument(arg)
     driver = webdriver.Chrome(options=options)
     wait = WebDriverWait(driver, 10)
-    driver.get(f"{base_url}/load-example/miappe/1.2")
+    post(driver, f"{base_url}/load-example/miappe/1.2")
     wait.until(
         ec.element_to_be_clickable(
             (

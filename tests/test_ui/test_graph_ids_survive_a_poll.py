@@ -25,7 +25,7 @@ def _with_a_copied_study(datasets: Path) -> None:
     state = AppState()
     app = create_app(state)
     client = TestClient(app, follow_redirects=True)
-    assert client.get("/load-example/isa/1.0").status_code == 200
+    assert client.post("/load-example/isa/1.0").status_code == 200
     resolve_dataset_manager(app, state).save_dataset("test-copied-study")
     path = datasets / "test-copied-study.json"
     data = json.loads(path.read_text())

@@ -18,14 +18,6 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// Handle profile select change
-document.addEventListener('change', function(e) {
-    if (e.target.id === 'profile-select') {
-        var profile = e.target.value;
-        window.location.href = '/profile/' + encodeURIComponent(profile);
-    }
-});
-
 // Auto-dismiss notifications after 5 seconds
 document.addEventListener('htmx:afterSwap', function(e) {
     if (e.target.id === 'notification-container') {

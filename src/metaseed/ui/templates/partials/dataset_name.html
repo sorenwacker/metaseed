@@ -1,6 +1,6 @@
 {# The second step of New Dataset: the standard and version are chosen, and
-   the dataset is named. The form sends its fields as the query of the root
-   entity's form, which creates the dataset under that name. #}
+   the dataset is named. The form posts to /new-dataset, which opens the
+   dataset under that name and answers with the root entity's form. #}
 <div class="card" data-testid="dataset-name-step">
     <h2 class="card-title">Name your dataset</h2>
     <p class="card-subtitle">
@@ -13,7 +13,7 @@
            data-testid="btn-choose-standard">Choose another standard</a>
     </p>
     <form class="dataset-name-form"
-          hx-get="{{ base_url }}/form/{{ profile.root_entity }}"
+          hx-post="{{ base_url }}/new-dataset"
           hx-target="#main"
           hx-swap="innerHTML"
           onsubmit="return validateDatasetName()">

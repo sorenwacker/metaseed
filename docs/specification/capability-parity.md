@@ -21,7 +21,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | List saved datasets | `dataset list` | `list_datasets` | `GET /api/datasets` |
 | Show a dataset's contents | `dataset show` | `load_dataset` | `GET /dataset/{name}/edit` |
 | Show a dataset's profile and counts | `dataset info` | `get_dataset_info` | — |
-| Create an empty dataset | `dataset create` | `create_dataset` | `POST /api/datasets/save` |
+| Create an empty dataset | `dataset create` | `create_dataset` | `POST /api/datasets/save`, `POST /new-dataset` |
 | Write entities into a dataset | `dataset import` | `save_dataset` | `POST /import` |
 | Delete a dataset | `dataset delete` | `delete_dataset` | `DELETE /api/datasets/{name}` |
 | Validate a dataset | `dataset validate` | `validate_dataset` | `GET /api/validate` |
@@ -49,7 +49,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | Show one field's specification | `profile field` | `get_field_spec` | — |
 | Write a profile as a LinkML schema | `profile linkml` | — | — |
 | Emit a skeleton for an entity | `template` | `get_entity_template` | — |
-| Load an example dataset | `example` | `get_example_dataset` | `GET /load-example/{profile_name}/{version}` |
+| Load an example dataset | `example` | `get_example_dataset` | `POST /load-example/{profile_name}/{version}` |
 | Validate a file against a profile | `check` | — | — |
 | Convert a file between YAML and JSON | `convert` | — | — |
 | Compare profiles | `compare` | `spec_compare` | `POST /explore/compare`, `GET /explore/report/{format_type}/{profiles:path}` |
@@ -67,8 +67,8 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | Validate extracted records | `extract validate` | `validate_extracted` | — |
 | Write extracted records to a file | `extract export` | `export_metadata` | — |
 | **Specification authoring** | | | |
-| Start a draft | `spec create` | `spec_create` | `GET /spec-builder/new` |
-| Start a draft from a profile | `spec clone` | `spec_clone` | `GET /spec-builder/clone/{profile}/{version}` |
+| Start a draft | `spec create` | `spec_create` | `POST /spec-builder/new` |
+| Start a draft from a profile | `spec clone` | `spec_clone` | `POST /spec-builder/clone/{profile}/{version}` |
 | Start a draft from a YAML document | `spec import` | `spec_import_yaml` | `POST /spec-builder/import`, `POST /spec-builder/apply-yaml` |
 | Summarise a draft | `spec status` | `spec_status` | `GET /spec-builder` |
 | Show a draft as YAML | `spec preview` | `spec_preview_yaml` | `GET /spec-builder/preview`, `GET /spec-builder/export` |
@@ -132,6 +132,8 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 |---|---|
 | `POST /reset` | Clears the browser session's in-memory state. The CLI holds no session: each command names the dataset it acts on. |
 | `POST /api/datasets/load` | Loads a dataset into the browser session, for the same reason. `dataset show` reads a dataset out without one. |
+| `POST /profile/{name}` | Switches the browser session to another profile and clears it, for the same reason. |
+| `POST /spec-builder/reset` | Discards the Spec Builder draft held in the browser session; a CLI command names the specification file it acts on. |
 | `GET /docs`, `GET /docs/oauth2-redirect`, `GET /redoc`, `GET /openapi.json` | FastAPI's own API documentation, not a metaseed capability. |
 
 An exemption is a decision on the record: to add one, write the reason here, or the gate fails.

@@ -176,7 +176,7 @@ class TestEveryInterfaceShowsTheError:
 
     def test_the_spec_builder_yaml_editor_shows_the_message(self) -> None:
         client = TestClient(create_app(AppState()))
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
 
         response = client.post("/spec-builder/apply-yaml", content=PROFILE)
 

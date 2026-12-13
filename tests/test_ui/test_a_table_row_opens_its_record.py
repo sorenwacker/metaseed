@@ -17,7 +17,7 @@ from metaseed.ui.state import AppState
 def test_each_row_has_an_edit_button_to_its_own_record() -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     inv = next(n for n in state.nodes_by_id.values() if not n.parent_id)
     page = client.get(f"/form/{inv.entity_type}/{inv.id}").text
 

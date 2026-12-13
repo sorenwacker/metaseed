@@ -335,7 +335,7 @@ def register_core_routes(
             request, "partials/dataset_name.html", context
         )
 
-    @app.get("/profile/{name}")
+    @app.post("/profile/{name}")
     async def switch_profile(name: str) -> RedirectResponse:
         """Switch to a different profile."""
         state = get_state()

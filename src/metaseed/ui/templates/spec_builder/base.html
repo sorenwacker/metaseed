@@ -133,7 +133,7 @@
                             Save
                         </button>
                         <span class="toolbar-divider"></span>
-                        <a href="/spec-builder/reset" class="btn btn-sm btn-secondary"
+                        <a href="{{ base_url }}/spec-builder/reset" data-post class="btn btn-sm btn-secondary"
                            onclick="return confirm('Start a new spec? Unsaved changes will be lost.')">
                             New Spec
                         </a>
@@ -272,6 +272,7 @@
     <script>
         const BASE_URL = "{{ base_url }}";
     </script>
+    <script src="{{ base_url }}/static/js/post-links.js?v=1"></script>
     <script src="{{ base_url }}/static/js/erd-common.js?v=2"></script>
     <script src="{{ base_url }}/static/js/spec-builder-core.js?v=2"></script>
     <script src="{{ base_url }}/static/js/spec-builder.js?v=28"></script>

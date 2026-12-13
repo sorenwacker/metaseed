@@ -25,6 +25,8 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_post import post
+
 pytestmark = pytest.mark.selenium
 
 PORT = 8086
@@ -91,7 +93,7 @@ def page(server):
     for arg in ("--headless=new", "--window-size=1920,1200", "--no-sandbox"):
         options.add_argument(arg)
     driver = webdriver.Chrome(options=options)
-    driver.get(f"{BASE_URL}/load-example/miappe/1.2")
+    post(driver, f"{BASE_URL}/load-example/miappe/1.2")
     driver.get(f"{BASE_URL}/dataset/miappe-1_2-example/edit")
     WebDriverWait(driver, 10).until(
         lambda d: d.execute_script("return typeof loadModalResults === 'function'")

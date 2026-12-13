@@ -20,6 +20,8 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_post import post
+
 pytestmark = pytest.mark.selenium
 
 PORT = 8087
@@ -92,7 +94,7 @@ return out;
 
 
 def _hierarchical(driver) -> dict:
-    driver.get(f"{BASE_URL}/load-example/isa/1.0")
+    post(driver, f"{BASE_URL}/load-example/isa/1.0")
     driver.get(f"{BASE_URL}/dataset/isa-1_0-example/edit")
     if "hidden" in driver.find_element(By.ID, "graph-container").get_attribute("class"):
         driver.find_element(By.CSS_SELECTOR, "[data-testid='btn-view-graph']").click()

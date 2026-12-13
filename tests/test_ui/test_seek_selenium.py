@@ -29,6 +29,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+from tests.test_ui.browser_post import post
+
 # Drives a real browser + server; excluded from the pre-push hook for speed.
 pytestmark = pytest.mark.selenium
 
@@ -158,7 +160,7 @@ def test_seek_export_end_to_end(driver):
     _configure_seek(driver)
 
     # One GET seeds a real ISA dataset and pins the active profile to isa.
-    driver.get(f"{BASE_URL}/load-example/isa/1.0")
+    post(driver, f"{BASE_URL}/load-example/isa/1.0")
 
     driver.get(f"{BASE_URL}/seek")
     # Download is enabled (not the disabled placeholder), the sync panel is shown,
@@ -195,8 +197,8 @@ def test_spec_builder_seek_role_serializes_to_yaml(driver):
     spec-builder.js) hand-built the PUT body and dropped ``seek_role``, so the
     dropdown silently did nothing through the real UI.
     """
-    driver.get(f"{BASE_URL}/spec-builder/reset")
-    driver.get(f"{BASE_URL}/spec-builder/new")
+    post(driver, f"{BASE_URL}/spec-builder/reset")
+    post(driver, f"{BASE_URL}/spec-builder/new")
     _wait(driver, "#editor-content")
 
     # Create an entity, then open its editor the way the entity list does.

@@ -14,6 +14,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_post import post
 from tests.test_ui.ui_server import free_port, ui_server
 
 pytestmark = pytest.mark.selenium
@@ -41,7 +42,7 @@ def driver():
 
 
 def _panel_notice(driver, base_url: str, example: str) -> list:
-    driver.get(f"{base_url}/load-example/{example}")
+    post(driver, f"{base_url}/load-example/{example}")
     WebDriverWait(driver, 10).until(
         ec.visibility_of_element_located((By.CSS_SELECTOR, '[data-testid="btn-dcat"]'))
     ).click()

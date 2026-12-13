@@ -239,7 +239,7 @@ class TestSpecBuilderRoutes:
 
     def test_new_spec(self, client):
         """Creating new spec initializes empty spec."""
-        response = client.get("/spec-builder/new")
+        response = client.post("/spec-builder/new")
         assert response.status_code == 200
         assert "Builder" in response.text
         # Should show ERD editor view
@@ -248,28 +248,28 @@ class TestSpecBuilderRoutes:
 
     def test_clone_spec(self, client):
         """Cloning spec creates copy of existing."""
-        response = client.get("/spec-builder/clone/miappe/1.1")
+        response = client.post("/spec-builder/clone/miappe/1.1")
         assert response.status_code == 200
         assert "Builder" in response.text
         assert "Cloned from miappe v1.1" in response.text
 
     def test_clone_spec_invalid(self, client):
         """Cloning invalid spec returns 404."""
-        response = client.get("/spec-builder/clone/nonexistent/1.0")
+        response = client.post("/spec-builder/clone/nonexistent/1.0")
         assert response.status_code == 404
 
     def test_reset_builder(self, client):
         """Reset returns to start options."""
         # First create a spec
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         # Then reset
-        response = client.get("/spec-builder/reset")
+        response = client.post("/spec-builder/reset")
         assert response.status_code == 200
         assert "Start from Scratch" in response.text
 
     def test_profile_metadata_get(self, client):
         """Get profile metadata form."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         response = client.get("/spec-builder/profile-metadata")
         assert response.status_code == 200
         assert 'name="name"' in response.text
@@ -279,7 +279,7 @@ class TestSpecBuilderRoutes:
         """The field carries the library's pattern and says which forms it takes."""
         from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         html = client.get("/spec-builder/profile-metadata").text
 
         field = re.search(r'<input[^>]*name="version"[^>]*>', html)
@@ -292,7 +292,7 @@ class TestSpecBuilderRoutes:
 
     def test_profile_metadata_update(self, client):
         """Update profile metadata."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         response = client.post(
             "/spec-builder/profile-metadata",
             data={
@@ -309,7 +309,7 @@ class TestSpecBuilderRoutes:
 
     def test_add_entity(self, client):
         """Add new entity."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         response = client.post(
             "/spec-builder/entity",
             data={"name": "NewEntity"},
@@ -319,7 +319,7 @@ class TestSpecBuilderRoutes:
 
     def test_add_entity_invalid_name(self, client):
         """Add entity with invalid name shows error."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         response = client.post(
             "/spec-builder/entity",
             data={"name": "lowercase"},
@@ -329,7 +329,7 @@ class TestSpecBuilderRoutes:
 
     def test_get_entity(self, client):
         """Get entity editor."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "TestEntity"})
         response = client.get("/spec-builder/entity/TestEntity")
         assert response.status_code == 200
@@ -338,7 +338,7 @@ class TestSpecBuilderRoutes:
 
     def test_delete_entity(self, client):
         """Delete entity."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "ToDelete"})
         response = client.delete("/spec-builder/entity/ToDelete")
         assert response.status_code == 200
@@ -346,7 +346,7 @@ class TestSpecBuilderRoutes:
 
     def test_rename_entity(self, client):
         """Rename entity."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "OldName"})
         response = client.put(
             "/spec-builder/entity/OldName",
@@ -361,7 +361,7 @@ class TestSpecBuilderRoutes:
 
     def test_rename_entity_updates_references(self, client):
         """Rename entity updates items, reference, and parent_ref in other entities."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         # Create two entities
         client.post("/spec-builder/entity", data={"name": "Parent"})
         client.post("/spec-builder/entity", data={"name": "Child"})
@@ -386,7 +386,7 @@ class TestSpecBuilderRoutes:
         Exercises the route's delegation to SpecBuilder.rename_entity; the
         cascade itself is unit-tested in tests/test_specs/test_builder.py.
         """
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Study"})
         client.post("/spec-builder/entity", data={"name": "ObservationUnit"})
         # Add a rule and configure it to reference Study / apply to ObservationUnit.
@@ -417,7 +417,7 @@ class TestSpecBuilderRoutes:
 
     def test_set_seek_role_persists_and_reselects(self, client):
         """Selecting a SEEK role serializes to YAML and re-selects on reopen."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sampling"})
         resp = client.put(
             "/spec-builder/entity/Sampling",
@@ -434,7 +434,7 @@ class TestSpecBuilderRoutes:
 
     def test_update_entity_without_seek_role_preserves_it(self, client):
         """A PUT that omits seek_role (e.g. a rename form) must not wipe the role."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sampling"})
         client.put(
             "/spec-builder/entity/Sampling",
@@ -453,7 +453,7 @@ class TestSpecBuilderRoutes:
         empty); httpx drops empty-string form values, so send a whitespace value
         which ``.strip()`` reduces to the same empty-and-therefore-clear branch.
         """
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sampling"})
         client.put(
             "/spec-builder/entity/Sampling",
@@ -467,7 +467,7 @@ class TestSpecBuilderRoutes:
 
     def test_add_list_field_creates_back_reference(self, client):
         """Adding a list field auto-creates back-reference in target entity."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         # Create parent and child entities
         client.post("/spec-builder/entity", data={"name": "Investigation"})
         client.post("/spec-builder/entity", data={"name": "Study"})
@@ -487,7 +487,7 @@ class TestSpecBuilderRoutes:
 
     def test_add_field(self, client):
         """Add field to entity."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "TestEntity"})
         response = client.post(
             "/spec-builder/entity/TestEntity/field",
@@ -498,7 +498,7 @@ class TestSpecBuilderRoutes:
 
     def test_update_field(self, client):
         """Update field."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "TestEntity"})
         client.post(
             "/spec-builder/entity/TestEntity/field",
@@ -528,7 +528,7 @@ class TestSpecBuilderRoutes:
 
     def test_delete_field(self, client):
         """Delete field from entity."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "TestEntity"})
         client.post(
             "/spec-builder/entity/TestEntity/field",
@@ -540,7 +540,7 @@ class TestSpecBuilderRoutes:
 
     def test_move_field_up(self, client):
         """Move field up in the list."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "TestEntity"})
         client.post(
             "/spec-builder/entity/TestEntity/field",
@@ -560,7 +560,7 @@ class TestSpecBuilderRoutes:
 
     def test_move_field_down(self, client):
         """Move field down in the list."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "TestEntity"})
         client.post(
             "/spec-builder/entity/TestEntity/field",
@@ -580,7 +580,7 @@ class TestSpecBuilderRoutes:
 
     def test_move_field_up_at_top_noop(self, client):
         """Moving first field up does nothing."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "TestEntity"})
         client.post(
             "/spec-builder/entity/TestEntity/field",
@@ -592,7 +592,7 @@ class TestSpecBuilderRoutes:
 
     def test_add_validation_rule(self, client):
         """Add validation rule."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         response = client.post(
             "/spec-builder/validation-rule",
             data={"name": "new_rule"},
@@ -602,7 +602,7 @@ class TestSpecBuilderRoutes:
 
     def test_preview_yaml(self, client):
         """Preview YAML output."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post(
             "/spec-builder/profile-metadata",
             data={
@@ -620,7 +620,7 @@ class TestSpecBuilderRoutes:
 
     def test_export_yaml(self, client):
         """Export YAML file."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post(
             "/spec-builder/profile-metadata",
             data={
@@ -639,7 +639,7 @@ class TestSpecBuilderRoutes:
 
     def test_export_linkml_round_trips_through_import(self, client):
         """The LinkML download is a schema the same builder's import reads back."""
-        client.get("/spec-builder/clone/isa/1.0")
+        client.post("/spec-builder/clone/isa/1.0")
         exported = client.get("/spec-builder/export/linkml")
         assert exported.status_code == 200
         assert "attachment" in exported.headers["content-disposition"]
@@ -647,7 +647,7 @@ class TestSpecBuilderRoutes:
         schema = yaml.safe_load(exported.text)
         assert "classes" in schema and "entities" not in schema
 
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         response = client.post(
             "/spec-builder/import",
             files={"file": ("isa.linkml.yaml", exported.text, "application/x-yaml")},
@@ -660,7 +660,7 @@ class TestSpecBuilderRoutes:
         assert "classes:" not in preview
 
     def test_the_builder_offers_the_linkml_download(self, client):
-        client.get("/spec-builder/clone/isa/1.0")
+        client.post("/spec-builder/clone/isa/1.0")
         page = client.get("/spec-builder").text
         assert 'href="/spec-builder/export/linkml"' in page
 
@@ -677,7 +677,7 @@ class TestSpecBuilderIntegration:
     def test_create_simple_spec_workflow(self, client):
         """Test creating a simple spec from scratch."""
         # Start new spec
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
 
         # Set metadata
         client.post(
@@ -735,7 +735,7 @@ class TestSpecBuilderIntegration:
     def test_clone_and_modify_workflow(self, client):
         """Test cloning a spec and modifying it."""
         # Clone MIAPPE
-        client.get("/spec-builder/clone/miappe/1.1")
+        client.post("/spec-builder/clone/miappe/1.1")
 
         # Modify metadata
         client.post(
@@ -768,7 +768,7 @@ class TestSpecBuilderIntegration:
     def test_entity_persisted_after_creation(self, client):
         """Test that newly created entities are persisted in spec state."""
         # Start new spec
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
 
         # Create first entity
         response = client.post("/spec-builder/entity", data={"name": "FirstEntity"})
@@ -789,7 +789,7 @@ class TestSpecBuilderIntegration:
     def test_entity_persisted_in_graph_data(self, client):
         """Test that entities appear in graph-data endpoint."""
         # Start new spec
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
 
         # Create entity
         client.post("/spec-builder/entity", data={"name": "GraphEntity"})
@@ -804,7 +804,7 @@ class TestSpecBuilderIntegration:
     def test_entity_with_fields_persisted(self, client):
         """Test that entity with fields is correctly persisted."""
         # Start new spec
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
 
         # Create entity
         client.post("/spec-builder/entity", data={"name": "FieldEntity"})
@@ -946,7 +946,7 @@ class TestSpecBuilderApplyYaml:
 
     def test_apply_non_mapping_yaml_keeps_specific_detail(self, client):
         """A non-mapping root must keep its own error detail, not a re-wrapped one."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         response = client.post(
             "/spec-builder/apply-yaml",
             content="- just\n- a\n- list\n",
@@ -963,7 +963,7 @@ class TestSpecBuilderMarkers:
     def test_owns_and_metadata_markers_persist_through_the_field_form(self, client):
         """owns / is_identifier / is_label / tier / label / unit / example / options
         are editable in the builder and survive a field update."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Investigation"})
         client.post("/spec-builder/entity", data={"name": "Study"})
         client.post(
@@ -994,7 +994,7 @@ class TestSpecBuilderMarkers:
 
     def test_unset_markers_do_not_serialize_their_falsey_form(self, client):
         """An unchecked owns must not write ``owns: false`` (no churn)."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sample"})
         client.post(
             "/spec-builder/entity/Sample/field",
@@ -1021,7 +1021,7 @@ class TestFieldFormReuse:
     @staticmethod
     def _field_form(client) -> str:
         """Render the field editor for a plain string field."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sample"})
         client.post(
             "/spec-builder/entity/Sample/field",
@@ -1125,7 +1125,7 @@ class TestSpecBuilderDcat:
     """
 
     def test_the_dcat_property_persists_through_the_field_form(self, client):
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sample"})
         client.post(
             "/spec-builder/entity/Sample/field",
@@ -1142,7 +1142,7 @@ class TestSpecBuilderDcat:
 
     def test_an_empty_dcat_does_not_serialize(self, client):
         """A blank box must clear the property, not write an empty string."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sample"})
         client.post(
             "/spec-builder/entity/Sample/field",
@@ -1156,7 +1156,7 @@ class TestSpecBuilderDcat:
 
     def test_the_field_form_offers_a_dcat_control(self, client):
         """Without the input the property is unreachable from the UI."""
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sample"})
         client.post(
             "/spec-builder/entity/Sample/field",
@@ -1170,7 +1170,7 @@ class TestReferenceScopeInTheFieldEditor:
     """A reference that resolves outside the dataset, set from the UI."""
 
     def _field(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Taxon"})
         client.post(
             "/spec-builder/entity/Taxon/field",
@@ -1220,7 +1220,7 @@ class TestBranchScopeInTheFieldEditor:
     over MCP."""
 
     def _field(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Event"})
         client.post(
             "/spec-builder/entity/Event/field",
@@ -1275,7 +1275,7 @@ class TestFieldEditFailsWhole:
     person saw a server error and the draft kept the damage."""
 
     def _field(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Thing"})
         client.post(
             "/spec-builder/entity/Thing/field",
@@ -1312,7 +1312,7 @@ class TestEntityEditFailsWhole:
     other edits stayed in the draft."""
 
     def test_a_refused_rename_keeps_the_entity_metadata(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Thing"})
         client.post("/spec-builder/entity", data={"name": "Other"})
 
@@ -1339,7 +1339,7 @@ class TestTheFieldEditorCanAuthorAnIsaTag:
     """
 
     def test_update_field_sets_and_clears_the_tag(self, client):
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sample"})
         client.post(
             "/spec-builder/entity/Sample/field",
@@ -1403,7 +1403,7 @@ entities:
 """
 
     def _load(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         response = client.post("/spec-builder/apply-yaml", content=self._YAML)
         assert response.status_code == 200, response.text
 
@@ -1464,7 +1464,7 @@ entities:
         assert seek["template"] == "Test thing template"
 
     def test_clearing_the_only_setting_removes_the_block(self, client) -> None:
-        client.get("/spec-builder/new")
+        client.post("/spec-builder/new")
         client.post("/spec-builder/entity", data={"name": "Sampling"})
         self._save(client, "Sampling", "Sample")
 

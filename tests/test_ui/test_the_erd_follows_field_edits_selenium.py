@@ -21,6 +21,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_post import post
+
 pytestmark = pytest.mark.selenium
 
 PORT = 8087
@@ -73,8 +75,8 @@ def builder(server):
     for arg in ("--headless=new", "--window-size=1920,1200", "--no-sandbox"):
         options.add_argument(arg)
     driver = webdriver.Chrome(options=options)
-    driver.get(f"{BASE_URL}/spec-builder/reset")
-    driver.get(f"{BASE_URL}/spec-builder/new")
+    post(driver, f"{BASE_URL}/spec-builder/reset")
+    post(driver, f"{BASE_URL}/spec-builder/new")
     for name in ("Sampling", "Site"):
         assert driver.execute_async_script(_CREATE, name) == "ok"
     # A reload draws both, as a person arriving at the page would see them.

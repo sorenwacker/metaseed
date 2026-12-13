@@ -16,7 +16,7 @@ from metaseed.ui.app import create_app
 
 def _client() -> TestClient:
     client = TestClient(create_app())
-    client.get("/spec-builder/new")
+    client.post("/spec-builder/new")
     client.post("/spec-builder/entity", data={"name": "Thing"})
     return client
 

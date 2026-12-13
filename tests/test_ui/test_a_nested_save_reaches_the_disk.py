@@ -32,7 +32,7 @@ def _events_when_reopened() -> dict[str, dict]:
 
 def test_a_row_saved_from_its_own_form_is_there_when_reopened() -> None:
     state, client = _session()
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     study = next(n for n in state.nodes_by_id.values() if n.entity_type == "Study")
     client.get(f"/form/Study/{study.id}")
     row = len(state.current_nested_items["events"])
@@ -61,7 +61,7 @@ def test_a_row_saved_from_its_own_form_is_there_when_reopened() -> None:
 
 def test_an_edit_saved_from_a_stored_rows_form_is_there_when_reopened() -> None:
     state, client = _session()
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     study = next(n for n in state.nodes_by_id.values() if n.entity_type == "Study")
     client.get(f"/form/Study/{study.id}")
     first = state.current_nested_items["events"][0]

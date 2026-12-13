@@ -52,7 +52,7 @@ def test_a_field_with_a_stored_none_pattern_accepts_its_values() -> None:
 
 def test_the_field_form_leaves_an_unset_pattern_empty() -> None:
     client = TestClient(create_app(AppState()))
-    client.get("/spec-builder/new")
+    client.post("/spec-builder/new")
     client.post("/spec-builder/entity", data={"name": "Thing"})
     client.post(
         "/spec-builder/entity/Thing/field",

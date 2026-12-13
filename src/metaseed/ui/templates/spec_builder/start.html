@@ -8,6 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ base_url }}/static/images/metaseed-icon.svg">
     <link rel="icon" type="image/png" sizes="128x128" href="{{ base_url }}/static/images/metaseed-icon-128.png">
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script src="{{ base_url }}/static/js/post-links.js?v=1"></script>
     <link rel="stylesheet" href="{{ base_url }}/static/css/style.css?v=104">
 </head>
 <body>
@@ -27,7 +28,7 @@
                         <div class="new-spec-dropdown">
                             <button class="btn btn-primary btn-sm" onclick="toggleNewSpecMenu()">+ New Spec</button>
                             <div id="new-spec-menu" class="new-spec-menu hidden">
-                                <a href="{{ base_url }}/spec-builder/new" class="new-spec-option">
+                                <a href="{{ base_url }}/spec-builder/new" data-post class="new-spec-option">
                                     <span class="new-spec-option-icon">+</span>
                                     <span class="new-spec-option-text">
                                         <strong>From Scratch</strong>
@@ -64,7 +65,7 @@
                             </div>
                             <div class="user-spec-actions">
                                 {% for version in spec.versions %}
-                                <a href="{{ base_url }}/spec-builder/clone/{{ spec.name }}/{{ version }}"
+                                <a href="{{ base_url }}/spec-builder/clone/{{ spec.name }}/{{ version }}" data-post
                                    class="btn btn-sm btn-primary">
                                     Edit v{{ version }}
                                 </a>
@@ -89,7 +90,7 @@
                 </div>
 
                 <div class="start-options">
-                    <a href="{{ base_url }}/spec-builder/new" class="start-option">
+                    <a href="{{ base_url }}/spec-builder/new" data-post class="start-option">
                         <div class="start-option-icon">+</div>
                         <h3>Start from Scratch</h3>
                         <p>Create a new empty specification with your own entities and fields.</p>
@@ -121,7 +122,7 @@
                                 </div>
                                 <div class="template-versions">
                                     {% for version in template.versions %}
-                                    <a href="{{ base_url }}/spec-builder/clone/{{ template.name }}/{{ version }}"
+                                    <a href="{{ base_url }}/spec-builder/clone/{{ template.name }}/{{ version }}" data-post
                                        class="btn btn-sm btn-outline-secondary">
                                         v{{ version }}
                                     </a>

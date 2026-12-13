@@ -25,7 +25,7 @@ def test_the_example_loads_and_opens_its_root(profile, version, example_file) ->
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
 
-    response = client.get(f"/load-example/{profile}/{version}")
+    response = client.post(f"/load-example/{profile}/{version}")
 
     assert response.status_code == 200, response.text[:300]
     assert state.facade is not None and state.facade.get_roots(), "nothing was loaded"

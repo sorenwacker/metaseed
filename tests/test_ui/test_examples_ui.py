@@ -34,7 +34,7 @@ def test_every_example_loads_and_renders(profile: str, version: str) -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
 
-    response = client.get(f"/load-example/{profile}/{version}")
+    response = client.post(f"/load-example/{profile}/{version}")
 
     # The request must succeed (not 500) and actually populate the dataset.
     assert response.status_code == 200, f"{profile}/{version} -> {response.status_code}"
@@ -57,7 +57,7 @@ def test_pride_example_materializes_all_entities() -> None:
     # collapse them into the root.
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/pride/1.0")
+    client.post("/load-example/pride/1.0")
 
     types = {n.entity_type for n in state.nodes_by_id.values()}
     assert {
@@ -148,7 +148,7 @@ def test_example_materializes_nested_grandchildren() -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
 
-    response = client.get("/load-example/miappe/1.2")
+    response = client.post("/load-example/miappe/1.2")
     assert response.status_code == 200
 
     types = [node.entity_type for node in state.nodes_by_id.values()]
@@ -170,7 +170,7 @@ def test_isa_example_is_a_single_tree_without_value_object_orphans() -> None:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
 
-    response = client.get("/load-example/isa/1.0")
+    response = client.post("/load-example/isa/1.0")
     assert response.status_code == 200
 
     roots = [n for n in state.nodes_by_id.values() if not getattr(n, "parent_id", None)]
@@ -201,10 +201,12 @@ def test_profile_descriptions_carry_their_full_text_as_a_tooltip() -> None:
 def test_a_long_optional_section_gets_a_filter_and_a_short_one_does_not() -> None:
     """43 optional fields are unfindable by eye, four are not. The filter only
     appears where it earns its place."""
-    client = TestClient(create_app(AppState()))
-    long_form = client.get("/form/Location?profile=darwin-core&version=1.0").text
+    darwin_core = TestClient(create_app(AppState(profile="darwin-core", version="1.0")))
+    long_form = darwin_core.get("/form/Location?profile=darwin-core").text
     assert 'data-testid="optional-filter"' in long_form
-    short_form = client.get("/form/Investigation?profile=isa&version=1.0").text
+    isa = TestClient(create_app(AppState(profile="isa", version="1.0")))
+    short_form = isa.get("/form/Investigation?profile=isa").text
+    assert "New Investigation" in short_form
     assert 'data-testid="optional-filter"' not in short_form
 
 
@@ -225,7 +227,7 @@ def test_an_example_under_the_user_data_dir_loads_for_a_user_profile(
 
     assert example_exists("seek-ready-template", "3.0")
     client = TestClient(create_app(AppState()))
-    response = client.get(
+    response = client.post(
         "/load-example/seek-ready-template/3.0", follow_redirects=False
     )
     assert response.status_code in (302, 303, 307), response.text
@@ -244,7 +246,7 @@ def test_dataset_actions_live_with_the_dataset_not_in_the_global_header():
             "btn-dcat",
         ):
             assert f'data-testid="{button}"' not in html, f"{button} on {page}"
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     html = client.get("/dataset/miappe-1_2-example/edit").text
     for button in ("btn-validate-dataset", "btn-view-graph", "btn-dcat", "btn-export-"):
         assert f'data-testid="{button}' in html, f"{button} missing on the dataset page"
@@ -255,7 +257,7 @@ def test_the_graph_panel_can_be_closed_shown_fullscreen_or_detached():
     # dataset toolbar; the graph panel itself can close, take the whole
     # screen, or open in its own window.
     client = TestClient(create_app(AppState()))
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     html = client.get("/dataset/miappe-1_2-example/edit").text
     for button in ("btn-graph-close", "btn-graph-fullscreen", "btn-graph-window"):
         assert f'data-testid="{button}"' in html, button

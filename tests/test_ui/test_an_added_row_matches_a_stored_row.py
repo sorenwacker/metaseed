@@ -16,7 +16,7 @@ from metaseed.ui.state import AppState
 def _client_on_a_study() -> TestClient:
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
-    client.get("/load-example/miappe/1.2")
+    client.post("/load-example/miappe/1.2")
     study = next(n for n in state.nodes_by_id.values() if n.entity_type == "Study")
     client.get(f"/form/Study/{study.id}")
     return client

@@ -38,7 +38,7 @@ class _RecordingFactory:
 def test_setting_catalog_metadata_triggers_a_save() -> None:
     app = create_app()
     client = TestClient(app)
-    client.get("/load-example/miappe/1.2", follow_redirects=True)
+    client.post("/load-example/miappe/1.2", follow_redirects=True)
 
     from metaseed.ui import datasets as datasets_module
 
@@ -72,7 +72,7 @@ def test_setting_catalog_metadata_triggers_a_save() -> None:
 def test_the_metadata_survives_into_the_card() -> None:
     """What was set is what the card shows, so the write is not merely attempted."""
     client = TestClient(create_app())
-    client.get("/load-example/miappe/1.2", follow_redirects=True)
+    client.post("/load-example/miappe/1.2", follow_redirects=True)
 
     client.post(
         "/api/dcat/metadata",

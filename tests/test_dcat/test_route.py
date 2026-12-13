@@ -15,7 +15,7 @@ from metaseed.ui.app import create_app
 def test_dcat_route_renders_card_for_loaded_example():
     client = TestClient(create_app())
     # Populate the session with the shipped MIAPPE example.
-    client.get("/load-example/miappe/1.2", follow_redirects=True)
+    client.post("/load-example/miappe/1.2", follow_redirects=True)
 
     resp = client.get("/dcat")
 
@@ -28,7 +28,7 @@ def test_dcat_route_renders_card_for_loaded_example():
 
 def test_dcat_api_returns_card_json():
     client = TestClient(create_app())
-    client.get("/load-example/miappe/1.2", follow_redirects=True)
+    client.post("/load-example/miappe/1.2", follow_redirects=True)
 
     resp = client.get("/api/dcat")
 
@@ -59,7 +59,7 @@ def test_set_catalog_metadata_appears_in_card():
     """A record-rooted profile (Darwin Core) gets a real title once explicit
     catalog metadata is set via POST /api/dcat/metadata."""
     client = TestClient(create_app())
-    client.get("/load-example/darwin-core/1.0", follow_redirects=True)
+    client.post("/load-example/darwin-core/1.0", follow_redirects=True)
 
     # Before: no explicit metadata -> bare card (title falls back to identifier)
     set_resp = client.post(
