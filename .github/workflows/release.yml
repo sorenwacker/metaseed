@@ -154,14 +154,15 @@ jobs:
     # its live suite (tests marked network, against the real service) pass from
     # the tagged commit with nothing skipped. A leg that fails holds back that
     # plugin alone (docs/development/contributing.md, "Which plugins a release
-    # publishes"). seek is held back until its live suite passes reliably
-    # (#645); tests/test_repo/test_plugins_are_published_only_when_proven.py.
+    # publishes"). SEEK is not a public service, so its leg starts a throwaway
+    # instance and tests against that (packages/metaseed-seek/tests/
+    # seek_instance); tests/test_repo/test_plugins_are_published_only_when_proven.py.
     needs: [release, fresh-install-smoke]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        adapter: [ena, pride, metabolights, brapi]
+        adapter: [ena, pride, metabolights, brapi, seek]
     environment: pypi-${{ matrix.adapter }}
     permissions:
       contents: read   # check out the tagged commit to test it
@@ -186,8 +187,12 @@ jobs:
         # Unit and live tests together. Browser tests need a server this job
         # does not start; they are not the plugin's.
         run: |
-          uv run python -m pytest packages/metaseed-${{ matrix.adapter }}/tests \
-            -m "not selenium" -p no:randomly --junitxml=plugin-tests.xml
+          if [ "${{ matrix.adapter }}" = seek ]; then
+            packages/metaseed-seek/tests/seek_instance/run.sh --junitxml="$PWD/plugin-tests.xml"
+          else
+            uv run python -m pytest packages/metaseed-${{ matrix.adapter }}/tests \
+              -m "not selenium" -p no:randomly --junitxml=plugin-tests.xml
+          fi
 
       - name: Hold the plugin back if any test skipped
         # A live test that skipped proved nothing about the service.
