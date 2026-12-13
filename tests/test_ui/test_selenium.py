@@ -4,6 +4,7 @@ Tests run with a visible Chrome browser to demonstrate UI functionality.
 Example values are loaded from the MIAPPE YAML spec.
 """
 
+import itertools
 import time
 
 import pytest
@@ -140,11 +141,14 @@ def element_exists(driver, testid: str) -> bool:
     return len(elements) > 0
 
 
+_DATASET_NUMBERS = itertools.count(1)
+
+
 def start_new_investigation(
     driver,
     profile: str = "miappe",
     version: str = "1.2",
-    dataset_name: str = "test-dataset",
+    dataset_name: str | None = None,
 ):
     """Start creating a new Investigation by clicking button and selecting profile.
 
@@ -152,8 +156,11 @@ def start_new_investigation(
         driver: Selenium WebDriver
         profile: Profile to select ("miappe", "isa", or "darwin-core")
         version: Profile version to select (default "1.2" for miappe)
-        dataset_name: Name for the new dataset
+        dataset_name: Name for the new dataset; by default one no earlier test
+            used, since the server refuses a name in use (#656) and its
+            datasets directory lives as long as the session.
     """
+    dataset_name = dataset_name or f"test-dataset-{next(_DATASET_NUMBERS)}"
     click_button(driver, "btn-new-dataset")
     # Fill in the dataset name
     click_button(driver, f"profile-{profile}-v{version}")
