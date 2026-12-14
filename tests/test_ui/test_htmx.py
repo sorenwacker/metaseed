@@ -953,7 +953,8 @@ class TestCreateEntityEdgeCases:
             data={"_entity_type": "UnknownEntity", "unique_id": "TEST-001"},
         )
         assert response.status_code == 200
-        assert "unknown" in response.text.lower() or "error" in response.text.lower()
+        assert "notification-error" in response.text
+        assert "Unknown entity type: UnknownEntity" in response.text
 
     def test_create_entity_with_nested(self, client):
         """Create entity with nested items in state."""

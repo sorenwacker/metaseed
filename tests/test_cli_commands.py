@@ -150,7 +150,7 @@ class TestTemplateCommand:
         result = runner.invoke(app, ["template", "unknown_entity"])
         assert result.exit_code == 3  # EXIT_CONFIG_ERROR
         output = result.output + (result.stderr or "")
-        assert "Error" in output or "error" in output.lower()
+        assert "Error: Entity not found: unknown_entity (miappe v1.2)" in output
 
     def test_template_with_version_option(self):
         """Template accepts version option."""
@@ -249,7 +249,7 @@ class TestConvertCommand:
         )
         assert result.exit_code == 3  # EXIT_CONFIG_ERROR
         output = result.output + (result.stderr or "")
-        assert "Error" in output or "error" in output.lower()
+        assert "Error: Entity not found: unknown" in output
 
     def test_convert_invalid_data(self, tmp_path):
         """Convert returns error for invalid data."""
@@ -290,7 +290,7 @@ class TestEntitiesCommand:
         result = runner.invoke(app, ["entities", "-v", "99.99"])
         assert result.exit_code == 3  # EXIT_CONFIG_ERROR
         output = result.output + (result.stderr or "")
-        assert "Error" in output or "error" in output.lower()
+        assert "Error: Version not found: miappe v99.99" in output
 
 
 class TestNoArgsHelp:
