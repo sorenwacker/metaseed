@@ -108,6 +108,9 @@ Usage:
     metaseed example miappe -o out.xlsx  # Export MIAPPE example to Excel
     metaseed example isa -o out.yaml     # Export ISA example to YAML
 
+`.xlsx` writes the workbook the web interface's Export Excel writes, for
+every profile; its Import reads it back.
+
 | Argument or option | Description |
 |---|---|
 | `PROFILE` | Profile name (miappe, isa, darwin-core) |
@@ -295,14 +298,16 @@ the profile expects to hang off another, standing on its own.
 
 ### `metaseed dataset export`
 
-Write a dataset out as JSON, YAML, or through an export adapter.
+Write a dataset out as JSON, YAML, Excel, or through an export adapter.
 
-`metaseed plugin list` shows which adapter formats are installed.
+`xlsx` writes the workbook the web interface's Export Excel writes, which
+its Import reads back; it needs `--output`. `metaseed plugin list` shows
+which adapter formats are installed.
 
 | Argument or option | Description |
 |---|---|
 | `NAME` | Dataset name (required) |
-| `--format`, `-f` | json, yaml, or an adapter key (default `json`) |
+| `--format`, `-f` | json, yaml, xlsx (the web interface's Excel workbook), or an adapter key (default `json`) |
 | `--output`, `-o` | File to write, or the directory for an export of several files; standard output when omitted |
 
 ### `metaseed dataset info`
