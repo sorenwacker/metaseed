@@ -8,7 +8,6 @@ the last row's values in the parent. See docs/architecture/ui-helpers.md.
 
 from __future__ import annotations
 
-import os
 import re
 
 import pytest
@@ -33,11 +32,7 @@ fetch(BASE_URL + '/table/Investigation/studies')
 @pytest.fixture(scope="module")
 def base_url(tmp_path_factory):
     port = free_port()
-    env = {
-        **os.environ,
-        "METASEED_DATASETS_DIR": str(tmp_path_factory.mktemp("inline-cell-value")),
-    }
-    with ui_server(port, env):
+    with ui_server(port, tmp_path_factory.mktemp("inline-cell-value")):
         yield f"http://127.0.0.1:{port}"
 
 

@@ -4,9 +4,9 @@ Tests the workflow of creating File entities as children of Run entities
 using the inline table interface.
 """
 
-import socket
-import subprocess
+import shutil
 import time
+from pathlib import Path
 
 import pytest
 from selenium import webdriver
@@ -15,6 +15,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+from tests.test_ui.ui_server import free_port, ui_server
+
 # Drives a real browser + server; excluded from the pre-push hook for speed.
 pytestmark = pytest.mark.selenium
 
@@ -22,53 +24,32 @@ pytestmark = pytest.mark.selenium
 FILL_DELAY = 0.1
 CLICK_DELAY = 0.5
 
-BASE_URL = "http://127.0.0.1:8083"
+PORT = free_port()
+BASE_URL = f"http://127.0.0.1:{PORT}"
+
+# A study with one experiment and two runs, each run holding one file.
+FIXTURE = (
+    Path(__file__).resolve().parents[2] / "fixtures" / "ena" / "test-ena-runs.json"
+)
+DATASET = FIXTURE.stem
 
 
 @pytest.fixture(scope="module")
-def server():
-    """Start the Metaseed server for testing."""
-    from pathlib import Path
-
-    cwd = Path(__file__).resolve().parent.parent.parent.parent
-
-    proc = subprocess.Popen(
-        ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", "8083"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        cwd=cwd,
-    )
-
-    # Wait for server to be ready
-    max_attempts = 30
-    for _ in range(max_attempts):
-        try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(1)
-            result = sock.connect_ex(("127.0.0.1", 8083))
-            sock.close()
-            if result == 0:
-                break
-        except Exception:
-            pass
-        time.sleep(0.5)
-    else:
-        output = proc.stdout.read().decode() if proc.stdout else ""
-        proc.terminate()
-        raise RuntimeError(f"Server failed to start: {output}")
-
-    time.sleep(0.5)
-    yield proc
-    proc.terminate()
-    proc.wait()
+def server(tmp_path_factory):
+    """The metaseed UI on its own port, with the ENA test dataset in its data."""
+    data_dir = tmp_path_factory.mktemp("file-creation")
+    (data_dir / "datasets").mkdir()
+    shutil.copy(FIXTURE, data_dir / "datasets" / FIXTURE.name)
+    with ui_server(PORT, data_dir) as proc:
+        yield proc
 
 
 @pytest.fixture
 def browser(server):
     """Create a Chrome browser for testing.
 
-    Note: We do NOT reset server state for these tests because we need
-    to load existing datasets from disk.
+    Server state is not reset between tests: each test loads the dataset
+    itself.
     """
     _ = server
     options = Options()
@@ -232,22 +213,15 @@ def get_all_entity_types_in_tree(driver) -> list[str]:
 class TestFileCreationWorkflow:
     """Test creating File entities via the inline table in Run forms."""
 
-    def test_load_prjda51199_and_navigate_to_run(self, browser):
-        """Load the prjda51199 dataset and navigate to a Run entity."""
-        loaded = load_dataset(browser, "prjda51199")
-        if not loaded:
-            pytest.skip("prjda51199 dataset not available")
+    def test_load_the_dataset_and_navigate_to_run(self, browser):
+        """Load the ENA test dataset and navigate to a Run entity."""
+        assert load_dataset(browser, DATASET)
+        assert get_entity_count_in_tree(browser, "Run") == 2, (
+            f"Visible types: {get_all_entity_types_in_tree(browser)}"
+        )
 
-        # Count existing Run entities
-        run_count = get_entity_count_in_tree(browser, "Run")
-        if run_count == 0:
-            pytest.skip(
-                f"No Run entities in dataset. Visible types: "
-                f"{get_all_entity_types_in_tree(browser)}"
-            )
-
-        # Click on a Run (DRR000618)
-        click_entity_in_tree(browser, "Run", "DRR000618")
+        # Click on a Run (test-run-1)
+        click_entity_in_tree(browser, "Run", "test-run-1")
 
         # Wait for the form to load (HTMX swap)
         time.sleep(2)
@@ -259,11 +233,9 @@ class TestFileCreationWorkflow:
 
     def test_add_file_to_run(self, browser):
         """Add a new File to an existing Run using inline table."""
-        loaded = load_dataset(browser, "prjda51199")
-        if not loaded or get_entity_count_in_tree(browser, "Run") == 0:
-            pytest.skip("Could not load dataset with Run entities")
+        assert load_dataset(browser, DATASET)
 
-        click_entity_in_tree(browser, "Run", "DRR000621")
+        click_entity_in_tree(browser, "Run", "test-run-2")
         time.sleep(1)
 
         # Verify inline table for files exists
@@ -312,12 +284,10 @@ class TestFileCreationWorkflow:
 
     def test_verify_file_in_table_after_save(self, browser):
         """Verify the new File appears in the table after saving."""
-        loaded = load_dataset(browser, "prjda51199")
-        if not loaded or get_entity_count_in_tree(browser, "Run") == 0:
-            pytest.skip("Could not load dataset with Run entities")
+        assert load_dataset(browser, DATASET)
 
-        # Navigate to Run DRR000621
-        click_entity_in_tree(browser, "Run", "DRR000621")
+        # Navigate to Run test-run-2
+        click_entity_in_tree(browser, "Run", "test-run-2")
         time.sleep(1)
 
         # Add a new file
@@ -354,15 +324,13 @@ class TestFileCreationWorkflow:
 
     def test_verify_file_in_tree_after_save(self, browser):
         """Verify the new File appears in the tree/overview after saving."""
-        loaded = load_dataset(browser, "prjda51199")
-        if not loaded or get_entity_count_in_tree(browser, "Run") == 0:
-            pytest.skip("Could not load dataset with Run entities")
+        assert load_dataset(browser, DATASET)
 
         # Count initial File entities
         initial_file_count = get_entity_count_in_tree(browser, "File")
 
-        # Navigate to Run DRR000621
-        click_entity_in_tree(browser, "Run", "DRR000621")
+        # Navigate to Run test-run-2
+        click_entity_in_tree(browser, "Run", "test-run-2")
         time.sleep(1)
 
         # Add a new file
@@ -401,12 +369,10 @@ class TestFileCreationWorkflow:
 
     def test_full_file_creation_workflow(self, browser):
         """Complete end-to-end test of File creation workflow."""
-        loaded = load_dataset(browser, "prjda51199")
-        if not loaded or get_entity_count_in_tree(browser, "Run") == 0:
-            pytest.skip("Could not load dataset with Run entities")
+        assert load_dataset(browser, DATASET)
 
         # 1. Navigate to a Run entity form
-        click_entity_in_tree(browser, "Run", "DRR000618")
+        click_entity_in_tree(browser, "Run", "test-run-1")
         time.sleep(1)
 
         # Verify we're on the Run form
@@ -470,7 +436,7 @@ class TestFileCreationWithSimpleDataset:
 
         # Select ENA profile
         click_button(browser, "profile-ena-v1.0")
-        fill_field(browser, "new-dataset-name", "file-test-dataset")
+        fill_field(browser, "new-dataset-name", "test-file-dataset")
         click_button(browser, "btn-create-dataset")
         time.sleep(1)
 
@@ -506,12 +472,10 @@ class TestFileFieldValues:
 
     def test_all_file_fields_saved(self, browser):
         """Verify all File fields are saved correctly."""
-        loaded = load_dataset(browser, "prjda51199")
-        if not loaded or get_entity_count_in_tree(browser, "Run") == 0:
-            pytest.skip("Could not load dataset with Run entities")
+        assert load_dataset(browser, DATASET)
 
         # Navigate to Run
-        click_entity_in_tree(browser, "Run", "DRR000621")
+        click_entity_in_tree(browser, "Run", "test-run-2")
         time.sleep(1)
 
         # Add a new file with all fields
@@ -546,12 +510,10 @@ class TestFileFieldValues:
 
     def test_checksum_format_validation(self, browser):
         """Test that MD5 checksum format is validated (32 hex characters)."""
-        loaded = load_dataset(browser, "prjda51199")
-        if not loaded or get_entity_count_in_tree(browser, "Run") == 0:
-            pytest.skip("Could not load dataset with Run entities")
+        assert load_dataset(browser, DATASET)
 
         # Navigate to Run
-        click_entity_in_tree(browser, "Run", "DRR000618")
+        click_entity_in_tree(browser, "Run", "test-run-1")
         time.sleep(1)
 
         # Add a new file

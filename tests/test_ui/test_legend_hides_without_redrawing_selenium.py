@@ -8,11 +8,7 @@ visible nodes keep their places, and the hidden ones come back where they were.
 
 from __future__ import annotations
 
-import os
-import socket
-import subprocess
 import time
-from pathlib import Path
 
 import pytest
 from selenium import webdriver
@@ -21,10 +17,11 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
 from tests.test_ui.browser_post import post
+from tests.test_ui.ui_server import free_port, ui_server
 
 pytestmark = pytest.mark.selenium
 
-PORT = 8086
+PORT = free_port()
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
 #: How far, in graph units, a node may be from where it was and still count
@@ -45,36 +42,9 @@ return out;
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
-    """The metaseed UI on its own port, with throwaway dataset storage."""
-    cwd = str(Path(__file__).resolve().parents[2])
-    datasets_dir = tmp_path_factory.mktemp("legend-hides-datasets")
-    env = {**os.environ, "METASEED_DATASETS_DIR": str(datasets_dir)}
-
-    proc = subprocess.Popen(
-        ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", str(PORT)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        cwd=cwd,
-        env=env,
-    )
-
-    for _ in range(30):
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(1)
-        reachable = sock.connect_ex(("127.0.0.1", PORT)) == 0
-        sock.close()
-        if reachable:
-            break
-        time.sleep(0.5)
-    else:
-        output = proc.stdout.read().decode() if proc.stdout else ""
-        proc.terminate()
-        raise RuntimeError(f"Server failed to start. Output: {output}")
-
-    time.sleep(0.5)
-    yield proc
-    proc.terminate()
-    proc.wait()
+    """The metaseed UI on its own port and data directory."""
+    with ui_server(PORT, tmp_path_factory.mktemp("legend-hides")) as proc:
+        yield proc
 
 
 @pytest.fixture
