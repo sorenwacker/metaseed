@@ -278,9 +278,10 @@ class TestFileCreationWorkflow:
         click_button(browser, "btn-update")
         time.sleep(1)
 
-        # Verify success message or no error
+        # Saved without an error, and the file's checksum is on the record.
+        assert not browser.find_elements(By.CSS_SELECTOR, ".notification-error")
         page_text = browser.find_element(By.TAG_NAME, "body").text
-        assert "error" not in page_text.lower() or "Saved" in page_text
+        assert "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4" in page_text
 
     def test_verify_file_in_table_after_save(self, browser):
         """Verify the new File appears in the table after saving."""

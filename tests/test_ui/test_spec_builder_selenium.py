@@ -729,10 +729,10 @@ class TestUserSpecManagement:
         driver.get(f"{BASE_URL}/spec-builder")
         time.sleep(0.5)
 
-        # Should see user spec section
+        # The saved spec is listed under the user's own specifications.
         page = driver.page_source
-        # Either it shows in user specs or the spec was saved
-        assert "Your Specifications" in page or "selenium-user-test" in page.lower()
+        assert "Your Specifications" in page
+        assert "selenium-user-test" in page
 
     def test_delete_user_spec(self, driver):
         """Test deleting a user spec via API."""
