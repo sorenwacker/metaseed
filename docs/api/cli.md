@@ -257,7 +257,10 @@ Export the example dataset bundled with a profile. Every published profile versi
 
 ```bash
 metaseed example miappe
+metaseed example ena -o ena-example.xlsx
 ```
+
+Without `-o` the example is printed as YAML; `-o` with `.yaml` or `.json` writes it in that format, and with `.xlsx` writes it as the workbook the web interface's **Export Excel** writes, for every profile, which **Import** reads back ([Editing a Dataset in Excel](../guides/excel.md)).
 
 ### mcp
 
