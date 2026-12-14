@@ -56,7 +56,7 @@ _STATEMENTS = _import_statements()
 def test_doc_import_resolves(doc: str, statement: str) -> None:
     if statement.startswith("import "):
         module = statement.removeprefix("import ").strip()
-        importlib.import_module(module)
+        assert importlib.import_module(module).__name__ == module
         return
 
     module_part, _, names_part = statement.partition(" import ")
