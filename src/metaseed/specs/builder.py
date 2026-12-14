@@ -140,13 +140,12 @@ def validate_marker_values(values: Mapping[str, Any]) -> str | None:
             f"Unknown field marker(s): {', '.join(unknown)}. "
             f"Valid field markers: {', '.join(FIELD_MARKER_NAMES)}"
         )
+    from metaseed.specs.problems import validation_problems
+
     try:
         FieldSpec(name="_probe", type=FieldType.STRING, **dict(values))
     except ValidationError as exc:
-        problems = "; ".join(
-            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
-            for error in exc.errors()
-        )
+        problems = "; ".join(validation_problems(exc, dict(values)))
         return f"Invalid field marker value(s): {problems}"
     return None
 

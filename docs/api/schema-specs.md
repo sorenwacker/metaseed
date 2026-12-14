@@ -87,9 +87,9 @@ Existing specs without `spec_version` are automatically treated as version `0.1`
 `SUPPORTED_SPEC_VERSION` (`metaseed.specs.versioning`) is the highest version this metaseed understands. A profile declaring a higher one still loads if it happens to use nothing new; if it uses a construct this version does not know, the load error names the mismatch rather than only the rejected key:
 
 ```
-SpecLoadError: Invalid profile /path/to/profile.yaml at validation_rules.3.where:
-Extra inputs are not permitted
-(the profile declares spec_version 0.7; this metaseed supports up to 0.6)
+SpecLoadError: Invalid profile /path/to/profile.yaml: validation_rules.3.where:
+Extra inputs are not permitted (the profile declares spec_version 0.7; this
+metaseed supports up to 0.6)
 ```
 
 Nothing branches on `spec_version` at runtime: it is declarative, so a 0.7 construct in a spec declaring 0.5 is read normally.
