@@ -180,6 +180,7 @@ class TestAPartialLoadIsNotSaved:
         response = client.post("/api/datasets/save", json={"name": "test-whole-save"})
 
         assert response.status_code == 200
+        assert response.json()["status"] == "saved"
 
 
 def test_checking_a_stored_file_reports_what_it_cannot_place(tmp_path: Path) -> None:
