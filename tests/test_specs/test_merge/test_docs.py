@@ -202,10 +202,7 @@ class TestDocumentedFieldDiff:
     def field_diff(self) -> FieldDiff:
         """Get a FieldDiff from a comparison."""
         result = compare([("isa", "1.0"), ("seek", "1.0")])
-        for ed in result.entity_diffs:
-            if ed.field_diffs:
-                return ed.field_diffs[0]
-        pytest.skip("No field diffs in comparison")
+        return next(ed.field_diffs[0] for ed in result.entity_diffs if ed.field_diffs)
 
     def test_has_field_name(self, field_diff: FieldDiff) -> None:
         """Documented: field_name - Name of the field."""
