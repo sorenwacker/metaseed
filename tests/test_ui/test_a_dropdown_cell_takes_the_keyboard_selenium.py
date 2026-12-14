@@ -6,8 +6,6 @@ Escape restores the value the cell had. See docs/architecture/ui-helpers.md.
 
 from __future__ import annotations
 
-import os
-
 import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -28,11 +26,7 @@ DISPLAY = '[data-testid="cell-display-0-growth_facility_type"]'
 @pytest.fixture(scope="module")
 def base_url(tmp_path_factory):
     port = free_port()
-    env = {
-        **os.environ,
-        "METASEED_DATASETS_DIR": str(tmp_path_factory.mktemp("dropdown-cell")),
-    }
-    with ui_server(port, env):
+    with ui_server(port, tmp_path_factory.mktemp("dropdown-cell")):
         yield f"http://127.0.0.1:{port}"
 
 

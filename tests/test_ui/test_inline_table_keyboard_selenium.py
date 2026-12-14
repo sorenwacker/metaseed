@@ -9,7 +9,6 @@ dropped. See docs/architecture/ui-helpers.md.
 from __future__ import annotations
 
 import contextlib
-import os
 
 import pytest
 from selenium import webdriver
@@ -29,11 +28,7 @@ pytestmark = pytest.mark.selenium
 @pytest.fixture(scope="module")
 def base_url(tmp_path_factory):
     port = free_port()
-    env = {
-        **os.environ,
-        "METASEED_DATASETS_DIR": str(tmp_path_factory.mktemp("inline-keyboard")),
-    }
-    with ui_server(port, env):
+    with ui_server(port, tmp_path_factory.mktemp("inline-keyboard")):
         yield f"http://127.0.0.1:{port}"
 
 

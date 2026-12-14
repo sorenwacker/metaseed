@@ -58,15 +58,11 @@ def _reset_state(base_url: str, *, attempts: int = 5) -> None:
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
     """Start the metaseed UI server for testing, with isolated dataset storage."""
-    import os
-
     # Isolate persisted datasets in a throwaway dir so tests never pollute the
     # user's real datasets or leak saved datasets between runs (a flakiness
     # source: a persisted example dataset would linger in the overview).
-    datasets_dir = tmp_path_factory.mktemp("selenium-datasets")
-    env = {**os.environ, "METASEED_DATASETS_DIR": str(datasets_dir)}
-
-    with ui_server(PORT, env) as proc:
+    data_dir = tmp_path_factory.mktemp("selenium-data")
+    with ui_server(PORT, data_dir) as proc:
         yield proc
 
 

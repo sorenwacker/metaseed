@@ -8,12 +8,6 @@ See docs/guides/spec-builder.md, *Adding Fields via the UI*.
 
 from __future__ import annotations
 
-import os
-import socket
-import subprocess
-import time
-from pathlib import Path
-
 import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -22,10 +16,11 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from tests.test_ui.browser_post import post
+from tests.test_ui.ui_server import free_port, ui_server
 
 pytestmark = pytest.mark.selenium
 
-PORT = 8087
+PORT = free_port()
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
 _CREATE = """
@@ -43,28 +38,9 @@ _POSITION = "return getNetwork().getPositions([arguments[0]])[arguments[0]];"
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
-    """The metaseed UI on its own port, with throwaway storage."""
-    cwd = str(Path(__file__).resolve().parents[2])
-    env = {**os.environ, "METASEED_DATASETS_DIR": str(tmp_path_factory.mktemp("erd"))}
-    proc = subprocess.Popen(
-        ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", str(PORT)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        cwd=cwd,
-        env=env,
-    )
-    for _ in range(30):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-            sock.settimeout(1)
-            if sock.connect_ex(("127.0.0.1", PORT)) == 0:
-                break
-        time.sleep(0.5)
-    else:
-        proc.terminate()
-        raise RuntimeError("server failed to start")
-    yield proc
-    proc.terminate()
-    proc.wait()
+    """The metaseed UI on its own port and data directory."""
+    with ui_server(PORT, tmp_path_factory.mktemp("erd")) as proc:
+        yield proc
 
 
 @pytest.fixture

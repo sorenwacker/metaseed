@@ -15,13 +15,6 @@ The server runs with ``XDG_DATA_HOME`` pointed at a throwaway dir so writing SEE
 config does not touch the developer's real ``settings.json``.
 """
 
-import os
-import socket
-import subprocess
-import tempfile
-import time
-from pathlib import Path
-
 import pytest
 from selenium import webdriver
 from selenium.common.exceptions import StaleElementReferenceException
@@ -30,51 +23,20 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from tests.test_ui.browser_post import post
+from tests.test_ui.ui_server import free_port, ui_server
 
 # Drives a real browser + server; excluded from the pre-push hook for speed.
 pytestmark = pytest.mark.selenium
 
-PORT = 8766
+PORT = free_port()
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
 
 @pytest.fixture(scope="module")
-def server():
-    """Start a hermetic metaseed server (isolated settings dir) for the module."""
-    cwd = str(Path(__file__).resolve().parents[2])
-    data_dir = tempfile.mkdtemp(prefix="metaseed-seek-e2e-")
-    env = {
-        **os.environ,
-        "XDG_DATA_HOME": data_dir,  # redirect settings.json
-        # Isolate datasets too (the datasets dir ignores XDG_DATA_HOME).
-        "METASEED_DATASETS_DIR": str(Path(data_dir) / "datasets"),
-    }
-
-    proc = subprocess.Popen(
-        ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", str(PORT)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        cwd=cwd,
-        env=env,
-    )
-
-    for _ in range(30):
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(1)
-        connected = sock.connect_ex(("127.0.0.1", PORT)) == 0
-        sock.close()
-        if connected:
-            break
-        time.sleep(0.5)
-    else:
-        output = proc.stdout.read().decode() if proc.stdout else ""
-        proc.terminate()
-        raise RuntimeError(f"Server failed to start: {output}")
-
-    time.sleep(0.5)
-    yield proc
-    proc.terminate()
-    proc.wait()
+def server(tmp_path_factory):
+    """The metaseed UI on its own port and data directory."""
+    with ui_server(PORT, tmp_path_factory.mktemp("seek-e2e")) as proc:
+        yield proc
 
 
 @pytest.fixture

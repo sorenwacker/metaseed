@@ -5,8 +5,6 @@ See docs/architecture/dcat.md, *Viewing and editing the card*.
 
 from __future__ import annotations
 
-import os
-
 import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -23,11 +21,7 @@ pytestmark = pytest.mark.selenium
 @pytest.fixture(scope="module")
 def base_url(tmp_path_factory):
     port = free_port()
-    env = {
-        **os.environ,
-        "METASEED_DATASETS_DIR": str(tmp_path_factory.mktemp("dcat-missing")),
-    }
-    with ui_server(port, env):
+    with ui_server(port, tmp_path_factory.mktemp("dcat-missing")):
         yield f"http://127.0.0.1:{port}"
 
 
