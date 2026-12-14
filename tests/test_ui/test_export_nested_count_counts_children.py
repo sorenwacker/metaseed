@@ -11,7 +11,7 @@ four sources, eight observation units and two assays exported as ``0  0  0``.
 from __future__ import annotations
 
 from metaseed.api.client import MetaseedClient
-from metaseed.ui.services.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_facade
 
 _SPEC = {
     "name": "demo",

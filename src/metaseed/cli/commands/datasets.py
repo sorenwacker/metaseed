@@ -297,7 +297,12 @@ def validate_links(name: Annotated[str, typer.Argument(help="Dataset name")]) ->
 def export_dataset(
     name: Annotated[str, typer.Argument(help="Dataset name")],
     fmt: Annotated[
-        str, typer.Option("--format", "-f", help="json, yaml, or an adapter key")
+        str,
+        typer.Option(
+            "--format",
+            "-f",
+            help="json, yaml, xlsx (the web interface's Excel workbook), or an adapter key",
+        ),
     ] = "json",
     output: Annotated[
         Path | None,
@@ -308,16 +313,31 @@ def export_dataset(
         ),
     ] = None,
 ) -> None:
-    """Write a dataset out as JSON, YAML, or through an export adapter.
+    """Write a dataset out as JSON, YAML, Excel, or through an export adapter.
 
-    `metaseed plugin list` shows which adapter formats are installed.
+    `xlsx` writes the workbook the web interface's Export Excel writes, which
+    its Import reads back; it needs `--output`. `metaseed plugin list` shows
+    which adapter formats are installed.
     """
     import yaml
 
     from metaseed.adapters import actions_for_profile, find_action
 
+    if fmt == "xlsx" and output is None:
+        echo_error("An Excel workbook is written to a file: give --output.")
+        raise typer.Exit(ExitCode.INPUT_ERROR)
     client, data = open_dataset(name)
-    if fmt in ("json", "yaml"):
+    files: dict[str, str | bytes]
+    if fmt == "xlsx":
+        from metaseed.facade import ProfileFacade
+        from metaseed.workbook.export import workbook_bytes
+
+        # open_dataset has refused a dataset the profile cannot place in full,
+        # so the facade holds every stored entity.
+        facade = ProfileFacade(data.profile, data.version)
+        facade.load_from_dict(data.entities)
+        files = {f"{name}.xlsx": workbook_bytes(facade)}
+    elif fmt in ("json", "yaml"):
         payload = {
             "profile": data.profile,
             "version": data.version,
@@ -335,7 +355,7 @@ def export_dataset(
         if action is None or fmt not in offered:
             echo_error(
                 f"'{fmt}' is not an export this profile offers. "
-                f"Available: {', '.join(['json', 'yaml', *sorted(offered)])}."
+                f"Available: {', '.join(['json', 'yaml', 'xlsx', *sorted(offered)])}."
             )
             raise typer.Exit(ExitCode.INPUT_ERROR)
         try:

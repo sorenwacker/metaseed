@@ -5,6 +5,8 @@ import are one seam. Both halves of the file format itself — what the export
 writes and what the import reads back — live in the library, so every
 application offering an Excel import reads a workbook identically.
 
+The write half is `metaseed.workbook`, in the core: `build_workbook_from_facade` builds the workbook of the dataset a facade holds, and `workbook_bytes` returns its file. It sits below the web app so the command line writes the same file (`metaseed dataset export -f xlsx`, `metaseed example -o out.xlsx`) without loading FastAPI (ADR 004, #665); `metaseed.ui.services.export` reads the web session for it. The read half is `metaseed.ui.services.import_excel`.
+
 ```python
 from metaseed.ui.datasets import import_payload
 from metaseed.ui.services.export import export_to_bytes
@@ -19,7 +21,7 @@ import_payload(state, payload)
 
 One sheet per entity type, a header row of field names, and every data cell
 written as text — Excel otherwise reinterprets gene names as dates and strips
-leading zeros from identifiers. `_format_cell_value` in `ui/services/export.py` produces that text for every value, numbers and booleans included, and the write loop stores what it returns with a text number format; the guarantee has that one home and a unit test (`tests/test_ui/test_export_service.py`).
+leading zeros from identifiers. `_format_cell_value` in `src/metaseed/workbook/export.py` produces that text for every value, numbers and booleans included, and the write loop stores what it returns with a text number format; the guarantee has that one home and a unit test (`tests/test_ui/test_export_service.py`).
 
 Some columns are structural rather than data:
 

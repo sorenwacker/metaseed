@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from openpyxl import Workbook
 
-from metaseed.ui.services.sheet_style import _width
+from metaseed.workbook.sheet_style import _width
 
 
 def test_a_whitespace_only_cell_is_skipped() -> None:

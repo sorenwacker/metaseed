@@ -15,8 +15,8 @@ from pathlib import Path
 
 from metaseed.facade import ProfileFacade
 from metaseed.specs.loader import SpecLoader
-from metaseed.ui.services.export import build_workbook_from_facade
 from metaseed.ui.services.import_excel import workbook_to_payload
+from metaseed.workbook.export import build_workbook_from_facade
 
 UI_SOURCES = Path(__file__).parents[2] / "src" / "metaseed" / "ui"
 

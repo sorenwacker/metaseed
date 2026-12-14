@@ -37,7 +37,7 @@ def _example_versions(profile_name: str, versions: list[str]) -> list[str]:
     Used to show the "Load Example" link only where an example file actually
     exists, so it does not 404 for profiles/versions without one.
     """
-    from metaseed.ui.routes.examples import example_exists
+    from metaseed.examples import example_exists
 
     return [v for v in versions if example_exists(profile_name, v)]
 

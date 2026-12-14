@@ -25,7 +25,7 @@ NOT_YET_MOVED = {
     Path("src/metaseed/ui/routes/dcat.py"),
     Path("src/metaseed/ui/routes/import_export.py"),
     Path("packages/metaseed-seek/src/metaseed/seek/ui/routes.py"),
-    Path("src/metaseed/ui/services/export.py"),
+    Path("src/metaseed/workbook/export.py"),
 }
 
 

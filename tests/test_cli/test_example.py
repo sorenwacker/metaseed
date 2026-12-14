@@ -2,116 +2,12 @@
 
 import json
 
-import pytest
 import yaml
 from typer.testing import CliRunner
 
-from metaseed.cli.commands.example import (
-    _export_investigation_example_to_excel,
-    export_example,
-)
+from metaseed.cli.commands.example import export_example
 
 runner = CliRunner()
-
-
-@pytest.fixture
-def miappe_example_data() -> dict:
-    """Sample MIAPPE example data structure."""
-    return {
-        "unique_id": "INV001",
-        "title": "Test Investigation",
-        "studies": [
-            {
-                "unique_id": "STU001",
-                "title": "Test Study",
-                "persons": [{"name": "John Doe", "email": "john@example.com"}],
-                "biological_materials": [{"unique_id": "BM001", "genus": "Triticum"}],
-                "factors": [
-                    {
-                        "unique_id": "FAC001",
-                        "name": "Temperature",
-                        "values": [{"value": "25C"}],
-                    }
-                ],
-                "observed_variables": [{"unique_id": "OV001", "name": "Height"}],
-                "observation_units": [
-                    {
-                        "unique_id": "OU001",
-                        "type": "Plot",
-                        "samples": [{"unique_id": "SAM001"}],
-                        "factor_values": [{"value": "25C"}],
-                    }
-                ],
-                "events": [{"unique_id": "EVT001", "type": "Sowing"}],
-                "environments": [
-                    {"unique_id": "ENV001", "parameter": "Air temperature"}
-                ],
-                "data_files": [{"unique_id": "DF001", "link": "data.csv"}],
-                "protocols": [{"unique_id": "PROT001", "name": "Sampling"}],
-                "sources": [{"unique_id": "SRC001", "name": "Field"}],
-                "samples": [{"unique_id": "SAM002"}],
-                "assays": [{"unique_id": "ASS001", "measurement_type": "phenotyping"}],
-            }
-        ],
-        "contacts": [{"name": "PI Name", "role": "PI"}],
-    }
-
-
-class TestExportExampleToExcel:
-    """Test _export_investigation_example_to_excel function."""
-
-    @pytest.mark.skipif(
-        not pytest.importorskip("openpyxl", reason="openpyxl not installed"),
-        reason="openpyxl required",
-    )
-    def test_creates_excel_file(self, tmp_path, miappe_example_data):
-        """Creates an Excel file with multiple sheets."""
-        output_path = tmp_path / "test.xlsx"
-        _export_investigation_example_to_excel(miappe_example_data, output_path)
-
-        assert output_path.exists()
-
-    @pytest.mark.skipif(
-        not pytest.importorskip("openpyxl", reason="openpyxl not installed"),
-        reason="openpyxl required",
-    )
-    def test_creates_investigation_sheet(self, tmp_path, miappe_example_data):
-        """Creates Investigation sheet with root entity data."""
-        from openpyxl import load_workbook
-
-        output_path = tmp_path / "test.xlsx"
-        _export_investigation_example_to_excel(miappe_example_data, output_path)
-
-        wb = load_workbook(output_path)
-        assert "Investigation" in wb.sheetnames
-
-    @pytest.mark.skipif(
-        not pytest.importorskip("openpyxl", reason="openpyxl not installed"),
-        reason="openpyxl required",
-    )
-    def test_creates_study_sheet(self, tmp_path, miappe_example_data):
-        """Creates Study sheet when studies present."""
-        from openpyxl import load_workbook
-
-        output_path = tmp_path / "test.xlsx"
-        _export_investigation_example_to_excel(miappe_example_data, output_path)
-
-        wb = load_workbook(output_path)
-        assert "Study" in wb.sheetnames
-
-    @pytest.mark.skipif(
-        not pytest.importorskip("openpyxl", reason="openpyxl not installed"),
-        reason="openpyxl required",
-    )
-    def test_creates_nested_entity_sheets(self, tmp_path, miappe_example_data):
-        """Creates sheets for nested entities within studies."""
-        from openpyxl import load_workbook
-
-        output_path = tmp_path / "test.xlsx"
-        _export_investigation_example_to_excel(miappe_example_data, output_path)
-
-        wb = load_workbook(output_path)
-        assert {"Investigation", "Study"} <= set(wb.sheetnames)
 
 
 class TestExportExampleCommand:
@@ -141,22 +37,6 @@ class TestExportExampleCommand:
 
         assert result.exit_code == 0
         assert "Available example datasets" in result.stdout
-
-    def test_excel_export_rejected_for_non_investigation_profile(self, tmp_path):
-        """Excel export refuses profiles that are not Investigation-rooted."""
-        import typer
-
-        from metaseed.cli.output import ExitCode
-
-        app = typer.Typer()
-        app.command()(export_example)
-
-        output_path = tmp_path / "out.xlsx"
-        result = runner.invoke(app, ["ena/1.0", "-o", str(output_path)])
-
-        assert result.exit_code == ExitCode.INPUT_ERROR
-        assert "not supported" in result.output
-        assert not output_path.exists()
 
     def test_export_to_yaml(self, tmp_path):
         """Exports example to YAML file."""
@@ -229,30 +109,6 @@ class TestExportExampleCommand:
         assert result.exit_code != 0
         # Error message may be in stdout or output
         assert "Unknown output format" in (result.stdout + (result.output or ""))
-
-
-class TestFlattenEntity:
-    """Test entity flattening logic."""
-
-    @pytest.mark.skipif(
-        not pytest.importorskip("openpyxl", reason="openpyxl not installed"),
-        reason="openpyxl required",
-    )
-    def test_flattens_simple_fields(self, tmp_path, miappe_example_data):
-        """Simple fields are preserved in flattened output."""
-        # The flattening is tested indirectly through Excel export
-        output_path = tmp_path / "test.xlsx"
-        _export_investigation_example_to_excel(miappe_example_data, output_path)
-
-        from openpyxl import load_workbook
-
-        wb = load_workbook(output_path)
-        inv_sheet = wb["Investigation"]
-
-        # Check header row contains expected fields
-        headers = [cell.value for cell in inv_sheet[1]]
-        assert "unique_id" in headers
-        assert "title" in headers
 
 
 def test_contacts_and_study_persons_share_one_person_sheet(tmp_path):
