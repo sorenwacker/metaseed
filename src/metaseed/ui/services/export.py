@@ -13,7 +13,7 @@ from io import BytesIO
 from typing import TYPE_CHECKING
 
 from metaseed.ui.helpers import to_dict
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_facade, workbook_bytes
 
 if TYPE_CHECKING:
     from openpyxl import Workbook
@@ -34,19 +34,8 @@ def build_workbook(state: AppState) -> Workbook:
 
 
 def export_to_bytes(state: AppState) -> BytesIO:
-    """Export entity tree to Excel bytes.
-
-    Args:
-        state: The current AppState containing the entity tree.
-
-    Returns:
-        BytesIO containing the Excel file.
-    """
-    wb = build_workbook(state)
-    output = BytesIO()
-    wb.save(output)
-    output.seek(0)
-    return output
+    """The workbook file of the dataset open in ``state``."""
+    return BytesIO(workbook_bytes(state.get_or_create_facade()))
 
 
 def generate_filename(state: AppState) -> str:
