@@ -170,10 +170,13 @@ class TestValidationRulesDisplay:
         click_button(browser, "btn-validate")
         time.sleep(CLICK_DELAY)
 
-        # Should show validation result (either success or errors)
-        has_success = element_exists(browser, "validation-success")
-        has_errors = element_exists(browser, "validation-errors")
-        assert has_success or has_errors, "Validation should produce a result"
+        # No study and no contact: the cardinality rules refuse it.
+        assert element_exists(browser, "validation-errors")
+        assert not element_exists(browser, "validation-success")
+        errors = browser.find_element(
+            By.CSS_SELECTOR, '[data-testid="validation-errors"]'
+        )
+        assert "studies" in errors.text
 
 
 def expand_optional_fields(driver):
