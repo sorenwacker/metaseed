@@ -7,14 +7,20 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import Callable
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Annotated, cast
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from metaseed.specs.builder import SpecBuilder
+from metaseed.specs.loader import SpecLoadError
 from metaseed.specs.schema import FieldType
+from metaseed.specs.stored import (
+    RefusedSpecification,
+    refused_user_specification,
+    repair_user_specification,
+)
 
 from ..helpers.spec_builder_helpers import (
     clone_spec,
@@ -104,19 +110,16 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             },
         )
 
-    @router.post("/clone/{profile}/{version}", response_class=HTMLResponse)
-    async def clone_template(
-        request: Request, profile: str, version: str
-    ) -> HTMLResponse:
-        """Clone an existing spec as a template."""
+    def _open_in_builder(request: Request, profile: str, version: str) -> HTMLResponse:
+        """Open ``profile`` ``version`` in the builder, as the template of a new spec.
+
+        Raises:
+            ValueError: If the profile/version cannot be loaded.
+        """
         from metaseed.specs.loader import SpecLoader
 
         builder = get_builder_state()
-
-        try:
-            spec = clone_spec(profile, version)
-        except ValueError as e:
-            raise HTTPException(status_code=404, detail=str(e)) from e
+        spec = clone_spec(profile, version)
 
         builder.reset()
         builder.spec = spec
@@ -142,6 +145,59 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "base_url": base_url,
             },
         )
+
+    def _repair_page(
+        request: Request, refused: RefusedSpecification, *, status_code: int = 200
+    ) -> HTMLResponse:
+        """The page that names why a stored spec is refused and takes its repair."""
+        return templates.TemplateResponse(
+            request,
+            "spec_builder/repair.html",
+            {"refused": refused, "base_url": base_url},
+            status_code=status_code,
+        )
+
+    @router.post("/clone/{profile}/{version}", response_class=HTMLResponse)
+    async def clone_template(
+        request: Request, profile: str, version: str
+    ) -> HTMLResponse:
+        """Clone an existing spec as a template.
+
+        A spec of the user's that the current rules refuse opens on its Repair
+        page instead (#540): it could not be opened, not even to fix it.
+        """
+        try:
+            return _open_in_builder(request, profile, version)
+        except ValueError as e:
+            refused = refused_user_specification(profile, version)
+            if refused is not None:
+                return _repair_page(request, refused)
+            raise HTTPException(status_code=404, detail=str(e)) from e
+
+    @router.post("/repair/{profile}/{version}", response_class=HTMLResponse)
+    async def repair_spec(
+        request: Request,
+        profile: str,
+        version: str,
+        spec_text: Annotated[str, Form()] = "",
+    ) -> HTMLResponse:
+        """Store a corrected text for a refused spec of the user's, then open it.
+
+        The text is checked as a load checks it before it is written; one that
+        still fails is not written, and the page names the next problem.
+        """
+        try:
+            repair_user_specification(profile, version, spec_text)
+        except FileNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        except SpecLoadError as e:
+            current = refused_user_specification(profile, version)
+            path = current.path if current is not None else None
+            if path is None:
+                raise HTTPException(status_code=404, detail=str(e)) from e
+            submitted = RefusedSpecification(profile, version, path, spec_text, str(e))
+            return _repair_page(request, submitted, status_code=400)
+        return _open_in_builder(request, profile, version)
 
     @router.post("/reset", response_class=HTMLResponse)
     async def reset_builder(request: Request) -> HTMLResponse:

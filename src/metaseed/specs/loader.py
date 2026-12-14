@@ -238,7 +238,32 @@ def _parse_profile_file(profile_path: Path, label: str) -> ProfileSpec | None:
             validation).
     """
     logger.debug("Loading profile from %s", profile_path)
-    content = profile_path.read_text(encoding="utf-8")
+    return parse_profile_text(
+        profile_path.read_text(encoding="utf-8"), profile_path, label
+    )
+
+
+def parse_profile_text(
+    content: str, profile_path: Path, label: str
+) -> ProfileSpec | None:
+    """Check ``content`` as the text of ``profile_path``, as loading it would.
+
+    The same checks a load applies, on text not yet written: a repair is
+    stored only when the loader will accept it.
+
+    Args:
+        content: The profile text.
+        profile_path: The file it is, or will be, the text of; its name says
+            the format (LinkML or plain YAML) and messages name it.
+        label: How log messages name the profile, e.g. ``miappe:1.2``.
+
+    Returns:
+        The ProfileSpec, or None if the text is empty.
+
+    Raises:
+        SpecLoadError: If the text is malformed (invalid YAML or fails schema
+            validation).
+    """
     try:
         data = load_spec_yaml(content)
     except yaml.YAMLError as e:

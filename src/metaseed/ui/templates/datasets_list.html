@@ -2,6 +2,16 @@
     {% if profile_missing %}
     <div class="notification notification-warning mb-4" data-testid="dataset-profile-missing">{{ profile_missing }}</div>
     {% endif %}
+    {% if profile_refused %}
+    <div class="notification notification-warning mb-4" data-testid="dataset-profile-refused">
+        <p>{{ profile_refused.message }}</p>
+        {% if profile_refused.repairable %}
+        <form action="{{ base_url }}/spec-builder/clone/{{ profile_refused.profile }}/{{ profile_refused.version }}" method="post">
+            <button type="submit" class="btn btn-primary btn-sm" data-testid="dataset-profile-repair">Repair</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
     <div class="datasets-header">
         <div class="datasets-title">
             <h2>Datasets</h2>
