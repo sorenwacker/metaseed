@@ -96,7 +96,9 @@ class TestProfileFacade:
         """
         facade = ProfileFacade("miappe", "1.1")
 
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(
+            ValueError, match=r"Entity type 'Banana' is not supported"
+        ) as exc_info:
             facade.require_helper("Banana")
 
         message = str(exc_info.value)

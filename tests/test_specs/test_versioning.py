@@ -82,11 +82,15 @@ class TestVersionFormat:
         ],
     )
     def test_anything_else_is_rejected(self, version: str) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError, match=r"is not MAJOR\.MINOR or MAJOR\.MINOR\.PATCH"
+        ):
             _spec(version)
 
     def test_the_error_names_the_offender_and_the_rule(self) -> None:
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(
+            ValueError, match=r"is not MAJOR\.MINOR or MAJOR\.MINOR\.PATCH"
+        ) as excinfo:
             _spec("1.1-dev-a1b2c3")
 
         message = str(excinfo.value)

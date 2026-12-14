@@ -185,7 +185,7 @@ class TestWhatIsImported:
         assert _materials(client) == ["G-S1", "G-S2", "G-S3"]
 
     def test_a_refused_address_asks_the_server_nothing(self, server) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"is not an address the import takes"):
             import_brapi(f"{BASE}/germplasm/G1", client=_client(server))
 
         assert server.asked == []

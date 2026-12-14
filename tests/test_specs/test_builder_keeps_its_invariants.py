@@ -62,5 +62,5 @@ def test_an_unknown_isa_tag_is_refused_by_the_form() -> None:
 
     form = FieldForm(name="x", field_type="string", isa_tag="not-a-real-tag")
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"isa_tag must be one of"):
         form.to_field_spec()

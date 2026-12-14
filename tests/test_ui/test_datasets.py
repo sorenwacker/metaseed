@@ -184,10 +184,10 @@ class TestSaveDataset:
         """Should reject invalid names."""
         state = AppState(profile="miappe")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Dataset name is required"):
             save_dataset(state, "")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Name must start with alphanumeric"):
             save_dataset(state, "invalid name")
 
 

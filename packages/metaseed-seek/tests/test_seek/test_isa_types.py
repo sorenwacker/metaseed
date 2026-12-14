@@ -123,7 +123,7 @@ class TestAssayLevel:
     def test_a_level_needing_a_link_rejects_a_missing_one(self):
         # Without the link the chain is broken and SEEK's validation fails only
         # once the request reaches the server.
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"must link to the preceding Sample Type"):
             sample_type_attributes(_entity(), level="assay", isa_tag_ids=TAGS)
 
 

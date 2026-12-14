@@ -160,7 +160,7 @@ class TestSpecBuilderHelpers:
 
     def test_clone_spec_invalid_profile(self):
         """clone_spec raises ValueError for invalid profile."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Cannot load profile nonexistent v1\.0"):
             clone_spec("nonexistent", "1.0")
 
     def test_spec_to_yaml(self, sample_spec):
