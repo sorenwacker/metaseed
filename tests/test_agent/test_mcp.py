@@ -100,12 +100,11 @@ class TestMCPServer:
         get_schema_fn = get_tool(server, "get_profile_schema")
         assert get_schema_fn is not None
 
-        # This may return error if profile not found in test env
         result = get_schema_fn(profile="miappe", version="1.1")
         data = json.loads(result)
 
-        # Either has entities or error
-        assert "entities" in data or "error" in data
+        assert data["root_entity"] == "Investigation"
+        assert {"Investigation", "Study", "Person"} <= set(data["entities"])
 
     def test_analyze_mapping_tool(self, tmp_path: Path) -> None:
         """Analyze mapping tool suggests column mappings."""
@@ -134,12 +133,11 @@ class TestMCPServer:
         )
         data = json.loads(result)
 
-        # Either has mappings or error (if profile not available)
-        assert "mappings" in data or "error" in data
-
-        if "mappings" in data:
-            assert data["entity"] == "Investigation"
-            assert len(data["mappings"]) > 0
+        assert data["entity"] == "Investigation"
+        columns = {m["field"]: m["column"] for m in data["mappings"]}
+        assert columns["title"] == "title"
+        assert columns["description"] == "description"
+        assert data["unmapped_columns"] == ["identifier"]
 
     def test_extract_entities_out_of_range_table_index(self, tmp_path: Path) -> None:
         """An out-of-range table_index returns a JSON error, not an IndexError."""
@@ -210,7 +208,6 @@ class TestMCPServer:
         validate_fn = get_tool(server, "validate_extracted")
         assert validate_fn is not None
 
-        # Test with some data - may error if profile not available
         test_data = json.dumps([{"identifier": "INV-001", "title": "Test"}])
         result = validate_fn(
             data=test_data,
@@ -220,8 +217,10 @@ class TestMCPServer:
         )
         data = json.loads(result)
 
-        # Either has results or error
-        assert "results" in data or "error" in data
+        # MIAPPE 1.1 identifies an Investigation by unique_id, not identifier.
+        assert (data["total"], data["invalid"]) == (1, 1)
+        [problem] = data["results"][0]["errors"]
+        assert problem["field"] == "unique_id"
 
 
 class TestMCPResources:
@@ -465,8 +464,8 @@ class TestMCPDatasetTools:
         result = get_spec_fn.fn(entity_type="Investigation")
         data = json.loads(result)
 
-        # Should have fields or error
-        assert "fields" in data or "error" in data
+        assert data["entity_type"] == "Investigation"
+        assert {"unique_id", "title"} <= {f["name"] for f in data["fields"]}
 
     def test_validate_dataset_tool(self):
         """Validate dataset tool checks entity validity."""
@@ -486,8 +485,7 @@ class TestMCPDatasetTools:
         result = validate_fn.fn()
         data = json.loads(result)
 
-        # Empty state should have 0 results
-        assert data.get("total", 0) == 0 or "error" in data
+        assert (data["total"], data["results"]) == (0, [])
 
     def test_validate_relationships_flags_gaps(self):
         """Relationship validation flags unreferenced and childless entities."""
@@ -550,8 +548,8 @@ class TestMCPDatasetTools:
             )
             data = json.loads(result)
 
-            # Should create or have validation error
-            assert data.get("status") == "created" or "error" in data
+            assert data["status"] == "created", data
+            assert (data["entity_type"], data["label"]) == ("Investigation", "INV-001")
 
     def test_bulk_update_tool(self):
         """Bulk update tool updates multiple entities."""
@@ -573,7 +571,7 @@ class TestMCPDatasetTools:
             result = bulk_fn.fn(updates="[]")
             data = json.loads(result)
 
-            assert data.get("total") == 0 or "error" in data
+            assert (data["total"], data["updated"], data["errors"]) == (0, 0, 0)
 
 
 class TestMCPIntegration:
@@ -599,10 +597,7 @@ class TestMCPIntegration:
                 data='{"identifier": "INV-001", "title": "Test Investigation", "submission_date": "2024-01-15"}',
             )
             create_data = json.loads(result)
-            assert create_data.get("status") == "created" or "error" in create_data
-
-            if "error" in create_data:
-                pytest.skip("Profile not available")
+            assert create_data["status"] == "created", create_data
 
             node_id = create_data["id"]
 
@@ -631,7 +626,7 @@ class TestMCPIntegration:
             spec_fn = tools.get("get_field_spec")
             result = spec_fn.fn(entity_type="Investigation")
             spec_data = json.loads(result)
-            assert "fields" in spec_data or "error" in spec_data
+            assert "submission_date" in {f["name"] for f in spec_data["fields"]}
 
     def test_get_dataset_info_counts_nested_entities(self):
         """entity_counts must cover nested children so it sums to total_entities."""
@@ -727,8 +722,7 @@ class TestMCPIntegration:
             )
             inv_data = json.loads(result)
 
-            if "error" in inv_data:
-                pytest.skip(f"Profile not available: {inv_data['error']}")
+            assert "error" not in inv_data, inv_data
 
             inv_id = inv_data["id"]
             assert inv_data["status"] == "created"
@@ -812,8 +806,7 @@ class TestMCPIntegration:
                     data='{"unique_id": "inv-auto", "title": "Auto Detect"}',
                 )
             )
-            if "error" in inv:
-                pytest.skip(f"Profile not available: {inv['error']}")
+            assert "error" not in inv, inv
             inv_id = inv["id"]
 
             # No parent_id given; only the investigation_id reference value.
@@ -857,8 +850,7 @@ class TestMCPIntegration:
                     data='{"unique_id": "inv-batch", "title": "Parent"}',
                 )
             )
-            if "error" in inv:
-                pytest.skip(f"Profile not available: {inv['error']}")
+            assert "error" not in inv, inv
 
             result = json.loads(
                 tools.get("batch_create").fn(
@@ -896,8 +888,7 @@ class TestMCPIntegration:
                 data='{"unique_id": "inv-tree-test", "title": "Tree Test"}',
             )
             inv_data = json.loads(result)
-            if "error" in inv_data:
-                pytest.skip(f"Profile not available: {inv_data['error']}")
+            assert "error" not in inv_data, inv_data
             inv_id = inv_data["id"]
 
             # Create Study as child
@@ -941,8 +932,7 @@ class TestMCPNewProfileTools:
         assert fn is not None
 
         data = json.loads(fn.fn(profile="miappe", version="1.2"))
-        if "error" in data:
-            pytest.skip(f"Profile not available: {data['error']}")
+        assert "error" not in data, data
 
         assert data["root_entity"] == "Investigation"
         h = data["hierarchy"]
@@ -965,8 +955,7 @@ class TestMCPNewProfileTools:
         assert fn is not None
 
         data = json.loads(fn.fn(profile="miappe", version="1.2"))
-        if "error" in data:
-            pytest.skip(f"Profile not available: {data['error']}")
+        assert "error" not in data, data
 
         by_type = {e["_type"]: e for e in data["entities"]}
         # Every entity type appears once and its reference points at the example.
@@ -981,8 +970,7 @@ class TestMCPNewProfileTools:
         server = create_server()
         fn = server._tool_manager._tools.get("get_example_dataset")
         data = json.loads(fn.fn(profile="ena", version="1.0"))
-        if "error" in data:
-            pytest.skip(f"Profile not available: {data['error']}")
+        assert "error" not in data, data
         by_type = {e["_type"]: e for e in data["entities"]}
         # ENA uses 'alias' identifiers and '*_ref' references.
         assert by_type["Sample"]["study_ref"] == by_type["Study"]["alias"]
@@ -1002,8 +990,7 @@ class TestMCPNewProfileTools:
         )
         data = json.loads(result)
 
-        if "error" in data:
-            pytest.skip(f"Profile not available: {data['error']}")
+        assert "error" not in data, data
 
         assert data["entity_type"] == "Investigation"
         assert data["profile"] == "miappe"
@@ -1050,8 +1037,7 @@ class TestMCPNewProfileTools:
         )
         data = json.loads(result)
 
-        if "error" in data:
-            pytest.skip(f"Profile not available: {data['error']}")
+        assert "error" not in data, data
 
         assert data["entity_type"] == "Investigation"
         assert "required_fields" in data
@@ -1072,8 +1058,7 @@ class TestMCPNewProfileTools:
         )
         data = json.loads(result)
 
-        if "error" in data:
-            pytest.skip(f"Profile not available: {data['error']}")
+        assert "error" not in data, data
 
         assert data["entity_type"] == "Investigation"
         assert "template" in data
@@ -1097,8 +1082,7 @@ class TestMCPNewProfileTools:
                 entity_type="Person", profile="miappe", version="1.2"
             )
         )
-        if "error" in person:
-            pytest.skip(f"Profile not available: {person['error']}")
+        assert "error" not in person, person
         assert person["identifier_field"] == "name"
         assert "unique_id" in person["note"] and "name" in person["note"]
 
@@ -1135,8 +1119,7 @@ class TestMCPBatchCreate:
             )
             data = json.loads(result)
 
-            if "error" in data:
-                pytest.skip(f"Profile not available: {data['error']}")
+            assert "error" not in data, data
 
             assert data["total"] == 1
             assert data["created"] == 1
@@ -1174,8 +1157,7 @@ class TestMCPBatchCreate:
             result = batch_fn.fn(entities=entities)
             data = json.loads(result)
 
-            if "error" in data:
-                pytest.skip(f"Profile not available: {data['error']}")
+            assert "error" not in data, data
 
             assert data["total"] == 2
             assert data["created"] == 2
@@ -1231,8 +1213,7 @@ class TestMCPBatchCreate:
             )
             parent_data = json.loads(result)
 
-            if "error" in parent_data:
-                pytest.skip(f"Profile not available: {parent_data['error']}")
+            assert "error" not in parent_data, parent_data
 
             parent_id = parent_data["id"]
 
@@ -1285,8 +1266,7 @@ class TestMCPBatchCreate:
             result = batch_fn.fn(entities=entities)
             data = json.loads(result)
 
-            if "error" in data:
-                pytest.skip(f"Profile not available: {data['error']}")
+            assert "error" not in data, data
 
             assert data["total"] == 2
             assert data["failed"] >= 1  # At least the first one failed
@@ -1341,10 +1321,11 @@ class TestMCPEnhancedErrors:
             )
             data = json.loads(result)
 
-            # Should either succeed (if no required fields) or have error with hints
-            if "error" in data:
-                # May have valid_fields hint depending on error type
-                assert "error" in data
+            # Refused, naming the stray field and listing the ones that exist.
+            assert data["error"] == "Validation failed"
+            assert [d["field"] for d in data["details"]] == ["invalid_field_xyz"]
+            assert {"unique_id", "title"} <= set(data["valid_fields"])
+            assert data["required_fields"] == ["unique_id", "title"]
 
 
 class TestMCPSchemaValidation:
@@ -1515,8 +1496,7 @@ class TestMCPEdgeCases:
 
             # Currently succeeds - documenting this behavior
             # TODO: Consider warning about dangling references
-            if "error" in create_data:
-                pytest.skip(f"Profile/entity not available: {create_data}")
+            assert "error" not in create_data, create_data
             assert create_data.get("status") == "created", f"Got: {create_data}"
 
             # Fetch the entity to verify the reference was stored
@@ -1552,8 +1532,7 @@ class TestMCPEdgeCases:
                 data='{"unique_id": "INV-ORPHAN-TEST", "title": "Orphan Test"}',
             )
             inv_data = json.loads(result)
-            if "error" in inv_data:
-                pytest.skip(f"Profile not available: {inv_data['error']}")
+            assert "error" not in inv_data, inv_data
             inv_id = inv_data["id"]
 
             # Create Study as child
@@ -1674,8 +1653,7 @@ class TestMCPDatasetSafety:
             )
             data = json.loads(result)
 
-            if "error" in data:
-                pytest.skip(f"Profile not available: {data['error']}")
+            assert "error" not in data, data
 
             assert data["status"] == "created"
             assert "_dataset" in data
@@ -1730,8 +1708,7 @@ class TestMCPDatasetSafety:
             )
             data = json.loads(result)
 
-            if "error" in data:
-                pytest.skip(f"Profile not available: {data['error']}")
+            assert "error" not in data, data
 
             assert "_dataset" in data
             assert data["_dataset"]["dataset"] == "test-ds"
