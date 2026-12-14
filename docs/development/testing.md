@@ -76,8 +76,7 @@ Enumerate through `tests/builtin_specs.py` instead (`shipped_profile_files()`, `
 promise about what the library ships; a person's own specification is not the
 library's to guarantee, and cannot be, since it is not there to check.
 
-Selenium tests start the server as a subprocess, which inherits the environment,
-so they are covered by the same fixture rather than needing their own.
+Selenium tests start the server as a subprocess, and the fixture does not reach it: the server fixture is module-scoped, so pytest sets it up before the function-scoped redirection, and the subprocess inherited the real environment. Browser tests wrote File rows into a person's own ENA dataset, created datasets beside theirs and read their stored hub token and SEEK key (#661). Every browser test therefore starts its server through `ui_server(port, data_dir)` in `tests/test_ui/ui_server.py`, which sets `XDG_DATA_HOME` to `data_dir` and the datasets folder to `data_dir/datasets` itself, whatever the calling environment holds. `tests/test_ui/test_browser_test_servers_run_on_their_own_data.py` fails on a test that starts the server any other way.
 
 ## Unit Tests
 
@@ -143,29 +142,24 @@ uv run pytest tests/test_ui/test_selenium.py -v -x --tb=short
 
 #### Test Configuration
 
-Tests use a module-scoped server fixture that starts uvicorn on port 8081:
+Each test module starts one server through `ui_server`, on a port chosen at run time (#552) and with a data directory of its own:
 
 ```python
-@pytest.fixture(scope="module")
-def server():
-    """Start the Metaseed server for testing."""
-    proc = subprocess.Popen(
-        ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", "8081"],
-        ...
-    )
-    # Wait for server to be ready
-    yield proc
-    proc.terminate()
+from .ui_server import free_port, ui_server
 
-@pytest.fixture
-def browser(_server):
-    """Create a visible Chrome browser for testing."""
-    options = Options()
-    options.add_argument("--window-size=1280,900")
-    driver = webdriver.Chrome(options=options)
-    yield driver
-    driver.quit()
+PORT = free_port()
+BASE_URL = f"http://127.0.0.1:{PORT}"
+
+
+@pytest.fixture(scope="module")
+def server(tmp_path_factory):
+    with ui_server(PORT, tmp_path_factory.mktemp("my-feature")) as proc:
+        yield proc
 ```
+
+The server writes its output to `server.log` in that data directory, not to a pipe: a pipe nobody reads fills up, the server then blocks on its next log line, and at shutdown it blocks again, so the run never ended (#658). If the server does not start, the error carries the log. At the end of the module the server is stopped, and killed if it has not exited within ten seconds.
+
+A test that edits existing data writes that data into its own data directory first, from a fixture in the repository; it never loads a dataset it expects to find on the machine.
 
 #### Test ID Convention
 
@@ -215,7 +209,7 @@ def expand_optional_fields(driver):
 @pytest.mark.ui
 class TestCreateInvestigation:
     def test_create_investigation(self, browser):
-        browser.get("http://127.0.0.1:8081")
+        browser.get(BASE_URL)
 
         # Click create button
         click_button(browser, "btn-create-Investigation")
