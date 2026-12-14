@@ -78,6 +78,16 @@ library's to guarantee, and cannot be, since it is not there to check.
 
 Selenium tests start the server as a subprocess, and the fixture does not reach it: the server fixture is module-scoped, so pytest sets it up before the function-scoped redirection, and the subprocess inherited the real environment. Browser tests wrote File rows into a person's own ENA dataset, created datasets beside theirs and read their stored hub token and SEEK key (#661). Every browser test therefore starts its server through `ui_server(port, data_dir)` in `tests/test_ui/ui_server.py`, which sets `XDG_DATA_HOME` to `data_dir` and the datasets folder to `data_dir/datasets` itself, whatever the calling environment holds. `tests/test_ui/test_browser_test_servers_run_on_their_own_data.py` fails on a test that starts the server any other way.
 
+## A test fails when the code is wrong
+
+A passing test is evidence only if the same test fails on broken code. Each way a test can pass regardless of what the code does is held by a gate:
+
+- A test checks something. `tests/test_every_test_can_fail.py` fails on an unconditional `pytest.mark.skip` and on a test with no `assert`, `raise`, `pytest.raises`, `pytest.warns`, `pytest.fail` or mock `assert_*` call.
+- A test runs one of its checks. An assert in a loop over a collection that turns out empty, or behind a branch the run does not take, never executes, and the test passes whatever the code does; 84 test cases did this, among them a profile check that ran once per shipped profile but held entries for one. `tests/executed_asserts.py` counts the asserts each test passes (pytest's `pytest_assertion_pass` hook, switched on by `enable_assertion_pass_hook` in `pyproject.toml`) and fails a passing test that contains an `assert` yet executed none. Parametrise over the cases that have something to check, not over every profile with a filter inside the test.
+- An assertion does not accept the failure it is meant to rule out. `assert "entities" in data or "error" in data` passes when the tool answers with an error, so the same gate fails on an assertion that offers `"error" in ...` as an alternative.
+- A failure is not turned into a skip. `pytest.skip` is for an environment that cannot run the test: an optional package that is not installed (`pytest.importorskip`), a live service whose address or credentials are not set, or a program such as `node` that is not on the path. Catching an exception, or reading an `error` key, and skipping because of it hides the failure the test exists to report. The gate lists the tests allowed to call `pytest.skip`, each with that reason.
+- An expected exception is named precisely. `pytest.raises(ValueError)` also passes on the `ValidationError` a mistyped setup line raises, so `ValueError`, `Exception` and the other broad types need `match=`. Ruff's `PT011` enforces this.
+
 ## Unit Tests
 
 Unit tests cover individual components in isolation:
