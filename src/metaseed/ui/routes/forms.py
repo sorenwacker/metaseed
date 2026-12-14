@@ -76,7 +76,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         if "miappe_version" in helper.all_fields:
             auto_values["miappe_version"] = facade.version
 
-        from metaseed.ui.routes.examples import example_exists as _example_exists
+        from metaseed.examples import example_exists as _example_exists
 
         example_available = _example_exists(state.profile, facade.version)
 

@@ -253,7 +253,7 @@ A dataset file the web interface, the MCP server or `metaseed hub pull-dataset` 
 
 ### example
 
-Export the example dataset bundled with a profile. Every published profile version has one, under `examples/<profile>/<version>/` in the distribution that publishes the profile, and the command lists the examples of every installed one; the same file is behind the UI's Load Example control, and `tests/test_examples.py` fails when a profile version ships without one.
+Export the example dataset bundled with a profile. Every published profile version has one, under `examples/<profile>/<version>/` in the distribution that publishes the profile, and the command lists the examples of every installed one; the same file is behind the UI's Load Example control (both find and read it through `metaseed.examples`), and `tests/test_examples.py` fails when a profile version ships without one.
 
 ```bash
 metaseed example miappe

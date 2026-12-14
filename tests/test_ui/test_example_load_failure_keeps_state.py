@@ -28,8 +28,8 @@ def _state_with_an_entity() -> AppState:
 @pytest.mark.parametrize(
     ("target", "error"),
     [
-        ("metaseed.ui.routes.examples.SpecLoader.load_profile", SpecLoadError("gone")),
-        ("metaseed.ui.routes.examples.get_model", KeyError("Investigation")),
+        ("metaseed.specs.loader.SpecLoader.load_profile", SpecLoadError("gone")),
+        ("metaseed.models.get_model", KeyError("Investigation")),
     ],
 )
 def test_a_failed_load_keeps_the_session(target: str, error: Exception) -> None:

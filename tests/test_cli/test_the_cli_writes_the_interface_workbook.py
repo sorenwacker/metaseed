@@ -13,13 +13,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 from typer.testing import CliRunner
 
 from metaseed.api.client import MetaseedClient
 from metaseed.cli import app
+from metaseed.examples import example_file, read_example
 from metaseed.facade import ProfileFacade
-from metaseed.specs.loader import SpecLoader
 from metaseed.ui.services.import_excel import workbook_to_payload
 from tests.builtin_specs import shipped_example_files
 
@@ -41,9 +40,10 @@ def _example_entities(
     example: Path, profile: str, version: str
 ) -> list[dict[str, Any]]:
     """The example as the flat entity list a saved dataset holds."""
+    assert example == example_file(profile, version)
+    loaded = read_example(profile, version)
     facade = ProfileFacade(profile, version)
-    root = SpecLoader(profile).load_profile(version).root_entity
-    facade.load_nested(yaml.safe_load(example.read_text()), root)
+    facade.load_nested(loaded.document, loaded.root_entity)
     return MetaseedClient.from_facade(facade).serialize()["entities"]
 
 

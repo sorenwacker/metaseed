@@ -146,7 +146,7 @@ def test_enumerating_loads_the_registry_not_the_implementation(
 
 def test_a_plugin_profile_loads_and_its_example_is_found(plugin_package, announce):
     announce(("demo", "demo_plugin.registry:PLUGIN"))
-    from metaseed.ui.routes.examples import example_exists
+    from metaseed.examples import example_exists
 
     loader = SpecLoader(profile="demo-profile")
     assert "demo-profile" in loader.list_profiles()

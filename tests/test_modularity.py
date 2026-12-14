@@ -57,6 +57,7 @@ HEADLESS_MODULES = [
     "metaseed.forms",
     "metaseed.cli.migrate",
     "metaseed.workbook",
+    "metaseed.examples",
 ]
 
 _WEB_MODULES = ("fastapi", "starlette", "metaseed.ui", "metaseed.ui.app")

@@ -8,29 +8,8 @@ import typer
 import yaml
 
 from metaseed.cli.output import ExitCode, echo_error, echo_success
+from metaseed.examples import example_files as all_examples
 from metaseed.specs.versioning import version_sort_key
-
-
-def _example_files() -> dict[str, Path]:
-    """Every installed example, keyed ``<profile>/<version>``.
-
-    Each distribution's examples sit under ``<profile>/<version>/*.yaml``,
-    metaseed's own first; the first one found for a profile version wins.
-    """
-    from metaseed import adapters
-
-    example_files: dict[str, Path] = {}
-    for examples_dir in adapters.examples_dirs():
-        for version_dir in sorted(examples_dir.glob("*/*")):
-            yaml_files = sorted(version_dir.glob("*.yaml"))
-            if (
-                version_dir.is_dir()
-                and yaml_files
-                and not version_dir.parent.name.startswith(".")
-            ):
-                key = f"{version_dir.parent.name}/{version_dir.name}"
-                example_files.setdefault(key, yaml_files[0])
-    return example_files
 
 
 def _list_examples(example_files: dict[str, Path]) -> None:
@@ -70,18 +49,24 @@ def _example_key(profile: str, example_files: dict[str, Path]) -> str:
     return example_key
 
 
-def _example_workbook(data: dict[str, Any], example_key: str) -> bytes:
-    """The example as the workbook the web interface's Export Excel writes (#665)."""
-    import copy
+def _example_workbook(example_key: str) -> bytes:
+    """The example as the workbook the web interface's Export Excel writes (#665).
 
-    from metaseed.cli.workspace import load_profile_spec
+    Raises:
+        typer.Exit: If the example cannot be read or its profile refuses it.
+    """
+    from metaseed.examples import ExampleError, read_example
     from metaseed.facade import ProfileFacade
     from metaseed.workbook.export import workbook_bytes
 
     profile, version = example_key.split("/", 1)
-    root = load_profile_spec(profile, version).root_entity
+    try:
+        example = read_example(profile, version)
+    except ExampleError as e:
+        echo_error(str(e))
+        raise typer.Exit(ExitCode.INPUT_ERROR) from e
     facade = ProfileFacade(profile, version)
-    facade.load_nested(copy.deepcopy(data), root)
+    facade.load_nested(example.document, example.root_entity)
     return workbook_bytes(facade)
 
 
@@ -103,7 +88,7 @@ def _write_example(data: dict[str, Any], example_key: str, output: Path) -> None
     elif suffix == ".json":
         content = json.dumps(data, indent=2, ensure_ascii=False)
     elif suffix == ".xlsx":
-        content = _example_workbook(data, example_key)
+        content = _example_workbook(example_key)
     else:
         echo_error(f"Unknown output format: {suffix}. Use .xlsx, .yaml, or .json")
         raise typer.Exit(ExitCode.INPUT_ERROR)
@@ -141,7 +126,7 @@ def export_example(
     `.xlsx` writes the workbook the web interface's Export Excel writes, for
     every profile; its Import reads it back.
     """
-    example_files = _example_files()
+    example_files = all_examples()
     if list_examples or profile is None:
         _list_examples(example_files)
         return

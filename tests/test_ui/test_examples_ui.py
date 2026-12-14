@@ -85,7 +85,7 @@ def test_example_link_only_shown_when_example_exists(
     # asks example_exists per version, and a version it says no for gets no
     # link. The picker used to point a Load Example control at a version whose
     # load would 404.
-    from metaseed.ui.routes import examples as examples_module
+    from metaseed import examples as examples_module
 
     real = examples_module.example_exists
     monkeypatch.setattr(
