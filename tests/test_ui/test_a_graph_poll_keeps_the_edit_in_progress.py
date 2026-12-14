@@ -66,7 +66,7 @@ def test_the_study_edit_button_still_works_after_a_poll(opened) -> None:
 
     response = client.get("/nested/Investigation/studies/0")
     assert response.status_code == 200, response.text
-    assert state.current_nested_items["studies"][0]["unique_id"] in response.text
+    assert state.current_nested_items["studies"][0]["identifier"] in response.text
 
 
 def test_the_poll_keeps_the_record_open_in_the_form(opened) -> None:
