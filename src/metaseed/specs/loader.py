@@ -32,6 +32,7 @@ from metaseed.paths import (
 from metaseed.specs.linkml import profile_condition_issues
 from metaseed.specs.ordering import entity_order, is_in_containment_order
 from metaseed.specs.predicates import profile_predicate_issues
+from metaseed.specs.problems import validation_problems
 from metaseed.specs.schema import Constraints, EntitySpec, FieldType, ProfileSpec
 from metaseed.specs.spec_yaml import load_spec_yaml
 from metaseed.specs.versioning import SUPPORTED_SPEC_VERSION
@@ -300,16 +301,11 @@ def _validated_yaml_profile(data: dict[str, Any], profile_path: Path) -> Profile
     try:
         return ProfileSpec.model_validate(data)
     except ValidationError as e:
-        errors = e.errors()
-        if errors:
-            first_error = errors[0]
-            loc = ".".join(str(part) for part in first_error["loc"])
-            msg = first_error["msg"]
-            raise SpecLoadError(
-                f"Invalid profile {profile_path} at {loc}: {msg}"
-                f"{_version_hint(data, first_error)}"
-            ) from e
-        raise SpecLoadError(f"Invalid profile {profile_path}: {e}") from e
+        problems = validation_problems(e, data)
+        hint = next(filter(None, (_version_hint(data, err) for err in e.errors())), "")
+        raise SpecLoadError(
+            f"Invalid profile {profile_path}: {'; '.join(problems)}{hint}"
+        ) from e
 
 
 def profile_rule_problems(profile: ProfileSpec) -> list[str]:
@@ -532,13 +528,8 @@ class SpecLoader:
         except yaml.YAMLError as e:
             raise SpecLoadError(f"Failed to parse YAML: {e}") from e
         except ValidationError as e:
-            errors = e.errors()
-            if errors:
-                first_error = errors[0]
-                loc = ".".join(str(part) for part in first_error["loc"])
-                msg = first_error["msg"]
-                raise SpecLoadError(f"Invalid specification at {loc}: {msg}") from e
-            raise SpecLoadError(f"Invalid specification: {e}") from e
+            problems = "; ".join(validation_problems(e, data))
+            raise SpecLoadError(f"Invalid specification: {problems}") from e
 
     #: Profile names that have been renamed, mapped to what they are called now.
     #: A dataset records the profile it was built against, so dropping the old

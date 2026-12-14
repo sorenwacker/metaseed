@@ -125,17 +125,14 @@ def _refuse_what_would_not_load(spec: ProfileSpec) -> None:
     from pydantic import ValidationError
 
     from metaseed.specs.loader import profile_rule_problems
+    from metaseed.specs.problems import validation_problems
     from metaseed.specs.spec_yaml import load_spec_yaml
 
+    written_data = load_spec_yaml(SpecBuilder.from_spec(spec).to_yaml())
     try:
-        written = ProfileSpec.model_validate(
-            load_spec_yaml(SpecBuilder.from_spec(spec).to_yaml())
-        )
+        written = ProfileSpec.model_validate(written_data)
     except ValidationError as exc:
-        problems = [
-            f"{'.'.join(str(p) for p in error['loc'])}: {error['msg']}"
-            for error in exc.errors()
-        ]
+        problems = validation_problems(exc, written_data)
     else:
         problems = profile_rule_problems(written)
     if problems:
