@@ -331,7 +331,9 @@ def test_a_workbook_with_type_and_identifier_in_one_cell_still_imports() -> None
 def _refusal(workbook: Any) -> str:
     raw = io.BytesIO()
     workbook.save(raw)
-    with pytest.raises(ValueError) as refused:
+    with pytest.raises(
+        ValueError, match=r"Nothing was imported; fix these rows"
+    ) as refused:
         workbook_to_payload(
             raw.getvalue(),
             profile=PROFILE,

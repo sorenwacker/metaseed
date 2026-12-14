@@ -57,7 +57,9 @@ class TestConstruction:
         assert builder.spec.version == "1.2"
 
     def test_from_template_unknown_profile_raises(self):
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError, match=r"Cannot load profile does-not-exist v9\.9"
+        ):
             SpecBuilder.from_template("does-not-exist", "9.9")
 
     def test_from_spec_wraps_existing(self):
@@ -79,7 +81,7 @@ class TestProfileMetadata:
 
     def test_set_root_entity_requires_existing_entity(self):
         builder = SpecBuilder.empty("p", "0.1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Entity 'Missing' not found"):
             builder.set_root_entity("Missing")
 
     def test_set_root_entity_succeeds_for_existing(self):
@@ -104,12 +106,12 @@ class TestEntities:
     def test_add_duplicate_entity_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
         builder.add_entity("Study")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Entity 'Study' already exists"):
             builder.add_entity("Study")
 
     def test_add_entity_rejects_invalid_name(self):
         builder = SpecBuilder.empty("p", "0.1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"must start with uppercase letter"):
             builder.add_entity("lowercase")  # must be PascalCase
 
     def test_update_entity(self):
@@ -122,7 +124,7 @@ class TestEntities:
 
     def test_update_missing_entity_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Entity 'Missing' not found"):
             builder.update_entity("Missing", description="x")
 
     def test_delete_entity(self):
@@ -134,7 +136,7 @@ class TestEntities:
 
     def test_delete_missing_entity_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Entity 'Missing' not found"):
             builder.delete_entity("Missing")
 
     def test_delete_root_entity_clears_root(self):
@@ -209,7 +211,7 @@ class TestRenameCascade:
 
     def test_rename_to_existing_name_raises(self):
         builder = self._two_entity_builder()
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Entity 'Investigation' already exists"):
             builder.rename_entity("Study", "Investigation")
 
 
@@ -228,14 +230,16 @@ class TestFields:
 
     def test_add_field_to_missing_entity_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Entity 'Missing' not found"):
             builder.add_field("Missing", "title", FieldType.STRING)
 
     def test_add_duplicate_field_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
         builder.add_entity("Study")
         builder.add_field("Study", "title", FieldType.STRING)
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError, match=r"Field 'title' already exists on 'Study'"
+        ):
             builder.add_field("Study", "title", FieldType.STRING)
 
     def test_add_field_rejects_unknown_attribute(self):
@@ -315,7 +319,7 @@ class TestFields:
     def test_update_missing_field_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
         builder.add_entity("Study")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Field 'nope' not found on 'Study'"):
             builder.update_field("Study", "nope", required=True)
 
     def test_delete_field_by_name(self):
@@ -329,7 +333,7 @@ class TestFields:
     def test_delete_missing_field_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
         builder.add_entity("Study")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Field 'nope' not found on 'Study'"):
             builder.delete_field("Study", "nope")
 
     def test_move_field_changes_order(self):
@@ -464,7 +468,9 @@ class TestFieldConstraints:
     def test_unknown_clear_name_raises_listing_valid_names(self):
         builder = self._builder_with_constrained_field()
 
-        with pytest.raises(ValueError) as exc:
+        with pytest.raises(
+            ValueError, match=r"Unknown constraint name\(s\): maxmium"
+        ) as exc:
             builder.update_field_constraints("Study", "rating", clear=["maxmium"])
 
         message = str(exc.value)
@@ -504,7 +510,7 @@ class TestFieldConstraints:
         builder = SpecBuilder.empty("p", "0.1")
         builder.add_entity("Study")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Field 'nope' not found on 'Study'"):
             builder.update_field_constraints("Study", "nope", minimum=1)
 
     def test_update_field_replaces_the_whole_constraints_object(self):
@@ -543,7 +549,7 @@ class TestRules:
     def test_add_duplicate_rule_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
         builder.add_rule("r1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Validation rule 'r1' already exists"):
             builder.add_rule("r1")
 
     def test_update_rule(self):
@@ -555,7 +561,7 @@ class TestRules:
 
     def test_update_missing_rule_raises(self):
         builder = SpecBuilder.empty("p", "0.1")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Validation rule 'nope' not found"):
             builder.update_rule("nope", message="x")
 
     def test_delete_rule(self):
@@ -582,7 +588,7 @@ class TestSerialization:
         assert restored.spec.entities["Study"].fields[0].required is True
 
     def test_from_yaml_invalid_raises(self):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Invalid YAML"):
             SpecBuilder.from_yaml("name: [unclosed")
 
 
@@ -712,18 +718,20 @@ class TestUpdateFieldValidatesLikeUpdateRule:
 
     def test_an_invalid_isa_tag_is_rejected(self):
         builder = self._builder()
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"isa_tag must be one of"):
             builder.update_field("Study", "title", isa_tag="not-a-tag")
 
     def test_a_second_identifier_is_rejected(self):
         builder = self._builder()
         builder.update_field("Study", "title", is_identifier=True)
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError, match=r"at most one field may set is_identifier"
+        ):
             builder.update_field("Study", "code", is_identifier=True)
 
     def test_a_failed_update_changes_nothing(self):
         builder = self._builder()
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"isa_tag must be one of"):
             builder.update_field(
                 "Study", "title", description="kept?", isa_tag="not-a-tag"
             )

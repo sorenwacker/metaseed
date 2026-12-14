@@ -213,34 +213,73 @@ _EXPECTED_WARNING_TARGETS: dict[str, set[str]] = {
     "pride/1.0": {"Publication.title"},
 }
 
-# Entity -> the identifier it now declares, per profile. Each must be the field
-# inference already resolved to: that is what makes declaring it a compatible
-# change rather than a MAJOR bump, and what stops the declaration re-keying a
-# dataset that was written before it.
-_DECLARED_IDENTIFIERS: dict[str, dict[str, str]] = {
-    "isa/1.0": {"Process": "name"},
+# A declared identifier other than the field inference picks re-keys every
+# dataset written before the declaration, so it is allowed only where no such
+# dataset can exist. Each one here says why.
+_FIRST_VERSION = "declared in the first version metaseed shipped"
+_IDENTIFIER_DIFFERS_FROM_INFERENCE: dict[tuple[str, str], str] = {
+    ("pride/2.0", "Publication"): "a MAJOR version; pride/1.0 keeps title",
+    ("health-ri-core/2.0", "Dataset"): _FIRST_VERSION,
+    ("health-ri-core/2.0", "DataService"): _FIRST_VERSION,
+    ("health-ri-core/2.0", "Kind"): _FIRST_VERSION,
+    ("health-ri-core/2.0", "Agent"): _FIRST_VERSION,
+    ("health-ri-core/2.0", "QualityCertificate"): _FIRST_VERSION,
+    ("health-ri-core/2.0", "Checksum"): _FIRST_VERSION,
+    # #143 (#152): inference resolved these to a nested model, not a scalar,
+    # so no dataset was keyed by what inference gave.
+    ("isa/1.0", "ParameterValue"): "#143",
+    ("isa/1.0", "FactorValue"): "#143",
+    ("isa/1.0", "Characteristic"): "#143",
 }
 
 
+def _declared_identifiers() -> list[tuple[str, str, str, str | None]]:
+    """(profile, entity, declared field, field inference picks) for every
+    entity of a shipped profile that declares its identifier."""
+    found = []
+    for label, path in _SHIPPED:
+        for entity_name, entity in read_profile_file(path).entities.items():
+            declared = [f.name for f in entity.fields if f.is_identifier]
+            if declared:
+                inferred = next(
+                    (f.name for f in entity.fields if not f.reference), None
+                )
+                found.append((label, entity_name, declared[0], inferred))
+    return found
+
+
+_DECLARED = _declared_identifiers()
+
+
 @pytest.mark.parametrize(
-    ("label", "path"), _SHIPPED, ids=[label for label, _ in _SHIPPED]
+    ("label", "entity_name", "declared", "inferred"),
+    _DECLARED,
+    ids=[f"{label}:{entity}" for label, entity, _, _ in _DECLARED],
 )
 def test_a_declared_identifier_is_the_one_inference_would_pick(
-    label: str, path: Path
+    label: str, entity_name: str, declared: str, inferred: str | None
 ) -> None:
-    """Recording an inference, not overriding it."""
-    spec = read_profile_file(path)
+    """Recording an inference, not overriding it.
 
-    for entity_name, expected in _DECLARED_IDENTIFIERS.get(label, {}).items():
-        fields = spec.entities[entity_name].fields
-        declared = next(f.name for f in fields if f.is_identifier)
-        inferred = next(f.name for f in fields if not f.reference)
-
-        assert declared == expected
+    This ran once per profile and looped over a table that named one entity, so
+    for every other profile it checked nothing.
+    """
+    if (label, entity_name) in _IDENTIFIER_DIFFERS_FROM_INFERENCE:
+        assert declared != inferred, (
+            f"{label} {entity_name} now declares what inference picks; remove "
+            "it from _IDENTIFIER_DIFFERS_FROM_INFERENCE"
+        )
+    else:
         assert declared == inferred, (
             f"{label} {entity_name}: declaring {declared!r} moves the identifier "
             f"off {inferred!r}, which re-keys existing data"
         )
+
+
+def test_every_listed_difference_is_a_declared_identifier() -> None:
+    declared = {(label, entity) for label, entity, _, _ in _DECLARED}
+
+    assert set(_IDENTIFIER_DIFFERS_FROM_INFERENCE) <= declared
 
 
 @pytest.mark.parametrize(

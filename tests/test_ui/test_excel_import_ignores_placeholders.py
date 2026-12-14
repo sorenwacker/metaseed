@@ -86,5 +86,5 @@ def test_bracketed_markup_filling_a_whole_cell_is_still_data():
 def test_an_unedited_template_imports_nothing():
     """Every row a prompt means there is no data, and saying so beats
     inventing entities whose every field is a prompt."""
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"hold no rows"):
         _entities(("<unique_id>", "<title>", "<description>"))

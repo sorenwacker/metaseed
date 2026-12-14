@@ -128,7 +128,7 @@ class TestFilesystemDatasetRepository:
     def test_save_invalid_name(self, repo):
         """Should reject invalid names."""
         data = DatasetData(name="", profile="miappe", version="1.2")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Dataset name is required"):
             repo.save("", data)
 
     def test_load_nonexistent(self, repo):
@@ -169,7 +169,7 @@ class TestFilesystemDatasetRepository:
         outside = tmp_path / "secret.json"
         outside.write_text('{"name": "secret", "profile": "x", "version": "1"}')
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Name must start with alphanumeric"):
             repo.load(evil_name)
 
     def test_a_path_outside_the_directory_is_refused_even_past_the_name_check(
@@ -180,7 +180,7 @@ class TestFilesystemDatasetRepository:
         the code scanner can see (#624)."""
         monkeypatch.setattr(repo, "validate_name", lambda _name: None)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Invalid dataset name"):
             repo.load("../escape")
 
     def test_delete_rejects_path_traversal(self, repo, tmp_path):
@@ -188,7 +188,7 @@ class TestFilesystemDatasetRepository:
         victim = tmp_path / "victim.json"
         victim.write_text("{}")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Name must start with alphanumeric"):
             repo.delete("../victim")
         assert victim.exists()  # untouched
 
@@ -197,7 +197,7 @@ class TestFilesystemDatasetRepository:
         outside = tmp_path / "probe.json"
         outside.write_text("{}")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Name must start with alphanumeric"):
             repo.exists("../probe")
 
     def test_exists(self, repo):

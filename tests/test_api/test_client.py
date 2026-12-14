@@ -425,8 +425,8 @@ class TestValidation:
         result = client.validate()
         # MIAPPE Investigation requires studies and contacts
         assert isinstance(result, ValidationResult)
-        # Test that validation runs and returns structured issues
-        assert len(result.issues) > 0 or result.valid is True
+        assert result.valid is False
+        assert {issue.field for issue in result.issues} == {"studies", "contacts"}
 
     def test_validate_descends_into_children_of_empty_node(
         self, client: MetaseedClient

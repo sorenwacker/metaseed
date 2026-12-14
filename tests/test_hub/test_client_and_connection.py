@@ -107,9 +107,9 @@ def test_an_error_status_becomes_a_hub_api_error_with_the_detail() -> None:
 
 
 def test_settings_without_url_or_token_are_refused() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"Hub URL is not configured"):
         client_from_settings({"token": "msh_x"})
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"Hub access token is not configured"):
         client_from_settings({"url": "https://hub.test"})
 
 

@@ -24,7 +24,7 @@ def test_a_failed_save_keeps_the_previous_version(tmp_path) -> None:
     circular: list = []
     circular.append(circular)
     broken = [{"_type": "Investigation", "unique_id": "INV-1", "title": circular}]
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"Circular reference detected"):
         repo.save("test-atomic", _data(broken))
 
     assert repo.load("test-atomic").entities == original

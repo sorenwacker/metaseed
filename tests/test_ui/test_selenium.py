@@ -579,12 +579,9 @@ class TestValidation:
         click_button(browser, "btn-validate")
         time.sleep(CLICK_DELAY)
 
-        # Verify validation result appears (success or errors)
-        has_success = element_exists(browser, "validation-success")
-        has_errors = element_exists(browser, "validation-errors")
-        assert has_success or has_errors, (
-            "Validation should produce either success or error message"
-        )
+        # A contact and a study satisfy the cardinality rules: it validates.
+        assert element_exists(browser, "validation-success")
+        assert not element_exists(browser, "validation-errors")
 
     def test_validate_missing_required_fields(self, browser):
         """Validate form with missing required fields shows errors."""

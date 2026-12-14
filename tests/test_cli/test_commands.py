@@ -236,7 +236,8 @@ unique_id: INV001
             app, ["validate", str(file_path), "--entity", "investigation"]
         )
         # Empty should fail validation (missing required fields)
-        assert "title" in result.stdout.lower() or result.exit_code != 0
+        assert result.exit_code == 1
+        assert "title: Field 'title' is required" in result.stdout
 
     def test_validate_invalid_entity(self, tmp_path: Path) -> None:
         """Validate with invalid entity type shows error."""

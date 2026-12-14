@@ -207,7 +207,7 @@ class TestReferenceFieldsAPI:
         """API returns empty for entity without references."""
         response = client.get("/api/reference-fields/Investigation")
         assert response.status_code == 200
-        # Investigation has no reference fields in the rules
+        assert response.json() == {}
 
 
 class TestTableRowWithLookup:
@@ -231,10 +231,9 @@ class TestTableRowWithLookup:
             {"unique_id": "STUDY-001", "title": "Study One"},
         ]
 
-        # Get table view for studies (Study has nested fields but check response renders)
         response = client.get("/table/Investigation/studies")
         assert response.status_code == 200
-        # The table should render without error
+        assert "STUDY-001" in response.text
 
     def test_add_row_includes_lookup_attributes(self, client):
         """New rows include data-lookup attributes for reference fields."""
@@ -248,14 +247,15 @@ class TestTableRowWithLookup:
             },
         )
 
-        # Get table view
-        response = client.get("/table/Investigation/studies")
+        # A Study refers to nothing but its parent, which gets no lookup; a
+        # Person under the Investigation also names a Study.
+        response = client.get("/table/Investigation/contacts")
         assert response.status_code == 200
 
-        # Add a new row
-        response = client.post("/table/Investigation/studies/row")
+        response = client.post("/table/Investigation/contacts/row")
         assert response.status_code == 200
-        # Row should be rendered successfully
+        assert 'data-lookup="Study"' in response.text
+        assert 'data-lookup-field="unique_id"' in response.text
 
 
 @pytest.mark.network

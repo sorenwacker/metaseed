@@ -217,5 +217,5 @@ def test_provenance_names_the_hub_the_account_the_direction_and_the_time() -> No
 
 @pytest.mark.parametrize("direction", ["up", ""])
 def test_a_direction_that_is_not_push_or_pull_is_refused(direction: str) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"direction must be one of"):
         provenance(_FakeHub(), direction=direction)

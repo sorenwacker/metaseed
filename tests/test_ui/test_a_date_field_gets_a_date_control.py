@@ -52,12 +52,7 @@ def test_a_date_field_is_a_date_control() -> None:
 
 def test_a_datetime_field_is_a_datetime_control() -> None:
     """miappe declares start_date as `datetime`, which had no branch at all."""
-    html = _root_form("miappe", "1.2")
-    root_has_start_date = 'name="start_date"' in html
-    if not root_has_start_date:  # pragma: no cover - guards the fixture, not the code
-        return
-
-    kind, _value = _field_input(html, "start_date")
+    kind, _value = _field_input(_root_form("miappe", "1.2"), "start_date")
     assert kind == "datetime-local"
 
 

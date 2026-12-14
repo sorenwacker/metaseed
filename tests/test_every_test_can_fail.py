@@ -101,3 +101,79 @@ def test_every_allowlisted_test_still_calls_its_helper() -> None:
         if node is None or helper not in ast.unparse(node):
             stale.append(key)
     assert not stale, "remove these from the allowlist:\n" + "\n".join(stale)
+
+
+#: Test files that may call ``pytest.skip``, each because the environment cannot
+#: run them. A skip for any other reason turns a failure into a pass
+#: (docs/development/testing.md, "A test fails when the code is wrong").
+_SKIPS_FOR_THE_ENVIRONMENT = {
+    "test_specs/test_merge/test_rule_differences_shown.py": "node is not installed",
+    "test_ui/test_explorer_png_export.py": "node is not installed",
+    "test_ui/test_a_lookup_shows_the_latest_answer.py": "node is not installed",
+    "packages/metaseed-seek/tests/test_seek/test_live_model_ttl.py": "no live SEEK configured",
+    "packages/metaseed-seek/tests/test_seek/test_import_selenium.py": "no live SEEK configured",
+    "packages/metaseed-seek/tests/test_seek/test_live.py": "no live SEEK configured",
+    "packages/metaseed-seek/tests/test_seek/test_live_connection.py": "no live SEEK configured",
+}
+
+
+def _test_files() -> list[tuple[str, ast.Module]]:
+    paths = [*TESTS.rglob("test_*.py"), *ROOT.glob("packages/*/tests/**/test_*.py")]
+    return [
+        (
+            path.relative_to(TESTS).as_posix()
+            if path.is_relative_to(TESTS)
+            else path.relative_to(ROOT).as_posix(),
+            ast.parse(path.read_text()),
+        )
+        for path in sorted(paths)
+    ]
+
+
+def test_a_skip_is_only_for_an_environment_that_cannot_run_the_test() -> None:
+    skipping = sorted(
+        {
+            rel
+            for rel, tree in _test_files()
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and ast.unparse(node.func) == "pytest.skip"
+        }
+    )
+
+    unlisted = [rel for rel in skipping if rel not in _SKIPS_FOR_THE_ENVIRONMENT]
+    stale = [rel for rel in _SKIPS_FOR_THE_ENVIRONMENT if rel not in skipping]
+    assert not unlisted, (
+        "these skip for a reason other than the environment; fail instead, or "
+        "parametrise over only the cases that have something to check:\n"
+        + "\n".join(unlisted)
+    )
+    assert not stale, "remove these from _SKIPS_FOR_THE_ENVIRONMENT:\n" + "\n".join(
+        stale
+    )
+
+
+def _offers_an_error(value: ast.expr) -> bool:
+    """``"error" in data`` and the like, as one side of an ``or``."""
+    return any(
+        isinstance(node, ast.Compare)
+        and isinstance(node.left, ast.Constant)
+        and node.left.value == "error"
+        and any(isinstance(op, ast.In) for op in node.ops)
+        for node in ast.walk(value)
+    )
+
+
+def test_no_assertion_accepts_an_error_as_a_pass() -> None:
+    accepting = [
+        f"{rel}:{node.lineno}: {ast.unparse(node.test)}"
+        for rel, tree in _test_files()
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Assert)
+        and isinstance(node.test, ast.BoolOp)
+        and isinstance(node.test.op, ast.Or)
+        and any(_offers_an_error(value) for value in node.test.values)
+    ]
+
+    assert not accepting, (
+        "these pass when the code answers with an error:\n" + "\n".join(accepting)
+    )

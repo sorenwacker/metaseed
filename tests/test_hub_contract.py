@@ -23,24 +23,28 @@ _CASES = [
 ] + [(module, None) for module, symbols in sorted(HUB_IMPORTS.items()) if not symbols]
 
 
+def _resolves(module: str, symbol: str | None) -> bool:
+    """Whether ``from module import symbol`` (or ``import module``) works."""
+    imported = importlib.import_module(module)
+    if symbol is None or hasattr(imported, symbol):
+        return True
+    # `from metaseed import adapters` imports a SUBMODULE, which is not an
+    # attribute of the package until something imports it.
+    try:
+        importlib.import_module(f"{module}.{symbol}")
+    except ModuleNotFoundError:
+        return False
+    return True
+
+
 @pytest.mark.parametrize(
     ("module", "symbol"),
     _CASES,
     ids=[f"{m}.{s}" if s else m for m, s in _CASES],
 )
 def test_the_hub_used_symbol_resolves(module: str, symbol: str | None) -> None:
-    imported = importlib.import_module(module)
-    if symbol is None:
-        return
-    if hasattr(imported, symbol):
-        return
-    # `from metaseed import adapters` imports a SUBMODULE, which is not an
-    # attribute of the package until something imports it.
-    try:
-        importlib.import_module(f"{module}.{symbol}")
-    except ModuleNotFoundError:
-        raise AssertionError(
-            f"metaseed-hub imports {symbol!r} from {module}; renaming or "
-            "removing it breaks the hub. Change the hub first, then "
-            "regenerate tests/hub_contract.py."
-        ) from None
+    assert _resolves(module, symbol), (
+        f"metaseed-hub imports {symbol!r} from {module}; renaming or "
+        "removing it breaks the hub. Change the hub first, then "
+        "regenerate tests/hub_contract.py."
+    )

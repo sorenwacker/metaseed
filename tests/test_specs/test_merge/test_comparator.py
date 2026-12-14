@@ -131,8 +131,9 @@ class TestSpecComparator:
         # MIAPPE-specific entities like BiologicalMaterial
         miappe_unique = result.entities_unique_to("miappe/1.1")
 
-        # One or both should have unique entities
-        assert len(isa_unique) > 0 or len(miappe_unique) > 0
+        assert "Assay" in isa_unique
+        assert "BiologicalMaterial" in miappe_unique
+        assert not set(isa_unique) & set(miappe_unique)
 
     def test_compare_tracks_field_differences(self, comparator: SpecComparator) -> None:
         """Comparison tracks field differences within entities."""
@@ -316,10 +317,15 @@ class TestFieldDiff:
 
     def test_field_diff_tracks_changes(self, comparison) -> None:
         """Field diff tracks attribute changes."""
-        for ed in comparison.entity_diffs:
-            for fd in ed.field_diffs:
-                if fd.diff_type == DiffType.MODIFIED:
-                    assert len(fd.attributes_changed) > 0 or fd.values
+        modified = [
+            fd
+            for ed in comparison.entity_diffs
+            for fd in ed.field_diffs
+            if fd.diff_type == DiffType.MODIFIED
+        ]
+        assert modified
+        unexplained = [fd.field_name for fd in modified if not fd.attributes_changed]
+        assert not unexplained, f"modified without a changed attribute: {unexplained}"
 
     def test_conflicting_fields_identified(self, comparison) -> None:
         """Conflicting fields are identified."""

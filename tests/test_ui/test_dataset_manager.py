@@ -101,10 +101,10 @@ class TestDatasetManager:
 
     def test_save_invalid_name(self, manager):
         """Should reject invalid names."""
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Dataset name is required"):
             manager.save_dataset("")
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"Name must start with alphanumeric"):
             manager.save_dataset("invalid name")
 
     def test_load_dataset(self, manager):

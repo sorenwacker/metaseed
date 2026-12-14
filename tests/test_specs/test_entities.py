@@ -129,6 +129,7 @@ class TestEntityRelationships:
             (f for f in spec.fields if f.name == "observation_unit_id"), None
         )
         assert ou_field is not None
+        assert ou_field.reference == "ObservationUnit.unique_id"
 
 
 class TestISAMaterialFlowChain:

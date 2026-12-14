@@ -96,7 +96,9 @@ class TestProfileFacade:
         """
         facade = ProfileFacade("miappe", "1.1")
 
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(
+            ValueError, match=r"Entity type 'Banana' is not supported"
+        ) as exc_info:
             facade.require_helper("Banana")
 
         message = str(exc_info.value)
@@ -430,8 +432,7 @@ class TestEntityHelperOutput:
         """ontology_term property returns ontology identifier."""
         term = miappe_facade.Investigation.ontology_term
 
-        # May be None or a string
-        assert term is None or isinstance(term, str)
+        assert term == "PPEO:investigation"
 
     def test_example_data_property(self, miappe_facade: ProfileFacade) -> None:
         """example_data property returns example values."""

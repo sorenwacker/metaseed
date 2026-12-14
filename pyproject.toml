@@ -205,6 +205,7 @@ select = [
     "TRY",    # tryceratops
     "C901",   # mccabe cyclomatic complexity (gate new complexity; see [mccabe])
     "BLE",    # blind except: only boundaries catch everything (CONTRIBUTING, #620)
+    "PT011",  # pytest.raises(ValueError) without match= also passes on a ValueError from a broken setup line
 ]
 ignore = [
     "E501",    # the formatter sets line length; what it leaves long are strings and comments it does not break
@@ -341,6 +342,8 @@ testpaths = ["tests", "packages/*/tests"]
 pythonpath = ["src", "."]
 addopts = "-v --tb=short"
 asyncio_mode = "auto"
+# tests/executed_asserts.py counts the asserts each test passes through this hook.
+enable_assertion_pass_hook = true
 markers = [
     "ui: marks tests as UI tests",
     "network: marks tests requiring external network (OLS4 API)",

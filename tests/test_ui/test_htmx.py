@@ -562,9 +562,10 @@ class TestResetState:
         assert len(state.nodes_by_id) == 0
 
     def test_reset_on_empty_state(self, client):
-        """Reset on empty state succeeds."""
+        """Reset on empty state succeeds and leaves it empty."""
         response = client.post("/reset")
         assert response.status_code == 200
+        assert client.app.state.ui_state.nodes_by_id == {}
 
 
 class TestValidateForm:
@@ -585,8 +586,12 @@ class TestValidateForm:
         assert response.status_code == 200
         assert "Unknown entity type: NotARealEntity" in response.text
 
-    def test_validate_valid_entity(self, client):
-        """Validate valid entity data succeeds."""
+    def test_validate_names_the_children_an_investigation_lacks(self, client):
+        """An Investigation with its own fields set still needs contacts and studies.
+
+        This was named for a valid entity and checked only the status code, while
+        MIAPPE's cardinality rules refuse an Investigation without children.
+        """
         response = client.post(
             "/validate",
             data={
@@ -595,7 +600,10 @@ class TestValidateForm:
                 "title": "Test Investigation",
             },
         )
-        assert response.status_code == 200
+        assert 'data-testid="validation-errors"' in response.text
+        assert 'data-testid="validation-error-studies"' in response.text
+        assert 'data-testid="validation-error-contacts"' in response.text
+        assert 'data-testid="validation-error-title"' not in response.text
 
     def test_validate_honors_selected_version(self, client, monkeypatch):
         """Validation uses the version selected in state, not the latest.
@@ -737,6 +745,8 @@ class TestNestedFormRoutes:
             data={"title": "Updated Study"},
         )
         assert response.status_code == 200
+        [study] = client_with_nested.app.state.ui_state.current_nested_items["studies"]
+        assert (study["unique_id"], study["title"]) == ("STU-001", "Updated Study")
 
     def test_save_nested_item_go_back(self, client_with_nested):
         """Save nested item with back action returns to table."""
@@ -748,6 +758,9 @@ class TestNestedFormRoutes:
             data={"_action": "back", "title": "Updated Study"},
         )
         assert response.status_code == 200
+        assert "Studies" in response.text  # the table it went back to
+        [study] = client_with_nested.app.state.ui_state.current_nested_items["studies"]
+        assert study["title"] == "Updated Study"
 
     def test_save_nested_invalid_index(self, client_with_nested):
         """Save nested with invalid index returns 404."""
@@ -765,6 +778,8 @@ class TestNestedFormRoutes:
         # Then resume
         response = client_with_nested.get("/nested/Investigation/studies/0?resume=true")
         assert response.status_code == 200
+        assert "Nested Study" in response.text
+        assert len(client_with_nested.app.state.ui_state.nested_edit_stack) == 1
 
 
 class TestUpdateEntity:
@@ -804,6 +819,8 @@ class TestUpdateEntity:
             data={"unique_id": "INV-001", "title": "Test Investigation"},
         )
         assert response.status_code == 200
+        studies = [n for n in state.nodes_by_id.values() if n.entity_type == "Study"]
+        assert [s.instance.unique_id for s in studies] == ["STU-001"]
 
     def test_update_entity_saves_draft_with_validation_warning(
         self, client_with_entity
@@ -905,21 +922,20 @@ class TestEditFormEdgeCases:
         """Edit form loads existing nested items into state."""
         state = client_with_entity.app.state.ui_state
         node_id = next(iter(state.nodes_by_id.keys()))
-
-        # Add nested items via state (avoids profile-specific validation)
-        # First get the form to set up editing context
-        response = client_with_entity.get(f"/form/Investigation/{node_id}")
-        assert response.status_code == 200
-
-        # Now update state with nested items
         state.current_nested_items["studies"] = [
             {"unique_id": "STU-001", "title": "Study 1"}
         ]
+        client_with_entity.put(
+            f"/entity/{node_id}",
+            data={"unique_id": "INV-001", "title": "Test Investigation"},
+        )
         state.current_nested_items = {}  # Clear to test loading
 
-        # Get form again - should still work
         response = client_with_entity.get(f"/form/Investigation/{node_id}")
+
         assert response.status_code == 200
+        [study] = state.current_nested_items["studies"]
+        assert (study["unique_id"], study["title"]) == ("STU-001", "Study 1")
 
     def test_edit_form_preserves_pending_edits(self, client_with_entity):
         """Edit form preserves pending nested item edits."""
@@ -953,10 +969,12 @@ class TestCreateEntityEdgeCases:
             data={"_entity_type": "UnknownEntity", "unique_id": "TEST-001"},
         )
         assert response.status_code == 200
-        assert "unknown" in response.text.lower() or "error" in response.text.lower()
+        assert "notification-error" in response.text
+        assert "Unknown entity type: UnknownEntity" in response.text
 
-    def test_create_entity_with_nested(self, client):
-        """Create entity with nested items in state."""
+    def test_create_entity_does_not_take_rows_left_from_another_form(self, client):
+        """A new record's form has no inline tables (they appear once it is saved),
+        so rows still in the session belong to another form and are not created."""
         state = client.app.state.ui_state
         state.current_nested_items = {
             "studies": [{"unique_id": "STU-001", "title": "Study"}]
@@ -971,6 +989,10 @@ class TestCreateEntityEdgeCases:
             },
         )
         assert response.status_code == 200
+        created = [
+            (n.entity_type, n.instance.unique_id) for n in state.nodes_by_id.values()
+        ]
+        assert created == [("Investigation", "INV-001")]
 
 
 class TestNestedFormEdgeCases:
@@ -990,11 +1012,15 @@ class TestNestedFormEdgeCases:
         # First set up context
         client_with_nested.get("/nested/Investigation/studies/0")
 
+        # It posted a field no Study has, which is dropped, so nothing was
+        # converted; latitude is a float field of the Study.
         response = client_with_nested.post(
             "/nested/Investigation/studies/0",
-            data={"title": "Test", "some_numeric_field": "42"},
+            data={"title": "Test", "latitude": "52.5"},
         )
         assert response.status_code == 200
+        [study] = client_with_nested.app.state.ui_state.current_nested_items["studies"]
+        assert study["latitude"] == 52.5
 
     def test_nested_form_deeply_nested(self, client_with_nested):
         """Edit deeply nested items (nested within nested)."""
@@ -1004,12 +1030,15 @@ class TestNestedFormEdgeCases:
             {
                 "unique_id": "STU-001",
                 "title": "Test Study",
-                "contacts": [{"name": "John Doe"}],
+                # A MIAPPE 1.2 Study holds persons; it named contacts, which a
+                # Study does not have, so the page showed nothing nested.
+                "persons": [{"name": "Test Person"}],
             }
         ]
 
         response = client_with_nested.get("/nested/Investigation/studies/0")
         assert response.status_code == 200
+        assert "Test Person" in response.text
 
 
 class TestChildEntityCreation:
@@ -1213,8 +1242,8 @@ class TestEmptyDatasetView:
         assert "Empty Dataset" in response.text
         assert "New Investigation" in response.text
 
-    def test_empty_dataset_shows_root_type_button(self, client):
-        """Empty dataset shows button for profile's root entity type."""
+    def test_an_empty_state_offers_a_new_dataset(self, client):
+        """With nothing open, the start page offers to begin a dataset."""
         state = client.app.state.ui_state
         state.profile = "miappe"
         state.version = "1.2"
@@ -1224,9 +1253,7 @@ class TestEmptyDatasetView:
         # The route will render the empty state since no entities exist
         response = client.get("/")
         assert response.status_code == 200
-
-        # For new dataset view, check the profile select shows correctly
-        # The main index shows profile selection when no dataset is loaded
+        assert 'data-testid="btn-new-dataset"' in response.text
 
 
 class TestHelperFunctionIntegration:
@@ -1237,7 +1264,8 @@ class TestHelperFunctionIntegration:
         # This tests _get_profile_display_info with profiles not in the display info dict
         response = client.get("/form/Investigation")
         assert response.status_code == 200
-        # Should still show profile options even if some aren't in display info dict
+        # Without an open dataset the form asks for a standard first.
+        assert 'data-testid="profile-miappe-v1.2"' in response.text
 
 
 class TestRedirectsHonorTheBaseUrl:

@@ -38,7 +38,9 @@ class TestSaveSpecTraversal:
     def test_relative_traversal_version_blocked(self, specs_base, tmp_path):
         spec = _spec()
         spec.version = "../../outside_evil"
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError, match=r"is not MAJOR\.MINOR or MAJOR\.MINOR\.PATCH"
+        ):
             persistence.save_spec(spec, name="mytestprofile")
         assert not (tmp_path / "outside_evil").exists()
 
@@ -46,13 +48,17 @@ class TestSaveSpecTraversal:
         spec = _spec()
         # An absolute path outside the specs base must be rejected.
         spec.version = str(tmp_path / "evil_abs")
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError, match=r"is not MAJOR\.MINOR or MAJOR\.MINOR\.PATCH"
+        ):
             persistence.save_spec(spec, name="mytestprofile")
 
     def test_empty_version_blocked(self, specs_base):
         spec = _spec()
         spec.version = "   "
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError, match=r"is not MAJOR\.MINOR or MAJOR\.MINOR\.PATCH"
+        ):
             persistence.save_spec(spec, name="mytestprofile")
 
     def test_valid_version_saves_within_base(self, specs_base):
@@ -80,7 +86,7 @@ class TestDeleteSpecTraversal:
         monkeypatch.setattr(
             "metaseed.specs.loader.SpecLoader.is_user_defined", lambda self, name: True
         )
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"escapes the specs directory"):
             persistence.delete_user_spec("mytestprofile", "../../victim")
         assert victim.exists() and (victim / "keep.txt").exists()
 

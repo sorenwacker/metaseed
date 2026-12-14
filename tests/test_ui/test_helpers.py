@@ -188,12 +188,12 @@ class TestFormatValidationErrors:
         class TestModel(BaseModel):
             name: str
 
-        try:
+        with pytest.raises(ValidationError) as caught:
             TestModel()
-        except ValidationError as e:
-            result = format_validation_errors(e)
-            assert "name" in result
-            assert "required" in result.lower()
+
+        result = format_validation_errors(caught.value)
+        assert "name" in result
+        assert "required" in result.lower()
 
     def test_format_email_pattern_error(self):
         """Format email pattern error with friendly message."""

@@ -202,10 +202,7 @@ class TestDocumentedFieldDiff:
     def field_diff(self) -> FieldDiff:
         """Get a FieldDiff from a comparison."""
         result = compare([("isa", "1.0"), ("seek", "1.0")])
-        for ed in result.entity_diffs:
-            if ed.field_diffs:
-                return ed.field_diffs[0]
-        pytest.skip("No field diffs in comparison")
+        return next(ed.field_diffs[0] for ed in result.entity_diffs if ed.field_diffs)
 
     def test_has_field_name(self, field_diff: FieldDiff) -> None:
         """Documented: field_name - Name of the field."""
@@ -648,14 +645,33 @@ class TestDocumentedManualResolution:
             manual_resolutions=[resolution],
         )
         assert isinstance(result, MergeResult)
+        assert result.resolutions_applied == [resolution]
+        title = next(
+            f
+            for f in result.merged_profile.entities["Study"].fields
+            if f.name == "title"
+        )
+        assert title.required is True
 
     def test_resolutions_applied_accessible(self) -> None:
         """Documented: result.resolutions_applied is iterable."""
+        # Only manual resolutions are recorded here; a merge by strategy alone
+        # leaves the list empty, and a loop over it checked nothing.
+        resolution = ConflictResolution(
+            entity_name="Study",
+            field_name="title",
+            attribute="required",
+            resolved_value=True,
+            source_profile="miappe/1.1",
+        )
         result = merge(
             profiles=[("miappe", "1.1"), ("isa", "1.0")],
             strategy="first_wins",
+            manual_resolutions=[resolution],
         )
-        for res in result.resolutions_applied:
-            assert hasattr(res, "entity_name")
-            assert hasattr(res, "field_name")
-            assert hasattr(res, "resolved_value")
+        [res] = result.resolutions_applied
+        assert (res.entity_name, res.field_name, res.resolved_value) == (
+            "Study",
+            "title",
+            True,
+        )

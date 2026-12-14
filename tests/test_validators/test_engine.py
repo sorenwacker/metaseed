@@ -225,8 +225,9 @@ class TestValidateFunction:
             data, entity="study", version="1.2", profile="miappe", cascade=True
         )
 
-        # The primitive-list field must not be treated as a nested entity.
-        assert isinstance(errors, list)
+        # The primitive-list field must not be treated as a nested entity: the
+        # one error is the missing parent reference, none on the list.
+        assert [e.field for e in errors] == ["investigation_id"]
 
 
 class TestExplicitRuleTypes:

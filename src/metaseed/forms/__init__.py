@@ -202,6 +202,20 @@ def is_nested_field(field: dict[str, Any]) -> bool:
     return False
 
 
+def row_values(row: dict[str, Any]) -> dict[str, Any]:
+    """The values a table row holds: no bookkeeping keys, no blank cells.
+
+    A row is added with every cell blank, and a blank cell is an absent value.
+    Save and Validate both read a row through here, so Validate does not check
+    a cell Save drops (#668).
+    """
+    return {
+        key: value
+        for key, value in row.items()
+        if not key.startswith("_") and value not in (None, "")
+    }
+
+
 def collect_form_values(form_data: dict[str, Any], helper: Any) -> dict[str, Any]:
     """Collect form values into a dictionary."""
     values: dict[str, Any] = {}

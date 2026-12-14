@@ -437,7 +437,8 @@ class TestLeastRestrictiveHonorsAbsentConstraints:
         merged = strategy._merge_constraints_permissive(
             [self._field(enum=["x", "y"]), self._field()]
         )
-        assert merged is None or merged.enum is None
+        # Nothing survives, and an empty Constraints is never returned.
+        assert merged is None
 
     def test_a_bound_absent_anywhere_is_absent_from_the_merge(self) -> None:
         strategy = LeastRestrictiveStrategy()
@@ -447,7 +448,8 @@ class TestLeastRestrictiveHonorsAbsentConstraints:
                 self._field(pattern="^x"),
             ]
         )
-        assert merged is None or (merged.max_length is None and merged.pattern is None)
+        # Nothing survives, and an empty Constraints is never returned.
+        assert merged is None
 
     def test_no_strategy_returns_an_empty_constraints_object(self) -> None:
         permissive = LeastRestrictiveStrategy()._merge_constraints_permissive(
