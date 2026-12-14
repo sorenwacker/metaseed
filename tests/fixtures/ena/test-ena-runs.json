@@ -1,0 +1,80 @@
+{
+  "name": "test-ena-runs",
+  "profile": "ena",
+  "version": "1.0",
+  "entities": [
+    {
+      "_type": "Study",
+      "alias": "test-study",
+      "title": "Test study with two runs",
+      "description": "A synthetic ENA study for the file creation browser tests.",
+      "_node_id": "n-study"
+    },
+    {
+      "_type": "Sample",
+      "alias": "test-sample",
+      "title": "Test sample",
+      "taxon_id": "3702",
+      "study_ref": "test-study",
+      "_node_id": "n-sample",
+      "_parent_unique_id": "test-study",
+      "_parent_field": "samples"
+    },
+    {
+      "_type": "Experiment",
+      "alias": "test-experiment",
+      "title": "Test experiment",
+      "study_ref": "test-study",
+      "sample_ref": "test-sample",
+      "library_strategy": "AMPLICON",
+      "library_source": "TRANSCRIPTOMIC",
+      "library_selection": "PCR",
+      "library_layout": "PAIRED",
+      "platform": "ILLUMINA",
+      "instrument_model": "Illumina Genome Analyzer II",
+      "_node_id": "n-experiment",
+      "_parent_unique_id": "test-study",
+      "_parent_field": "experiments"
+    },
+    {
+      "_type": "Run",
+      "alias": "test-run-1",
+      "experiment_ref": "test-experiment",
+      "_node_id": "n-run-1",
+      "_parent_unique_id": "test-experiment",
+      "_parent_field": "runs"
+    },
+    {
+      "_type": "File",
+      "run_ref": "test-run-1",
+      "filename": "test-run-1_1.fastq.gz",
+      "filetype": "fastq",
+      "checksum_method": "MD5",
+      "checksum": "11111111111111111111111111111111",
+      "_node_id": "n-file-1",
+      "_parent_unique_id": "test-run-1",
+      "_parent_field": "files"
+    },
+    {
+      "_type": "Run",
+      "alias": "test-run-2",
+      "experiment_ref": "test-experiment",
+      "_node_id": "n-run-2",
+      "_parent_unique_id": "test-experiment",
+      "_parent_field": "runs"
+    },
+    {
+      "_type": "File",
+      "run_ref": "test-run-2",
+      "filename": "test-run-2_1.fastq.gz",
+      "filetype": "fastq",
+      "checksum_method": "MD5",
+      "checksum": "22222222222222222222222222222222",
+      "_node_id": "n-file-2",
+      "_parent_unique_id": "test-run-2",
+      "_parent_field": "files"
+    }
+  ],
+  "created": "2026-12-14T00:00:00+00:00",
+  "modified": "2026-12-14T00:00:00+00:00"
+}
