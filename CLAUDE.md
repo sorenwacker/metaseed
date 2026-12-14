@@ -72,6 +72,11 @@ that a passing suite failed to catch (see issue #139 and its follow-ups).
   kept. `tests/test_every_test_can_fail.py` fails on an unconditional
   `pytest.mark.skip` and on a test with no `assert`, `raise` or `pytest.raises`/
   `warns`/`fail`; a test that checks through a helper is listed there by name.
+- A passing test must have executed one of its asserts (`tests/executed_asserts.py`,
+  through pytest's `pytest_assertion_pass` hook); a skip is only for an environment
+  that cannot run the test; no assertion offers `"error" in ...` as an alternative;
+  `pytest.raises` of a broad exception needs `match=` (ruff `PT011`). The rules and
+  their gates are in `docs/development/testing.md`.
 - Do not record a bug or review finding without a runnable reproduction. An
   unreproducible finding is a hypothesis.
 
