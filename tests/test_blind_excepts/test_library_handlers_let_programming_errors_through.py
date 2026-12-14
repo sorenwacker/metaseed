@@ -74,20 +74,20 @@ def test_a_source_failing_to_say_what_it_holds_is_logged(caplog) -> None:
 
 
 def test_an_export_without_its_specification_says_why(caplog) -> None:
-    from metaseed.ui.services.export import _load_spec
+    from metaseed.workbook.export import _load_spec
 
     facade = SimpleNamespace(
         profile_spec=None, profile="test-no-such-profile", version="9.9"
     )
 
-    with caplog.at_level(logging.WARNING, logger="metaseed.ui.services.export"):
+    with caplog.at_level(logging.WARNING, logger="metaseed.workbook.export"):
         assert _load_spec(facade) is None
 
     assert "test-no-such-profile" in caplog.text
 
 
 def test_a_bug_reading_the_specification_for_an_export_is_raised() -> None:
-    from metaseed.ui.services.export import _load_spec
+    from metaseed.workbook.export import _load_spec
 
     with pytest.raises(AttributeError):
         _load_spec(object())

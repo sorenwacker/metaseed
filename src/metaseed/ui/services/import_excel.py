@@ -1,12 +1,12 @@
 """Excel import: the reverse of the Excel export.
 
-Reads a workbook shaped the way :mod:`metaseed.ui.services.export` writes one —
+Reads a workbook shaped the way :mod:`metaseed.workbook.export` writes one —
 one sheet per entity type, a header row of field names, every cell text — back
 into the dataset payload :func:`metaseed.ui.datasets.import_payload` loads, so
 Excel and JSON imports share one loading path.
 
 The tree comes from the **Belongs to type** and **Belongs to** columns the
-export writes (:mod:`metaseed.ui.services.belongs_to`): no profile declares
+export writes (:mod:`metaseed.workbook.belongs_to`): no profile declares
 ``parent_ref`` fields, so without them the linkage would not survive the round
 trip. A sheet without the type column is read in an earlier layout: **Belongs
 to** holding ``Type: identifier``, or ``_parent`` holding the identifier alone.
@@ -35,15 +35,15 @@ from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import FieldType
 from metaseed.specs.taxon import is_taxon_field, taxon_term
-from metaseed.ui.services.belongs_to import (
+from metaseed.workbook.belongs_to import (
     LEGACY_PARENT,
     PARENTS_SHEET,
     parse_joined,
     resolve,
 )
-from metaseed.ui.services.controlled_terms import TERMS_SHEET
-from metaseed.ui.services.export import FORMULA_TRIGGERS
-from metaseed.ui.services.instructions import INSTRUCTIONS_SHEET
+from metaseed.workbook.controlled_terms import TERMS_SHEET
+from metaseed.workbook.export import FORMULA_TRIGGERS
+from metaseed.workbook.instructions import INSTRUCTIONS_SHEET
 
 #: The export's own sheets, which are no entity of any profile.
 OWN_SHEETS = frozenset({INSTRUCTIONS_SHEET, TERMS_SHEET, PARENTS_SHEET})

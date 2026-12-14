@@ -12,8 +12,8 @@ from __future__ import annotations
 from metaseed.specs.heading_note import MAX_LISTED_VALUES, heading_note
 from metaseed.specs.schema import Constraints, FieldSpec, FieldType, ValidationRuleSpec
 from metaseed.ui.services.export import build_workbook
-from metaseed.ui.services.sheet_style import PROMPT_LIMIT, heading_prompt
 from metaseed.ui.state import AppState
+from metaseed.workbook.sheet_style import PROMPT_LIMIT, heading_prompt
 
 
 def _lines(note: str) -> list[str]:

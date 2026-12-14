@@ -12,13 +12,13 @@ from __future__ import annotations
 import pytest
 
 from metaseed.specs.schema import Constraints, FieldSpec, FieldType
-from metaseed.ui.services.controlled_terms import (
+from metaseed.ui.services.export import build_workbook
+from metaseed.ui.state import AppState
+from metaseed.workbook.controlled_terms import (
     MAX_EMBEDDED_TERMS,
     TERMS_SHEET,
     allowed_values,
 )
-from metaseed.ui.services.export import build_workbook
-from metaseed.ui.state import AppState
 
 
 def _validations(ws) -> list:
@@ -408,7 +408,7 @@ class TestAnEntityAppearsOnce:
 
     def _collected(self):
         from metaseed import MetaseedClient
-        from metaseed.ui.services.export import collect_rows_by_type
+        from metaseed.workbook.export import collect_rows_by_type
 
         client = MetaseedClient("ena", "1.0")
         study = client.create_entity(
@@ -447,7 +447,7 @@ class TestOnlyRealKeysMustBeUnique:
     def _keys(self, entity: str) -> set[str]:
         from metaseed.facade import ProfileFacade
         from metaseed.specs.loader import SpecLoader
-        from metaseed.ui.services.controlled_terms import key_columns
+        from metaseed.workbook.controlled_terms import key_columns
 
         facade = ProfileFacade("ena", "1.0")
         spec = SpecLoader().load_profile("1.0", "ena")
@@ -476,7 +476,7 @@ class TestBothUniquenessMechanismsAgree:
     def test_the_validation_columns_are_the_key_columns(self):
         import inspect
 
-        from metaseed.ui.services import controlled_terms
+        from metaseed.workbook import controlled_terms
 
         source = inspect.getsource(controlled_terms.apply_uniqueness_validations)
         assert "key_columns(" in source, (

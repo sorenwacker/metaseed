@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import pytest
 
-from metaseed.ui.services.export import _escape_formula, build_workbook
+from metaseed.ui.services.export import build_workbook
 from metaseed.ui.state import AppState
+from metaseed.workbook.export import _escape_formula
 
 
 class TestEscapeFormula:
@@ -136,14 +137,14 @@ class TestEveryCellValueIsTextByConstruction:
         ],
     )
     def test_the_formatter_returns_text(self, value, text):
-        from metaseed.ui.services.export import _format_cell_value
+        from metaseed.workbook.export import _format_cell_value
 
         result = _format_cell_value(value, False)
         assert result == text
         assert isinstance(result, str)
 
     def test_a_nested_count_is_text_too(self):
-        from metaseed.ui.services.export import _format_cell_value
+        from metaseed.workbook.export import _format_cell_value
 
         assert _format_cell_value([{"a": 1}, {"b": 2}], True) == "2"
         assert _format_cell_value([], True) == "0"

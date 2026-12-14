@@ -214,7 +214,7 @@ def apply_reference_validations(
 
     A dataset's sheets are a small relational model: a Study names its
     Investigation, and a Sample names the Assay that measured it. (Where a row
-    sits in the tree has its own dropdown: :mod:`metaseed.ui.services.belongs_to`.)
+    sits in the tree has its own dropdown: :mod:`metaseed.workbook.belongs_to`.)
     Typed by hand these are the commonest way an import
     arrives with orphans — a transposed character in an identifier and the row
     attaches to nothing.
