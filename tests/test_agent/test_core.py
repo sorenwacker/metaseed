@@ -59,10 +59,7 @@ class TestSuggestMapping:
         from metaseed.specs.loader import SpecLoader
 
         loader = SpecLoader(profile="miappe")
-        try:
-            entity = loader.load_entity("Investigation", version="1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        entity = loader.load_entity("Investigation", version="1.1")
 
         # Use actual MIAPPE Investigation fields
         columns = ["unique_id", "title", "description"]
@@ -79,28 +76,22 @@ class TestSuggestMapping:
         from metaseed.specs.loader import SpecLoader
 
         loader = SpecLoader(profile="miappe")
-        try:
-            entity = loader.load_entity("Investigation", version="1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        entity = loader.load_entity("Investigation", version="1.1")
 
         # Use similar but not exact names
         columns = ["inv_title", "inv_description", "id"]
         mappings = suggest_mapping(columns, entity)
 
-        # Should still find some matches
-        matched = [m for m in mappings if m.source_column is not None]
-        assert len(matched) > 0
+        matched = {m.field_name: m.source_column for m in mappings if m.source_column}
+        assert matched == {"title": "inv_title", "description": "inv_description"}
+        assert all(m.confidence < 1 for m in mappings if m.source_column)
 
     def test_no_match(self) -> None:
         """Unrelated column names don't match."""
         from metaseed.specs.loader import SpecLoader
 
         loader = SpecLoader(profile="miappe")
-        try:
-            entity = loader.load_entity("Investigation", version="1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        entity = loader.load_entity("Investigation", version="1.1")
 
         columns = ["xyz123", "random_col", "unrelated"]
         mappings = suggest_mapping(columns, entity, threshold=0.8)
@@ -117,22 +108,16 @@ class TestExtractionContext:
 
     def test_create_from_profile(self) -> None:
         """Create context from profile name and version."""
-        try:
-            ctx = ExtractionContext.from_profile("miappe", "1.1")
-            assert ctx.profile.name.lower() == "miappe"
-            assert ctx.profile.version == "1.1"
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        ctx = ExtractionContext.from_profile("miappe", "1.1")
+        assert ctx.profile.name.lower() == "miappe"
+        assert ctx.profile.version == "1.1"
 
     def test_add_source(self, tmp_path: Path) -> None:
         """Add a source file to the context."""
         csv_file = tmp_path / "data.csv"
         csv_file.write_text("unique_id,title\nINV-001,My Investigation\n")
 
-        try:
-            ctx = ExtractionContext.from_profile("miappe", "1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        ctx = ExtractionContext.from_profile("miappe", "1.1")
 
         content = ctx.add_source(csv_file)
 
@@ -144,10 +129,7 @@ class TestExtractionContext:
         csv_file = tmp_path / "data.csv"
         csv_file.write_text("unique_id,title,description\nINV-001,Test,A test\n")
 
-        try:
-            ctx = ExtractionContext.from_profile("miappe", "1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        ctx = ExtractionContext.from_profile("miappe", "1.1")
 
         ctx.add_source(csv_file)
         mappings = ctx.suggest_mapping(0, "Investigation")
@@ -165,10 +147,7 @@ class TestExtractionContext:
             "unique_id,title\nINV-001,My Investigation\nINV-002,Another\n"
         )
 
-        try:
-            ctx = ExtractionContext.from_profile("miappe", "1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        ctx = ExtractionContext.from_profile("miappe", "1.1")
 
         ctx.add_source(csv_file)
 
@@ -197,10 +176,7 @@ class TestExtractionContext:
         # 'description' is an optional MIAPPE Investigation field; leave it blank.
         csv_file.write_text("unique_id,title,description\nINV-001,My Investigation,\n")
 
-        try:
-            ctx = ExtractionContext.from_profile("miappe", "1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        ctx = ExtractionContext.from_profile("miappe", "1.1")
 
         ctx.add_source(csv_file)
         mapping = ColumnMapping(
@@ -223,10 +199,7 @@ class TestExtractionContext:
 
     def test_validate_instance(self) -> None:
         """Validate an extracted instance."""
-        try:
-            ctx = ExtractionContext.from_profile("miappe", "1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        ctx = ExtractionContext.from_profile("miappe", "1.1")
 
         # Valid instance using actual MIAPPE field names
         valid_data = {"unique_id": "INV-001", "title": "Test Investigation"}
@@ -256,10 +229,7 @@ class TestExtractionContext:
         csv_file = tmp_path / "data.csv"
         csv_file.write_text("unique_id,title\nINV-001,Test\n")
 
-        try:
-            ctx = ExtractionContext.from_profile("miappe", "1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        ctx = ExtractionContext.from_profile("miappe", "1.1")
 
         ctx.add_source(csv_file)
         mapping = ColumnMapping(
@@ -282,10 +252,7 @@ class TestExtractionContext:
         csv_file = tmp_path / "data.csv"
         csv_file.write_text("unique_id,title\nINV-001,Test\n")
 
-        try:
-            ctx = ExtractionContext.from_profile("miappe", "1.1")
-        except Exception:
-            pytest.skip("MIAPPE 1.1 profile not available")
+        ctx = ExtractionContext.from_profile("miappe", "1.1")
 
         ctx.add_source(csv_file)
         mapping = ColumnMapping(
