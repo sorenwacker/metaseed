@@ -476,16 +476,17 @@ class TestExampleFilesHaveRequiredFields:
 
     @pytest.mark.parametrize(
         "profile,version,example_file",
-        get_all_example_files(),
+        [
+            case
+            for case in get_all_example_files()
+            if case[0] not in PROFILES_WITHOUT_TITLE
+        ],
         ids=lambda x: str(x) if isinstance(x, Path) else x,
     )
     def test_example_has_title(
         self, profile: str, version: str, example_file: Path
     ) -> None:
         """Each example should have a title field (except certain profiles)."""
-        if profile in PROFILES_WITHOUT_TITLE:
-            pytest.skip(f"{profile} root entity doesn't have a standard title field")
-
         data = load_example_data(example_file)
         has_title = any(field in data and data[field] for field in TITLE_FIELDS)
         assert has_title, f"Example {example_file.name} missing title field"
@@ -593,10 +594,7 @@ class TestInlineEntityExamples:
         self, profile: str, version: str, entity_name: str, example_data: dict
     ) -> None:
         """Each inline entity example should validate against its model."""
-        try:
-            Model = get_model(entity_name, version, profile=profile)
-        except (KeyError, ValueError, FileNotFoundError, SpecLoadError) as e:
-            pytest.skip(f"Could not get model for {entity_name}: {e}")
+        Model = get_model(entity_name, version, profile=profile)
 
         data_with_refs = add_placeholder_parent_refs(
             example_data, profile, version, entity_name
