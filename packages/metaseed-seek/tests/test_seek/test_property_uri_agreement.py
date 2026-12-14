@@ -37,27 +37,42 @@ def _built_in_profiles():
         yield name, loader.load_profile(versions[-1], name)
 
 
+def _pids(spec) -> list[tuple[str, str]]:
+    """(attribute title, pid) for every attribute the plan gives a pid."""
+    return [
+        (attribute.title, attribute.pid)
+        for sample_type in build_provisioning_plan(spec).sample_types
+        for attribute in sample_type.attributes
+        if attribute.pid is not None
+    ]
+
+
+# Only the profiles whose plan carries a pid: the others have nothing to check,
+# and a case per profile looping over nothing passed whatever the code did.
+_WITH_PIDS = [(name, spec) for name, spec in _built_in_profiles() if _pids(spec)]
+
+
+def test_some_built_in_profile_provisions_a_pid() -> None:
+    """Without one, the cases below are not collected and nothing is checked."""
+    assert _WITH_PIDS
+
+
 @pytest.mark.parametrize(
     "name,spec",
-    list(_built_in_profiles()),
+    _WITH_PIDS,
     ids=lambda v: v if isinstance(v, str) else "",
 )
 def test_every_provisioned_pid_is_a_usable_uri(name, spec) -> None:
     """A pid SEEK rejects fails the whole Sample Type, naming no attribute."""
-    plan = build_provisioning_plan(spec)
+    # SEEK's check (URI::ABS_URI): a scheme, and no whitespace.
+    unusable = [pid for _, pid in _pids(spec) if not urlparse(pid).scheme or " " in pid]
 
-    for sample_type in plan.sample_types:
-        for attribute in sample_type.attributes:
-            if attribute.pid is None:
-                continue
-            # SEEK's check (URI::ABS_URI): a scheme, and no whitespace.
-            assert urlparse(attribute.pid).scheme, f"{name}: {attribute.pid!r}"
-            assert " " not in attribute.pid, f"{name}: {attribute.pid!r}"
+    assert not unusable, f"{name}: {unusable}"
 
 
 @pytest.mark.parametrize(
     "name,spec",
-    list(_built_in_profiles()),
+    _WITH_PIDS,
     ids=lambda v: v if isinstance(v, str) else "",
 )
 def test_the_pid_is_what_the_export_would_emit(name, spec) -> None:
@@ -67,17 +82,14 @@ def test_the_pid_is_what_the_export_would_emit(name, spec) -> None:
     an export that built its predicate any other way would drift from the pid
     silently, and an import would match nothing.
     """
-    plan = build_provisioning_plan(spec)
     iris = property_iris(spec)
 
-    for sample_type in plan.sample_types:
-        for attribute in sample_type.attributes:
-            if attribute.pid is None:
-                continue
-            assert attribute.pid == iris[attribute.title], (
-                f"{name}: {attribute.title} pid {attribute.pid!r} is not what "
-                "property_iris gives, so the export will not match it"
-            )
+    drifted = [(title, pid) for title, pid in _pids(spec) if iris[title] != pid]
+
+    assert not drifted, (
+        f"{name}: these pids are not what property_iris gives, so the export "
+        f"will not match them: {drifted}"
+    )
 
 
 # Every built-in profile happens to use URI-safe field names, so the checks above
