@@ -16,6 +16,9 @@ import socket
 
 import pytest
 
+# A passing test must have executed one of its asserts (docs/development/testing.md).
+pytest_plugins = ["tests.executed_asserts"]
+
 _real_connect = socket.socket.connect
 _LOOPBACK = {"127.0.0.1", "::1", "localhost", ""}
 
