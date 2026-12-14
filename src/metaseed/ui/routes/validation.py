@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError as PydanticValidationError
 from starlette.requests import Request
 
+from metaseed.forms import row_values
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.validators import validate_entity_with_report
 
@@ -392,7 +393,7 @@ def register_validation_routes(
         # Add nested items from state
         for field_name, items in state.current_nested_items.items():
             if items:
-                values[field_name] = items
+                values[field_name] = [row_values(item) for item in items]
 
         # Perform deep validation of entity and all nested entities
         error_list, rules, check_list = _validate_entity_deep(
