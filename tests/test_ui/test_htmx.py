@@ -266,26 +266,6 @@ class TestBaseUrlPrefix:
         assert 'hx-get="/hub/form/' in update_response.text
 
 
-class TestProfileSwitch:
-    """Tests for profile switching."""
-
-    def test_switch_to_miappe(self, client):
-        """Switch to miappe profile redirects."""
-        response = client.post("/profile/miappe", follow_redirects=False)
-        assert response.status_code == 303
-        assert response.headers["location"] == "/"
-
-    def test_switch_to_isa(self, client):
-        """Switch to isa profile redirects."""
-        response = client.post("/profile/isa", follow_redirects=False)
-        assert response.status_code == 303
-
-    def test_switch_unknown_profile_400(self, client):
-        """Switch to unknown profile returns 400."""
-        response = client.post("/profile/unknown")
-        assert response.status_code == 400
-
-
 class TestTableView:
     """Tests for nested table views."""
 
@@ -1260,47 +1240,19 @@ class TestHelperFunctionIntegration:
         # Should still show profile options even if some aren't in display info dict
 
 
-class TestSwitchProfileClearsTheVersion:
-    """Switching profiles must not carry the old profile's version along.
-
-    switch_profile set profile but left state.version, so after loading a
-    miappe 1.1 example a switch to isa built ProfileFacade("isa", "1.1") —
-    a version that does not exist — and every facade-dependent endpoint
-    500'd until something else reset the version.
-    """
-
-    def test_the_next_facade_resolves_the_new_profiles_latest(self, client):
-        state = client.app.state.ui_state
-        state.profile = "miappe"
-        state.version = "1.1"
-
-        response = client.post("/profile/isa", follow_redirects=False)
-        assert response.status_code == 303
-
-        facade = state.get_or_create_facade()
-        assert facade.profile == "isa"
-        assert facade.version != "1.1"
-
-
 class TestRedirectsHonorTheBaseUrl:
     """Server-side redirects must carry the base_url prefix like links do.
 
-    Templates prefix every link with base_url, but three redirects hardcoded
+    Templates prefix every link with base_url, but redirects hardcoded
     unprefixed absolute paths, so under a "/hub" mount the browser was sent
-    outside the app: switch_profile to "/", load_example to "/dataset/...",
-    and the spec-builder import to "/spec-builder".
+    outside the app: load_example to "/dataset/..." and the spec-builder
+    import to "/spec-builder".
     """
 
     def _make_client(self) -> TestClient:
         state = AppState()
         app = create_app(state, base_url="/hub")
         return TestClient(app)
-
-    def test_switch_profile_redirects_inside_the_prefix(self):
-        client = self._make_client()
-        response = client.post("/profile/isa", follow_redirects=False)
-        assert response.status_code == 303
-        assert response.headers["location"] == "/hub/"
 
     def test_load_example_redirects_inside_the_prefix(self):
         client = self._make_client()

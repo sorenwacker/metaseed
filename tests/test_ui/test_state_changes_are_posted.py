@@ -19,7 +19,6 @@ from metaseed.ui.state import AppState
 
 POSTED = [
     "/load-example/miappe/1.2",
-    "/profile/isa",
     "/spec-builder/new",
     "/spec-builder/reset",
     "/spec-builder/clone/miappe/1.2",
@@ -82,3 +81,11 @@ def test_the_interface_posts_its_links(page: str, action: str) -> None:
     )
 
     assert link.search(html), f"no posted link to {action} on {page}"
+
+
+def test_the_profile_is_chosen_only_by_starting_a_new_dataset() -> None:
+    # A route that switched the profile and cleared the session had no caller
+    # left once New Dataset posted its standard; unreachable, it was removed.
+    client = TestClient(create_app(AppState()))
+
+    assert client.post("/profile/isa", follow_redirects=False).status_code == 404

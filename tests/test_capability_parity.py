@@ -160,6 +160,12 @@ def test_the_table_names_no_route_that_does_not_exist() -> None:
     assert not invented, f"rows naming routes that do not exist: {invented}"
 
 
+def test_the_exemptions_name_no_route_that_does_not_exist() -> None:
+    """An excuse for a removed route is stale; it would hide a new one of that name."""
+    stale = sorted(_exempt_routes() - _routes())
+    assert not stale, f"exemptions naming routes that do not exist: {stale}"
+
+
 class TestTheGateCatchesWhatItClaims:
     """The gate must fail on a planted violation, or it guards nothing."""
 
@@ -188,6 +194,12 @@ class TestTheGateCatchesWhatItClaims:
         monkeypatch.setattr("tests.test_capability_parity._routes", lambda: planted)
         with pytest.raises(AssertionError, match="an-unaccounted-route"):
             test_every_state_changing_route_is_accounted_for()
+
+    def test_it_sees_a_stale_exemption(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        planted = _routes() - {"POST /reset"}
+        monkeypatch.setattr("tests.test_capability_parity._routes", lambda: planted)
+        with pytest.raises(AssertionError, match="POST /reset"):
+            test_the_exemptions_name_no_route_that_does_not_exist()
 
     def test_the_table_is_not_empty(self) -> None:
         # An empty parse would make every check above vacuously green.
