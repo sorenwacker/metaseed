@@ -139,14 +139,17 @@ def profile_doc(request: pytest.FixtureRequest) -> tuple[str, str, str]:
     return text, profile, version
 
 
-def test_erd_entities_and_fields_exist(profile_doc: tuple[str, str, str]) -> None:
-    text, profile, version = profile_doc
+# Some pages use a flowchart rather than an erDiagram; completeness and the
+# executable examples still cover them, and they have nothing here to check.
+_ERD_DOCS = [name for name in _doc_ids() if _parse_erd((_PROFILES / name).read_text())]
+
+
+@pytest.mark.parametrize("filename", _ERD_DOCS)
+def test_erd_entities_and_fields_exist(filename: str) -> None:
+    profile, version = PROFILE_DOCS[filename]
+    text = (_PROFILES / filename).read_text()
     spec = SpecLoader(profile=profile).load_profile(version, profile)
     erd = _parse_erd(text)
-    if not erd:
-        # Some pages use a flowchart rather than an erDiagram; completeness and
-        # the executable examples still cover them.
-        pytest.skip(f"{profile}: page has no erDiagram to check")
 
     unknown_entities = [name for name in erd if name not in spec.entities]
     assert not unknown_entities, (
@@ -163,16 +166,18 @@ def test_erd_entities_and_fields_exist(profile_doc: tuple[str, str, str]) -> Non
         )
 
 
-def test_erd_containment_edges_are_real_nested_fields(
-    profile_doc: tuple[str, str, str],
-) -> None:
+@pytest.mark.parametrize("filename", _ERD_DOCS)
+def test_erd_containment_edges_are_real_nested_fields(filename: str) -> None:
     # A ||--o{ B : label must be a real nested field: A.label exists, is nested,
     # and points at B. This is the dominant #139 error class (a relationship
     # drawn for a field that is scalar, absent, or points elsewhere).
-    text, profile, version = profile_doc
+    profile, version = PROFILE_DOCS[filename]
+    text = (_PROFILES / filename).read_text()
     spec = SpecLoader(profile=profile).load_profile(version, profile)
+    edges = _parse_edges(text)
+    assert edges, f"{filename}: the erDiagram draws no containment edge to check"
     problems: list[str] = []
-    for src, _card, dst, label in _parse_edges(text):
+    for src, _card, dst, label in edges:
         if src not in spec.entities:
             problems.append(f"{src} (unknown entity)")
             continue
