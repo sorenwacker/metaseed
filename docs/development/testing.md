@@ -292,7 +292,6 @@ The following end-to-end tests are implemented:
 | `TestDeleteInvestigation` | `test_delete_investigation` | Delete entity and verify removal |
 | `TestAddNestedStudy` | `test_add_nested_study` | Add Study through nested table |
 | `TestValidationError` | `test_validation_error_missing_required` | Verify HTML5 validation on required fields |
-| `TestProfileSwitch` | `test_switch_profile_clears_state` | Switch profile and verify state cleared |
 | `TestNestedEntityEditing` | `test_edit_nested_study` | Click Study row to edit, verify form shows |
 | `TestNestedEntityEditing` | `test_deep_nesting_navigation` | Navigate Investigation > Study > BiologicalMaterial |
 

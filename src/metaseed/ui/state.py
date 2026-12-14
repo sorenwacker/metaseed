@@ -409,8 +409,8 @@ class AppState:
 
         Clears the facade entities, tree caches, editing and nested-edit state,
         the selected dataset, and the catalog metadata. ``profile`` and
-        ``version`` are deliberately left intact so callers such as
-        ``switch_profile`` can set them and then reset without losing the choice.
+        ``version`` are deliberately left intact so callers such as the New
+        Dataset step can set them and then reset without losing the choice.
         """
         if self.facade:
             self.facade.clear()

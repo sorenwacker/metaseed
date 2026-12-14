@@ -1,6 +1,6 @@
 """Core routes for app setup, home, and profile selection.
 
-Provides the main page, profile switching, and shared helper functions.
+Provides the main page and shared helper functions.
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
@@ -334,25 +334,6 @@ def register_core_routes(
         return templates.TemplateResponse(
             request, "partials/dataset_name.html", context
         )
-
-    @app.post("/profile/{name}")
-    async def switch_profile(name: str) -> RedirectResponse:
-        """Switch to a different profile."""
-        state = get_state()
-        profile_factory = ProfileFactory()
-
-        if name not in profile_factory.list_profiles():
-            raise HTTPException(status_code=400, detail=f"Unknown profile: {name}")
-
-        state.profile = name
-        # reset() deliberately preserves version for callers that set it —
-        # this caller does not, and a stale version from the previous profile
-        # made the next facade build e.g. isa v1.1, which does not exist.
-        state.version = None
-        state.facade = None
-        state.reset()
-
-        return RedirectResponse(url=f"{base_url}/", status_code=303)
 
     @app.post("/reset", response_class=HTMLResponse)
     async def reset_state() -> HTMLResponse:
