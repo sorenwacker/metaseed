@@ -5,6 +5,7 @@ Provides the main page and shared helper functions.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
@@ -14,6 +15,7 @@ from starlette.requests import Request
 
 from metaseed.profiles import ProfileFactory
 from metaseed.specs.loader import SpecLoader, SpecLoadError
+from metaseed.specs.stored import refused_user_specification
 
 from ..dataset_manager import resolve_dataset_manager
 from .hub import hub_configured
@@ -185,6 +187,50 @@ def _missing_profile(datasets: list[Any], name: str | None) -> str | None:
     )
 
 
+@dataclass(frozen=True)
+class RefusedProfile:
+    """Why a dataset cannot be opened: the current rules refuse its specification.
+
+    Attributes:
+        message: The notice, naming the dataset, the specification and the problem.
+        profile: The specification's name.
+        version: Its version.
+        repairable: Whether it is one of the user's own, which the Repair page
+            edits; a shipped profile is not repaired there.
+    """
+
+    message: str
+    profile: str
+    version: str
+    repairable: bool
+
+
+def _refused_profile(datasets: list[Any], name: str | None) -> RefusedProfile | None:
+    """The refused specification that keeps dataset ``name`` from opening, if any.
+
+    Checked before loading, like :func:`_missing_profile`; a load that passes
+    is a cache hit, so the check costs nothing when the specification loads.
+    """
+    info = next((d for d in datasets if d.name == name), None)
+    if info is None or not info.version:
+        return None
+    try:
+        SpecLoader(profile=info.profile).load_profile(info.version)
+    except SpecLoadError as error:
+        problem = str(error)
+    else:
+        return None
+    return RefusedProfile(
+        message=(
+            f"{name} uses the specification {info.profile} {info.version}, which "
+            f"the current rules refuse: {problem}"
+        ),
+        profile=info.profile,
+        version=info.version,
+        repairable=refused_user_specification(info.profile, info.version) is not None,
+    )
+
+
 def register_core_routes(
     app: FastAPI,
     templates: Jinja2Templates,
@@ -206,7 +252,11 @@ def register_core_routes(
         """Render the datasets list page."""
         return _datasets_page(request, profile_missing=None)
 
-    def _datasets_page(request: Request, profile_missing: str | None) -> HTMLResponse:
+    def _datasets_page(
+        request: Request,
+        profile_missing: str | None,
+        profile_refused: RefusedProfile | None = None,
+    ) -> HTMLResponse:
         """The datasets list, with a notice when a dataset could not be opened."""
         state = get_state()
         manager = resolve_dataset_manager(app, state)
@@ -248,6 +298,7 @@ def register_core_routes(
                 ],
                 "has_datasets": bool(datasets),
                 "profile_missing": profile_missing,
+                "profile_refused": profile_refused,
                 "query": query,
                 "page": page,
                 "pages": pages,
@@ -277,6 +328,13 @@ def register_core_routes(
             # Rendered, not redirected: the dataset already open stays open,
             # and nothing from the request goes into a URL.
             return _datasets_page(request, profile_missing=missing)
+        refused = (
+            None if already_open else _refused_profile(manager.list_datasets(), name)
+        )
+        if refused:
+            return _datasets_page(
+                request, profile_missing=None, profile_refused=refused
+            )
         load_warning = None if already_open else _open_dataset(manager, state, name)
 
         from .import_export import import_options_for_profile

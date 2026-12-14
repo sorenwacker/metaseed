@@ -1,0 +1,48 @@
+{% from "partials/header.html" import header with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repair {{ refused.profile }} {{ refused.version }} - Metaseed</title>
+    <link rel="icon" type="image/svg+xml" href="{{ base_url }}/static/images/metaseed-icon.svg">
+    <link rel="icon" type="image/png" sizes="128x128" href="{{ base_url }}/static/images/metaseed-icon-128.png">
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <link rel="stylesheet" href="{{ base_url }}/static/css/style.css?v=104">
+</head>
+<body>
+    <div class="layout">
+        {% call header('spec-builder') %}
+            <div class="header-breadcrumb">
+                <span class="header-sep">/</span>
+                <a href="{{ base_url }}/spec-builder/select">Builder</a>
+                <span class="header-sep">/</span>
+                <span>Repair {{ refused.profile }} {{ refused.version }}</span>
+            </div>
+        {% endcall %}
+
+        {# A stored specification the current rules refuse (#540): rules added to
+           the specification format apply to specifications saved before them,
+           and such a one could not be opened, not even to fix it. #}
+        <main class="main">
+            <div class="spec-builder-start" data-testid="spec-repair">
+                <h2>Repair {{ refused.profile }} {{ refused.version }}</h2>
+                <p>This specification no longer meets the rules of the specification format, so the editor cannot open it. Datasets built on it cannot be opened either until it is repaired.</p>
+
+                <div class="notification notification-error mb-4" data-testid="spec-repair-problem">
+                    <strong>What is wrong</strong>
+                    <p>{{ refused.problem }}</p>
+                </div>
+
+                <form action="{{ base_url }}/spec-builder/repair/{{ refused.profile }}/{{ refused.version }}" method="post">
+                    <label for="spec-repair-text"><strong>Stored specification</strong> ({{ refused.path }})</label>
+                    <p>Correct the entries named above, then save. The text is checked against the current rules before it is written, and the editor opens it once it passes.</p>
+                    <textarea id="spec-repair-text" name="spec_text" class="form-input" rows="30" spellcheck="false"
+                              style="font-family: monospace; width: 100%;" data-testid="spec-repair-text">{{ refused.text }}</textarea>
+                    <button type="submit" class="btn btn-primary" data-testid="spec-repair-save">Save repaired specification</button>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
