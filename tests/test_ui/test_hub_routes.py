@@ -199,7 +199,7 @@ def test_a_push_is_planned_then_sent_and_stamps_provenance(client, hub) -> None:
     stamped = manager.repository.load("test-drought")
     assert stamped.hub["hub"] == "https://hub.test"
     assert stamped.hub["direction"] == "push"
-    assert "Pushed" in web.get("/").text or "hub" in web.get("/").text
+    assert "Pushed to https://hub.test" in web.get("/").text
 
 
 def test_a_differing_hub_dataset_is_replaced_only_on_request(client, hub) -> None:

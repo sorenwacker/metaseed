@@ -432,8 +432,7 @@ class TestEntityHelperOutput:
         """ontology_term property returns ontology identifier."""
         term = miappe_facade.Investigation.ontology_term
 
-        # May be None or a string
-        assert term is None or isinstance(term, str)
+        assert term == "PPEO:investigation"
 
     def test_example_data_property(self, miappe_facade: ProfileFacade) -> None:
         """example_data property returns example values."""
