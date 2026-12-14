@@ -378,6 +378,7 @@ class TestBulkEditWithEmptyTable:
             },
         )
         assert response.status_code == 200
+        assert state.current_nested_items["studies"] == []
 
     def test_paste_empty_table(self, client_with_entity):
         """Paste on empty table handles gracefully."""
@@ -390,6 +391,7 @@ class TestBulkEditWithEmptyTable:
             data={"changes": json.dumps(changes)},
         )
         assert response.status_code == 200
+        assert state.current_nested_items["studies"] == []
 
 
 class TestAllTableRoutesGateTheirInput:
@@ -425,18 +427,24 @@ class TestAllTableRoutesGateTheirInput:
         assert "_idx" not in state.current_nested_items["studies"][0]
 
     def test_paste_survives_malformed_entries(self, client_with_studies):
+        state = client_with_studies.app.state.ui_state
+        before = [dict(row) for row in state.current_nested_items["studies"]]
         response = client_with_studies.post(
             "/table/Investigation/studies/paste",
             data={"changes": json.dumps(["not a change", {"idx": "0"}])},
         )
         assert response.status_code == 200  # friendly response, not a 500
+        assert state.current_nested_items["studies"] == before
 
     def test_paste_survives_a_non_list_payload(self, client_with_studies):
+        state = client_with_studies.app.state.ui_state
+        before = [dict(row) for row in state.current_nested_items["studies"]]
         response = client_with_studies.post(
             "/table/Investigation/studies/paste",
             data={"changes": json.dumps({"idx": 0})},
         )
         assert response.status_code == 200
+        assert state.current_nested_items["studies"] == before
 
     def test_cell_edit_ignores_file_uploads(self, client_with_studies):
         """A file part under a valid field name must not become the value."""
@@ -448,3 +456,4 @@ class TestAllTableRoutesGateTheirInput:
         state = client_with_studies.app.state.ui_state
         item = state.current_nested_items["studies"][0]
         assert isinstance(item["title"], str), f"stored {type(item['title'])}"
+        assert "evil" not in item["title"]
