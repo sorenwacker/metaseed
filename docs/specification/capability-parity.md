@@ -132,6 +132,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 |---|---|
 | `POST /reset` | Clears the browser session's in-memory state. The CLI holds no session: each command names the dataset it acts on. |
 | `POST /api/datasets/load` | Loads a dataset into the browser session, for the same reason. `dataset show` reads a dataset out without one. |
+| `POST /spec-builder/repair/{profile}/{version}` | Writes a corrected text into a stored specification file the current rules refuse. At the command line that file is edited in place, and `spec validate` names what is wrong with it. |
 | `POST /spec-builder/reset` | Discards the Spec Builder draft held in the browser session; a CLI command names the specification file it acts on. |
 | `GET /docs`, `GET /docs/oauth2-redirect`, `GET /redoc`, `GET /openapi.json` | FastAPI's own API documentation, not a metaseed capability. |
 

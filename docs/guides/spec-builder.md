@@ -288,6 +288,14 @@ Specs are saved to:
 - Linux/macOS: `~/.local/share/metaseed/specs/`
 - Windows: `%LOCALAPPDATA%/metaseed/specs/`
 
+### A specification the current rules refuse
+
+A rule added to the specification format in a newer metaseed applies to every specification saved before it. One that breaks the rule no longer loads: since 0.69.0, for example, a `list` field with a `pattern` must say its item type (`items: string`), because the pattern applies to each item. Such a specification still appears under "Your Specifications", and opening it shows a **Repair** page instead of the editor. The page names what is wrong and holds the stored file's text; correct the entries it names and click **Save repaired specification**. The text is checked against the current rules first and written to the file only when it passes; the editor then opens it. A text that still fails is not written, and the page names the next problem.
+
+A dataset built on such a specification cannot be opened either. Opening it shows the datasets list with a notice naming the specification and its problem, and a **Repair** button that opens the same page.
+
+The Repair page edits only your own specifications, under the specs folder below. At the command line, edit the file itself; `metaseed spec validate <file>` names what is wrong.
+
 ### Export
 
 Click **Export** to download the specification as a YAML file, or **LinkML** to download it as a LinkML schema, the format the shipped profiles are stored in and LinkML's generators read (see [LinkML](../architecture/linkml.md)). **Import YAML** on the start page reads either file: a LinkML schema written by metaseed comes back as the same specification. **Docs MD** and **Docs XLSX** download its documentation: every entity in containment order with its fields, descriptions, constraints and examples, as described under [Specification Documentation](spec-merge.md#specification-documentation).
