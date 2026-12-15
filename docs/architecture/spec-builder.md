@@ -14,6 +14,8 @@ thin adapters over `SpecBuilder`. This mirrors the extraction agent's separation
 (see [Metadata Extraction Agent](metadata-agent.md)) and ensures the two
 interfaces cannot drift apart, because they execute the same code.
 
+An interface never edits the `ProfileSpec` itself: no attribute assignment, no `del`, no `append` on the spec, an entity, a field or a rule. Pydantic does not validate an assignment, so an edit made that way skips the validators and the checks `SpecBuilder` runs. Until #717 the web UI's field, rule, entity, metadata and root-entity edits did exactly that: a field renamed onto a sibling's name, a second `is_identifier`, an unknown `isa_tag` or a rule renamed onto another rule's name were reported as saved and refused only when the draft was saved or loaded, and an unknown root entity was ignored while the form said "saved". `tests/test_ui/test_spec_edits_go_through_the_builder.py` fails when a route under `ui/spec_builder/` assigns to, deletes from or appends to anything but its own `SpecBuilderState`.
+
 ## Motivation
 
 Before this module, two pieces of authoring logic were embedded in the UI route
@@ -75,12 +77,19 @@ mutations are defined.
 | Group | Methods |
 |-------|---------|
 | Profile | `set_metadata(**fields)`, `set_root_entity(name)` |
-| Entities | `add_entity(name, *, description="", ontology_term=None)`, `update_entity(name, **fields)`, `rename_entity(old, new)`, `delete_entity(name)` |
+| Entities | `add_entity(name, *, description="", ontology_term=None)`, `update_entity(name, *, description=None, ontology_term=None, seek_role=...)`, `rename_entity(old, new)`, `delete_entity(name)` |
 | Fields | `add_field(entity, name, type, **fields)`, `update_field(entity, field_name, **fields)`, `update_field_constraints(entity, field_name, *, clear=(), **values)`, `delete_field(entity, field_name)`, `move_field(entity, field_name, direction)` |
 | Rules | `add_rule(name, **fields)`, `update_rule(rule_name, **fields)`, `delete_rule(rule_name)` |
 | Output | `to_yaml()`, `validate()`, `warnings()` |
 
-`rename_entity` performs the reference cascade. `add_field` performs auto
+Each operation refuses what would leave the draft unable to address what it holds, with a `ValueError` the interfaces show as the reason:
+
+- `update_field` and `update_rule` refuse a `name` that is malformed (fields) or empty (rules), or that another field of the entity or another rule already has. `add_field` and `add_rule` refuse the same.
+- `update_field` rebuilds the field through `FieldSpec` and re-validates the entity, so a field validator (`isa_tag`, `pattern`), a field model check (a pattern on a non-text list) and the entity's single `is_identifier` / `is_label` hold. `update_field_constraints` goes through it.
+- `set_root_entity` refuses a name that is not an entity; an empty name clears the root, as `delete_entity` does for the root it deletes.
+- `update_entity` sets `description`, `ontology_term` (empty clears it) and the SEEK `seek_role`, keeping the rest of the entity's `seek` block.
+
+`rename_entity` performs the reference cascade, and renaming a field through `update_field` rewrites every `Entity.field` reference to it (`reference`, `parent_ref`, rule `reference`). `add_field` performs auto
 back-reference creation when the new field is nested (`type` is `list` or
 `entity` and `items` names an existing entity). Both behaviors are identical to
 the pre-extraction UI behavior.
