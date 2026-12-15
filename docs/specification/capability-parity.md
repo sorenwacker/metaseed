@@ -22,7 +22,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | Show a dataset's contents | `dataset show` | `load_dataset` | `GET /dataset/{name}/edit` |
 | Show a dataset's profile and counts | `dataset info` | `get_dataset_info` | — |
 | Create an empty dataset | `dataset create` | `create_dataset` | `POST /api/datasets/save`, `POST /new-dataset` |
-| Write entities into a dataset | `dataset import` | `save_dataset` | `POST /import` |
+| Write entities into a dataset | `dataset import` | `save_dataset` | `POST /dataset/<name>/import` (replaces the open dataset's records), `POST /import` (a dataset file as a new dataset) |
 | Delete a dataset | `dataset delete` | `delete_dataset` | `DELETE /api/datasets/{name}` |
 | Validate a dataset | `dataset validate` | `validate_dataset` | `GET /api/validate` |
 | Check that links between entities are complete | `dataset validate-links` | `validate_relationships` | — |
