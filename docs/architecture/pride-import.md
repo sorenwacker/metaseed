@@ -165,15 +165,18 @@ host render two buttons for one deliverable.
 ```python
 from metaseed.pride import validate_cv
 
-issues = validate_cv(client)   # [] when every CV accession resolves
+issues = validate_cv(client)   # [] when every CV accession was checked and resolves
 ```
 
 `validate_cv` collects the dataset's controlled-vocabulary accessions —
 instrument and modification `cv_accession`, sample `tissue_accession`, and
 custom-attribute `cv_accession` — and resolves each against OLS4 via the shared
 `OntologyService`, returning a `ValidationError` (rule `cv_compliance`) per
-accession that does not exist. A transient OLS4 outage fails open (nothing
-flagged). Pass `service=` to inject a stub in tests.
+accession that does not exist. An accession that could not be checked, because
+the ontology service did not answer, is reported too, as kind `not_checked`
+(rule `cv_compliance_not_checked`), which does not block
+([From verdict to finding](term-sources.md#from-verdict-to-finding)). Pass
+`service=` to inject a stub in tests.
 
 ## PX submission structure
 
