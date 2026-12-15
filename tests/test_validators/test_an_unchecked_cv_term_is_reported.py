@@ -85,7 +85,10 @@ def test_only_one_function_turns_a_verdict_into_a_finding() -> None:
         for root in roots
         for path in sorted(root.rglob("*.py"))
         if path != allowed
-        and (".is_problem" in path.read_text() or "NOT_CHECKED" in path.read_text())
+        and (
+            ".is_problem" in path.read_text()
+            or "Outcome.NOT_CHECKED" in path.read_text()
+        )
     ]
 
     assert not offenders, (

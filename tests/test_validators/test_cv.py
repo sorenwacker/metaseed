@@ -71,9 +71,13 @@ def test_free_text_is_not_flagged():
     assert errors == []
 
 
-def test_outage_fails_open():
-    errors = validate_cv_terms([("a", "MS:9999999")], service=_FakeService(outage=True))
-    assert errors == []
+def test_an_outage_is_reported_as_not_checked():
+    findings = validate_cv_terms(
+        [("a", "MS:9999999")], service=_FakeService(outage=True)
+    )
+    assert [(f.field, f.rule, f.blocks) for f in findings] == [
+        ("a", "cv_compliance_not_checked", False)
+    ]
 
 
 @pytest.mark.network

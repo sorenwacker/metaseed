@@ -75,6 +75,11 @@ class Kind(StrEnum):
 
     VALUE = "value"
     COMPLETENESS = "completeness"
+    #: A third claim, about the check rather than the data: the value could
+    #: not be checked, because the service that would know did not answer. It
+    #: says how much went unverified, and an outage elsewhere does not make the
+    #: data wrong (#702).
+    NOT_CHECKED = "not_checked"
 
 
 @dataclass
