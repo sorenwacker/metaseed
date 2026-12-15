@@ -8,13 +8,14 @@ application offering an Excel import reads a workbook identically.
 The write half is `metaseed.workbook`, in the core: `build_workbook_from_facade` builds the workbook of the dataset a facade holds, and `workbook_bytes` returns its file. It sits below the web app so the command line writes the same file (`metaseed dataset export -f xlsx`, `metaseed example -o out.xlsx`) without loading FastAPI (ADR 004, #665); `metaseed.ui.services.export` reads the web session for it. The read half is `metaseed.ui.services.import_excel`.
 
 ```python
+from metaseed.ui.dataset_manager import DatasetManagerFactory
 from metaseed.ui.datasets import import_payload
 from metaseed.ui.services.export import export_to_bytes
 from metaseed.ui.services.import_excel import workbook_to_payload
 
 raw = export_to_bytes(state).getvalue()
 payload = workbook_to_payload(raw, profile="miappe", version="1.1", facade=facade)
-import_payload(state, payload)
+import_payload(DatasetManagerFactory().get_manager(state), payload)
 ```
 
 ## What the export writes

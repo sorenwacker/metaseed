@@ -274,6 +274,4 @@ FilesystemDatasetRepository stores datasets as JSON. A save writes to a temporar
 
 The dataset repository follows the same repository-layer principles documented
 for the [entity repository](entity-repository.md#design-principles): dependency
-injection, interface segregation, single responsibility, and open/closed. In
-addition, the `metaseed.ui.datasets` module preserves a backward-compatible
-function API that delegates to `DatasetManager` internally.
+injection, interface segregation, single responsibility, and open/closed.
