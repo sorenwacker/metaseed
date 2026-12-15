@@ -295,11 +295,12 @@ def register_import_routes(
         ``PK``, which no JSON document can.
         """
         state = get_state()
-        if get_current_dataset_name(state) != name:
+        open_dataset = get_current_dataset_name(state)
+        if open_dataset is None or open_dataset != name:
             # A page left open on another dataset would write into this one.
             raise HTTPException(
                 status_code=409,
-                detail=f"{name} is not the open dataset; reload the page.",
+                detail="That is not the open dataset; reload the page.",
             )
         raw = await file.read()
         try:
@@ -315,7 +316,8 @@ def register_import_routes(
                 )
             else:
                 payload = read_dataset_file(raw)
-            info = import_file_into_dataset(state, name, payload)
+            # The session's own name from here on: the one in the URL was only compared.
+            info = import_file_into_dataset(state, open_dataset, payload)
         except ValueError as exc:
             return _import_notification(
                 request, templates, "error", f"Import failed: {exc}"
@@ -324,7 +326,7 @@ def register_import_routes(
             request,
             templates,
             "success",
-            f"Imported {info['entity_count']} entities into {name}",
+            f"Imported {info['entity_count']} entities into {open_dataset}",
         )
         # The records live outside the swapped fragment, so the page reloads.
         response.headers["HX-Trigger"] = "refreshPage"
