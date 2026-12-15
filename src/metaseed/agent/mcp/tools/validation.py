@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING
 
 from metaseed.agent.core import ExtractionContext
+from metaseed.agent.mcp.ui_session import ui_datasets
 from metaseed.specs.loader import SpecLoadError
 from metaseed.utils.json import DateAwareEncoder
 
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
 
     from metaseed.agent.mcp.context import ResolveContext
     from metaseed.agent.mcp.ui_session import AppState, TreeNode
+    from metaseed.api.schema import ValidationIssue
 
 
 def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
@@ -113,7 +115,11 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
             # What the one validator reports for this record, references
             # included: checked alone, a record cannot see that the record it
             # names does not exist (#710).
-            errors = _issues_by_record(state).get(node.id, [])
+            errors = _issues_by_record(
+                ui_datasets.validate_open_dataset(
+                    state, resolve_context().term_source
+                ).issues
+            ).get(node.id, [])
 
             return json.dumps(
                 {
@@ -140,7 +146,10 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
         state = current_state()
 
         try:
-            by_record = _issues_by_record(state)
+            checked = ui_datasets.validate_open_dataset(
+                state, resolve_context().term_source
+            )
+            by_record = _issues_by_record(checked.issues)
             results = [
                 {
                     "id": node.id,
@@ -166,6 +175,17 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
                     "invalid": sum(1 for r in results if not r["valid"]),
                     "results": results,
                     "dataset_errors": dataset_errors,
+                    # What could not be checked, such as a term while its
+                    # source was down: not counted against a record.
+                    "not_checked": [
+                        {
+                            "id": warning.entity_id,
+                            "field": warning.field,
+                            "message": warning.message,
+                            "rule": warning.rule,
+                        }
+                        for warning in checked.warnings
+                    ],
                 },
                 indent=2,
                 cls=DateAwareEncoder,
@@ -288,20 +308,18 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
             return json.dumps({"error": str(e)})
 
 
-def _issues_by_record(state: AppState) -> dict[str, list[dict[str, str]]]:
-    """What the one validator reports on the session's dataset, by record.
+def _issues_by_record(issues: list[ValidationIssue]) -> dict[str, list[dict[str, str]]]:
+    """The one validator's issues on the session's dataset, by record.
 
-    ``validate_open_dataset``: ``MetaseedClient.validate()`` on the session's
-    facade -- the per-entity checks against its own spec, then references,
-    declared uniqueness and reference cycles
+    From ``validate_open_dataset``: ``MetaseedClient.validate()`` on the
+    session's facade -- the per-entity checks against its own spec, ontology
+    terms included, then references, declared uniqueness and reference cycles
     (docs/specification/system-specification.md). The same call the Validate
     button makes, through the one module that wraps a facade (ADR 008). An
     issue that names no record is listed under the empty key.
     """
-    from metaseed.agent.mcp.ui_session import ui_datasets
-
     grouped: dict[str, list[dict[str, str]]] = {}
-    for issue in ui_datasets.validate_open_dataset(state).issues:
+    for issue in issues:
         grouped.setdefault(issue.entity_id or "", []).append(
             {
                 "field": issue.field,

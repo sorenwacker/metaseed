@@ -271,6 +271,11 @@ def validate(
 class EntityChecks:
     """The per-entity checks of one validation run, set up once per type.
 
+    The checks every validator runs on one record: the Pydantic constraints,
+    the profile's rules and, given a term source, the ontology terms. Both
+    ``MetaseedClient.validate()`` and ``metaseed check`` (``DatasetValidator``)
+    run them through this class, so the two cannot disagree on a record.
+
     Each entity type's spec, Pydantic constraint model and rule engine depend
     on the type alone, and none keeps state between records, so a run that
     validates many records builds each once. Built per run, never kept: a
@@ -282,6 +287,9 @@ class EntityChecks:
         profile: str = "miappe",
         version: str = "1.2",
         profile_spec: Any = None,
+        *,
+        term_source: Any = None,
+        origin: str = "the supplied spec",
     ) -> None:
         """Set up checks against a profile, by name or as a supplied spec.
 
@@ -290,10 +298,16 @@ class EntityChecks:
             version: Profile version.
             profile_spec: The profile spec carrying the validation rules, when
                 the caller holds it; then nothing is resolved by name for rules.
+            term_source: Where to look up the values of ``ontology_term``
+                fields. ``None`` checks no terms: a lookup may need a network,
+                so the caller that composes a validation run decides.
+            origin: How the rules' messages name a supplied profile.
         """
         self._profile = profile
         self._version = version
         self._profile_spec = profile_spec
+        self._term_source = term_source
+        self._origin = origin
         self._per_type: dict[str, tuple[Any, Any, Any] | ValidationError] = {}
 
     def _set_up(self: Self, entity_type: str, entity_spec: Any) -> Any:
@@ -319,11 +333,14 @@ class EntityChecks:
             from metaseed.validators.engine import build_engine_for_entity
 
             engine = build_engine_for_entity(
-                entity_type, entity_spec, self._profile_spec
+                entity_type,
+                entity_spec,
+                self._profile_spec,
+                origin=self._origin,
             )
         return entity_spec, create_model_from_spec(entity_spec), engine
 
-    def errors(
+    def findings(
         self: Self, data: dict[str, Any], entity_type: str, entity_spec: Any = None
     ) -> list[ValidationError]:
         """Validate one record of ``entity_type``.
@@ -334,7 +351,10 @@ class EntityChecks:
             entity_spec: The entity's spec, when the caller already holds it.
 
         Returns:
-            List of validation errors. Empty if validation passes.
+            The record's errors, and the ontology terms no source could be
+            asked about, marked ``Kind.NOT_CHECKED``: not a fault in the data,
+            so a caller reports them apart from the errors. Empty if the
+            record passes.
         """
         if entity_type not in self._per_type:
             self._per_type[entity_type] = self._set_up(entity_type, entity_spec)
@@ -342,9 +362,29 @@ class EntityChecks:
         if isinstance(set_up, ValidationError):
             return [set_up]
         spec, model, engine = set_up
-        errors = _pydantic_constraint_errors(data, spec, entity_type, model)
-        errors.extend(engine.validate(data))
-        return errors
+        found = _pydantic_constraint_errors(data, spec, entity_type, model)
+        found.extend(engine.validate(data))
+        if self._term_source is not None:
+            found.extend(self._term_findings(data, spec))
+        return found
+
+    def _term_findings(
+        self: Self, data: dict[str, Any], spec: Any
+    ) -> list[ValidationError]:
+        """The ontology-term values of ``data`` no source knows or could ask (#215)."""
+        from metaseed.services.term_check import check_entity_terms
+        from metaseed.validators.term_finding import term_finding
+
+        found = []
+        for field_name, verdict in check_entity_terms(
+            spec.fields, data, self._term_source
+        ).items():
+            finding = term_finding(
+                field_name, data.get(field_name), verdict, rule="ontology_term"
+            )
+            if finding is not None:
+                found.append(finding)
+        return found
 
 
 def validate_entity(
@@ -386,7 +426,7 @@ def validate_entity(
         ...     version="1.2",
         ... )
     """
-    return EntityChecks(profile, version, profile_spec).errors(
+    return EntityChecks(profile, version, profile_spec).findings(
         data, entity_type, entity_spec
     )
 

@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from metaseed.api.schema import ValidationResult
+    from metaseed.services.term_check import TermSource
 
     from .dataset_manager import DatasetManager
     from .state import AppState
@@ -326,15 +327,25 @@ def set_current_dataset_name(state: AppState, name: str | None) -> None:
     state._current_dataset = name
 
 
-def validate_open_dataset(state: AppState) -> ValidationResult:
+def validate_open_dataset(state: AppState, term_source: TermSource) -> ValidationResult:
     """What the one validator reports on the dataset open in ``state``.
 
     ``MetaseedClient.validate()``: the per-entity checks against the facade's
-    own spec, then references, declared uniqueness and reference cycles
-    (docs/specification/system-specification.md). The web UI still holds a
-    facade rather than a client (ADR 008, step 3), so it is wrapped here, in
-    the one module that already does, and nowhere else.
+    own spec, ontology terms included, then references, declared uniqueness
+    and reference cycles (docs/specification/system-specification.md). The web
+    UI still holds a facade rather than a client (ADR 008, step 3), so it is
+    wrapped here, in the one module that already does, and nowhere else.
+
+    Args:
+        state: The session whose open dataset is validated.
+        term_source: The term sources the host was composed with, which the
+            ontology-term check asks.
+
+    Returns:
+        The issues, and what could not be checked as warnings.
     """
     from metaseed.api.client import MetaseedClient
 
-    return MetaseedClient.from_facade(state.get_or_create_facade()).validate()
+    return MetaseedClient.from_facade(state.get_or_create_facade()).validate(
+        term_source
+    )

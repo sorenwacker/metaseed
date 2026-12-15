@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 # A passing test must have executed one of its asserts (docs/development/testing.md).
-pytest_plugins = ["tests.executed_asserts"]
+pytest_plugins = ["tests.executed_asserts", "tests.test_ui.browser_page"]
 
 _real_connect = socket.socket.connect
 _LOOPBACK = {"127.0.0.1", "::1", "localhost", ""}

@@ -342,7 +342,11 @@ if result.valid:
 else:
     for issue in result.issues:
         print(f"{issue.field}: {issue.message} (rule: {issue.rule})")
+for warning in result.warnings:
+    print(f"not checked: {warning.field}: {warning.message}")
 ```
+
+A value in an `ontology_term` field is looked up through the configured term sources. A term no source knows is an issue; a term that could not be looked up, because a source is down, is a warning, and does not make the result invalid.
 
 Children are stored as separate nodes under their parent, so a parent's own nested list is empty even when it has children. Validation therefore puts each child back into the parent field that holds it before judging the parent, and a list-cardinality rule (for example "a Run must have at least one file") counts the children in the tree. This is one function, `metaseed.facade.children.data_with_children`, used wherever a dataset is validated: `client.validate()`, the MCP `validate_dataset` tool and the web application's validation.
 
@@ -519,8 +523,9 @@ schema.identifier_field  # The identifying field, or None
 Result of validation:
 
 ```python
-result.valid        # Boolean
+result.valid        # Boolean: no issues; warnings do not count
 result.issues       # List of ValidationIssue
+result.warnings     # List of ValidationIssue: what could not be checked
 result.error_count  # Number of issues
 bool(result)        # True if valid
 result.get_field_errors("field")  # Filter issues by field

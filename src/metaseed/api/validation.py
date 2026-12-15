@@ -13,6 +13,7 @@ from metaseed.api.schema import ValidationIssue, ValidationResult
 
 if TYPE_CHECKING:
     from metaseed.engine import EntityGraph
+    from metaseed.services.term_check import TermSource
 
 
 class ValidationMixin(InstanceDataMixin):
@@ -93,20 +94,40 @@ class ValidationMixin(InstanceDataMixin):
             return {}
         return {"entity_spec": entity_spec, "profile_spec": profile_spec}
 
-    def validate(self: Self) -> ValidationResult:
+    def validate(self: Self, term_source: TermSource | None = None) -> ValidationResult:
         """Validate all entities.
 
-        Runs validation on all entities in the store.
+        Runs the checks ``metaseed check`` runs on every entity in the store:
+        constraints, the profile's rules, ontology terms, then references,
+        declared uniqueness and reference cycles.
+
+        Args:
+            term_source: Where to look up ontology terms. ``None`` uses the
+                process's configured sources (``get_term_source()``), which
+                for OLS means a network request per term not yet cached; an
+                application passes the sources it was composed with.
 
         Returns:
-            ValidationResult with any issues found.
+            ValidationResult with any issues found, and the terms no source
+            could be asked about as warnings.
         """
         from metaseed.validators.api import EntityChecks
+        from metaseed.validators.base import Kind
+
+        if term_source is None:
+            from metaseed.services.terms import get_term_source
+
+            # A library entry point: with nothing composed, the configured sources.
+            term_source = get_term_source()
 
         all_issues: list[ValidationIssue] = []
+        warnings: list[ValidationIssue] = []
         # One set-up per entity type for the whole run, not one per node.
         checks = EntityChecks(
-            self._graph.profile, self._graph.version, self._graph.profile_spec
+            self._graph.profile,
+            self._graph.version,
+            self._graph.profile_spec,
+            term_source=term_source,
         )
 
         def validate_node(node: Any) -> None:
@@ -115,22 +136,22 @@ class ValidationMixin(InstanceDataMixin):
             # with skip_validation) still has required fields to report —
             # skipping it made validate() call an entity valid that
             # validate_entity() on the same node calls invalid.
-            errors = checks.errors(
+            for finding in checks.findings(
                 data,
                 node.entity_type,
                 self._supplied_specs(node.entity_type).get("entity_spec"),
-            )
-
-            all_issues.extend(
-                ValidationIssue(
-                    field=err.field,
-                    message=err.message,
-                    rule=err.rule,
+            ):
+                issue = ValidationIssue(
+                    field=finding.field,
+                    message=finding.message,
+                    rule=finding.rule,
                     entity_id=node.id,
-                    kind=err.kind.value,
+                    kind=finding.kind.value,
                 )
-                for err in errors
-            )
+                if finding.kind is Kind.NOT_CHECKED:
+                    warnings.append(issue)
+                else:
+                    all_issues.append(issue)
 
             # Always descend; an empty node must not hide its subtree.
             for child in node.children:
@@ -158,22 +179,29 @@ class ValidationMixin(InstanceDataMixin):
                 (self._nested_document(root), to_snake_case(root.entity_type))
                 for root in roots
             ]
-            all_issues.extend(
-                ValidationIssue(
-                    # Bare name, as every other issue: the record is named
-                    # by entity_id, not encoded into the field path.
-                    field=err.field.rsplit(".", 1)[-1],
-                    message=err.message,
-                    rule=err.rule,
-                    entity_id=err.entity_id,
-                    kind=err.kind.value,
+            dataset_level = validator.validate_records(records)
+            for found, into in (
+                (dataset_level.errors, all_issues),
+                # References to records outside the dataset, which nothing here
+                # can resolve: said, not counted against the data.
+                (dataset_level.warnings, warnings),
+            ):
+                into.extend(
+                    ValidationIssue(
+                        # Bare name, as every other issue: the record is named
+                        # by entity_id, not encoded into the field path.
+                        field=err.field.rsplit(".", 1)[-1],
+                        message=err.message,
+                        rule=err.rule,
+                        entity_id=err.entity_id,
+                        kind=err.kind.value,
+                    )
+                    for err in found
                 )
-                for err in validator.validate_records(records).errors
-            )
 
         if all_issues:
-            return ValidationResult.failure(all_issues)
-        return ValidationResult.success()
+            return ValidationResult.failure(all_issues, warnings)
+        return ValidationResult.success(warnings)
 
     def validate_entity(self: Self, entity_id: str) -> ValidationResult:
         """Validate a specific entity.

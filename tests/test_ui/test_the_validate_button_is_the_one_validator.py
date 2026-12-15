@@ -101,3 +101,53 @@ def test_a_facade_over_a_supplied_spec_is_checked_against_that_spec() -> None:
 
     assert not [m for ms in supplied.values() for m in ms if "Unknown entity" in m]
     assert supplied == by_name
+
+
+class _Down:
+    """A term source nobody can reach."""
+
+    def get_term_sync(self, term_id):
+        from metaseed.services.term_check import TermSourceUnavailableError
+
+        raise TermSourceUnavailableError("term endpoint unreachable")
+
+    def has_ontology_sync(self, ontology_id):
+        from metaseed.services.term_check import TermSourceUnavailableError
+
+        raise TermSourceUnavailableError("term endpoint unreachable")
+
+
+def _investigation_with_a_trait(state: AppState) -> None:
+    inv = state.add_node(
+        "Investigation", {"unique_id": "INV-1", "title": "T"}, skip_validation=True
+    )
+    study = state.add_node(
+        "Study",
+        {"unique_id": "STU-1", "title": "S"},
+        parent_id=inv.id,
+        skip_validation=True,
+    )
+    state.add_node(
+        "ObservedVariable",
+        {"unique_id": "VAR-1", "trait_accession_number": "TO:0000207"},
+        parent_id=study.id,
+        skip_validation=True,
+    )
+
+
+def test_the_button_lists_a_term_it_could_not_look_up_as_not_checked(
+    term_sources,
+) -> None:
+    """An outage is said, not hidden and not counted against the record."""
+    term_sources(_Down())
+
+    report = _validate(ProfileFacade("miappe", "1.2"), _investigation_with_a_trait)
+
+    assert [
+        (w["entity_type"], w["label"], w["field"]) for w in report["not_checked"]
+    ] == [("ObservedVariable", "VAR-1", "trait_accession_number")]
+    assert "could not be checked" in report["not_checked"][0]["message"]
+    variable = next(
+        r for r in report["results"] if r["entity_type"] == "ObservedVariable"
+    )
+    assert all(e["field"] != "trait_accession_number" for e in variable["errors"])

@@ -186,3 +186,78 @@ def test_per_entity_issues_still_name_their_node() -> None:
     for issue in client.validate().issues:
         assert issue.entity_id is not None, issue
     assert inv.id in {i.entity_id for i in client.validate().issues}
+
+
+class _CarriesTo:
+    """Carries the TO ontology and none of the terms asked about."""
+
+    def get_term_sync(self, term_id):
+        return None
+
+    def has_ontology_sync(self, ontology_id):
+        return ontology_id.lower() == "to"
+
+
+class _Down:
+    """A term source nobody can reach."""
+
+    def get_term_sync(self, term_id):
+        from metaseed.services.term_check import TermSourceUnavailableError
+
+        raise TermSourceUnavailableError("term endpoint unreachable")
+
+    def has_ontology_sync(self, ontology_id):
+        from metaseed.services.term_check import TermSourceUnavailableError
+
+        raise TermSourceUnavailableError("term endpoint unreachable")
+
+
+def _with_a_trait(client: MetaseedClient, term: str = "TO:9999999"):
+    _inv, study = _investigation(client)
+    return client.create_entity(
+        "ObservedVariable",
+        {"unique_id": "VAR-1", "name": "plant height", "trait_accession_number": term},
+        parent_id=study.id,
+        skip_validation=True,
+    )
+
+
+def _check(client: MetaseedClient, tmp_path: Path) -> list[tuple[str, str]]:
+    """What ``metaseed check`` reports on the same records, as (field, rule)."""
+    path = tmp_path / "dataset.yaml"
+    (root,) = client._graph.get_roots()
+    path.write_text(yaml.safe_dump(client._nested_document(root)))
+    result = DatasetValidator("miappe", "1.2").validate_file(path)
+    return [(e.field.rsplit(".", 1)[-1], e.rule) for e in result.errors]
+
+
+def test_validate_reports_a_term_no_source_knows_as_check_does(
+    term_sources, tmp_path
+) -> None:
+    """``check`` reported TO:9999999; ``validate()``, and so the Validate
+    button and ``datasets validate``, called the same record valid."""
+    term_sources(_CarriesTo())
+    client = MetaseedClient("miappe", "1.2")
+    variable = _with_a_trait(client)
+
+    found = [
+        (i.entity_id, i.field)
+        for i in client.validate().issues
+        if i.rule == "ontology_term"
+    ]
+
+    assert ("trait_accession_number", "ontology_term") in _check(client, tmp_path)
+    assert found == [(variable.id, "trait_accession_number")]
+
+
+def test_a_term_nobody_could_look_up_is_a_warning_not_an_issue(term_sources) -> None:
+    term_sources(_Down())
+    client = MetaseedClient("miappe", "1.2")
+    variable = _with_a_trait(client)
+
+    result = client.validate()
+
+    assert not [i for i in result.issues if i.rule == "ontology_term"]
+    assert [(w.entity_id, w.field, w.kind) for w in result.warnings] == [
+        (variable.id, "trait_accession_number", "not_checked")
+    ]

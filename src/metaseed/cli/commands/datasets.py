@@ -262,6 +262,17 @@ def validate_dataset(name: Annotated[str, typer.Argument(help="Dataset name")]) 
                 }
                 for issue in result.issues
             ],
+            # What could not be checked, such as a term while its source was
+            # down: reported, and not a reason to fail.
+            "not_checked": [
+                {
+                    "entity_id": warning.entity_id,
+                    "field": warning.field,
+                    "message": warning.message,
+                    "rule": warning.rule,
+                }
+                for warning in result.warnings
+            ],
         }
     )
     if not result.valid:

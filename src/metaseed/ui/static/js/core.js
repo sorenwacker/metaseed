@@ -140,6 +140,19 @@ function validateDataset() {
                 html += '<div class="validation-success" data-testid="validation-success">All entities are valid!</div>';
             }
 
+            // What no source could be asked about: said, so a pass is not
+            // read as "every term checked", and not counted as invalid.
+            var notChecked = data.not_checked || [];
+            if (notChecked.length > 0) {
+                html += '<div class="hub-status status-block-warning" data-testid="validation-not-checked">';
+                html += '<strong>Not checked (' + escapeHtml(notChecked.length) + ')</strong><ul>';
+                notChecked.forEach(function(w) {
+                    html += '<li>' + escapeHtml(w.entity_type) + ' ' + escapeHtml(w.label)
+                        + ', <code>' + escapeHtml(w.field) + '</code>: ' + escapeHtml(w.message) + '</li>';
+                });
+                html += '</ul></div>';
+            }
+
             results.innerHTML = html;
             panel.classList.remove('hidden');
         })
