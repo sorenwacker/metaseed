@@ -248,12 +248,28 @@ class TermRouter:
 
         Raises:
             LookupError: If no configured source can list ontologies.
+            TermSourceUnavailableError: If that source failed, whatever it
+                raised: a listing nobody could get is "not checked", as a
+                lookup or a search nobody could make is (#704).
         """
         for source in self.sources:
             lister = getattr(source, "list_ontologies_sync", None)
-            if lister is not None:
+            if lister is None:
+                continue
+            try:
                 listed: list[dict[str, Any]] = lister(limit=limit)
-                return listed
+            except TermSourceUnavailableError:
+                raise
+            except Exception as exc:
+                logger.warning(
+                    "term source %s failed listing ontologies",
+                    type(source).__name__,
+                    exc_info=True,
+                )
+                raise TermSourceUnavailableError(
+                    f"{type(source).__name__} could not list ontologies: {exc}"
+                ) from exc
+            return listed
         raise LookupError("No configured term source can list ontologies")
 
     def capabilities(self) -> SourceCapabilities:

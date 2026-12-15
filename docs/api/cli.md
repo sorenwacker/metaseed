@@ -107,7 +107,9 @@ When the profile's adapter registers `validate` actions, they run after the
 entity validation: `--profile pride` also applies the ProteomeXchange
 submission rules (mandatory MTD fields, RAW/RESULT/SEARCH file mapping) and
 resolves CV terms; `--profile metabolights` resolves its CV terms. Their
-findings count toward the exit code like any other validation error.
+findings count toward the exit code like any other validation error, except a
+CV term the ontology service could not be asked about: it is listed under "Not
+checked" and does not fail the command.
 
 The file holds one entity as a mapping of field names. A file that is not valid YAML, is not a mapping, or names an entity type the profile does not define exits with code 2 (input error).
 

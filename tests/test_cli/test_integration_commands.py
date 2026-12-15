@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 
 import metaseed.cli.commands.hub as hub_commands
 from metaseed.cli import app
+from metaseed.cli.output import ExitCode
 from metaseed.repositories.dataset_repository import DatasetData
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
 from metaseed.settings import Settings
@@ -391,16 +392,15 @@ class TestOntologyCommands:
         assert json.loads(result.stdout)[0]["label"] == "rosette growth"
 
     def test_a_service_that_does_not_answer_is_not_checked_rather_than_failed(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, term_sources
     ) -> None:
         class _Source:
             def list_ontologies_sync(self, limit: int = 50) -> list[dict[str, str]]:
                 raise RuntimeError("the service did not answer")
 
-        source = _Source()
-        monkeypatch.setattr("metaseed.services.terms.get_term_source", lambda: source)
+        term_sources(_Source())
         result = runner.invoke(app, ["ontology", "list"])
-        assert result.exit_code == 0, (
-            "someone else's downtime is not the user's failure"
-        )
-        assert json.loads(result.stdout)["checked"] is False
+        # Someone else's downtime is not the user's failure: exit 4, which
+        # says nothing about the input, as every lookup command does (#704).
+        assert result.exit_code == ExitCode.UNAVAILABLE, result.output
+        assert "Ontologies not listed" in result.output

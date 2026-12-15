@@ -7,14 +7,42 @@ they find: local vocabularies first, then the configured lookup service.
 
 from __future__ import annotations
 
-from typing import Annotated
+from contextlib import contextmanager
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
 from metaseed.cli.output import ExitCode, echo_error
 from metaseed.cli.workspace import emit, open_dataset
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
 app = typer.Typer(name="ontology", no_args_is_help=True, help="Ontology terms.")
+
+
+@contextmanager
+def _asking_the_sources(not_answered: str) -> Iterator[None]:
+    """The one rule for what a term-source failure means to a script (#704).
+
+    No source could be asked: exit 4, which says nothing about the input. No
+    source can answer this kind of question at all: exit 3, the configuration.
+    Anything else is a fault in metaseed or a plugin, not in what the user
+    typed, so it is not caught and read as bad input.
+
+    Args:
+        not_answered: What to call an outage, e.g. ``"Not searched"``.
+    """
+    from metaseed.services.term_check import TermSourceUnavailableError
+
+    try:
+        yield
+    except TermSourceUnavailableError as exc:
+        echo_error(f"{not_answered}: {exc}")
+        raise typer.Exit(ExitCode.UNAVAILABLE) from exc
+    except LookupError as exc:
+        echo_error(str(exc))
+        raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
 
 
 @app.command("search")
@@ -28,17 +56,10 @@ def search(
     ] = 10,
 ) -> None:
     """Search the ontologies for a term."""
-    from metaseed.services.term_check import TermSourceUnavailableError
     from metaseed.services.terms import get_term_source
 
-    try:
+    with _asking_the_sources("Not searched"):
         results = get_term_source().search_sync(query, ontology=ontology, limit=limit)
-    except TermSourceUnavailableError as exc:
-        echo_error(f"Not searched: {exc}")
-        raise typer.Exit(ExitCode.UNAVAILABLE) from exc
-    except Exception as exc:
-        echo_error(f"Search for '{query}' failed: {exc}")
-        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     emit([term.__dict__ if hasattr(term, "__dict__") else term for term in results])
 
 
@@ -49,11 +70,8 @@ def term(
     """Look one term up by its identifier."""
     from metaseed.services.terms import get_term_source
 
-    try:
+    with _asking_the_sources(f"'{term_id}' not checked"):
         found = get_term_source().get_term_sync(term_id)
-    except Exception as exc:
-        echo_error(f"Lookup of '{term_id}' failed: {exc}")
-        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     if found is None:
         echo_error(f"No term '{term_id}'.")
         raise typer.Exit(ExitCode.INPUT_ERROR)
@@ -71,17 +89,10 @@ def suggest(
     ] = 5,
 ) -> None:
     """Suggest terms for a free-text value."""
-    from metaseed.services.term_check import TermSourceUnavailableError
     from metaseed.services.terms import get_term_source
 
-    try:
+    with _asking_the_sources("Not searched"):
         results = get_term_source().search_sync(text, ontology=ontology, limit=limit)
-    except TermSourceUnavailableError as exc:
-        echo_error(f"Not searched: {exc}")
-        raise typer.Exit(ExitCode.UNAVAILABLE) from exc
-    except Exception as exc:
-        echo_error(f"Suggesting a term for '{text}' failed: {exc}")
-        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     emit([term.__dict__ if hasattr(term, "__dict__") else term for term in results])
 
 
@@ -94,15 +105,9 @@ def list_ontologies(
     """List the ontologies the lookup service offers."""
     from metaseed.services.terms import get_term_source
 
-    try:
-        emit(get_term_source().list_ontologies_sync(limit=limit))
-    except LookupError as exc:
-        echo_error(str(exc))
-        raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
-    except Exception as exc:
-        # A service that does not answer is "not checked", not a failure of
-        # anything the user holds.
-        emit({"checked": False, "reason": str(exc)})
+    with _asking_the_sources("Ontologies not listed"):
+        listed = get_term_source().list_ontologies_sync(limit=limit)
+    emit(listed)
 
 
 @app.command("validate")
