@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from metaseed import MetaseedClient
+from metaseed.api.errors import InvalidSpecError
 from metaseed.specs.schema import Constraints, ValidationRuleSpec
 from metaseed.ui.app import create_app
 from metaseed.ui.state import AppState
@@ -57,7 +58,7 @@ def test_a_spec_with_such_a_pattern_does_not_load() -> None:
         },
     }
 
-    with pytest.raises(ValueError, match="cannot be enforced"):
+    with pytest.raises(InvalidSpecError, match="cannot be enforced"):
         MetaseedClient.from_spec(spec)
 
 

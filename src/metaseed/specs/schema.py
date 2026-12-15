@@ -10,6 +10,7 @@ from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
+from metaseed.specs.patterns import enforceable_pattern
 from metaseed.specs.predicates import Predicate
 from metaseed.specs.versioning import (
     content_hash as _content_hash,
@@ -83,13 +84,15 @@ class Constraints(BaseModel):
     @field_validator("pattern")
     @classmethod
     def _none_text_is_no_pattern(cls, value: str | None) -> str | None:
-        """Read the text ``None`` as no pattern (#541).
+        """Read the text ``None`` as no pattern (#541); refuse one never enforced (#713).
 
         The Spec Builder rendered an unset pattern as ``None`` in its input when
         a field had another constraint, and saving the field stored it; as a
         regular expression it refused every value.
         """
-        return None if value == "None" else value
+        if value is None or value == "None":
+            return None
+        return enforceable_pattern(value)
 
 
 SEEK_ROLES: tuple[str, ...] = (
@@ -567,6 +570,12 @@ class ValidationRuleSpec(BaseModel):
     where: Predicate | None = None
     when: Predicate | None = None
     require: list[str] | None = None
+
+    @field_validator("pattern")
+    @classmethod
+    def _pattern_is_enforceable(cls, value: str | None) -> str | None:
+        """Refuse a pattern the validation engine cannot compile (#713)."""
+        return None if value is None else enforceable_pattern(value)
 
 
 class OntologyDefinition(BaseModel):
