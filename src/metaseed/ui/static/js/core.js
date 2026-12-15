@@ -116,9 +116,9 @@ function validateDataset() {
 
             // Build results HTML
             var html = '<div class="validation-summary">';
-            html += '<span class="validation-total">Total: ' + data.total + '</span>';
-            html += '<span class="validation-valid">Valid: ' + data.valid + '</span>';
-            html += '<span class="validation-invalid">Invalid: ' + data.invalid + '</span>';
+            html += '<span class="validation-total">Total: ' + escapeHtml(data.total) + '</span>';
+            html += '<span class="validation-valid">Valid: ' + escapeHtml(data.valid) + '</span>';
+            html += '<span class="validation-invalid">Invalid: ' + escapeHtml(data.invalid) + '</span>';
             html += '</div>';
 
             if (data.invalid > 0) {
@@ -126,10 +126,11 @@ function validateDataset() {
                 data.results.forEach(function(r) {
                     if (!r.valid) {
                         html += '<div class="validation-item invalid">';
-                        html += '<strong>' + r.entity_type + ': ' + r.label + '</strong>';
+                        html += '<strong>' + escapeHtml(r.entity_type) + ': ' + escapeHtml(r.label) + '</strong>';
                         html += '<ul>';
                         r.errors.forEach(function(e) {
-                            html += '<li data-testid="validation-error-' + e.field + '"><code>' + e.field + '</code>: ' + e.message + '</li>';
+                            html += '<li data-testid="validation-error-' + escapeHtml(e.field) + '"><code>'
+                                + escapeHtml(e.field) + '</code>: ' + escapeHtml(e.message) + '</li>';
                         });
                         html += '</ul></div>';
                     }
@@ -174,20 +175,13 @@ function showDcatCard() {
 
             _dcatCard = data;
 
-            var esc = function(s) {
-                var d = document.createElement('div');
-                d.textContent = s == null ? '' : s;
-                return d.innerHTML;
-            };
-
-            var attr = function(s) { return esc(s).replace(/"/g, '&quot;'); };
 
             var name = data.title || data.identifier || 'this dataset';
             var html = '<p class="dcat-card-hint">Catalog/discovery metadata for <strong>'
-                + esc(name) + '</strong> — what a data portal or a FAIR tool (F-UJI) would ingest.</p>';
+                + escapeHtml(name) + '</strong> — what a data portal or a FAIR tool (F-UJI) would ingest.</p>';
             if (data.missing_notice) {
                 html += '<p class="dcat-card-missing" data-testid="dcat-missing">'
-                    + esc(data.missing_notice) + '</p>';
+                    + escapeHtml(data.missing_notice) + '</p>';
             }
 
             // Editor for explicit catalog metadata (needed for profiles whose
@@ -195,12 +189,12 @@ function showDcatCard() {
             var m = data.metadata || {};
             html += '<details class="dcat-card-meta"><summary>Edit catalog metadata</summary>'
                 + '<form class="dcat-meta-form" onsubmit="saveDcatMetadata(event)">'
-                + '<label>Title<input name="title" value="' + attr(m.title) + '"></label>'
-                + '<label>Description<textarea name="description" rows="2">' + esc(m.description) + '</textarea></label>'
-                + '<label>Publisher<input name="publisher" value="' + attr(m.publisher) + '"></label>'
-                + '<label>License<input name="license" value="' + attr(m.license) + '"></label>'
+                + '<label>Title<input name="title" value="' + escapeHtml(m.title) + '"></label>'
+                + '<label>Description<textarea name="description" rows="2">' + escapeHtml(m.description) + '</textarea></label>'
+                + '<label>Publisher<input name="publisher" value="' + escapeHtml(m.publisher) + '"></label>'
+                + '<label>License<input name="license" value="' + escapeHtml(m.license) + '"></label>'
                 + '<label>Keywords <span class="dcat-meta-hint">(comma-separated)</span>'
-                + '<input name="keywords" value="' + attr(m.keywords) + '"></label>'
+                + '<input name="keywords" value="' + escapeHtml(m.keywords) + '"></label>'
                 + '<button type="submit" class="btn btn-secondary btn-sm">Save metadata</button>'
                 + '</form></details>';
 
@@ -210,8 +204,8 @@ function showDcatCard() {
                 + '<button class="btn btn-secondary btn-sm" onclick="dcatCopy(\'jsonld\')">Copy JSON-LD</button>'
                 + '<button class="btn btn-secondary btn-sm" onclick="dcatDownload(\'jsonld\')">Download .jsonld</button>'
                 + '</div>';
-            html += '<h4>Turtle</h4><pre class="dcat-card-pre">' + esc(data.turtle) + '</pre>';
-            html += '<h4>JSON-LD</h4><pre class="dcat-card-pre">' + esc(data.jsonld) + '</pre>';
+            html += '<h4>Turtle</h4><pre class="dcat-card-pre">' + escapeHtml(data.turtle) + '</pre>';
+            html += '<h4>JSON-LD</h4><pre class="dcat-card-pre">' + escapeHtml(data.jsonld) + '</pre>';
 
             content.innerHTML = html;
             panel.classList.remove('hidden');

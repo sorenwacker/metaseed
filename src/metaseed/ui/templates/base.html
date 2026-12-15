@@ -103,9 +103,10 @@
 
     <script>
         // Base URL for API calls (passed from server)
-        const BASE_URL = "{{ base_url }}";
+        const BASE_URL = {{ base_url | tojson }};
     </script>
     <!-- Modular JS files -->
+    <script src="{{ base_url }}/static/js/escape.js?v=1"></script>
     <script src="{{ base_url }}/static/js/post-links.js?v=1"></script>
     <script src="{{ base_url }}/static/js/core.js?v=12"></script>
     <script src="{{ base_url }}/static/js/validation.js?v=9"></script>

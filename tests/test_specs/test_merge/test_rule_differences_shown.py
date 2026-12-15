@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -25,16 +24,7 @@ from metaseed.specs.merge.reports import (
 )
 from metaseed.specs.merge.visualizer import DiffVisualizer
 from metaseed.specs.schema import ProfileSpec
-
-PANEL_SCRIPT = (
-    Path(__file__).resolve().parents[3]
-    / "src"
-    / "metaseed"
-    / "ui"
-    / "static"
-    / "js"
-    / "explore-panel.js"
-)
+from tests.page_scripts import as_a_page_loads
 
 
 def _profile(name: str, rules: list[dict[str, Any]]) -> ProfileSpec:
@@ -152,7 +142,7 @@ def _render(expression: str, payload: Any) -> str:
     if node is None:
         pytest.skip("node is not installed")
     script = (
-        PANEL_SCRIPT.read_text()
+        as_a_page_loads("explore-panel.js")
         + f"\nconst payload = {json.dumps(payload)};\n"
         + f"process.stdout.write({expression});\n"
     )

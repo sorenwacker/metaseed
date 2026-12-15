@@ -1,5 +1,6 @@
 <div class="field-edit-form">
-    <form onsubmit="return updateField(event, '{{ entity_name }}', {{ field_idx }})">
+    <form data-entity="{{ entity_name }}" data-field-idx="{{ field_idx }}"
+          onsubmit="return updateField(event, this.dataset.entity, Number(this.dataset.fieldIdx))">
 
         <!-- Basic Info -->
         <fieldset class="form-section">

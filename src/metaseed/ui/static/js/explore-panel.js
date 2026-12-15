@@ -9,11 +9,8 @@
 // profiles_meta{profile: {...}}. A rule entry with `variants` holds every
 // profile's version ({profile, rule|null}). The page
 // provides #editor-panel, #editor-title, #editor-content, and optionally
-// #rules-section/#rules-list/#rules-count and #profile-section/#profile-meta.
-
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
+// #rules-section/#rules-list/#rules-count and #profile-section/#profile-meta,
+// and loads escape.js (escapeHtml) before this file.
 
 // The attributes a field has set beyond name/type/required/items: shown as
 // name: value rows, so a plain field is one line and a bound one several.

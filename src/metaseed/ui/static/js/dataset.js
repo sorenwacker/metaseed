@@ -50,13 +50,16 @@ function renderDatasetList(datasets) {
     var html = '';
     datasets.forEach(function(ds) {
         var isActive = ds.name === currentDataset;
+        // The name rides in a data attribute the handler reads: written into
+        // the handler's own code, a quote in it ended the string (#722).
+        var name = escapeHtml(ds.name);
         html += '<div class="dataset-item' + (isActive ? ' active' : '') + '">';
-        html += '<div class="dataset-item-main" onclick="loadDataset(\'' + escapeHtml(ds.name) + '\')">';
-        html += '<span class="dataset-item-name">' + escapeHtml(ds.name) + '</span>';
-        html += '<span class="dataset-item-meta">' + ds.profile + ' ' + ds.version;
-        html += ' - ' + ds.entity_count + ' entities</span>';
+        html += '<div class="dataset-item-main" data-name="' + name + '" onclick="loadDataset(this.dataset.name)">';
+        html += '<span class="dataset-item-name">' + name + '</span>';
+        html += '<span class="dataset-item-meta">' + escapeHtml(ds.profile) + ' ' + escapeHtml(ds.version);
+        html += ' - ' + escapeHtml(ds.entity_count) + ' entities</span>';
         html += '</div>';
-        html += '<button class="btn-dataset-delete" onclick="deleteDataset(\'' + escapeHtml(ds.name) + '\', event)" title="Delete">&times;</button>';
+        html += '<button class="btn-dataset-delete" data-name="' + name + '" onclick="deleteDataset(this.dataset.name, event)" title="Delete">&times;</button>';
         html += '</div>';
     });
     listDiv.innerHTML = html;
@@ -183,10 +186,3 @@ function validateDatasetName() {
 document.addEventListener('DOMContentLoaded', function() {
     loadDatasets();
 });
-
-// Escape HTML for safe display (shared utility)
-function escapeHtml(text) {
-    var div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}

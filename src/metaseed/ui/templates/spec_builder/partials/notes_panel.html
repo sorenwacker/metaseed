@@ -59,11 +59,9 @@ function updateNotesPreview() {
     const markdown = textarea.value || '*No notes yet*';
 
     // Simple markdown rendering (basic)
-    let html = markdown
-        // Escape HTML
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
+    // Escaped first, quotes included, so the rules below only ever add the
+    // markup they write; notes travel with a spec from other people (#722).
+    let html = escapeHtml(markdown)
         // Headers
         .replace(/^### (.+)$/gm, '<h3>$1</h3>')
         .replace(/^## (.+)$/gm, '<h2>$1</h2>')
@@ -78,8 +76,10 @@ function updateNotesPreview() {
         .replace(/`([^`]+)`/g, '<code>$1</code>')
         // Lists
         .replace(/^- (.+)$/gm, '<li>$1</li>')
-        // Links
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+        // Links: only http, https and mailto targets (safeUrl); the target
+        // is already escaped text, so it cannot leave the attribute.
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) =>
+            '<a href="' + safeUrl(url) + '" target="_blank" rel="noopener">' + text + '</a>')
         // Paragraphs (double newlines)
         .replace(/\n\n/g, '</p><p>')
         // Single newlines in non-list context
