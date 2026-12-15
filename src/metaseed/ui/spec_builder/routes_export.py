@@ -19,6 +19,7 @@ from fastapi.responses import (
 )
 from fastapi.templating import Jinja2Templates
 
+from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.linkml import profile_from_document
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.spec_yaml import load_spec_yaml
@@ -86,9 +87,8 @@ def register_export_routes(  # noqa: C901 - a registrar: its count is the sum of
         if builder.spec is None:
             return JSONResponse({"entities": {}, "root_entity": None})
 
-        entities_data = {}
-        for name, entity in builder.spec.entities.items():
-            entities_data[name] = {
+        entities_data = {
+            name: {
                 "ontology_term": entity.ontology_term,
                 "description": entity.description or "",
                 "fields": [
@@ -104,6 +104,8 @@ def register_export_routes(  # noqa: C901 - a registrar: its count is the sum of
                     for f in entity.fields
                 ],
             }
+            for name, entity in builder.spec.entities.items()
+        }
 
         return JSONResponse(
             {
@@ -175,18 +177,32 @@ def register_export_routes(  # noqa: C901 - a registrar: its count is the sum of
             value = form_data.get(key)
             return value if isinstance(value, str) else None
 
-        if name := _form_text("name"):
-            spec.name = name.strip()
-        if version := _form_text("version"):
-            spec.version = version.strip()
-        if display_name := _form_text("display_name"):
-            spec.display_name = display_name.strip()
-        if description := _form_text("description"):
-            spec.description = description.strip()
-        if root_entity := _form_text("root_entity"):
-            spec.root_entity = root_entity.strip()
-        if ontology := _form_text("ontology"):
-            spec.ontology = ontology.strip()
+        # Through the builder, as the metadata form goes: this route assigned
+        # any root unchecked while that one refused it (#717). A value the
+        # form leaves empty keeps what the draft holds.
+        editor = SpecBuilder(spec)
+        if root_entity := (_form_text("root_entity") or "").strip():
+            try:
+                editor.set_root_entity(root_entity)
+            except ValueError as exc:
+                return templates.TemplateResponse(
+                    request,
+                    "spec_builder/partials/save_result.html",
+                    {"error": str(exc)},
+                )
+        editor.set_metadata(
+            **{
+                key: value.strip()
+                for key in (
+                    "name",
+                    "version",
+                    "display_name",
+                    "description",
+                    "ontology",
+                )
+                if (value := _form_text(key))
+            }
+        )
 
         if not spec.name:
             return templates.TemplateResponse(

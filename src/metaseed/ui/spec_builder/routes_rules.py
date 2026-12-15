@@ -6,7 +6,7 @@ Handles CRUD operations for validation rules within a specification.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -73,50 +73,50 @@ class RuleUpdateData(BaseModel):
             return values[0]
         return values
 
-    def build_updated_rule(self, rule: ValidationRuleSpec) -> ValidationRuleSpec:
-        """The rule with this form applied, built fresh rather than mutated.
+    def attributes(self) -> dict[str, Any]:
+        """The rule attributes this form sets, for ``SpecBuilder.update_rule``.
 
-        Mutating in place meant a failure halfway — a bad number, an unreadable
-        predicate value — left the stored rule carrying the fields that had
-        already been assigned. Build-and-swap makes a failed edit change
-        nothing, the same shape ``SpecBuilder.update_rule`` already uses.
+        The builder rebuilds the rule from them and refuses a name that is
+        empty or another rule's, so a failed edit changes nothing (#717). A
+        predicate the rows could not show was kept, not typed: it is left out,
+        and the rule keeps the one it has.
+
+        Raises:
+            ValueError: A number or a predicate value cannot be read.
         """
-        rule = rule.model_copy(deep=True)
-        rule.name = self.name.strip()
-        rule.description = self.description.strip()
-        rule.type = self.rule_type.strip() or None
-        rule.message = self.message.strip() or None
-        rule.applies_to = self.parse_applies_to()
-        rule.field = self.field.strip() or None
-        rule.condition = self.condition.strip() or None
-        rule.pattern = self.pattern.strip() or None
-        rule.minimum = float(self.minimum) if self.minimum.strip() else None
-        rule.maximum = float(self.maximum) if self.maximum.strip() else None
-        rule.enum = (
-            [v.strip() for v in self.enum_values.split("\n") if v.strip()]
-            if self.enum_values.strip()
-            else None
-        )
-        rule.reference = self.reference.strip() or None
-        rule.unique_within = self.unique_within.strip() or None
-        rule.min_items = int(self.min_items) if self.min_items.strip() else None
-        rule.max_items = int(self.max_items) if self.max_items.strip() else None
-        rule.lat_field = self.lat_field.strip() or None
-        rule.lon_field = self.lon_field.strip() or None
-        rule.start_field = self.start_field.strip() or None
-        rule.end_field = self.end_field.strip() or None
+        attrs: dict[str, Any] = {
+            "name": self.name.strip(),
+            "description": self.description.strip(),
+            "type": self.rule_type.strip() or None,
+            "message": self.message.strip() or None,
+            "applies_to": self.parse_applies_to(),
+            "field": self.field.strip() or None,
+            "condition": self.condition.strip() or None,
+            "pattern": self.pattern.strip() or None,
+            "minimum": float(self.minimum) if self.minimum.strip() else None,
+            "maximum": float(self.maximum) if self.maximum.strip() else None,
+            "enum": [v.strip() for v in self.enum_values.split("\n") if v.strip()]
+            or None,
+            "reference": self.reference.strip() or None,
+            "unique_within": self.unique_within.strip() or None,
+            "min_items": int(self.min_items) if self.min_items.strip() else None,
+            "max_items": int(self.max_items) if self.max_items.strip() else None,
+            "lat_field": self.lat_field.strip() or None,
+            "lon_field": self.lon_field.strip() or None,
+            "start_field": self.start_field.strip() or None,
+            "end_field": self.end_field.strip() or None,
+            "require": [n.strip() for n in self.require.split(",") if n.strip()]
+            or None,
+        }
         if not self.where_keep:
-            rule.where = predicate_from_rows(
+            attrs["where"] = predicate_from_rows(
                 self.where_join, self.where_fields, self.where_ops, self.where_values
             )
         if not self.when_keep:
-            rule.when = predicate_from_rows(
+            attrs["when"] = predicate_from_rows(
                 self.when_join, self.when_fields, self.when_ops, self.when_values
             )
-        rule.require = [
-            name.strip() for name in self.require.split(",") if name.strip()
-        ] or None
-        return rule
+        return attrs
 
 
 def register_rule_routes(
@@ -332,9 +332,12 @@ def register_rule_routes(
             where_values=where_value,
         )
         try:
-            # Built fresh and swapped in below: a failure here leaves the
-            # stored rule exactly as it was, instead of half-edited.
-            updated = update_data.build_updated_rule(rule)
+            # Through the builder, which rebuilds the rule and refuses a name
+            # that is empty or another rule's: a failure leaves the stored
+            # rule exactly as it was (#717).
+            SpecBuilder(spec_in_progress(builder)).update_rule(
+                rule.name, **update_data.attributes()
+            )
         except ValueError as exc:
             # Back to the form with what was typed still in it — both
             # predicates, not only `where`: discarding the typed `when` rows
@@ -374,9 +377,6 @@ def register_rule_routes(
                     ],
                 ),
             )
-        spec = spec_in_progress(builder)
-        spec.validation_rules[idx] = updated
-
         builder.editing_rule_idx = None
         builder.mark_changed()
 
@@ -386,10 +386,8 @@ def register_rule_routes(
     async def delete_validation_rule(request: Request, idx: int) -> HTMLResponse:
         """Delete a validation rule."""
         builder = _require_spec()
-        _require_rule(builder, idx)  # Validate idx exists
-
-        spec = spec_in_progress(builder)
-        del spec.validation_rules[idx]
+        rule = _require_rule(builder, idx)
+        SpecBuilder(spec_in_progress(builder)).delete_rule(rule.name)
         builder.editing_rule_idx = None
         builder.mark_changed()
 

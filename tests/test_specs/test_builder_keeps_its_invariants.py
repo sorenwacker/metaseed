@@ -58,9 +58,13 @@ def test_a_generated_back_reference_does_not_duplicate_a_field_name() -> None:
 
 
 def test_an_unknown_isa_tag_is_refused_by_the_form() -> None:
+    from metaseed.specs.builder import SpecBuilder
     from metaseed.specs.field_form import FieldForm
 
+    builder = SpecBuilder.empty("test-isa-tag", "1.0")
+    builder.add_entity("Thing")
+    builder.add_field("Thing", "x", "string")
     form = FieldForm(name="x", field_type="string", isa_tag="not-a-real-tag")
 
     with pytest.raises(ValueError, match=r"isa_tag must be one of"):
-        form.to_field_spec()
+        builder.update_field("Thing", "x", **form.attributes())
