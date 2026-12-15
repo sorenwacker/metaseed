@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
+from metaseed.engine.linking import holds_exactly_one
 from metaseed.forms import row_values
 
 if TYPE_CHECKING:
@@ -175,7 +176,10 @@ def materialize_nested_children(
     ``current_nested_items``. Each one is created or updated as a child node so
     the tree, exports, and the MCP all see the same standalone entities. This
     covers both spec-defined nested fields (``Run.files``) and reference-linked
-    children, since both resolve to a child entity type for the field.
+    children, since both resolve to a child entity type for the field. The rows
+    of a nested field the record does not own (an ISA Study's
+    ``unit_categories``) are values embedded in the record and are stored there
+    (#676).
 
     Args:
         state: Application state containing nodes and nested items.
@@ -190,6 +194,12 @@ def materialize_nested_children(
     from .table_helpers import infer_entity_type_from_field
 
     result = ValidationResult()
+    parent_helper = facade.get_helper(entity_type)
+    embedded = (
+        set(parent_helper.nested_fields) - set(parent_helper.child_fields)
+        if parent_helper
+        else set()
+    )
 
     for field_name, items in state.current_nested_items.items():
         child_type = infer_entity_type_from_field(facade, entity_type, field_name)
@@ -198,6 +208,12 @@ def materialize_nested_children(
 
         child_helper = facade.get_helper(child_type)
         if not child_helper:
+            continue
+
+        if field_name in embedded:
+            _store_embedded_rows(
+                state, parent_helper, node_id, field_name, items, child_helper, result
+            )
             continue
 
         # Find the reference field that points back to parent
@@ -220,6 +236,62 @@ def materialize_nested_children(
         )
 
     return result
+
+
+def _store_embedded_rows(
+    state: AppState,
+    parent_helper: Any,
+    node_id: str,
+    field_name: str,
+    items: list[Any],
+    child_helper: Any,
+    result: ValidationResult,
+) -> None:
+    """Store a table's rows as the values a record embeds in ``field_name``.
+
+    For a nested field the record does not own. Stored as records of their own,
+    the rows sat in no field of the record and vanished from its table (#676).
+    A row that does not validate is reported and kept for correction; the
+    field holds the rows that do.
+
+    Args:
+        state: Application state.
+        parent_helper: The open record's entity helper.
+        node_id: ID of the open record.
+        field_name: The embedded field.
+        items: The table's rows.
+        child_helper: Helper of the embedded value type.
+        result: ValidationResult to update.
+    """
+    child_type = parent_helper.nested_fields[field_name]
+    valid_fields = set(child_helper.all_fields)
+    values: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        cleaned = {k: v for k, v in row_values(item).items() if k in valid_fields}
+        if not cleaned:
+            continue
+        try:
+            values.append(child_helper.create(**cleaned).model_dump(exclude_none=True))
+        except ValidationError as e:
+            result.add_error(child_type, _format_validation_error(child_type, e))
+            result.add_failed_item(field_name, item)
+
+    node = state.nodes_by_id[node_id]
+    data = node.instance.model_dump() if node.instance else {}
+    if holds_exactly_one(parent_helper, field_name):
+        data[field_name] = values[0] if values else None
+    else:
+        data[field_name] = values
+    try:
+        state.update_node(node_id, parent_helper.create(**data))
+    except ValidationError as e:
+        parent_type = node.entity_type
+        result.add_error(parent_type, _format_validation_error(parent_type, e))
+        for item in items:
+            if isinstance(item, dict):
+                result.add_failed_item(field_name, item)
 
 
 def _process_child_items(
