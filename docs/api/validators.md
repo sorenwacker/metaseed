@@ -32,7 +32,9 @@ for error in errors:
 
 `EntityChecks` runs both layers on one record at a time and sets each entity type up once: its spec, its Pydantic constraint model and its rule engine are built on first use and reused for the rest of the run. None of them keeps state between records, so each record gets the errors it would get on its own. Given a `term_source`, it also looks up the values of `ontology_term` fields; a term no source could be asked about comes back marked `Kind.NOT_CHECKED`, for the caller to report apart from the errors.
 
-It is the one per-record check. `validate()`, `validate_entity`, `MetaseedClient.validate()`, `metaseed check` (`DatasetValidator`) and the web interface's **Validate** button all run it, and every one that descends into nested records walks them with `walk_records`, so none can check a record differently from another.
+It is the one per-record check. `validate()`, `validate_entity`, `validate_entity_with_report`, `MetaseedClient.validate()`, `metaseed check` (`DatasetValidator`), the web interface's **Validate** button and an entity form's validation all run it, and every one that descends into nested records walks them with `walk_records`, so none can check a record differently from another.
+
+`EntityChecks.report()` (behind `validate_entity_with_report` and the form's validation) lists the checks that passed beside the ones that failed. The failed checks are exactly the record's `findings()`, so a report cannot fail a record on something the errors do not name, or name it twice: it once listed an empty required list both as a constraint and as a missing field.
 
 ```python
 from metaseed.validators.api import EntityChecks
