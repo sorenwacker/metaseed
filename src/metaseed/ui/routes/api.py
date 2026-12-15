@@ -129,14 +129,13 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
         Returns:
             JSON with 'nodes' and 'edges' lists.
         """
-        from metaseed.ui.datasets import get_current_dataset_name
         from metaseed.ui.services.graph import build_graph
 
         state = get_state()
         manager = resolve_dataset_manager(app, state)
 
         # Reload from disk to pick up MCP changes
-        current_dataset = get_current_dataset_name(state) or manager.current_dataset
+        current_dataset = manager.current_dataset
         if current_dataset:
             with contextlib.suppress(FileNotFoundError):
                 manager.load_dataset(current_dataset)
@@ -154,13 +153,13 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
         Returns:
             JSON with validation summary and per-entity results.
         """
-        from metaseed.ui.datasets import get_current_dataset_name, validate_open_dataset
+        from metaseed.ui.datasets import validate_open_dataset
 
         state = get_state()
         manager = resolve_dataset_manager(app, state)
 
         # Reload from disk to pick up MCP changes
-        current_dataset = get_current_dataset_name(state) or manager.current_dataset
+        current_dataset = manager.current_dataset
         if current_dataset:
             with contextlib.suppress(FileNotFoundError):
                 manager.load_dataset(current_dataset)

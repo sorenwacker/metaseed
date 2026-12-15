@@ -94,7 +94,6 @@ class DatasetManager:
         """
         self._repo: DatasetRepository = repository
         self._state = state
-        self._current: str | None = None
 
     @property
     def repository(self) -> DatasetRepository:
@@ -103,13 +102,18 @@ class DatasetManager:
 
     @property
     def current_dataset(self) -> str | None:
-        """Get the name of the currently loaded dataset."""
-        return self._current
+        """The dataset open in the session, as the session records it.
+
+        Not a pointer of the manager's own: one kept beside the session's was
+        cleared by a delete while the session's still named the deleted
+        dataset, and the next auto-save wrote it back (#689).
+        """
+        return self._state._current_dataset
 
     @current_dataset.setter
     def current_dataset(self, name: str | None) -> None:
-        """Set the current dataset name."""
-        self._current = name
+        """Record ``name`` as the dataset open in the session."""
+        self._state._current_dataset = name
 
     def _get_default_dataset_name(self: Self) -> str:
         """Get a default dataset name from the first entity's label."""
@@ -279,7 +283,7 @@ class DatasetManager:
             )
         data = self._build_dataset_data(name)
         result = self._repo.save(name, data)
-        self._current = name
+        self.current_dataset = name
         return result
 
     def load_dataset(self: Self, name: str) -> DatasetInfo:
@@ -295,13 +299,10 @@ class DatasetManager:
             FileNotFoundError: If dataset doesn't exist.
         """
         data = self._repo.load(name)
-        # The same dataset reloaded from disk is not a change of dataset. Only
-        # the state's pointer says which one is open: the MCP load tool moves it
-        # through a fresh manager, so this manager's own pointer can still name
-        # the dataset it loaded before, and opening that one is a change.
-        reloading = name == self._state._current_dataset
+        # The same dataset reloaded from disk is not a change of dataset.
+        reloading = name == self.current_dataset
         loaded_count = self._restore_state_from_data(data, keep_edit=reloading)
-        self._current = name
+        self.current_dataset = name
 
         return DatasetInfo(
             name=name,
@@ -324,7 +325,10 @@ class DatasetManager:
         return dict(sorted(counts.items()))
 
     def delete_dataset(self: Self, name: str) -> bool:
-        """Delete a dataset.
+        """Delete a dataset; deleting the open one closes it.
+
+        Closed, the session holds no dataset and no entities, so the next
+        edit's auto-save has nothing to write the deleted file back from (#689).
 
         Args:
             name: Dataset name to delete.
@@ -333,8 +337,8 @@ class DatasetManager:
             True if deleted, False if not found.
         """
         result = self._repo.delete(name)
-        if result and self._current == name:
-            self._current = None
+        if result and self.current_dataset == name:
+            self._state.reset()
         return result
 
     def dataset_exists(self: Self, name: str) -> bool:
@@ -359,7 +363,7 @@ class DatasetManager:
         Returns:
             None if the dataset was saved, otherwise the reason it was not.
         """
-        name = self._current or self._get_default_dataset_name()
+        name = self.current_dataset or self._get_default_dataset_name()
 
         try:
             result = self.save_dataset(name)
