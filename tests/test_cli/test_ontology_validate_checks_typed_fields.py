@@ -17,7 +17,6 @@ from metaseed.cli.output import ExitCode
 from metaseed.repositories.dataset_repository import DatasetData
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
 from metaseed.services.term_check import TermSourceUnavailableError
-from metaseed.services.terms import TermRouter, _router_var
 
 
 class _CarriesTo:
@@ -56,8 +55,7 @@ def dataset_with_trait():
             ],
         ),
     )
-    yield "test-with-trait"
-    _router_var.set(None)
+    return "test-with-trait"
 
 
 def _run(name: str) -> tuple[int, dict]:
@@ -65,8 +63,10 @@ def _run(name: str) -> tuple[int, dict]:
     return result.exit_code, json.loads(result.stdout)
 
 
-def test_a_wrong_term_in_an_ontology_field_fails(dataset_with_trait) -> None:
-    _router_var.set(TermRouter(sources=[_CarriesTo()]))
+def test_a_wrong_term_in_an_ontology_field_fails(
+    dataset_with_trait, term_sources
+) -> None:
+    term_sources(_CarriesTo())
 
     code, report = _run(dataset_with_trait)
 
@@ -77,8 +77,10 @@ def test_a_wrong_term_in_an_ontology_field_fails(dataset_with_trait) -> None:
     assert code == ExitCode.VALIDATION_ERROR
 
 
-def test_an_outage_is_not_checked_and_does_not_fail(dataset_with_trait) -> None:
-    _router_var.set(TermRouter(sources=[_Down()]))
+def test_an_outage_is_not_checked_and_does_not_fail(
+    dataset_with_trait, term_sources
+) -> None:
+    term_sources(_Down())
 
     code, report = _run(dataset_with_trait)
 

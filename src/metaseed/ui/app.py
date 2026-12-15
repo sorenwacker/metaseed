@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from metaseed.services.terms import TermRouter
     from metaseed.ui.dataset_manager import DatasetManagerFactory
 
 from fastapi import FastAPI
@@ -49,6 +50,7 @@ def create_app(
     state: AppState | None = None,
     base_url: str = "",
     dataset_factory: DatasetManagerFactory | None = None,
+    term_source: TermRouter | None = None,
 ) -> FastAPI:
     """Create the FastAPI application with HTMX routes.
 
@@ -59,6 +61,9 @@ def create_app(
         dataset_factory: Where datasets are stored. ``None`` uses the default
             filesystem repository; a host embedding this app supplies its own
             here instead of monkeypatching ``app.state.dataset_factory``.
+        term_source: The term sources the term picker, the term checks and
+            the MCP ontology tools ask. ``None`` uses the process's configured
+            sources; a host with sources of its own passes its router.
 
     Returns:
         Configured FastAPI application.
@@ -100,10 +105,18 @@ def create_app(
         )
 
     # Create MCP context with all dependencies
+    from metaseed.services.terms import get_term_source
+
+    # Held for the app's lifetime and read by every route, so the OLS cache
+    # and rate limit cover all of them (#697).
+    term_source = term_source or get_term_source()
+    app.state.term_source = term_source
+
     context = MCPContext(
         state=state,
         get_entity_service=get_entity_service,
         dataset_factory=dataset_factory,
+        term_source=term_source,
     )
     # Every route reads the factory from here (resolve_dataset_manager); a
     # ContextVar set in the lifespan is not visible to request handlers.

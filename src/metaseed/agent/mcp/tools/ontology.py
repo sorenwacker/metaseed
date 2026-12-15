@@ -149,11 +149,10 @@ def register_ontology_tools(  # noqa: C901 - a registrar: its count is the sum o
             be asked.
         """
         from metaseed.services.term_check import TermSourceUnavailableError
-        from metaseed.services.terms import get_term_source
 
         rows = min(max(1, rows), 100)
         try:
-            hits = get_term_source().search_sync(query, ontology, rows)
+            hits = resolve_context().term_source.search_sync(query, ontology, rows)
         except TermSourceUnavailableError as exc:
             return _not_searched(query, ontology, exc)
 
@@ -197,10 +196,9 @@ def register_ontology_tools(  # noqa: C901 - a registrar: its count is the sum o
         # below, which asks for the parts — obsolescence, annotations — that
         # only OLS has.
         from metaseed.services.term_check import TermSourceUnavailableError
-        from metaseed.services.terms import get_term_source
 
         try:
-            found = get_term_source().get_term_sync(term_id)
+            found = resolve_context().term_source.get_term_sync(term_id)
         except TermSourceUnavailableError:
             # The configured sources could not be asked; OLS below may still
             # answer, and only if that fails too is the term unchecked.
@@ -345,10 +343,9 @@ def register_ontology_tools(  # noqa: C901 - a registrar: its count is the sum o
             ``status: not_searched`` when no source could be asked.
         """
         from metaseed.services.term_check import TermSourceUnavailableError
-        from metaseed.services.terms import get_term_source
 
         try:
-            hits = get_term_source().search_sync(query, ontology, 10)
+            hits = resolve_context().term_source.search_sync(query, ontology, 10)
         except TermSourceUnavailableError as exc:
             return _not_searched(query, ontology, exc)
 
@@ -390,12 +387,11 @@ def register_ontology_tools(  # noqa: C901 - a registrar: its count is the sum o
             valid, checked, message, suggestions:[{id, label, source}]}.
         """
         from metaseed.services.term_check import Outcome, check_term
-        from metaseed.services.terms import get_term_source
 
         session = current_state()
         try:
             facade = session.get_or_create_facade()
-            source = get_term_source()
+            source = resolve_context().term_source
             results = []
             for node in session.nodes_by_id.values():
                 helper = facade.get_helper(node.entity_type)

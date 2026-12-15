@@ -57,10 +57,6 @@ _ALLOWED_CONTEXT_VARIABLES = {
     # The MCP session bound for the current scope: an MCP server dispatches each
     # tool from its own task, and a caller's session must not leak into another's.
     "src/metaseed/agent/mcp/context.py",
-    # The term router and ontology service: looked up the same way, and to be
-    # passed in instead by the next change in this series.
-    "src/metaseed/services/terms.py",
-    "src/metaseed/services/ontology.py",
 }
 
 

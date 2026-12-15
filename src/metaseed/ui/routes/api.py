@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
+    from metaseed.services.terms import TermRouter
+
     from ..state import AppState, TreeNode
 
 
@@ -349,12 +351,11 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
             any source left out for being too slow to type against.
         """
         from metaseed.services.term_check import TermSourceUnavailableError
-        from metaseed.services.terms import get_term_source
 
         if not q.strip():
             return JSONResponse(content={"results": [], "not_asked": []})
 
-        source = get_term_source()
+        source: TermRouter = app.state.term_source
         # A person is waiting at a keyboard for this: it backs the term picker.
         # A source that has declared it cannot answer at that speed is left out
         # rather than allowed to stall the dialog — plan07 measured OLS taking

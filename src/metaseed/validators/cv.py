@@ -35,9 +35,9 @@ def validate_cv_terms(
         terms: ``(field_path, accession)`` pairs. Empty accessions are skipped,
             as are values that are not accession-shaped (the ontology service
             skips anything without ``:`` or ``_``, e.g. free text).
-        service: Ontology service to resolve against. Defaults to the
-            context-scoped :func:`~metaseed.services.terms.get_term_source`,
-            which holds whichever adapters are configured.
+        service: Where to resolve the accessions. Defaults to the configured
+            sources (:func:`~metaseed.services.terms.get_term_source`): this is
+            a library entry point a person calls without composing anything.
             Inject a stub in tests to avoid a live OLS4 call.
 
     Returns:
@@ -46,16 +46,16 @@ def validate_cv_terms(
         (the service fails open), so an outage does not flag every term.
     """
     from metaseed.services.term_check import check_term
+    from metaseed.services.terms import get_term_source
 
-    # `service` is passed through as given, None included: check_term resolves
-    # it inside a guard that turns a source which cannot be built into
-    # NOT_CHECKED. Resolving it here reinstated the crash that guard exists to
-    # prevent, out of a function declared to return a list of errors.
+    # get_term_source() does not raise: sources that cannot be loaded answer
+    # every question "not checked".
+    source = service if service is not None else get_term_source()
     errors: list[ValidationError] = []
     for field_path, accession in terms:
         if not accession:
             continue
-        verdict = check_term(str(accession), None, service)
+        verdict = check_term(str(accession), None, source)
         message = verdict.message
         if verdict.is_problem:
             errors.append(

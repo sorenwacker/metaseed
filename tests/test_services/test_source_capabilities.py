@@ -144,41 +144,29 @@ class TestTheRouterSpeaksForItself:
 class TestThePickerAsksInteractively:
     """The route behind the term picker, where the wait is a person's (#247)."""
 
-    def test_it_leaves_out_a_source_that_cannot_answer_in_time(self, monkeypatch):
+    def test_it_leaves_out_a_source_that_cannot_answer_in_time(self) -> None:
         from fastapi.testclient import TestClient
 
-        from metaseed.services.terms import register_term_source, reset_term_sources
+        from metaseed.services.terms import TermRouter
         from metaseed.ui.app import create_app
         from metaseed.ui.state import AppState
 
-        reset_term_sources()
-        try:
-            router = register_term_source(_Slow("TO:0000387"), first=True)
-            router.sources = [_Slow("TO:0000387"), _Fast("TO:0000001")]
+        router = TermRouter([_Slow("TO:0000387"), _Fast("TO:0000001")])
+        client = TestClient(create_app(AppState(), term_source=router))
+        payload = client.get("/api/ontology/search", params={"q": "TO"}).json()
 
-            client = TestClient(create_app(AppState()))
-            payload = client.get("/api/ontology/search", params={"q": "TO"}).json()
+        assert [r["value"] for r in payload["results"]] == ["TO:0000001"]
+        assert payload["not_asked"] == ["slow"]
 
-            assert [r["value"] for r in payload["results"]] == ["TO:0000001"]
-            assert payload["not_asked"] == ["slow"]
-        finally:
-            reset_term_sources()
-
-    def test_nothing_is_reported_when_every_source_answered(self, monkeypatch):
+    def test_nothing_is_reported_when_every_source_answered(self) -> None:
         from fastapi.testclient import TestClient
 
-        from metaseed.services.terms import register_term_source, reset_term_sources
+        from metaseed.services.terms import TermRouter
         from metaseed.ui.app import create_app
         from metaseed.ui.state import AppState
 
-        reset_term_sources()
-        try:
-            router = register_term_source(_Fast("TO:0000001"), first=True)
-            router.sources = [_Fast("TO:0000001")]
+        router = TermRouter([_Fast("TO:0000001")])
+        client = TestClient(create_app(AppState(), term_source=router))
+        payload = client.get("/api/ontology/search", params={"q": "TO"}).json()
 
-            client = TestClient(create_app(AppState()))
-            payload = client.get("/api/ontology/search", params={"q": "TO"}).json()
-
-            assert payload["not_asked"] == []
-        finally:
-            reset_term_sources()
+        assert payload["not_asked"] == []

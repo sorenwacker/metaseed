@@ -7,16 +7,31 @@ ontologies — and are still tested at that boundary.
 """
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
 
+from metaseed.agent.mcp.context import resolve_default_context
 from metaseed.agent.mcp.server import create_server
 from metaseed.services.local_terms import LocalTerm, LocalVocabulary
 from metaseed.services.terms import TermRouter
 
 from .helpers import get_tool
+
+
+@contextmanager
+def _answering(*sources: object) -> Iterator[None]:
+    """Have the session the tools serve ask ``sources``, then restore its own."""
+    context = resolve_default_context()
+    previous = context.term_source
+    context.term_source = TermRouter(list(sources))
+    try:
+        yield
+    finally:
+        context.term_source = previous
 
 
 class _FakeSource:
@@ -91,10 +106,7 @@ class TestOntologyTools:
         """
         search_fn = get_tool(server, "search_ontology")
 
-        with patch(
-            "metaseed.services.terms.get_term_source",
-            return_value=TermRouter([_FakeSource()]),
-        ):
+        with _answering(_FakeSource()):
             result = search_fn(query="temperature", ontology="pato")
             data = json.loads(result)
 
@@ -112,10 +124,7 @@ class TestOntologyTools:
         """A source that fails is reported as not searched, not as no results."""
         search_fn = get_tool(server, "search_ontology")
 
-        with patch(
-            "metaseed.services.terms.get_term_source",
-            return_value=TermRouter([_FakeSource(down=True)]),
-        ):
+        with _answering(_FakeSource(down=True)):
             result = search_fn(query="test")
             data = json.loads(result)
 
@@ -131,10 +140,7 @@ class TestOntologyTools:
             source="co_321.json",
         )
 
-        with patch(
-            "metaseed.services.terms.get_term_source",
-            return_value=TermRouter([local]),
-        ):
+        with _answering(local):
             data = json.loads(search_fn(query="plant"))
 
             assert data["results"][0]["id"] == "CO_321:0000123"
@@ -268,10 +274,7 @@ class TestOntologyTools:
         """Suggestions come from the configured sources."""
         suggest_fn = get_tool(server, "suggest_ontology_term")
 
-        with patch(
-            "metaseed.services.terms.get_term_source",
-            return_value=TermRouter([_FakeSource()]),
-        ):
+        with _answering(_FakeSource()):
             result = suggest_fn(query="temp", ontology="pato")
             data = json.loads(result)
 
@@ -309,21 +312,11 @@ class TestOntologyTools:
         """The tool spoke OLS4's HTTP API directly, so a vocabulary configured
         on the server was invisible to it — the exact bypass the adapter gate
         exists to prevent, reached through a tool the gate did not list."""
-        from metaseed.services.local_terms import LocalVocabulary
-        from metaseed.services.terms import register_term_source, reset_term_sources
-
         server = self._dataset_with_term("TO:0000207")
-        reset_term_sources()
-        try:
-            router = register_term_source(
-                LocalVocabulary(ontology_id="to", terms={"TO:0000207": "plant height"}),
-                first=True,
-            )
-            router.sources = [router.sources[0]]
-
+        with _answering(
+            LocalVocabulary(ontology_id="to", terms={"TO:0000207": "plant height"})
+        ):
             out = json.loads(get_tool(server, "validate_ontology_terms")())
-        finally:
-            reset_term_sources()
 
         assert out["total_checked"] == 1
         result = out["results"][0]
@@ -335,7 +328,6 @@ class TestOntologyTools:
         """It reported `valid: false` when OLS did not answer — someone else's
         downtime marking a researcher's data wrong, the three-outcome rule
         broken at an MCP boundary."""
-        from metaseed.services.terms import register_term_source, reset_term_sources
 
         class _Down:
             def get_term_sync(self, term_id):
@@ -345,14 +337,8 @@ class TestOntologyTools:
                 return None
 
         server = self._dataset_with_term("TO:0000207")
-        reset_term_sources()
-        try:
-            router = register_term_source(_Down(), first=True)
-            router.sources = [router.sources[0]]
-
+        with _answering(_Down()):
             out = json.loads(get_tool(server, "validate_ontology_terms")())
-        finally:
-            reset_term_sources()
 
         result = out["results"][0]
         assert result["checked"] is False
@@ -360,21 +346,11 @@ class TestOntologyTools:
         assert "could not be checked" in (result["message"] or "")
 
     def test_a_wrong_ontology_is_invalid_with_suggestions(self) -> None:
-        from metaseed.services.local_terms import LocalVocabulary
-        from metaseed.services.terms import register_term_source, reset_term_sources
-
         server = self._dataset_with_term("PATO:0000001")
-        reset_term_sources()
-        try:
-            router = register_term_source(
-                LocalVocabulary(ontology_id="to", terms={"TO:0000207": "plant height"}),
-                first=True,
-            )
-            router.sources = [router.sources[0]]
-
+        with _answering(
+            LocalVocabulary(ontology_id="to", terms={"TO:0000207": "plant height"})
+        ):
             out = json.loads(get_tool(server, "validate_ontology_terms")())
-        finally:
-            reset_term_sources()
 
         result = out["results"][0]
         assert result["valid"] is False
@@ -397,10 +373,7 @@ class TestOntologyTools:
                 recorded.append(limit)
                 return []
 
-        with patch(
-            "metaseed.services.terms.get_term_source",
-            return_value=TermRouter([_RecordsLimit()]),
-        ):
+        with _answering(_RecordsLimit()):
             search_fn(query="test", rows=200)
 
         assert recorded == [100]

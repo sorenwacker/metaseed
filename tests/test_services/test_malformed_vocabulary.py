@@ -4,8 +4,8 @@
 so broken JSON (or a file naming no ontology) raised on the first lazy router
 build — deep inside a validator, with a traceback pointing nowhere near the
 bad file. The module docstring promises the source will "answer honestly, and
-say when it cannot": the load error now names the file, and `check_term`
-reports NOT_CHECKED instead of raising.
+say when it cannot": the load error now names the file, and the configured
+sources answer every check NOT_CHECKED instead of raising (#697).
 """
 
 from __future__ import annotations
@@ -30,11 +30,9 @@ def test_check_term_reports_not_checked_when_the_sources_cannot_load(
 ) -> None:
     (tmp_path / "bad.json").write_text("{broken", encoding="utf-8")
     monkeypatch.setenv("METASEED_VOCABULARIES", str(tmp_path))
-    from metaseed.services import terms
+    from metaseed.services.terms import get_term_source
 
-    monkeypatch.setattr(terms, "_router_var", terms.ContextVar("router", default=None))
-
-    verdict = check_term("TO:0000387", None)
+    verdict = check_term("TO:0000387", None, get_term_source())
 
     assert verdict.outcome is Outcome.NOT_CHECKED
     assert "could not be checked" in (verdict.message or "")

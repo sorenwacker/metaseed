@@ -3,11 +3,8 @@
 This module provides an `OntologyService` class that manages OLS4 API requests
 with caching and rate limiting to reduce load on the external API.
 
-The service instance is context-scoped via a ``ContextVar`` (see
-`get_ontology_service`): the cache and rate limiter are shared within a given
-execution context, but a new asyncio task or thread that does not inherit the
-context variable creates its own instance with a separate cache and rate
-limiter. It is therefore not a guaranteed process-wide singleton.
+One instance serves the process (`get_ontology_service`), so the cache and
+rate limiter cover every request it makes (#697).
 
 Configuration via environment variables:
 - METASEED_OLS_CACHE_TTL: Cache TTL in seconds (default: 600)
@@ -31,8 +28,8 @@ from __future__ import annotations
 import logging
 import os
 import re
+import threading
 import time
-from contextvars import ContextVar
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Any, Self, cast
@@ -175,7 +172,10 @@ class OntologyTerm:
 class RateLimiter:
     """Sliding window rate limiter.
 
-    Tracks request timestamps and blocks when the rate limit is exceeded.
+    Tracks request timestamps and blocks when the rate limit is exceeded. One
+    limiter serves every thread of the process, so the check and the record of
+    a request are made under a lock: two threads could otherwise both see room
+    for one more request and both send it.
     """
 
     def __init__(self, max_requests: int, window_seconds: int = 60) -> None:
@@ -188,9 +188,14 @@ class RateLimiter:
         self._max_requests = max_requests
         self._window_seconds = window_seconds
         self._request_times: list[float] = []
+        self._lock = threading.Lock()
 
     def acquire_sync(self: Self) -> None:
-        """Synchronous version of acquire for non-async contexts."""
+        """Wait until a request is allowed, then record it."""
+        with self._lock:
+            self._acquire_locked()
+
+    def _acquire_locked(self: Self) -> None:
         now = time.time()
         cutoff = now - self._window_seconds
 
@@ -218,10 +223,8 @@ class OntologyService:
     Provides methods for searching and retrieving ontology terms from OLS4
     with automatic caching and rate limiting to reduce load on the API.
 
-    The service is intended to be obtained via `get_ontology_service()`, which
-    caches one instance per execution context (a ``ContextVar``). The cache and
-    rate limiter are shared only within that context, not guaranteed across all
-    tasks or threads.
+    The configured instance is obtained via `get_ontology_service()`, one per
+    process, so the cache and rate limiter are shared by every request.
 
     Attributes:
         cache_ttl: Time-to-live for cache entries in seconds.
@@ -277,7 +280,8 @@ class OntologyService:
         if entry is None:
             return _MISSING
         if entry.is_expired():
-            del self._cache[key]
+            # pop, not del: another thread may have dropped it already.
+            self._cache.pop(key, None)
             return _MISSING
         return entry.value
 
@@ -305,8 +309,9 @@ class OntologyService:
             Dictionary with cache stats (size, expired count).
         """
         now = time.time()
-        total = len(self._cache)
-        expired = sum(1 for e in self._cache.values() if e.expires_at < now)
+        entries = list(self._cache.values())  # a snapshot: other threads write
+        total = len(entries)
+        expired = sum(1 for e in entries if e.expires_at < now)
         return {
             "total_entries": total,
             "expired_entries": expired,
@@ -709,10 +714,19 @@ class OntologyService:
         return True
 
 
-# Context-scoped variable holding the ontology service instance.
-_service_var: ContextVar[OntologyService | None] = ContextVar(
-    "ontology_service", default=None
-)
+@dataclass
+class _ConfiguredService:
+    """The OLS client this process asks, built on first use.
+
+    Process scope, for the reason :func:`metaseed.services.terms.get_term_source`
+    gives: the cache and the rate limiter must cover every request (#697).
+    """
+
+    service: OntologyService | None = None
+    lock: threading.Lock = field(default_factory=threading.Lock)
+
+
+_configured = _ConfiguredService()
 
 
 def _is_truncated(payload: dict[str, Any]) -> bool:
@@ -725,26 +739,22 @@ def _is_truncated(payload: dict[str, Any]) -> bool:
 
 
 def get_ontology_service() -> OntologyService:
-    """Get the context-scoped OntologyService instance.
+    """The OLS client this process is configured with.
 
-    Creates the service on first call within the current execution context,
-    using configuration from environment variables. The instance (and its
-    cache and rate limiter) is shared within that context but not guaranteed
-    across other tasks or threads.
+    The one the configured term sources ask, built once per process from
+    ``METASEED_OLS_BASE_URL``, so its cache and rate limiter are shared by
+    every request.
 
     Returns:
-        The OntologyService instance for the current context.
+        The process's OntologyService.
     """
-    service = _service_var.get()
-    if service is None:
-        service = OntologyService()
-        _service_var.set(service)
-    return service
+    with _configured.lock:
+        if _configured.service is None:
+            _configured.service = OntologyService()
+        return _configured.service
 
 
 def reset_ontology_service() -> None:
-    """Reset the context-scoped OntologyService instance.
-
-    Useful for testing or reconfiguration.
-    """
-    _service_var.set(None)
+    """Forget the process's OLS client, so the next call reads the configuration again."""
+    with _configured.lock:
+        _configured.service = None

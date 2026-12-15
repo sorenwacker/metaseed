@@ -13,20 +13,17 @@ import json
 import pytest
 
 from metaseed.services.local_terms import LocalTerm, LocalVocabulary
-from metaseed.services.term_check import Outcome, TermSource, check_term
+from metaseed.services.term_check import (
+    Outcome,
+    TermSource,
+    TermSourceUnavailableError,
+    check_term,
+)
 from metaseed.services.terms import (
     TermRouter,
     get_term_source,
-    register_term_source,
     reset_term_sources,
 )
-
-
-@pytest.fixture(autouse=True)
-def _clean_router():
-    reset_term_sources()
-    yield
-    reset_term_sources()
 
 
 class _Remote:
@@ -134,17 +131,31 @@ class TestSearchingAcrossSources:
         assert hits[0].to_dict()["value"] == "CO_321:0000123"
 
 
-class TestRegistration:
-    def test_a_registered_source_is_asked(self) -> None:
-        register_term_source(CROP, first=True)
+class TestTheConfiguredSources:
+    def test_the_process_asks_one_router(self) -> None:
+        assert get_term_source() is get_term_source()
 
-        assert get_term_source().get_term_sync("CO_321:0000123") is not None
-
-    def test_resetting_forgets_it(self) -> None:
-        register_term_source(CROP, first=True)
+    def test_resetting_reads_the_configuration_again(self) -> None:
+        first = get_term_source()
         reset_term_sources()
 
-        assert CROP not in get_term_source().sources
+        assert get_term_source() is not first
+
+    def test_a_vocabulary_that_cannot_be_loaded_leaves_every_term_not_checked(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """A configuration mistake, not a verdict: and OLS is not asked instead."""
+        from metaseed.services.terms import VOCABULARY_DIR_ENV
+
+        (tmp_path / "co_321.json").write_text("not json")
+        monkeypatch.setenv(VOCABULARY_DIR_ENV, str(tmp_path))
+
+        source = get_term_source()
+        verdict = check_term("CO_321:0000123", ["co_321"], source)
+
+        assert verdict.outcome is Outcome.NOT_CHECKED
+        with pytest.raises(TermSourceUnavailableError, match="could not be loaded"):
+            source.search_sync("plant")
 
 
 class TestAdaptersConformStructurally:
@@ -218,7 +229,6 @@ def test_the_default_router_reads_the_configured_directory(
         json.dumps({"ontology": "co_321", "terms": {"CO_321:0000123": "plant height"}})
     )
     monkeypatch.setenv(VOCABULARY_DIR_ENV, str(tmp_path))
-    reset_term_sources()
 
     router = get_term_source()
 
@@ -233,7 +243,6 @@ def test_no_configuration_means_ols_alone(monkeypatch) -> None:
     from metaseed.services.terms import VOCABULARY_DIR_ENV
 
     monkeypatch.delenv(VOCABULARY_DIR_ENV, raising=False)
-    reset_term_sources()
 
     sources = get_term_source().sources
 

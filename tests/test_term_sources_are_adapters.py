@@ -1,8 +1,9 @@
 """OLS is one term source, and nothing may assume it is the only one.
 
 The rule is easy to state and was quietly broken everywhere: term lookup goes
-through :func:`metaseed.services.terms.get_term_source`, which holds whichever
-adapters are configured. Before this gate, the picker route and the MCP search
+through the configured router (:func:`metaseed.services.terms.get_term_source`,
+held by the web app and the MCP context as ``term_source``), which holds
+whichever adapters are configured. Before this gate, the picker route and the MCP search
 tool built OLS4 HTTP queries themselves, so a vocabulary held locally — a
 consortium's own list, a Crop Ontology snapshot OLS does not host — could not
 appear in a dropdown no matter what was configured.
@@ -58,8 +59,10 @@ MUST_ROUTE = {
     "engine/helper.py": ["validate_ontology_term"],
 }
 
-#: Either of these means the call reaches whatever adapters are configured.
-ROUTES_VIA = ("get_term_source", "check_term")
+#: Any of these means the call reaches whatever adapters are configured: the
+#: router its app or MCP context holds (``.term_source``, #697), the configured
+#: router itself, or ``check_term``, which takes one.
+ROUTES_VIA = (".term_source", "get_term_source", "check_term")
 
 
 def _modules() -> list[tuple[str, ast.AST]]:

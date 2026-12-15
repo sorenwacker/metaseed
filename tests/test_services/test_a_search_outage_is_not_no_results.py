@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 
 from metaseed.services.ontology import OntologyService
 from metaseed.services.term_check import TermSourceUnavailableError
-from metaseed.services.terms import TermRouter, _router_var
+from metaseed.services.terms import TermRouter
 
 
 class _Down:
@@ -35,12 +35,15 @@ class _Finds:
 
 
 @pytest.fixture
-def router():
-    def install(*sources):
-        _router_var.set(TermRouter(sources=list(sources)))
+def router(term_sources):
+    """The process's configured sources, as every host asks them."""
+    from metaseed.agent.mcp.context import clear_context
 
-    yield install
-    _router_var.set(None)
+    # The MCP session takes its sources when it is built; one left by an
+    # earlier test would hold that test's.
+    clear_context()
+    yield term_sources
+    clear_context()
 
 
 def test_ols_search_raises_when_ols_does_not_answer(monkeypatch) -> None:
