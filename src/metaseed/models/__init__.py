@@ -10,6 +10,7 @@ from metaseed.models.factory import (
     ModelContext,
     create_model_from_spec,
     get_global_context,
+    register_model,
     set_model_context,
     set_model_loader,
 )
@@ -76,7 +77,9 @@ def get_model(
     if cached is not None:
         return cached
 
-    return create_model_from_spec(spec)
+    model = create_model_from_spec(spec)
+    register_model(spec.name, model, profile.lower(), version)
+    return model
 
 
 # Initialize the model loader for nested entity resolution

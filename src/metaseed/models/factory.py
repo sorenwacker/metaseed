@@ -85,19 +85,21 @@ class ModelContext:
         self: Self,
         name: str,
         model: type[BaseModel],
-        profile: str = "",
-        version: str = "",
+        profile: str,
+        version: str,
     ) -> None:
         """Register a model for nested entity resolution.
+
+        Always under an explicit profile and version: the current context is
+        whatever was set last in the process (#678).
 
         Args:
             name: Model name.
             model: Model class.
-            profile: Profile name (uses current if empty).
-            version: Profile version (uses current if empty).
+            profile: The profile the class was built for.
+            version: The profile version the class was built for.
         """
-        p = profile or self._profile
-        v = version or self._version
+        p, v = profile, version
         key = f"{p}:{v}:{name}"
         self._models[key] = model
         # The class carries its own identity: nested-entity resolution at
@@ -187,15 +189,15 @@ def set_model_context(profile: str, version: str) -> None:
 
 
 def register_model(
-    name: str, model: type[BaseModel], profile: str = "", version: str = ""
+    name: str, model: type[BaseModel], profile: str, version: str
 ) -> None:
     """Register a model for nested entity resolution.
 
     Args:
         name: Model name.
         model: Model class.
-        profile: Profile name (uses current if empty).
-        version: Profile version (uses current if empty).
+        profile: The profile the class was built for.
+        version: The profile version the class was built for.
     """
     _global_context.register(name, model, profile, version)
 
@@ -518,6 +520,9 @@ def _create_field_definition(field: FieldSpec) -> tuple[Any, Any]:
 def create_model_from_spec(spec: EntitySpec) -> type[BaseModel]:
     """Create a Pydantic model from an entity specification.
 
+    The class is not registered for nested-entity resolution; ``get_model``
+    and ``ProfileFacade`` register the classes they build (#678).
+
     Args:
         spec: Entity specification defining the model structure.
 
@@ -558,7 +563,8 @@ def create_model_from_spec(spec: EntitySpec) -> type[BaseModel]:
     model.__spec_required__ = tuple(  # type: ignore[attr-defined]
         field.name for field in spec.fields if field.required
     )
-
-    register_model(spec.name, model)
-
+    # Not registered here: this builder does not know whose class it built.
+    # Registered under the last profile set in the process, a validator's class
+    # replaced another profile's entity of the same name (#678). get_model and
+    # the facade register under the profile and version they were asked for.
     return model

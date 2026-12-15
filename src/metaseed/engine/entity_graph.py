@@ -21,7 +21,11 @@ from metaseed.engine.node import EntityNode
 from metaseed.engine.store import EntityStore
 from metaseed.engine.views import get_tree, to_graph
 from metaseed.models import get_model
-from metaseed.models.factory import create_model_from_spec, set_model_context
+from metaseed.models.factory import (
+    create_model_from_spec,
+    register_model,
+    set_model_context,
+)
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.ordering import containment_order
 from metaseed.specs.schema import ProfileSpec
@@ -171,6 +175,7 @@ class EntityGraph:
             if use_direct_model_creation:
                 # Create model directly from spec to avoid filesystem lookup
                 model = create_model_from_spec(entity_spec)
+                register_model(entity_spec.name, model, self._profile, self._version)
             else:
                 model = get_model(name, self._version, self._profile)
 
