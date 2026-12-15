@@ -94,3 +94,15 @@ def test_the_interface_s_own_requests_pass(editing, headers) -> None:
     _, client = editing
 
     assert client.get("/form/Study", headers=headers).status_code == 200
+
+
+def test_a_link_to_the_start_page_of_a_mounted_app_still_opens_it() -> None:
+    from starlette.applications import Starlette
+    from starlette.routing import Mount
+
+    host = Starlette(routes=[Mount("/metaseed", app=create_app(AppState()))])
+    client = TestClient(host)
+
+    response = client.get("/metaseed/", headers=LINK_FROM_ANOTHER_SITE)
+
+    assert response.status_code == 200
