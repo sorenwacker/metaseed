@@ -70,6 +70,7 @@ _COMPOSERS = {
     "src/metaseed/agent/mcp/context.py",
     "src/metaseed/cli/commands/ontology.py",
     "src/metaseed/validators/dataset.py",
+    "src/metaseed/api/validation.py",  # MetaseedClient.validate()
     "src/metaseed/validators/cv.py",
     "src/metaseed/engine/helper.py",
 }

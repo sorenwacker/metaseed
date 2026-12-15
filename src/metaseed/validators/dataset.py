@@ -13,10 +13,10 @@ from typing import Any, Self, cast
 import yaml
 
 from metaseed.profiles import ProfileFactory
-from metaseed.services.term_check import TermSource, check_entity_terms
+from metaseed.services.term_check import TermSource
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.utils import to_snake_case
-from metaseed.validators.api import _pydantic_constraint_errors
+from metaseed.validators.api import EntityChecks
 from metaseed.validators.base import Kind, ValidationError
 from metaseed.validators.dataset_types import (
     DatasetValidationResult,
@@ -24,8 +24,6 @@ from metaseed.validators.dataset_types import (
     _referenced_ids,
     _ReferenceFieldDef,
 )
-from metaseed.validators.engine import create_engine_for_entity
-from metaseed.validators.term_finding import term_finding
 from metaseed.validators.uniqueness import UniquenessChecker, rules_from_profile
 
 
@@ -93,9 +91,15 @@ class DatasetValidator:
         # Resolved once: a lookup per record cost most of a validation's time.
         self._origin = "the supplied spec" if profile_spec else f"{profile} v{version}"
         self._profile_spec = self._load_profile_spec()
-        # Per type, not per record: neither keeps state between records.
-        self._engines: dict[str, Any] = {}
-        self._models: dict[str, type] = {}
+        # Per type, not per record: the spec, model and engine keep no state
+        # between records.
+        self._checks = EntityChecks(
+            self.profile,
+            self.version,
+            self._profile_spec,
+            term_source=self._term_source,
+            origin=self._origin,
+        )
         self._registry = IdRegistry()
         self._reference_fields: dict[str, list[_ReferenceFieldDef]] = {}
         # (entity, field, target) -> how many externally-scoped values named
@@ -146,25 +150,6 @@ class DatasetValidator:
         if self._profile_spec is not None:
             return list(self._profile_spec.list_entities())
         return list(self._loader.list_entities(self.version))
-
-    def _engine_for(self: Self, entity_type: str) -> Any:
-        """The rule engine for ``entity_type``, built from what this validator enforces."""
-        if entity_type not in self._engines:
-            self._engines[entity_type] = self._build_engine(entity_type)
-        return self._engines[entity_type]
-
-    def _build_engine(self: Self, entity_type: str) -> Any:
-        """A new rule engine for ``entity_type``; :meth:`_engine_for` keeps it."""
-        if self._profile_spec is not None:
-            from metaseed.validators.engine import build_engine_for_entity
-
-            return build_engine_for_entity(
-                entity_type,
-                self._entity_spec(entity_type),
-                self._profile_spec,
-                origin=self._origin,
-            )
-        return create_engine_for_entity(entity_type, self.version, self.profile)
 
     def _load_profile_spec(self: Self) -> Any:
         """The profile this validator enforces, or ``None`` if it will not load.
@@ -510,6 +495,7 @@ class DatasetValidator:
                     f"reference_scope: external"
                 ),
                 rule="reference_not_checked",
+                kind=Kind.NOT_CHECKED,
             )
             for (entity, field_name, target), count in self._unchecked.items()
         ]
@@ -533,69 +519,30 @@ class DatasetValidator:
         errors: list[ValidationError] = []
 
         def validate_node(d: dict[str, Any], etype: str, p: str) -> None:
-            try:
-                engine = self._engine_for(etype)
-                for error in engine.validate(d):
-                    field_path = f"{p}.{error.field}" if p else error.field
-                    errors.append(
-                        ValidationError(
-                            field=field_path,
-                            message=error.message,
-                            rule=error.rule,
-                            # Carried, not re-derived: rebuilding the error to
-                            # prefix its path silently dropped what the rule
-                            # claimed, so every missing field arrived here as a
-                            # wrong value.
-                            kind=error.kind,
-                        )
-                    )
-            except SpecLoadError:
-                pass
-
-            # Pydantic constraint validation (types/patterns/ranges/enums), so the
-            # dataset path enforces the same constraints as the single-entity path.
+            # The checks validate() runs on a record, ontology terms included
+            # (#215): one class, so check and validate() cannot disagree.
             try:
                 spec = self._entity_spec(etype)
+                found = self._checks.findings(d, etype, spec)
             except (FileNotFoundError, KeyError, ValueError, SpecLoadError):
                 return
-            if etype not in self._models:
-                from metaseed.models.factory import create_model_from_spec
-
-                self._models[etype] = create_model_from_spec(spec)
-            model = self._models[etype]
-            for error in _pydantic_constraint_errors(d, spec, etype, model):
-                field_path = f"{p}.{error.field}" if p else error.field
-                errors.append(
-                    ValidationError(
-                        field=field_path,
-                        message=error.message,
-                        rule=error.rule,
-                        kind=error.kind,
-                    )
+            for finding in found:
+                at = ValidationError(
+                    field=f"{p}.{finding.field}" if p else finding.field,
+                    message=finding.message,
+                    rule=finding.rule,
+                    # Carried, not re-derived: rebuilding the error to prefix
+                    # its path silently dropped what the rule claimed, so
+                    # every missing field arrived here as a wrong value.
+                    kind=finding.kind,
                 )
-
-            # A value in an ontology-term field, checked against the ontologies
-            # its field names (#215). Reported here because this is the path the
-            # application validates through: a check reachable only from the
-            # library is one no researcher ever sees.
-            # A value nobody could check is not a fault in the data: an outage
-            # must not fill a dataset with errors it cannot justify, but
-            # silence would hide how much went unverified, so it is a warning.
-            for field_name, verdict in check_entity_terms(
-                spec.fields, d, self._term_source
-            ).items():
-                finding = term_finding(
-                    f"{p}.{field_name}" if p else field_name,
-                    d.get(field_name),
-                    verdict,
-                    rule="ontology_term",
-                )
-                if finding is None:
-                    continue
-                if finding.kind is Kind.NOT_CHECKED:
-                    self._unchecked_terms.append(finding)
+                # A value nobody could check is not a fault in the data: an
+                # outage must not fill a dataset with errors it cannot
+                # justify, but silence would hide how much went unverified.
+                if at.kind is Kind.NOT_CHECKED:
+                    self._unchecked_terms.append(at)
                 else:
-                    errors.append(finding)
+                    errors.append(at)
 
         self._traverse_entity_tree(data, entity_type, validate_node, path)
         return errors

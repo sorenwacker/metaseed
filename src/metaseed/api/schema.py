@@ -130,29 +130,46 @@ class ValidationResult:
     with helper methods for common checks.
 
     Attributes:
-        valid: Whether validation passed.
+        valid: Whether validation passed: no issues. Warnings do not count.
         issues: List of validation issues (empty if valid).
+        warnings: What could not be checked, such as an ontology term while
+            its source was down (``kind == "not_checked"``). Not a fault in
+            the data: an outage must not make a dataset invalid, and must not
+            pass in silence either.
     """
 
     valid: bool
     issues: list[ValidationIssue] = field(default_factory=list)
+    warnings: list[ValidationIssue] = field(default_factory=list)
 
     @classmethod
-    def success(cls) -> ValidationResult:
-        """Create a successful validation result."""
-        return cls(valid=True, issues=[])
+    def success(cls, warnings: list[ValidationIssue] | None = None) -> ValidationResult:
+        """Create a successful validation result.
+
+        Args:
+            warnings: What could not be checked.
+
+        Returns:
+            ValidationResult with valid=True.
+        """
+        return cls(valid=True, issues=[], warnings=warnings or [])
 
     @classmethod
-    def failure(cls, issues: list[ValidationIssue]) -> ValidationResult:
+    def failure(
+        cls,
+        issues: list[ValidationIssue],
+        warnings: list[ValidationIssue] | None = None,
+    ) -> ValidationResult:
         """Create a failed validation result.
 
         Args:
             issues: List of validation issues.
+            warnings: What could not be checked.
 
         Returns:
             ValidationResult with valid=False.
         """
-        return cls(valid=False, issues=issues)
+        return cls(valid=False, issues=issues, warnings=warnings or [])
 
     def __bool__(self) -> bool:
         """Return True if validation passed."""
