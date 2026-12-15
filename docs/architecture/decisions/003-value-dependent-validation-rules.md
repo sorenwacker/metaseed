@@ -69,6 +69,8 @@ The `ast.parse`-with-allowlist option would be the correct answer if the format 
 
 **Operators:** `==`, `!=`, `in`, `not_in`, `>`, `>=`, `<`, `<=`, plus `is_set` and `is_not_set`. The last two exist so `when` is a superset of what the legacy `condition` can express; whether `condition` is eventually deprecated is out of scope. `matches` (regex) is deliberately not in the set.
 
+> **Update (#715).** The per-value timeout and the `regex` dependency described below are gone. Every spec pattern is now matched by one engine, the Rust `regex` engine Pydantic uses for field patterns (`metaseed.specs.patterns`), which runs in time linear in the input, so no pattern needs a timeout. The structural bound on predicates stands as decided.
+
 **The bound, and the precedent it follows.** The repository already treats a user-supplied regex as hostile input: `PatternRule` and `UniqueIdPatternRule` match through `_matches_within_timeout` (`rules.py:23-36`) with a one-second ceiling per value, and the `regex` dependency exists for that reason alone (`pyproject.toml:40-43`) because stdlib `re` holds the GIL and cannot be preempted. A predicate is the same class of input — authored in a spec, executed against data — so it needs an equivalent bound. Because the structured form has no backtracking, the bound can be **structural and enforced once at load** rather than temporal and enforced per value:
 
 | Bound | Value | Reason |

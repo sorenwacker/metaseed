@@ -1,4 +1,4 @@
-"""What a spec's ``pattern`` may be: one the engine that enforces it can compile.
+"""What a spec's ``pattern`` may be, and the one engine that reads it.
 
 A field's pattern is enforced by its Pydantic model, whose engine is Rust
 ``regex``: linear time, so a pattern cannot stall validation, and without
@@ -12,18 +12,42 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import StringConstraints, TypeAdapter
+from pydantic import StringConstraints, TypeAdapter, ValidationError
 from pydantic_core import SchemaError
 
 
 @lru_cache(maxsize=512)
-def _compile(pattern: str) -> None:
+def _compile(pattern: str) -> TypeAdapter[str]:
     """Build a validator for ``pattern``, as the model factory will.
 
     Raises:
         SchemaError: The engine cannot compile the pattern.
     """
-    TypeAdapter(Annotated[str, StringConstraints(pattern=pattern)])
+    return TypeAdapter(Annotated[str, StringConstraints(pattern=pattern)])
+
+
+def pattern_matches(pattern: str, value: str) -> bool:
+    """Whether ``value`` matches ``pattern`` as a field's model would read it.
+
+    The one matcher for spec patterns outside a model (the identifier, ``uri``
+    fields, ``pattern`` rules), so a pattern means the same on every field
+    (#715): it matches anywhere in the value unless anchored, and ``$`` is the
+    end of the value. The engine is linear in the input, so no pattern can
+    stall validation and none needs a timeout.
+
+    Args:
+        pattern: A pattern the spec holds, so one :func:`enforceable_pattern`
+            accepted.
+        value: The value to test.
+
+    Returns:
+        True if the value matches.
+    """
+    try:
+        _compile(pattern).validate_python(value)
+    except ValidationError:
+        return False
+    return True
 
 
 def enforceable_pattern(pattern: str) -> str:
