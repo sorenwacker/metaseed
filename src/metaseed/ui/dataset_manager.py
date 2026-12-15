@@ -102,6 +102,11 @@ class DatasetManager:
         return self._repo
 
     @property
+    def state(self) -> AppState:
+        """The session this manager saves and loads."""
+        return self._state
+
+    @property
     def current_dataset(self) -> str | None:
         """The dataset open in the session, as the session records it.
 
@@ -436,24 +441,18 @@ class DatasetManagerFactory:
 
 
 def resolve_dataset_manager(app: FastAPI, state: AppState) -> DatasetManager:
-    """Resolve the DatasetManager for a request.
+    """The manager for ``state`` from the factory ``app`` was composed with.
 
-    The app carries the factory it was composed with on ``app.state`` -- a
-    ContextVar set in the lifespan is not visible to request handlers -- so that
-    is used when present. Otherwise it falls back to the session's bound factory,
-    so every path reuses one repository rather than creating a fresh one.
-
-    This reads a factory, not an agent session: the interface depends on the
-    thing it needs, and whoever composes the app decides what that is.
+    ``create_app`` puts the factory on ``app.state``; it is the only one a
+    request uses. A fallback to a default factory once sent imports and loaded
+    examples to the default directory of an app composed with its own (#695).
 
     Args:
-        app: FastAPI application, read for an optional ``state.dataset_factory``.
+        app: FastAPI application built by ``create_app``.
         state: AppState the manager should be tied to.
 
     Returns:
         A DatasetManager tied to the given state.
     """
-    from .datasets import _resolve_factory
-
-    factory = getattr(app.state, "dataset_factory", None) or _resolve_factory()
+    factory: DatasetManagerFactory = app.state.dataset_factory
     return factory.get_manager(state)

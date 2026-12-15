@@ -19,6 +19,7 @@ from metaseed.forms import row_values
 if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
 
+    from ..dataset_manager import DatasetManager
     from ..state import AppState
 
 logger = logging.getLogger(__name__)
@@ -477,10 +478,9 @@ __all__ = [
 
 
 def store_children_and_save(
-    state: AppState,
+    manager: DatasetManager,
     facade: ProfileFacade,
     node_id: str,
-    factory: Any = None,
 ) -> tuple[ValidationResult, str | None]:
     """Store the open record's table rows as child records and write the dataset.
 
@@ -490,17 +490,16 @@ def store_children_and_save(
     when the dataset was next opened (#356).
 
     Args:
-        state: Application state holding the open record and its table rows.
+        manager: The manager of the session holding the open record and its
+            table rows; the dataset is written through it.
         facade: Profile facade for entity helpers.
         node_id: ID of the open record whose rows are stored.
-        factory: The dataset manager factory the app was composed with.
 
     Returns:
         The rows that could not be stored, and the reason the dataset was not
         written (None when it was).
     """
-    from ..datasets import auto_save
-
+    state = manager.state
     node = state.nodes_by_id[node_id]
     helper = getattr(facade, node.entity_type)
     parent_data = (
@@ -520,4 +519,4 @@ def store_children_and_save(
         facade=facade,
         failed_items=result.failed_items,
     )
-    return result, auto_save(state, factory)
+    return result, manager.auto_save()

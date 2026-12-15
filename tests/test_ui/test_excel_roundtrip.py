@@ -9,6 +9,7 @@ joins into one cell.
 from __future__ import annotations
 
 from metaseed import MetaseedClient
+from metaseed.ui.dataset_manager import DatasetManagerFactory
 from metaseed.ui.datasets import import_payload
 from metaseed.ui.services.export import export_to_bytes
 from metaseed.ui.services.import_excel import workbook_to_payload
@@ -38,7 +39,7 @@ def _reimport(raw: bytes) -> list[dict]:
     payload = workbook_to_payload(
         raw, profile="miappe", version="1.1", facade=fresh.get_or_create_facade()
     )
-    info = import_payload(fresh, payload)
+    info = import_payload(DatasetManagerFactory().get_manager(fresh), payload)
     assert info["entity_count"] == 2, info
     client = MetaseedClient.from_facade(fresh.get_or_create_facade())
     return client.serialize()["entities"]

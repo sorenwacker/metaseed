@@ -1,36 +1,15 @@
 """Tests for dataset JSON import (helper and /import route)."""
 
 import json
-from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
 
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
 from metaseed.ui.app import create_app
+from metaseed.ui.dataset_manager import DatasetManagerFactory
 from metaseed.ui.datasets import import_payload, read_dataset_file
 from metaseed.ui.state import AppState
-
-
-@pytest.fixture
-def temp_datasets_dir(tmp_path):
-    """Use a temporary directory for datasets so tests never touch real storage."""
-    from metaseed.ui.datasets import _factory_var
-
-    datasets_dir = tmp_path / "datasets"
-    datasets_dir.mkdir()
-
-    token = _factory_var.set(None)
-    try:
-        with (
-            patch(
-                "metaseed.repositories.filesystem_dataset.DEFAULT_DATASETS_DIR",
-                datasets_dir,
-            ),
-        ):
-            yield datasets_dir
-    finally:
-        _factory_var.reset(token)
 
 
 def _dataset_json(profile: str = "miappe", version: str = "1.2") -> str:
@@ -53,7 +32,8 @@ def _dataset_json(profile: str = "miappe", version: str = "1.2") -> str:
 
 def import_dataset(state: AppState, raw: bytes | str) -> dict:
     """What both Import routes do with a dataset file before saving it."""
-    return import_payload(state, read_dataset_file(raw))
+    manager = DatasetManagerFactory().get_manager(state)
+    return import_payload(manager, read_dataset_file(raw))
 
 
 class TestImportDatasetHelper:

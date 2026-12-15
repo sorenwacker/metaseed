@@ -18,6 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
 from metaseed import adapters
+from metaseed.ui.dataset_manager import resolve_dataset_manager
 
 from ..datasets import (
     MAX_IMPORTED_AT_ONCE,
@@ -270,7 +271,9 @@ def register_import_routes(
                     "its profile and choose Import in the dataset's toolbar."
                 )
             name = import_file_as_new_dataset(
-                state, file.filename or "", read_dataset_file(raw)
+                resolve_dataset_manager(app, state),
+                file.filename or "",
+                read_dataset_file(raw),
             )
         except ValueError as exc:
             return _import_notification(
@@ -315,7 +318,9 @@ def register_import_routes(
             else:
                 payload = read_dataset_file(raw)
             # The session's own name from here on: the one in the URL was only compared.
-            info = import_file_into_dataset(state, open_dataset, payload)
+            info = import_file_into_dataset(
+                resolve_dataset_manager(app, state), open_dataset, payload
+            )
         except ValueError as exc:
             return _import_notification(
                 request, templates, "error", f"Import failed: {exc}"
@@ -450,7 +455,10 @@ def _new_dataset_import_route(
             # Off the event loop: the importer is blocking HTTP against a
             # repository, and on the loop one slow import stalled every page.
             outcome = await run_in_threadpool(
-                import_as_new_dataset, get_state(), option["profile"], value.strip()
+                import_as_new_dataset,
+                resolve_dataset_manager(app, get_state()),
+                option["profile"],
+                value.strip(),
             )
         except adapters.NoImporterError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc

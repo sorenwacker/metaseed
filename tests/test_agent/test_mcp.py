@@ -301,11 +301,7 @@ class TestMCPDatasetTools:
         list_fn = tools.get("list_datasets")
         assert list_fn is not None
 
-        # The function may error due to missing app state, but should exist
-        with patch("metaseed.ui.datasets.list_datasets", return_value=[]):
-            result = list_fn.fn()
-            data = json.loads(result)
-            assert "datasets" in data
+        assert json.loads(list_fn.fn()) == {"datasets": [], "count": 0}
 
     def test_load_dataset_then_list_round_trips(self, tmp_path):
         """Loading a saved dataset must leave its entities readable.
@@ -541,15 +537,14 @@ class TestMCPDatasetTools:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            result = create_fn.fn(
-                entity_type="Investigation",
-                data='{"unique_id": "INV-001", "title": "Test"}',
-            )
-            data = json.loads(result)
+        result = create_fn.fn(
+            entity_type="Investigation",
+            data='{"unique_id": "INV-001", "title": "Test"}',
+        )
+        data = json.loads(result)
 
-            assert data["status"] == "created", data
-            assert (data["entity_type"], data["label"]) == ("Investigation", "INV-001")
+        assert data["status"] == "created", data
+        assert (data["entity_type"], data["label"]) == ("Investigation", "INV-001")
 
     def test_bulk_update_tool(self):
         """Bulk update tool updates multiple entities."""
@@ -566,12 +561,11 @@ class TestMCPDatasetTools:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Empty updates should work
-            result = bulk_fn.fn(updates="[]")
-            data = json.loads(result)
+        # Empty updates should work
+        result = bulk_fn.fn(updates="[]")
+        data = json.loads(result)
 
-            assert (data["total"], data["updated"], data["errors"]) == (0, 0, 0)
+        assert (data["total"], data["updated"], data["errors"]) == (0, 0, 0)
 
 
 class TestMCPIntegration:
@@ -589,44 +583,43 @@ class TestMCPIntegration:
         state = AppState(profile="isa")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # 1. Create entity with date field
-            create_fn = tools.get("create_entity")
-            result = create_fn.fn(
-                entity_type="Investigation",
-                data='{"identifier": "INV-001", "title": "Test Investigation", "submission_date": "2024-01-15"}',
-            )
-            create_data = json.loads(result)
-            assert create_data["status"] == "created", create_data
+        # 1. Create entity with date field
+        create_fn = tools.get("create_entity")
+        result = create_fn.fn(
+            entity_type="Investigation",
+            data='{"identifier": "INV-001", "title": "Test Investigation", "submission_date": "2024-01-15"}',
+        )
+        create_data = json.loads(result)
+        assert create_data["status"] == "created", create_data
 
-            node_id = create_data["id"]
+        node_id = create_data["id"]
 
-            # 2. List entities (tests date serialization)
-            list_fn = tools.get("list_entities")
-            result = list_fn.fn()
-            list_data = json.loads(result)
-            assert "entities" in list_data
-            assert list_data["total"] >= 1
+        # 2. List entities (tests date serialization)
+        list_fn = tools.get("list_entities")
+        result = list_fn.fn()
+        list_data = json.loads(result)
+        assert "entities" in list_data
+        assert list_data["total"] >= 1
 
-            # 3. Get specific entity (tests date serialization)
-            get_fn = tools.get("get_entity")
-            result = get_fn.fn(node_id=node_id)
-            get_data = json.loads(result)
-            assert get_data["id"] == node_id
-            assert get_data["entity_type"] == "Investigation"
+        # 3. Get specific entity (tests date serialization)
+        get_fn = tools.get("get_entity")
+        result = get_fn.fn(node_id=node_id)
+        get_data = json.loads(result)
+        assert get_data["id"] == node_id
+        assert get_data["entity_type"] == "Investigation"
 
-            # 4. Validate dataset
-            validate_fn = tools.get("validate_dataset")
-            result = validate_fn.fn()
-            validate_data = json.loads(result)
-            assert "total" in validate_data
-            assert "results" in validate_data
+        # 4. Validate dataset
+        validate_fn = tools.get("validate_dataset")
+        result = validate_fn.fn()
+        validate_data = json.loads(result)
+        assert "total" in validate_data
+        assert "results" in validate_data
 
-            # 5. Get field spec
-            spec_fn = tools.get("get_field_spec")
-            result = spec_fn.fn(entity_type="Investigation")
-            spec_data = json.loads(result)
-            assert "submission_date" in {f["name"] for f in spec_data["fields"]}
+        # 5. Get field spec
+        spec_fn = tools.get("get_field_spec")
+        result = spec_fn.fn(entity_type="Investigation")
+        spec_data = json.loads(result)
+        assert "submission_date" in {f["name"] for f in spec_data["fields"]}
 
     def test_get_dataset_info_counts_nested_entities(self):
         """entity_counts must cover nested children so it sums to total_entities."""
@@ -700,7 +693,6 @@ class TestMCPIntegration:
         from metaseed.agent.mcp.server import set_context
         from metaseed.repositories.memory import MemoryEntityRepository
         from metaseed.ui.dataset_manager import DatasetManagerFactory
-        from metaseed.ui.datasets import auto_save
         from metaseed.ui.services.entities import EntityService
 
         test_repo = FilesystemDatasetRepository(datasets_dir=tmp_path)
@@ -708,7 +700,9 @@ class TestMCPIntegration:
         context = MCPContext(
             state=state,
             get_entity_service=lambda: EntityService(
-                MemoryEntityRepository(state, on_change=auto_save)
+                MemoryEntityRepository(
+                    state, on_change=lambda s: factory.get_manager(s).auto_save()
+                )
             ),
             dataset_factory=factory,
         )
@@ -798,37 +792,36 @@ class TestMCPIntegration:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            create_fn = tools.get("create_entity")
-            inv = json.loads(
-                create_fn.fn(
-                    entity_type="Investigation",
-                    data='{"unique_id": "inv-auto", "title": "Auto Detect"}',
-                )
+        create_fn = tools.get("create_entity")
+        inv = json.loads(
+            create_fn.fn(
+                entity_type="Investigation",
+                data='{"unique_id": "inv-auto", "title": "Auto Detect"}',
             )
-            assert "error" not in inv, inv
-            inv_id = inv["id"]
+        )
+        assert "error" not in inv, inv
+        inv_id = inv["id"]
 
-            # No parent_id given; only the investigation_id reference value.
-            study = json.loads(
-                create_fn.fn(
-                    entity_type="Study",
-                    data=(
-                        '{"unique_id": "study-auto", "title": "Child", '
-                        '"investigation_id": "inv-auto"}'
-                    ),
-                )
+        # No parent_id given; only the investigation_id reference value.
+        study = json.loads(
+            create_fn.fn(
+                entity_type="Study",
+                data=(
+                    '{"unique_id": "study-auto", "title": "Child", '
+                    '"investigation_id": "inv-auto"}'
+                ),
             )
+        )
 
-            assert study["status"] == "created"
-            assert study.get("parent_id") == inv_id
-            assert study.get("linked_via_field") == "studies"
+        assert study["status"] == "created"
+        assert study.get("parent_id") == inv_id
+        assert study.get("linked_via_field") == "studies"
 
-            # The state hierarchy reflects the auto-detected parent link.
-            assert len(state.entity_tree) == 1
-            assert state.entity_tree[0].id == inv_id
-            assert len(state.entity_tree[0].children) == 1
-            assert state.entity_tree[0].children[0].id == study["id"]
+        # The state hierarchy reflects the auto-detected parent link.
+        assert len(state.entity_tree) == 1
+        assert state.entity_tree[0].id == inv_id
+        assert len(state.entity_tree[0].children) == 1
+        assert state.entity_tree[0].children[0].id == study["id"]
 
     def test_batch_create_auto_fills_reference_fields(self):
         """batch_create fills a missing reference field when there is exactly one
@@ -843,31 +836,30 @@ class TestMCPIntegration:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            inv = json.loads(
-                tools.get("create_entity").fn(
-                    entity_type="Investigation",
-                    data='{"unique_id": "inv-batch", "title": "Parent"}',
+        inv = json.loads(
+            tools.get("create_entity").fn(
+                entity_type="Investigation",
+                data='{"unique_id": "inv-batch", "title": "Parent"}',
+            )
+        )
+        assert "error" not in inv, inv
+
+        result = json.loads(
+            tools.get("batch_create").fn(
+                entities=json.dumps(
+                    [
+                        {
+                            "entity_type": "Study",
+                            "data": {"unique_id": "study-batch", "title": "Child"},
+                        }
+                    ]
                 )
             )
-            assert "error" not in inv, inv
+        )
+        study_id = result["results"][0]["id"]
+        instance = state.nodes_by_id[study_id].instance
 
-            result = json.loads(
-                tools.get("batch_create").fn(
-                    entities=json.dumps(
-                        [
-                            {
-                                "entity_type": "Study",
-                                "data": {"unique_id": "study-batch", "title": "Child"},
-                            }
-                        ]
-                    )
-                )
-            )
-            study_id = result["results"][0]["id"]
-            instance = state.nodes_by_id[study_id].instance
-
-            assert getattr(instance, "investigation_id", None) == "inv-batch"
+        assert getattr(instance, "investigation_id", None) == "inv-batch"
 
     def test_get_entity_tree_shows_hierarchy(self):
         """Test that get_entity_tree correctly shows parent-child relationships."""
@@ -880,45 +872,44 @@ class TestMCPIntegration:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create Investigation
-            create_fn = tools.get("create_entity")
-            result = create_fn.fn(
-                entity_type="Investigation",
-                data='{"unique_id": "inv-tree-test", "title": "Tree Test"}',
-            )
-            inv_data = json.loads(result)
-            assert "error" not in inv_data, inv_data
-            inv_id = inv_data["id"]
+        # Create Investigation
+        create_fn = tools.get("create_entity")
+        result = create_fn.fn(
+            entity_type="Investigation",
+            data='{"unique_id": "inv-tree-test", "title": "Tree Test"}',
+        )
+        inv_data = json.loads(result)
+        assert "error" not in inv_data, inv_data
+        inv_id = inv_data["id"]
 
-            # Create Study as child
-            result = create_fn.fn(
-                entity_type="Study",
-                data='{"unique_id": "study-tree-test", "title": "Child Study"}',
-                parent_id=inv_id,
-            )
-            study_data = json.loads(result)
-            study_id = study_data["id"]
+        # Create Study as child
+        result = create_fn.fn(
+            entity_type="Study",
+            data='{"unique_id": "study-tree-test", "title": "Child Study"}',
+            parent_id=inv_id,
+        )
+        study_data = json.loads(result)
+        study_id = study_data["id"]
 
-            # Get entity tree
-            tree_fn = tools.get("get_entity_tree")
-            result = tree_fn.fn()
-            tree_data = json.loads(result)
+        # Get entity tree
+        tree_fn = tools.get("get_entity_tree")
+        result = tree_fn.fn()
+        tree_data = json.loads(result)
 
-            # Verify tree structure
-            assert tree_data["root_count"] == 1
-            assert tree_data["total_count"] == 2
+        # Verify tree structure
+        assert tree_data["root_count"] == 1
+        assert tree_data["total_count"] == 2
 
-            # Investigation at root with Study as child
-            inv_tree = tree_data["tree"][0]
-            assert inv_tree["id"] == inv_id
-            assert inv_tree["entity_type"] == "Investigation"
-            assert "children" in inv_tree
-            assert len(inv_tree["children"]) == 1
+        # Investigation at root with Study as child
+        inv_tree = tree_data["tree"][0]
+        assert inv_tree["id"] == inv_id
+        assert inv_tree["entity_type"] == "Investigation"
+        assert "children" in inv_tree
+        assert len(inv_tree["children"]) == 1
 
-            study_tree = inv_tree["children"][0]
-            assert study_tree["id"] == study_id
-            assert study_tree["entity_type"] == "Study"
+        study_tree = inv_tree["children"][0]
+        assert study_tree["id"] == study_id
+        assert study_tree["entity_type"] == "Study"
 
 
 class TestMCPNewProfileTools:
@@ -1113,20 +1104,19 @@ class TestMCPBatchCreate:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            result = batch_fn.fn(
-                entities='[{"entity_type": "Investigation", "data": {"unique_id": "INV-BATCH-1", "title": "Batch Test"}}]'
-            )
-            data = json.loads(result)
+        result = batch_fn.fn(
+            entities='[{"entity_type": "Investigation", "data": {"unique_id": "INV-BATCH-1", "title": "Batch Test"}}]'
+        )
+        data = json.loads(result)
 
-            assert "error" not in data, data
+        assert "error" not in data, data
 
-            assert data["total"] == 1
-            assert data["created"] == 1
-            assert data["failed"] == 0
-            assert len(data["results"]) == 1
-            assert data["results"][0]["status"] == "created"
-            assert "id" in data["results"][0]
+        assert data["total"] == 1
+        assert data["created"] == 1
+        assert data["failed"] == 0
+        assert len(data["results"]) == 1
+        assert data["results"][0]["status"] == "created"
+        assert "id" in data["results"][0]
 
     def test_batch_create_multiple(self):
         """Batch create with multiple entities."""
@@ -1153,15 +1143,14 @@ class TestMCPBatchCreate:
             ]
         )
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            result = batch_fn.fn(entities=entities)
-            data = json.loads(result)
+        result = batch_fn.fn(entities=entities)
+        data = json.loads(result)
 
-            assert "error" not in data, data
+        assert "error" not in data, data
 
-            assert data["total"] == 2
-            assert data["created"] == 2
-            assert data["failed"] == 0
+        assert data["total"] == 2
+        assert data["created"] == 2
+        assert data["failed"] == 0
 
     def test_batch_create_returns_relational_hints(self):
         """Each created item carries the same hints as create_entity."""
@@ -1181,8 +1170,7 @@ class TestMCPBatchCreate:
             ]
         )
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            data = json.loads(batch_fn.fn(entities=entities))
+        data = json.loads(batch_fn.fn(entities=entities))
 
         created = data["results"][0]
         assert created["status"] == "created"
@@ -1205,39 +1193,38 @@ class TestMCPBatchCreate:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # First create parent
-            result = create_fn.fn(
-                entity_type="Investigation",
-                data='{"unique_id": "INV-PARENT", "title": "Parent"}',
-            )
-            parent_data = json.loads(result)
+        # First create parent
+        result = create_fn.fn(
+            entity_type="Investigation",
+            data='{"unique_id": "INV-PARENT", "title": "Parent"}',
+        )
+        parent_data = json.loads(result)
 
-            assert "error" not in parent_data, parent_data
+        assert "error" not in parent_data, parent_data
 
-            parent_id = parent_data["id"]
+        parent_id = parent_data["id"]
 
-            # Batch create children
-            entities = json.dumps(
-                [
-                    {
-                        "entity_type": "Study",
-                        "data": {"unique_id": "ST-1", "title": "Study 1"},
-                        "parent_id": parent_id,
-                    },
-                    {
-                        "entity_type": "Study",
-                        "data": {"unique_id": "ST-2", "title": "Study 2"},
-                        "parent_id": parent_id,
-                    },
-                ]
-            )
+        # Batch create children
+        entities = json.dumps(
+            [
+                {
+                    "entity_type": "Study",
+                    "data": {"unique_id": "ST-1", "title": "Study 1"},
+                    "parent_id": parent_id,
+                },
+                {
+                    "entity_type": "Study",
+                    "data": {"unique_id": "ST-2", "title": "Study 2"},
+                    "parent_id": parent_id,
+                },
+            ]
+        )
 
-            result = batch_fn.fn(entities=entities)
-            data = json.loads(result)
+        result = batch_fn.fn(entities=entities)
+        data = json.loads(result)
 
-            assert data["total"] == 2
-            assert data["created"] == 2
+        assert data["total"] == 2
+        assert data["created"] == 2
 
     def test_batch_create_with_error(self):
         """Batch create continues after error."""
@@ -1262,16 +1249,15 @@ class TestMCPBatchCreate:
             ]
         )
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            result = batch_fn.fn(entities=entities)
-            data = json.loads(result)
+        result = batch_fn.fn(entities=entities)
+        data = json.loads(result)
 
-            assert "error" not in data, data
+        assert "error" not in data, data
 
-            assert data["total"] == 2
-            assert data["failed"] >= 1  # At least the first one failed
-            assert data["results"][0]["status"] == "error"
-            assert "Missing entity_type" in data["results"][0]["message"]
+        assert data["total"] == 2
+        assert data["failed"] >= 1  # At least the first one failed
+        assert data["results"][0]["status"] == "error"
+        assert "Missing entity_type" in data["results"][0]["message"]
 
     def test_batch_create_invalid_json(self):
         """Batch create handles invalid JSON."""
@@ -1313,19 +1299,18 @@ class TestMCPEnhancedErrors:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create with invalid field to trigger validation error
-            result = create_fn.fn(
-                entity_type="Investigation",
-                data='{"invalid_field_xyz": "value"}',
-            )
-            data = json.loads(result)
+        # Create with invalid field to trigger validation error
+        result = create_fn.fn(
+            entity_type="Investigation",
+            data='{"invalid_field_xyz": "value"}',
+        )
+        data = json.loads(result)
 
-            # Refused, naming the stray field and listing the ones that exist.
-            assert data["error"] == "Validation failed"
-            assert [d["field"] for d in data["details"]] == ["invalid_field_xyz"]
-            assert {"unique_id", "title"} <= set(data["valid_fields"])
-            assert data["required_fields"] == ["unique_id", "title"]
+        # Refused, naming the stray field and listing the ones that exist.
+        assert data["error"] == "Validation failed"
+        assert [d["field"] for d in data["details"]] == ["invalid_field_xyz"]
+        assert {"unique_id", "title"} <= set(data["valid_fields"])
+        assert data["required_fields"] == ["unique_id", "title"]
 
 
 class TestMCPSchemaValidation:
@@ -1343,28 +1328,27 @@ class TestMCPSchemaValidation:
         state = AppState(profile="ena")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Try to create Run with invalid field (not in Run schema)
-            result = create_fn.fn(
-                entity_type="Run",
-                data=json.dumps(
-                    {
-                        "alias": "SRR12345",
-                        "experiment_ref": "SRX12345",
-                        "invalid_extra_field": "should_be_rejected",
-                    }
-                ),
-            )
-            data = json.loads(result)
+        # Try to create Run with invalid field (not in Run schema)
+        result = create_fn.fn(
+            entity_type="Run",
+            data=json.dumps(
+                {
+                    "alias": "SRR12345",
+                    "experiment_ref": "SRX12345",
+                    "invalid_extra_field": "should_be_rejected",
+                }
+            ),
+        )
+        data = json.loads(result)
 
-            # Should have validation error for extra field
-            assert "error" in data, f"Expected validation error but got: {data}"
-            assert "details" in data, f"Expected error details but got: {data}"
-            # Error should mention the extra field
-            error_fields = [d["field"] for d in data.get("details", [])]
-            assert (
-                "invalid_extra_field" in error_fields or "extra" in str(data).lower()
-            ), f"Error should mention 'invalid_extra_field'. Got: {data}"
+        # Should have validation error for extra field
+        assert "error" in data, f"Expected validation error but got: {data}"
+        assert "details" in data, f"Expected error details but got: {data}"
+        # Error should mention the extra field
+        error_fields = [d["field"] for d in data.get("details", [])]
+        assert "invalid_extra_field" in error_fields or "extra" in str(data).lower(), (
+            f"Error should mention 'invalid_extra_field'. Got: {data}"
+        )
 
     def test_create_entity_accepts_valid_fields(self):
         """Create entity should accept fields defined in the schema."""
@@ -1378,21 +1362,20 @@ class TestMCPSchemaValidation:
         state = AppState(profile="ena")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create Run with valid fields (including required experiment_ref)
-            result = create_fn.fn(
-                entity_type="Run",
-                data=json.dumps(
-                    {
-                        "alias": "SRR12345",
-                        "experiment_ref": "SRX12345",
-                    }
-                ),
-            )
-            data = json.loads(result)
+        # Create Run with valid fields (including required experiment_ref)
+        result = create_fn.fn(
+            entity_type="Run",
+            data=json.dumps(
+                {
+                    "alias": "SRR12345",
+                    "experiment_ref": "SRX12345",
+                }
+            ),
+        )
+        data = json.loads(result)
 
-            # Should succeed
-            assert data.get("status") == "created", f"Expected success but got: {data}"
+        # Should succeed
+        assert data.get("status") == "created", f"Expected success but got: {data}"
 
     def test_create_entity_error_includes_valid_fields_list(self):
         """Error response should include list of valid fields for entity."""
@@ -1406,20 +1389,19 @@ class TestMCPSchemaValidation:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create with extra field
-            result = create_fn.fn(
-                entity_type="Investigation",
-                data='{"unique_id": "INV-001", "title": "Test", "invalid_extra_field": "value"}',
-            )
-            data = json.loads(result)
+        # Create with extra field
+        result = create_fn.fn(
+            entity_type="Investigation",
+            data='{"unique_id": "INV-001", "title": "Test", "invalid_extra_field": "value"}',
+        )
+        data = json.loads(result)
 
-            # Should have error with valid_fields
-            assert "error" in data, f"Expected error but got: {data}"
-            assert "valid_fields" in data, f"Error should include valid_fields: {data}"
-            assert "unique_id" in data["valid_fields"]
-            assert "title" in data["valid_fields"]
-            assert "invalid_extra_field" not in data["valid_fields"]
+        # Should have error with valid_fields
+        assert "error" in data, f"Expected error but got: {data}"
+        assert "valid_fields" in data, f"Error should include valid_fields: {data}"
+        assert "unique_id" in data["valid_fields"]
+        assert "title" in data["valid_fields"]
+        assert "invalid_extra_field" not in data["valid_fields"]
 
     def test_batch_create_rejects_extra_fields(self):
         """Batch create should reject entities with extra fields."""
@@ -1433,30 +1415,29 @@ class TestMCPSchemaValidation:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Batch with valid entity and entity with extra field
-            entities = json.dumps(
-                [
-                    {
-                        "entity_type": "Investigation",
-                        "data": {"unique_id": "INV-VALID", "title": "Valid"},
-                    },
-                    {
-                        "entity_type": "Investigation",
-                        "data": {"unique_id": "INV-INVALID", "extra_bad_field": "bad"},
-                    },
-                ]
-            )
+        # Batch with valid entity and entity with extra field
+        entities = json.dumps(
+            [
+                {
+                    "entity_type": "Investigation",
+                    "data": {"unique_id": "INV-VALID", "title": "Valid"},
+                },
+                {
+                    "entity_type": "Investigation",
+                    "data": {"unique_id": "INV-INVALID", "extra_bad_field": "bad"},
+                },
+            ]
+        )
 
-            result = batch_fn.fn(entities=entities)
-            data = json.loads(result)
+        result = batch_fn.fn(entities=entities)
+        data = json.loads(result)
 
-            # First should succeed, second should fail
-            assert data["total"] == 2
-            assert data["created"] == 1, f"Expected 1 created but got: {data}"
-            assert data["failed"] == 1, f"Expected 1 failed but got: {data}"
-            # Second result should have error
-            assert data["results"][1]["status"] == "error"
+        # First should succeed, second should fail
+        assert data["total"] == 2
+        assert data["created"] == 1, f"Expected 1 created but got: {data}"
+        assert data["failed"] == 1, f"Expected 1 failed but got: {data}"
+        # Second result should have error
+        assert data["results"][1]["status"] == "error"
 
 
 class TestMCPEdgeCases:
@@ -1481,28 +1462,27 @@ class TestMCPEdgeCases:
         state = AppState(profile="ena")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create Run referencing non-existent experiment
-            result = create_fn.fn(
-                entity_type="Run",
-                data=json.dumps(
-                    {
-                        "alias": "SRR12345",
-                        "experiment_ref": "NONEXISTENT-EXPERIMENT",
-                    }
-                ),
-            )
-            create_data = json.loads(result)
+        # Create Run referencing non-existent experiment
+        result = create_fn.fn(
+            entity_type="Run",
+            data=json.dumps(
+                {
+                    "alias": "SRR12345",
+                    "experiment_ref": "NONEXISTENT-EXPERIMENT",
+                }
+            ),
+        )
+        create_data = json.loads(result)
 
-            # Currently succeeds - documenting this behavior
-            # TODO: Consider warning about dangling references
-            assert "error" not in create_data, create_data
-            assert create_data.get("status") == "created", f"Got: {create_data}"
+        # Currently succeeds - documenting this behavior
+        # TODO: Consider warning about dangling references
+        assert "error" not in create_data, create_data
+        assert create_data.get("status") == "created", f"Got: {create_data}"
 
-            # Fetch the entity to verify the reference was stored
-            result = get_fn.fn(node_id=create_data["id"])
-            entity_data = json.loads(result)
-            assert entity_data["data"]["experiment_ref"] == "NONEXISTENT-EXPERIMENT"
+        # Fetch the entity to verify the reference was stored
+        result = get_fn.fn(node_id=create_data["id"])
+        entity_data = json.loads(result)
+        assert entity_data["data"]["experiment_ref"] == "NONEXISTENT-EXPERIMENT"
 
     def test_delete_cleans_the_parent_reference(self):
         """Deleting a child removes its reference from the parent.
@@ -1521,42 +1501,41 @@ class TestMCPEdgeCases:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            create_fn = tools.get("create_entity")
-            delete_fn = tools.get("delete_entity")
-            get_fn = tools.get("get_entity")
+        create_fn = tools.get("create_entity")
+        delete_fn = tools.get("delete_entity")
+        get_fn = tools.get("get_entity")
 
-            # Create Investigation
-            result = create_fn.fn(
-                entity_type="Investigation",
-                data='{"unique_id": "INV-ORPHAN-TEST", "title": "Orphan Test"}',
-            )
-            inv_data = json.loads(result)
-            assert "error" not in inv_data, inv_data
-            inv_id = inv_data["id"]
+        # Create Investigation
+        result = create_fn.fn(
+            entity_type="Investigation",
+            data='{"unique_id": "INV-ORPHAN-TEST", "title": "Orphan Test"}',
+        )
+        inv_data = json.loads(result)
+        assert "error" not in inv_data, inv_data
+        inv_id = inv_data["id"]
 
-            # Create Study as child
-            result = create_fn.fn(
-                entity_type="Study",
-                data='{"unique_id": "ST-ORPHAN-TEST", "title": "Child Study"}',
-                parent_id=inv_id,
-            )
-            study_data = json.loads(result)
-            study_id = study_data["id"]
+        # Create Study as child
+        result = create_fn.fn(
+            entity_type="Study",
+            data='{"unique_id": "ST-ORPHAN-TEST", "title": "Child Study"}',
+            parent_id=inv_id,
+        )
+        study_data = json.loads(result)
+        study_id = study_data["id"]
 
-            # Verify parent has reference to child
-            result = get_fn.fn(node_id=inv_id)
-            inv_after_create = json.loads(result)
-            assert "ST-ORPHAN-TEST" in inv_after_create["data"].get("studies", [])
+        # Verify parent has reference to child
+        result = get_fn.fn(node_id=inv_id)
+        inv_after_create = json.loads(result)
+        assert "ST-ORPHAN-TEST" in inv_after_create["data"].get("studies", [])
 
-            # Delete the study
-            delete_fn.fn(node_id=study_id)
+        # Delete the study
+        delete_fn.fn(node_id=study_id)
 
-            # Check if parent still has orphan reference (current behavior)
-            result = get_fn.fn(node_id=inv_id)
-            inv_after_delete = json.loads(result)
+        # Check if parent still has orphan reference (current behavior)
+        result = get_fn.fn(node_id=inv_id)
+        inv_after_delete = json.loads(result)
 
-            assert "ST-ORPHAN-TEST" not in inv_after_delete["data"].get("studies", [])
+        assert "ST-ORPHAN-TEST" not in inv_after_delete["data"].get("studies", [])
 
     def test_embedded_objects_with_invalid_fields_rejected(self):
         """Embedded objects with invalid fields are properly rejected.
@@ -1572,25 +1551,24 @@ class TestMCPEdgeCases:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            create_fn = tools.get("create_entity")
+        create_fn = tools.get("create_entity")
 
-            # Create Investigation with embedded studies that have invalid fields
-            result = create_fn.fn(
-                entity_type="Investigation",
-                data=json.dumps(
-                    {
-                        "unique_id": "INV-EMBED-TEST",
-                        "title": "Embed Test",
-                        "studies": [{"bad_field": "invalid"}],
-                    }
-                ),
-            )
-            data = json.loads(result)
+        # Create Investigation with embedded studies that have invalid fields
+        result = create_fn.fn(
+            entity_type="Investigation",
+            data=json.dumps(
+                {
+                    "unique_id": "INV-EMBED-TEST",
+                    "title": "Embed Test",
+                    "studies": [{"bad_field": "invalid"}],
+                }
+            ),
+        )
+        data = json.loads(result)
 
-            # Should fail validation because embedded Study has invalid field
-            assert "error" in data, f"Expected validation error, got: {data}"
-            assert "bad_field" in str(data), f"Error should mention bad_field: {data}"
+        # Should fail validation because embedded Study has invalid field
+        assert "error" in data, f"Expected validation error, got: {data}"
+        assert "bad_field" in str(data), f"Error should mention bad_field: {data}"
 
 
 class TestMCPDatasetSafety:
@@ -1609,7 +1587,6 @@ class TestMCPDatasetSafety:
         set_mcp_state(state)
 
         with (
-            patch("metaseed.ui.datasets.auto_save"),
             patch(
                 "metaseed.ui.datasets.get_current_dataset_name",
                 return_value="actual-dataset",
@@ -1640,7 +1617,6 @@ class TestMCPDatasetSafety:
         set_mcp_state(state)
 
         with (
-            patch("metaseed.ui.datasets.auto_save"),
             patch(
                 "metaseed.ui.datasets.get_current_dataset_name",
                 return_value="my-dataset",
@@ -1697,7 +1673,6 @@ class TestMCPDatasetSafety:
         set_mcp_state(state)
 
         with (
-            patch("metaseed.ui.datasets.auto_save"),
             patch(
                 "metaseed.ui.datasets.get_current_dataset_name", return_value="test-ds"
             ),
@@ -1840,26 +1815,25 @@ class TestMCPStandaloneMode:
         create_fn = tools.get("create_dataset")
         get_info_fn = tools.get("get_dataset_info")
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create dataset with MIAPPE 1.1 (not default 1.2)
-            result = create_fn.fn(
-                name="test-profile-dataset", profile="miappe", version="1.1"
-            )
-            data = json.loads(result)
+        # Create dataset with MIAPPE 1.1 (not default 1.2)
+        result = create_fn.fn(
+            name="test-profile-dataset", profile="miappe", version="1.1"
+        )
+        data = json.loads(result)
 
-            assert "error" not in data, f"create_dataset failed: {data}"
-            assert data["status"] == "created"
-            assert data["profile"] == "miappe"
-            assert data["version"] == "1.1"
+        assert "error" not in data, f"create_dataset failed: {data}"
+        assert data["status"] == "created"
+        assert data["profile"] == "miappe"
+        assert data["version"] == "1.1"
 
-            # Verify get_dataset_info returns the same profile
-            result = get_info_fn.fn()
-            info = json.loads(result)
+        # Verify get_dataset_info returns the same profile
+        result = get_info_fn.fn()
+        info = json.loads(result)
 
-            assert info["profile"] == "miappe", (
-                f"Expected 'miappe' but got {info['profile']}"
-            )
-            assert info["version"] == "1.1", f"Expected '1.1' but got {info['version']}"
+        assert info["profile"] == "miappe", (
+            f"Expected 'miappe' but got {info['profile']}"
+        )
+        assert info["version"] == "1.1", f"Expected '1.1' but got {info['version']}"
 
     def test_get_dataset_info_returns_dataset_name(self):
         """get_dataset_info should return dataset_name after create_dataset.
@@ -1874,23 +1848,20 @@ class TestMCPStandaloneMode:
         create_fn = tools.get("create_dataset")
         get_info_fn = tools.get("get_dataset_info")
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create dataset
-            result = create_fn.fn(
-                name="test-my-dataset", profile="miappe", version="1.2"
-            )
-            data = json.loads(result)
+        # Create dataset
+        result = create_fn.fn(name="test-my-dataset", profile="miappe", version="1.2")
+        data = json.loads(result)
 
-            assert "error" not in data, f"create_dataset failed: {data}"
+        assert "error" not in data, f"create_dataset failed: {data}"
 
-            # Verify get_dataset_info returns the dataset name
-            result = get_info_fn.fn()
-            info = json.loads(result)
+        # Verify get_dataset_info returns the dataset name
+        result = get_info_fn.fn()
+        info = json.loads(result)
 
-            assert info["dataset_name"] == "test-my-dataset", (
-                f"Expected 'test-my-dataset' but got {info['dataset_name']}. "
-                "dataset_name should be set after create_dataset."
-            )
+        assert info["dataset_name"] == "test-my-dataset", (
+            f"Expected 'test-my-dataset' but got {info['dataset_name']}. "
+            "dataset_name should be set after create_dataset."
+        )
 
     def test_create_entity_uses_correct_profile(self):
         """create_entity should use the profile from create_dataset.
@@ -1906,38 +1877,37 @@ class TestMCPStandaloneMode:
         create_entity_fn = tools.get("create_entity")
         get_info_fn = tools.get("get_dataset_info")
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create dataset with MIAPPE profile
-            result = create_dataset_fn.fn(
-                name="test-entity-profile", profile="miappe", version="1.2"
-            )
-            data = json.loads(result)
+        # Create dataset with MIAPPE profile
+        result = create_dataset_fn.fn(
+            name="test-entity-profile", profile="miappe", version="1.2"
+        )
+        data = json.loads(result)
 
-            assert "error" not in data, f"create_dataset failed: {data}"
+        assert "error" not in data, f"create_dataset failed: {data}"
 
-            # Verify we're using correct profile
-            result = get_info_fn.fn()
-            info = json.loads(result)
-            assert info["profile"] == "miappe", (
-                f"Profile should be 'miappe', got {info['profile']}"
-            )
+        # Verify we're using correct profile
+        result = get_info_fn.fn()
+        info = json.loads(result)
+        assert info["profile"] == "miappe", (
+            f"Profile should be 'miappe', got {info['profile']}"
+        )
 
-            # Create entity - should use MIAPPE schema
-            result = create_entity_fn.fn(
-                entity_type="Investigation",
-                data=json.dumps(
-                    {
-                        "unique_id": "INV-001",
-                        "title": "Test Investigation",
-                    }
-                ),
-            )
-            entity_data = json.loads(result)
+        # Create entity - should use MIAPPE schema
+        result = create_entity_fn.fn(
+            entity_type="Investigation",
+            data=json.dumps(
+                {
+                    "unique_id": "INV-001",
+                    "title": "Test Investigation",
+                }
+            ),
+        )
+        entity_data = json.loads(result)
 
-            assert entity_data.get("status") == "created", (
-                f"Expected 'created' but got: {entity_data}. "
-                "Entity creation should succeed with MIAPPE profile."
-            )
+        assert entity_data.get("status") == "created", (
+            f"Expected 'created' but got: {entity_data}. "
+            "Entity creation should succeed with MIAPPE profile."
+        )
 
     def test_state_persists_across_tool_calls(self):
         """State should be shared across multiple tool calls.
@@ -1953,38 +1923,37 @@ class TestMCPStandaloneMode:
         create_entity_fn = tools.get("create_entity")
         list_entities_fn = tools.get("list_entities")
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            # Create dataset
-            result = create_dataset_fn.fn(
-                name="test-persistence", profile="miappe", version="1.2"
-            )
-            data = json.loads(result)
-            assert "error" not in data, f"create_dataset failed: {data}"
+        # Create dataset
+        result = create_dataset_fn.fn(
+            name="test-persistence", profile="miappe", version="1.2"
+        )
+        data = json.loads(result)
+        assert "error" not in data, f"create_dataset failed: {data}"
 
-            # Create first entity
-            result = create_entity_fn.fn(
-                entity_type="Investigation",
-                data='{"unique_id": "INV-1", "title": "First"}',
-            )
-            data = json.loads(result)
-            assert data.get("status") == "created", f"First entity failed: {data}"
+        # Create first entity
+        result = create_entity_fn.fn(
+            entity_type="Investigation",
+            data='{"unique_id": "INV-1", "title": "First"}',
+        )
+        data = json.loads(result)
+        assert data.get("status") == "created", f"First entity failed: {data}"
 
-            # Create second entity
-            result = create_entity_fn.fn(
-                entity_type="Investigation",
-                data='{"unique_id": "INV-2", "title": "Second"}',
-            )
-            data = json.loads(result)
-            assert data.get("status") == "created", f"Second entity failed: {data}"
+        # Create second entity
+        result = create_entity_fn.fn(
+            entity_type="Investigation",
+            data='{"unique_id": "INV-2", "title": "Second"}',
+        )
+        data = json.loads(result)
+        assert data.get("status") == "created", f"Second entity failed: {data}"
 
-            # List entities - should see both
-            result = list_entities_fn.fn()
-            data = json.loads(result)
+        # List entities - should see both
+        result = list_entities_fn.fn()
+        data = json.loads(result)
 
-            assert data["total"] == 2, (
-                f"Expected 2 entities but got {data['total']}. "
-                "State is not being shared across tool calls."
-            )
+        assert data["total"] == 2, (
+            f"Expected 2 entities but got {data['total']}. "
+            "State is not being shared across tool calls."
+        )
 
 
 class TestCreateDatasetValidatesBeforeWiping:
@@ -2013,22 +1982,21 @@ class TestCreateDatasetValidatesBeforeWiping:
         entity_fn = tools.get("create_entity")
         info_fn = tools.get("get_dataset_info")
 
-        with patch("metaseed.ui.datasets.auto_save"):
-            assert "error" not in json.loads(
-                create_fn.fn(name="test-keep-me", profile="miappe", version="1.1")
-            )
-            assert "error" not in json.loads(
-                entity_fn.fn(entity_type="Investigation", data='{"title": "Precious"}')
-            )
+        assert "error" not in json.loads(
+            create_fn.fn(name="test-keep-me", profile="miappe", version="1.1")
+        )
+        assert "error" not in json.loads(
+            entity_fn.fn(entity_type="Investigation", data='{"title": "Precious"}')
+        )
 
-            result = json.loads(
-                create_fn.fn(name="oops", profile="not-a-profile", version="9.9")
-            )
-            assert "error" in result
+        result = json.loads(
+            create_fn.fn(name="oops", profile="not-a-profile", version="9.9")
+        )
+        assert "error" in result
 
-            info = json.loads(info_fn.fn())
-            assert info["profile"] == "miappe"
-            assert info["entity_counts"] == {"Investigation": 1}
+        info = json.loads(info_fn.fn())
+        assert info["profile"] == "miappe"
+        assert info["entity_counts"] == {"Investigation": 1}
 
     def _session_with_one_investigation(self):
         from metaseed.agent.mcp.server import create_server
@@ -2047,39 +2015,31 @@ class TestCreateDatasetValidatesBeforeWiping:
         return tools
 
     def test_an_invalid_name_keeps_the_current_session(self):
-        with patch("metaseed.ui.datasets.auto_save"):
-            tools = self._session_with_one_investigation()
+        tools = self._session_with_one_investigation()
 
-            result = json.loads(
-                tools["create_dataset"].fn(
-                    name="../bad name", profile="isa", version="1.0"
-                )
-            )
-            assert "error" in result
+        result = json.loads(
+            tools["create_dataset"].fn(name="../bad name", profile="isa", version="1.0")
+        )
+        assert "error" in result
 
-            info = json.loads(tools["get_dataset_info"].fn())
-            assert info["profile"] == "miappe"
-            assert info["entity_counts"] == {"Investigation": 1}
+        info = json.loads(tools["get_dataset_info"].fn())
+        assert info["profile"] == "miappe"
+        assert info["entity_counts"] == {"Investigation": 1}
 
     def test_an_existing_name_is_refused_and_not_overwritten(self):
-        with patch("metaseed.ui.datasets.auto_save"):
-            tools = self._session_with_one_investigation()
-            assert "error" not in json.loads(
-                tools["save_dataset"].fn(name="test-keep-me")
-            )
+        tools = self._session_with_one_investigation()
+        assert "error" not in json.loads(tools["save_dataset"].fn(name="test-keep-me"))
 
-            result = json.loads(
-                tools["create_dataset"].fn(
-                    name="test-keep-me", profile="isa", version="1.0"
-                )
+        result = json.loads(
+            tools["create_dataset"].fn(
+                name="test-keep-me", profile="isa", version="1.0"
             )
-            assert "already exists" in result["error"]
+        )
+        assert "already exists" in result["error"]
 
-            info = json.loads(tools["get_dataset_info"].fn())
-            assert info["profile"] == "miappe"
-            assert info["entity_counts"] == {"Investigation": 1}
-            assert "error" not in json.loads(
-                tools["load_dataset"].fn(name="test-keep-me")
-            )
-            info = json.loads(tools["get_dataset_info"].fn())
-            assert info["entity_counts"] == {"Investigation": 1}
+        info = json.loads(tools["get_dataset_info"].fn())
+        assert info["profile"] == "miappe"
+        assert info["entity_counts"] == {"Investigation": 1}
+        assert "error" not in json.loads(tools["load_dataset"].fn(name="test-keep-me"))
+        info = json.loads(tools["get_dataset_info"].fn())
+        assert info["entity_counts"] == {"Investigation": 1}

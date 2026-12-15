@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
 from metaseed.ui.app import create_app
-from metaseed.ui.datasets import auto_save
 from metaseed.ui.state import AppState
 
 
@@ -41,7 +40,7 @@ def test_an_edit_after_deleting_the_open_dataset_does_not_write_it_back() -> Non
         {"unique_id": "INV-2", "title": "An edit"},
         skip_validation=True,
     )
-    auto_save(state)
+    client.app.state.dataset_factory.get_manager(state).auto_save()
 
     assert not FilesystemDatasetRepository().exists("test-to-delete")
 

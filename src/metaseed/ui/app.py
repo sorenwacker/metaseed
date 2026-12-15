@@ -66,7 +66,6 @@ def create_app(
     from metaseed.agent.mcp.context import MCPContext
     from metaseed.repositories.memory import MemoryEntityRepository
     from metaseed.ui.dataset_manager import DatasetManagerFactory
-    from metaseed.ui.datasets import auto_save
     from metaseed.ui.services.entities import EntityService
 
     app = FastAPI(title="Metaseed")
@@ -94,7 +93,9 @@ def create_app(
         from metaseed.ui.websocket import notify_state_changed
 
         return EntityService(
-            MemoryEntityRepository(state, on_change=auto_save),
+            MemoryEntityRepository(
+                state, on_change=lambda s: dataset_factory.get_manager(s).auto_save()
+            ),
             notifier=notify_state_changed,
         )
 
@@ -104,9 +105,8 @@ def create_app(
         get_entity_service=get_entity_service,
         dataset_factory=dataset_factory,
     )
-    # The app supplies its own dependency rather than letting a request handler
-    # reach into the agent layer for it. A ContextVar set in the lifespan is not
-    # visible to request handlers, so the binding lives on the app object.
+    # Every route reads the factory from here (resolve_dataset_manager); a
+    # ContextVar set in the lifespan is not visible to request handlers.
     app.state.dataset_factory = dataset_factory
 
     # Install the shared MCP context only once the app starts serving — never at

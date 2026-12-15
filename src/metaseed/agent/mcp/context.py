@@ -15,7 +15,6 @@ from metaseed.agent.mcp.ui_session import (
     AppState,
     DatasetManagerFactory,
     EntityService,
-    ui_datasets,
 )
 from metaseed.repositories.memory import MemoryEntityRepository
 
@@ -76,14 +75,8 @@ _override: ContextVar[MCPContext | None] = ContextVar("mcp_context", default=Non
 
 
 def set_default_context(context: MCPContext | None) -> None:
-    """Bind the process-wide default session.
-
-    Also hands the session's factory to the UI, so a save reaches the same
-    repository whether it came from a tool call or a browser click. The UI does
-    not look for us; binding a session is what supplies it.
-    """
+    """Bind the process-wide default session."""
     _default.context = context
-    ui_datasets.set_factory(context.dataset_factory if context is not None else None)
 
 
 def default_context() -> MCPContext | None:
@@ -97,13 +90,8 @@ def bound_context() -> MCPContext | None:
 
 
 def set_scope(context: MCPContext | None) -> None:
-    """Bind (or clear) the context for the current scope.
-
-    Supplies the UI with this session's factory too, for the same reason as
-    :func:`set_default_context`.
-    """
+    """Bind (or clear) the context for the current scope."""
     _override.set(context)
-    ui_datasets.set_factory(context.dataset_factory if context is not None else None)
 
 
 @contextmanager
@@ -114,12 +102,10 @@ def use_context(context: MCPContext) -> Iterator[None]:
     default and cannot leak into a sibling task.
     """
     token = _override.set(context)
-    factory_token = ui_datasets.factory_token(context.dataset_factory)
     try:
         yield
     finally:
         _override.reset(token)
-        ui_datasets.reset_factory(factory_token)
 
 
 def resolve_default_context() -> MCPContext:
@@ -141,24 +127,21 @@ def resolve_default_context() -> MCPContext:
 def _build_default_context() -> MCPContext:
     """Create the single session a standalone process serves.
 
-    The save callback resolves ``auto_save`` when it is called rather than when
-    the context is built. Binding the function object here captured whichever
-    one existed at build time, so a test that replaced it afterwards still ran
-    the real one and wrote to the user's datasets directory.
+    An edit's auto-save goes through the session's own factory, read when it
+    runs, so it writes where the session's dataset tools do (#695).
     """
     state = AppState()
-    return MCPContext(
+    context = MCPContext(
         state=state,
         get_entity_service=lambda: EntityService(
-            # The wrapper is deliberate: inlining it passes the function object
-            # bound now, which is the defect this exists to avoid.
             MemoryEntityRepository(
                 state,
-                on_change=lambda s: ui_datasets.auto_save(s),  # noqa: PLW0108 - late binding: auto_save is looked up on each call
+                on_change=lambda s: context.dataset_factory.get_manager(s).auto_save(),
             )
         ),
         dataset_factory=DatasetManagerFactory(),
     )
+    return context
 
 
 def clear_context() -> None:

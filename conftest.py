@@ -11,8 +11,10 @@ HTTP calls with a 30s timeout each, hanging the suite when connectivity is poor.
 
 from __future__ import annotations
 
+import os
 import re
 import socket
+from pathlib import Path
 
 import pytest
 
@@ -99,14 +101,16 @@ def _private_datasets_dir(tmp_path_factory: pytest.TempPathFactory, monkeypatch)
     # TestClient addresses the web interface as "testserver"; the interface
     # answers only names it is told are its own (docs/api/cli.md, *ui*).
     monkeypatch.setenv("METASEED_UI_ALLOWED_HOSTS", "testserver")
-    # The dataset factory is a session-wide binding whose repository resolves
-    # the directory when it is created; a binding left by an earlier test
-    # would keep pointing at that test's directory.
-    from metaseed.ui.datasets import set_factory
 
-    set_factory(None)
-    yield
-    set_factory(None)
+
+@pytest.fixture
+def temp_datasets_dir() -> Path:
+    """The datasets directory of this test's own, set by ``_private_datasets_dir``.
+
+    The default repository, and so an app composed without a factory of its
+    own, saves here.
+    """
+    return Path(os.environ["METASEED_DATASETS_DIR"])
 
 
 @pytest.fixture(autouse=True)

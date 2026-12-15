@@ -144,10 +144,9 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         step with the reason: pointing the session at a saved dataset's name
         made the first record saved replace that dataset (#656).
         """
-        from ..datasets import (
-            dataset_exists,
-            validate_dataset_name,
-        )
+        from metaseed.ui.dataset_manager import resolve_dataset_manager
+
+        from ..datasets import validate_dataset_name
 
         context = dataset_name_step_context(profile, version, base_url)
         if context is None:
@@ -156,7 +155,9 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             )
         dataset = dataset.strip()
         problem = validate_dataset_name(dataset)
-        if problem is None and dataset_exists(dataset):
+        if problem is None and resolve_dataset_manager(
+            request.app, get_state()
+        ).dataset_exists(dataset):
             problem = (
                 f"A dataset named {dataset!r} already exists. "
                 "Choose another name, or open it from Datasets."
