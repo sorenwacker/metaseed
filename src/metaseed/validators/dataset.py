@@ -13,11 +13,11 @@ from typing import Any, Self, cast
 import yaml
 
 from metaseed.profiles import ProfileFactory
-from metaseed.services.term_check import Outcome, TermSource, check_entity_terms
+from metaseed.services.term_check import TermSource, check_entity_terms
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.utils import to_snake_case
 from metaseed.validators.api import _pydantic_constraint_errors
-from metaseed.validators.base import ValidationError
+from metaseed.validators.base import Kind, ValidationError
 from metaseed.validators.dataset_types import (
     DatasetValidationResult,
     IdRegistry,
@@ -25,6 +25,7 @@ from metaseed.validators.dataset_types import (
     _ReferenceFieldDef,
 )
 from metaseed.validators.engine import create_engine_for_entity
+from metaseed.validators.term_finding import term_finding
 from metaseed.validators.uniqueness import UniquenessChecker, rules_from_profile
 
 
@@ -577,35 +578,24 @@ class DatasetValidator:
             # its field names (#215). Reported here because this is the path the
             # application validates through: a check reachable only from the
             # library is one no researcher ever sees.
+            # A value nobody could check is not a fault in the data: an outage
+            # must not fill a dataset with errors it cannot justify, but
+            # silence would hide how much went unverified, so it is a warning.
             for field_name, verdict in check_entity_terms(
                 spec.fields, d, self._term_source
             ).items():
-                if not verdict.is_problem:
-                    # NOT_CHECKED is not a fault in the data. An outage, or an
-                    # ontology no configured source carries, must not fill a
-                    # dataset with errors it cannot justify — but silence would
-                    # hide how much of it went unverified, so it is reported
-                    # the way an unchecked reference already is.
-                    if verdict.message and verdict.outcome is Outcome.NOT_CHECKED:
-                        field_path = f"{p}.{field_name}" if p else field_name
-                        self._unchecked_terms.append(
-                            ValidationError(
-                                field=field_path,
-                                message=verdict.message,
-                                rule="ontology_term_not_checked",
-                            )
-                        )
-                    continue
-                if not verdict.message:
-                    continue
-                field_path = f"{p}.{field_name}" if p else field_name
-                errors.append(
-                    ValidationError(
-                        field=field_path,
-                        message=verdict.message,
-                        rule="ontology_term",
-                    )
+                finding = term_finding(
+                    f"{p}.{field_name}" if p else field_name,
+                    d.get(field_name),
+                    verdict,
+                    rule="ontology_term",
                 )
+                if finding is None:
+                    continue
+                if finding.kind is Kind.NOT_CHECKED:
+                    self._unchecked_terms.append(finding)
+                else:
+                    errors.append(finding)
 
         self._traverse_entity_tree(data, entity_type, validate_node, path)
         return errors

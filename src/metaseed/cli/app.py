@@ -188,6 +188,16 @@ def validate(
         for action in profile_checks:
             errors.extend(action.resolve()(client))
 
+    # A value nobody could check is listed, not counted against the file: the
+    # service that would know did not answer, which says nothing about it.
+    from metaseed.validators.base import Kind
+
+    unchecked = [e for e in errors if e.kind is Kind.NOT_CHECKED]
+    errors = [e for e in errors if e.kind is not Kind.NOT_CHECKED]
+    if unchecked:
+        typer.echo(f"Not checked ({len(unchecked)}):")
+        for finding in unchecked:
+            typer.echo(f"  - {finding.field}: {finding.message}")
     if errors:
         typer.echo(f"Validation failed with {len(errors)} error(s):")
         for error in errors:

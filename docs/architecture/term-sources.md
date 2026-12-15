@@ -47,6 +47,16 @@ An adapter is not required to live in metaseed. Anything with those methods can 
 
 Order is composition, not preference given at each call: local vocabularies are registered ahead of OLS, so offline work resolves without a network round trip.
 
+### From verdict to finding
+
+`check_term` answers with a verdict: valid, invalid, or *not checked*. One function, `metaseed.validators.term_finding.term_finding`, turns a verdict into a `ValidationError`, and every validator that checks terms uses it — the dataset validator (rule `ontology_term`) and the export CV checks `validate_cv_terms` (rule `cv_compliance`):
+
+- an invalid value is an error of kind `value`, under the validator's rule;
+- a value that could not be checked is a finding of kind `not_checked`, under the rule with `_not_checked` appended. Its `blocks` is false: it says how much of the data went unverified, and it does not make the data wrong;
+- a valid value is no finding.
+
+The dataset validator lists the *not checked* findings among its warnings. `metaseed validate` lists them under "Not checked" and does not fail on them alone. Before #702 the export CV checks dropped them, so during an OLS outage a PRIDE or MetaboLights dataset was reported compliant when none of its accessions had been checked.
+
 ### Who holds the router
 
 `get_term_source()` builds the configured router (local vocabularies, then OLS) once per process and returns the same one after that, together with its OLS client (`get_ontology_service()`), so the OLS cache and rate limiter apply to everything the process asks. It is called where an application is composed, and the router is passed from there:

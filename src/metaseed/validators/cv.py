@@ -42,11 +42,13 @@ def validate_cv_terms(
 
     Returns:
         One ``ValidationError`` (rule ``cv_compliance``) per accession that the
-        service reports as absent. A transient OLS4 outage is treated as valid
-        (the service fails open), so an outage does not flag every term.
+        service reports as absent, and one of kind ``not_checked`` (rule
+        ``cv_compliance_not_checked``, not blocking) per accession nobody could
+        check: an outage is reported, not passed (#702).
     """
     from metaseed.services.term_check import check_term
     from metaseed.services.terms import get_term_source
+    from metaseed.validators.term_finding import term_finding
 
     # get_term_source() does not raise: sources that cannot be loaded answer
     # every question "not checked".
@@ -56,13 +58,7 @@ def validate_cv_terms(
         if not accession:
             continue
         verdict = check_term(str(accession), None, source)
-        message = verdict.message
-        if verdict.is_problem:
-            errors.append(
-                ValidationError(
-                    field=field_path,
-                    message=message or f"CV term '{accession}' did not resolve",
-                    rule="cv_compliance",
-                )
-            )
+        finding = term_finding(field_path, accession, verdict, rule="cv_compliance")
+        if finding is not None:
+            errors.append(finding)
     return errors
