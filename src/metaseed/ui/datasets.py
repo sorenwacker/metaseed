@@ -13,6 +13,7 @@ from dataclasses import asdict
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
+from metaseed.adapters import EmptyImportError, NoImporterError, fetch_record
 from metaseed.repositories.dataset_repository import (
     DatasetRepository,
     dataset_data_from_saved,
@@ -300,29 +301,11 @@ def import_payload(state: AppState, payload: dict[str, Any]) -> dict[str, Any]:
     return asdict(manager.import_data(data))
 
 
-class ImportSourceError(ValueError):
-    """A source-database import could not be completed."""
-
-
-class NoImporterError(ImportSourceError):
-    """The profile declares no importer, so nothing could be fetched."""
-
-
-class EmptyImportError(ImportSourceError):
-    """The importer ran but the record held no metadata.
-
-    Separate from :class:`NoImporterError` because the remedy differs: retype
-    the accession rather than choose another profile.
-    """
-
-
 def import_from_source(state: AppState, profile: str, value: str) -> dict[str, Any]:
     """Import a public record into ``state`` through the adapter registry.
 
-    Resolves the profile's registered importer (:func:`metaseed.adapters.
-    import_action_for_profile`), runs it, and installs the result as the dataset
-    being edited. Every host — the web UI route, the MCP tool — goes through
-    here, so an import cannot behave differently depending on where it started.
+    Fetches through :func:`metaseed.adapters.fetch_record`, the step every
+    host shares, and installs the result as the dataset being edited.
 
     The state is replaced only once the import has produced entities: a wrong
     accession leaves the current dataset intact.
@@ -343,20 +326,7 @@ def import_from_source(state: AppState, profile: str, value: str) -> dict[str, A
         ModuleNotFoundError: If the adapter's extra is not installed. Left to
             propagate: no host can install a package on the user's behalf.
     """
-    from metaseed import adapters
-
-    action = adapters.import_action_for_profile(profile)
-    if action is None:
-        importable = ", ".join(adapters.importable_profiles()) or "none"
-        raise NoImporterError(
-            f"No importer for profile '{profile}'. Importable profiles: {importable}."
-        )
-
-    client = action.resolve()(value)
-    if not client.get_roots():
-        raise EmptyImportError(
-            f"'{value}' returned no {profile} metadata; nothing was imported."
-        )
+    client = fetch_record(profile, value)
 
     state.profile = client.profile
     state.version = client.version

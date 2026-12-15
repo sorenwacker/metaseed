@@ -13,13 +13,10 @@ from unittest.mock import Mock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.adapters import EmptyImportError, NoImporterError
 from metaseed.api.client import MetaseedClient
 from metaseed.ui.app import create_app
-from metaseed.ui.datasets import (
-    EmptyImportError,
-    NoImporterError,
-    import_from_source,
-)
+from metaseed.ui.datasets import import_from_source
 from metaseed.ui.routes.import_export import import_options_for_profile
 from metaseed.ui.state import AppState
 

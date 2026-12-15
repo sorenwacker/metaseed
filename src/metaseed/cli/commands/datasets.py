@@ -209,39 +209,37 @@ def import_record(
 
     The adapter is chosen by profile, from the same registry the web interface
     and the MCP server use, so all three import the same way.
+
+    The dataset takes the profile and version of the record the adapter
+    returns. A profile no installed adapter imports into, and a record that
+    holds no metadata, write nothing and exit with an error.
     """
-    from metaseed.adapters import import_action_for_profile, importable_profiles
+    from metaseed.adapters import ImportSourceError, NoImporterError, fetch_record
     from metaseed.cli.app import resolve_profile_version
 
-    profile_name, profile_version = resolve_profile_version(profile, version)
-    action = import_action_for_profile(profile_name)
-    if action is None:
-        echo_error(
-            f"No import adapter for profile '{profile_name}'. "
-            f"Profiles that can import: {', '.join(sorted(importable_profiles())) or 'none'}."
-        )
-        raise typer.Exit(ExitCode.CONFIG_ERROR)
+    profile_name, _version = resolve_profile_version(profile, version)
     try:
-        payload = action.resolve()(accession)
-    except Exception as exc:
-        echo_error(f"{action.label} failed for '{accession}': {exc}")
+        client = fetch_record(profile_name, accession)
+    except NoImporterError as exc:
+        echo_error(str(exc))
+        raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
+    except ImportSourceError as exc:
+        echo_error(str(exc))
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc
-    entities = (
-        payload.get("entities", payload) if isinstance(payload, dict) else payload
-    )
+    except Exception as exc:
+        echo_error(f"Importing '{accession}' into {profile_name} failed: {exc}")
+        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     data = DatasetData(
         name=name,
-        profile=str(
-            (payload.get("profile") if isinstance(payload, dict) else None)
-            or profile_name
-        ),
-        version=str(
-            (payload.get("version") if isinstance(payload, dict) else None)
-            or profile_version
-        ),
-        entities=list(entities or []),
+        profile=client.profile,
+        version=client.version,
+        entities=client.serialize()["entities"],
     )
-    info = repository().save(name, data)
+    try:
+        info = repository().save(name, data)
+    except ValueError as exc:
+        echo_error(str(exc))
+        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     echo_success(f"Imported {accession} into '{name}' ({info.entity_count} entities).")
 
 

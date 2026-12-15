@@ -168,12 +168,15 @@ The local web UI does not store the origin with a saved dataset; metaseed-hub st
 |------|-------------|
 | Web UI | On the New Dataset screen, one button per importer from `import_options`: `POST /import/new` with `key` and `values` (identifiers, one per line, up to 20) answers with one pending row each, and each row posts its identifier to `POST /import/new/record`, in turn and on a worker thread, which saves it as a dataset named by the title its record carries, or by the identifier where it has none; a taken name gets the identifier appended. Into an existing dataset: `POST /import/source` with `key` and `value` form fields; the control is rendered from `import_options_for_profile` on the page of a dataset that has no entities, and the route answers 409 for one that has, because the import replaces the whole dataset |
 | MCP | the `import_from_database` tool (`profile`, `accession`, `name`); a name that is not a valid dataset name or is already a dataset's is refused before anything is fetched |
-| Library | `metaseed.<repo>.import_accession(...)` directly |
+| CLI | `metaseed dataset import-record NAME ACCESSION --profile P`: saves the record as dataset `NAME` |
+| Library | `metaseed.adapters.fetch_record(profile, value)`, or `metaseed.<repo>.import_accession(...)` directly |
 
 The web UI renders one import control per action the active profile offers, next
 to the adapter exports, and saves nothing until the import succeeds. The MCP
 tool additionally saves the result under a dataset name, because an agent has no
 page to leave the result sitting on.
+
+Every host fetches through `metaseed.adapters.fetch_record(profile, value)`: it finds the profile's importer, runs it and refuses a record that holds no metadata (`EmptyImportError`), or a profile no installed adapter imports into (`NoImporterError`). The importer returns a `MetaseedClient`; the CLI's `import-record` once read it as a list of entities and failed for every importer (#682).
 
 An import into a new dataset (the New Dataset screen, the MCP tool) installs the
 fetched record in the session before saving it. If it is not saved, because the
