@@ -53,14 +53,26 @@ def test_a_run_is_given_its_files(ena: MetaseedClient) -> None:
 
 
 def test_the_mcp_tool_counts_children(ena: MetaseedClient) -> None:
-    from metaseed.agent.mcp.tools.validation import _validate_node_recursive
+    import json
 
-    results: list[dict] = []
-    for root in ena.facade.get_roots():
-        _validate_node_recursive(root, ena.facade, results)
+    from metaseed.agent.mcp.server import create_server, reset_mcp_state, set_mcp_state
+    from metaseed.ui.state import AppState
 
-    invalid = [(r["entity_type"], r["errors"]) for r in results if not r["valid"]]
+    state = AppState(profile="ena", version="1.0")
+    state.facade = ena.facade
+    reset_mcp_state()
+    try:
+        set_mcp_state(state)
+        tool = create_server()._tool_manager._tools["validate_dataset"]
+        report = json.loads(tool.fn())
+    finally:
+        reset_mcp_state()
+
+    invalid = [
+        (r["entity_type"], r["errors"]) for r in report["results"] if not r["valid"]
+    ]
     assert not invalid, invalid
+    assert report["total"] > 0
 
 
 def test_a_child_linked_by_reference_alone_is_counted(ena: MetaseedClient) -> None:
@@ -97,8 +109,9 @@ def test_a_field_is_not_guessed_between_several_of_one_type() -> None:
 @pytest.mark.parametrize(
     "module",
     # ui/routes/api.py left the list when its Validate route moved to the one
-    # validator, ``validate()``, which api/validation.py covers (#636).
-    ["agent/mcp/tools/validation.py", "api/validation.py"],
+    # validator, ``validate()``, which api/validation.py covers (#636);
+    # agent/mcp/tools/validation.py left it for the same reason (#710).
+    ["api/validation.py"],
 )
 def test_no_validation_entry_point_dumps_a_node_on_its_own(module: str) -> None:
     """The defect was a second and a third tree walk, then a single-entity tool.
