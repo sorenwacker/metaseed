@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 import metaseed.ui as ui_package
+from tests.test_ui.browser_page import post_json, wait_for
 
 UI = Path(ui_package.__file__).parent
 SCRIPTS = UI / "static" / "js"
@@ -52,9 +53,9 @@ def test_escape_html_is_defined_once() -> None:
     assert definitions[0].startswith("static/js/escape.js:"), definitions
 
 
-@pytest.mark.parametrize("page", PAGES)
-def test_every_page_loads_escape_js_before_its_scripts(page) -> None:
-    text = (TEMPLATES / page).read_text(encoding="utf-8")
+@pytest.mark.parametrize("template", PAGES)
+def test_every_page_loads_escape_js_before_its_scripts(template) -> None:
+    text = (TEMPLATES / template).read_text(encoding="utf-8")
     ours = re.findall(r'src="\{\{ base_url \}\}/static/js/([a-z-]+\.js)', text)
 
     assert ours and ours[0] == "escape.js", ours
@@ -165,44 +166,6 @@ process.stdout.write(JSON.stringify(out));
 PAYLOAD = "<img src=x onerror=\"document.title='INJECTED'\">"
 
 
-@pytest.fixture
-def page(tmp_path):
-    """A browser on a server whose data directory holds ``tmp_path``'s files."""
-    from selenium import webdriver
-    from selenium.webdriver.chrome.options import Options
-
-    from tests.test_ui.ui_server import free_port, ui_server
-
-    port = free_port()
-    with ui_server(port, tmp_path):
-        options = Options()
-        options.add_argument("--headless=new")
-        driver = webdriver.Chrome(options=options)
-        try:
-            yield driver, f"http://127.0.0.1:{port}"
-        finally:
-            driver.quit()
-
-
-def _post_json(url: str, body: dict) -> None:
-    import urllib.request
-
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=10) as response:
-        assert response.status == 200
-
-
-def _wait_for(driver, script: str):
-    from selenium.webdriver.support.ui import WebDriverWait
-
-    return WebDriverWait(driver, 10).until(lambda d: d.execute_script(script))
-
-
 @pytest.mark.selenium
 def test_a_payload_in_a_record_shows_as_text_in_the_validate_panel(
     page, tmp_path
@@ -223,12 +186,12 @@ def test_a_payload_in_a_record_shows_as_text_in_the_validate_panel(
             }
         )
     )
-    _post_json(base + "/api/datasets/load", {"name": "test-payload"})
+    post_json(base + "/api/datasets/load", {"name": "test-payload"})
     driver.get(base + "/")
-    _wait_for(driver, "return typeof validateDataset === 'function'")
+    wait_for(driver, "return typeof validateDataset === 'function'")
 
     driver.execute_script("validateDataset()")
-    panel = _wait_for(
+    panel = wait_for(
         driver,
         "const r = document.getElementById('validation-results');"
         "return r && r.textContent.includes('Investigation') && r;",
@@ -253,7 +216,7 @@ def test_a_notes_link_cannot_carry_script(page) -> None:
     )
     # htmx inserts the notes panel's textarea before its script defines
     # updateNotesPreview; under load the test ran between the two.
-    _wait_for(
+    wait_for(
         driver,
         "return document.getElementById('notes-textarea')"
         " && typeof updateNotesPreview === 'function'",

@@ -1,0 +1,50 @@
+"""A browser on a web interface of the test's own, for tests that need one.
+
+Each test gets a server on a free port whose data directory is the test's
+``tmp_path``, started with the test's environment, so a test can configure it
+(``METASEED_OLS_BASE_URL``) without touching the shared selenium server.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+
+@pytest.fixture
+def page(tmp_path):
+    """A browser on a server whose data directory holds ``tmp_path``'s files."""
+    from selenium import webdriver
+    from selenium.webdriver.chrome.options import Options
+
+    from tests.test_ui.ui_server import free_port, ui_server
+
+    port = free_port()
+    with ui_server(port, tmp_path):
+        options = Options()
+        options.add_argument("--headless=new")
+        driver = webdriver.Chrome(options=options)
+        try:
+            yield driver, f"http://127.0.0.1:{port}"
+        finally:
+            driver.quit()
+
+
+def post_json(url: str, body: dict) -> None:
+    import urllib.request
+
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        assert response.status == 200
+
+
+def wait_for(driver, script: str):
+    from selenium.webdriver.support.ui import WebDriverWait
+
+    return WebDriverWait(driver, 10).until(lambda d: d.execute_script(script))
