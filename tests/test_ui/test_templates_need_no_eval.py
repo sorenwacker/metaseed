@@ -8,8 +8,8 @@ each of these fails silently in production while every test stays green:
 * `hx-headers` and `hx-vals` are evaluated by htmx with `new Function`, so the
   request raises `EvalError` and is abandoned. `hx-headers` sat on `<body>` in
   four templates, which meant every request; users could not create entities.
-* a script or stylesheet from another origin is simply not loaded -- htmx from
-  unpkg, or the webfonts, which were imported from Google while the files sat
+* a script or stylesheet from another origin is simply not loaded -- htmx and
+  vis-network from unpkg until #724, or the webfonts, which were imported from Google while the files sat
   unused in this repository.
 
 The `hx-headers` here set `X-Requested-With`, which nothing in this project
@@ -58,19 +58,12 @@ def test_no_template_uses_an_attribute_htmx_evaluates(attribute: str) -> None:
     )
 
 
-@pytest.mark.xfail(
-    reason=(
-        "htmx and vis-network are loaded from unpkg. These templates are served "
-        "standalone, where no policy applies, so this is not the production "
-        "failure the rest of this module covers -- but it makes the pages "
-        "unusable under any strict policy and depends on a third party being up. "
-        "Vendoring both is its own change; see the issue linked in the changelog."
-    ),
-    strict=True,
-)
 def test_no_template_loads_a_script_from_another_origin() -> None:
-    """A cross-origin script is blocked by `script-src 'self'`."""
-    pattern = re.compile(r"<script[^>]+src=[\"']https?://", re.IGNORECASE)
+    """A cross-origin script is blocked by `script-src 'self'`, and without the
+    policy it runs whatever the other origin serves (#724)."""
+    pattern = re.compile(
+        r"<(script[^>]+src|link[^>]+href)=[\"']https?://", re.IGNORECASE
+    )
     offenders = [
         f"{path.relative_to(TEMPLATES)}:{n}"
         for path in _templates()
