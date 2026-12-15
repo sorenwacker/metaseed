@@ -217,10 +217,12 @@ class TestMCPServer:
         )
         data = json.loads(result)
 
-        # MIAPPE 1.1 identifies an Investigation by unique_id, not identifier.
+        # MIAPPE 1.1 identifies an Investigation by unique_id, not identifier:
+        # unique_id is missing, and identifier is reported as no field of the
+        # entity, as every validation path reports it (#712).
         assert (data["total"], data["invalid"]) == (1, 1)
-        [problem] = data["results"][0]["errors"]
-        assert problem["field"] == "unique_id"
+        problems = {e["field"] for e in data["results"][0]["errors"]}
+        assert problems == {"unique_id", "identifier"}
 
 
 class TestMCPResources:

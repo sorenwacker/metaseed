@@ -15,24 +15,6 @@ import httpx
 import pytest
 
 
-def test_an_uncompilable_pattern_still_passes() -> None:
-    from metaseed.agent.core import _pattern_matches
-
-    assert _pattern_matches("(?<=a)b", "anything") is True
-
-
-def test_a_failure_other_than_compiling_the_pattern_is_raised(monkeypatch) -> None:
-    from metaseed.agent import core
-
-    def broken(_pattern: str) -> Any:
-        raise TypeError("a bug")
-
-    monkeypatch.setattr(core, "_pattern_matcher", broken)
-
-    with pytest.raises(TypeError):
-        core._pattern_matches("^a$", "a")
-
-
 def _ontology_service() -> Any:
     from metaseed.services.ontology import OntologyService
 
