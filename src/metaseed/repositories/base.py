@@ -51,9 +51,8 @@ class EntityTreeState(Protocol):
     Attributes:
         profile: Active profile name.
         version: Active profile version, or None for latest.
-        facade: The ProfileFacade backing the tree; set to None to force a
-            rebuild after a profile change. Typed loosely to keep the data
-            layer independent of the facade's import.
+        facade: The ProfileFacade backing the tree. Typed loosely to keep the
+            data layer independent of the facade's import.
     """
 
     profile: str
@@ -91,6 +90,10 @@ class EntityTreeState(Protocol):
 
     def delete_node(self, node_id: str) -> bool:
         """Delete a node and its children, returning whether it existed."""
+        ...
+
+    def open_dataset(self, profile: str, version: str | None = None) -> None:
+        """Start an empty dataset of ``profile``, leaving nothing of the one before."""
         ...
 
 

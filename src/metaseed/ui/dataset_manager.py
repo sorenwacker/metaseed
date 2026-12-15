@@ -167,39 +167,31 @@ class DatasetManager:
                 data; its nested rows are reconciled with the reloaded children
                 and the nested-edit chain survives only where its row did.
         """
-        self._state.profile = data.profile
-        # AppState uses None to mean "latest"; an empty/missing version must
-        # not be pinned as a concrete version (breaks model/entity resolution).
-        self._state.version = data.version or None
-        self._state.facade = None
-        # Restoring is not a reset in the user's sense: the same dataset stays
-        # open. ``reset()`` clears the current-dataset pointer, and the polling
-        # routes (/api/graph, /api/validate) restore on every tick -- so the
-        # pointer was wiped mid-session and the next auto-save fell back to a
-        # label-derived name, writing the edit into a different file.
-        current = self._state._current_dataset
+        from metaseed.facade import ProfileFacade
+
         editing_node_id = self._state.editing_node_id
         kept_rows = self._state.current_nested_items
         nested_stack = self._state.nested_edit_stack
         rows_before = self._nested_rows_of(editing_node_id) if keep_edit else {}
-        self._state.reset()
-        self._state._current_dataset = current
-        # After the reset, not before: reset() clears catalog metadata (a reset
-        # to the overview must not carry a previous dataset's card forward), so
-        # setting it earlier wiped the very card being loaded — and the next
-        # save persisted the wipe.
-        self._state.catalog_metadata = data.catalog_metadata
 
-        facade = self._state.get_or_create_facade()
+        # Built before the session is touched, so a load that raises leaves the
+        # open dataset as it was. An empty version means the latest.
+        facade = ProfileFacade(data.profile, data.version or None)
         unplaced: list[str] = []
         loaded_count = facade.load_from_dict(
             data.entities,
             lambda entity, reason: unplaced.append(_unplaced_label(entity, reason)),
         )
-        self._state.unplaced = unplaced
-
-        # Invalidate AppState cache to pick up new data
-        self._state._invalidate_cache()
+        # The same dataset stays open: the polling routes restore on every
+        # tick, and a cleared name sent the next auto-save to another file.
+        self._state.open_dataset(
+            data.profile,
+            data.version,
+            facade=facade,
+            catalog_metadata=data.catalog_metadata,
+            name=self.current_dataset,
+            unplaced=unplaced,
+        )
 
         if keep_edit and editing_node_id in self._state.nodes_by_id:
             # Imported here: the helpers package pulls in FastAPI through its

@@ -211,15 +211,8 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             if refusal:
                 return json.dumps({"error": refusal})
 
-            state.profile = profile
-            state.version = version
-            state.facade = None
-            state.reset()
-            state.facade = facade
-
+            state.open_dataset(profile, version, facade=facade)
             manager.save_dataset(name)
-            # Update state's current dataset so auto_save uses correct target
-            ui_datasets.set_current_dataset_name(state, name)
 
             return json.dumps(
                 {

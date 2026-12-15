@@ -62,10 +62,7 @@ def register_example_routes(
 
         # Only now, with the spec loaded and the example valid, is the session
         # replaced: a failure above leaves the user's unsaved entities in place.
-        state.reset()
-        state.profile = profile_name
-        state.version = version
-        state.facade = None
+        state.open_dataset(profile_name, version)
         facade = state.get_or_create_facade()
 
         # The library loads the document — root and every nested entity, owned
