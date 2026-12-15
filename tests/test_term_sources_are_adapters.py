@@ -30,13 +30,6 @@ MAY_USE_OLS_DIRECTLY: dict[str, str] = {
 #: Modules allowed to speak OLS4's HTTP API. Everything else asks the router.
 MAY_CALL_OLS_HTTP: dict[str, str] = {
     "services/ontology.py": "is the OLS adapter",
-    "agent/mcp/tools/ontology.py": (
-        "holds the OLS catalogue tools — listing the ontologies a service "
-        "hosts is a question about OLS, not about a term. The exemption is for "
-        "the catalogue alone: every term-resolving function in the module is "
-        "in MUST_ROUTE, which is what catches the next tool that borrows the "
-        "module's exemption for a term question"
-    ),
 }
 
 #: Entry points that resolve a term for a person or an agent. Each must reach

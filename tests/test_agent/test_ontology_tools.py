@@ -1,22 +1,21 @@
 """Tests for the ontology lookup MCP tools.
 
-The search and suggestion tools ask whichever term sources are configured, so
-they are tested against the port. The detail and catalogue tools still speak to
-OLS for the parts only OLS has — obsolescence, annotations, the list of hosted
-ontologies — and are still tested at that boundary.
+Every tool asks whichever term sources are configured, so they are tested
+against the port: a fake source stands in for OLS, and the adapter's own
+reading of OLS answers is tested in tests/test_services.
 """
 
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import ClassVar
-from unittest.mock import patch
 
 import pytest
 
 from metaseed.agent.mcp.context import resolve_default_context
 from metaseed.agent.mcp.server import create_server
 from metaseed.services.local_terms import LocalTerm, LocalVocabulary
+from metaseed.services.ontology import OntologyTerm
 from metaseed.services.terms import TermRouter
 
 from .helpers import get_tool
@@ -67,6 +66,47 @@ class _PatoHit:
         self.label = label
         self.ontology = "PATO"
         self.description = None
+
+
+class _OlsLikeSource:
+    """A term source answering as the OLS adapter does: full terms, a listing."""
+
+    TERMS: ClassVar = {
+        "PATO:0000015": OntologyTerm(
+            term_id="PATO:0000015",
+            label="temperature",
+            description="A quality of thermal energy",
+            ontology="PATO",
+            synonyms=["thermal quality"],
+        ),
+        "GO:0008150": OntologyTerm(
+            term_id="GO:0008150", label="biological_process", ontology="GO"
+        ),
+    }
+
+    def get_term_sync(self, term_id: str) -> OntologyTerm | None:
+        known = {
+            "http://purl.obolibrary.org/obo/GO_0008150": "GO:0008150",
+        }
+        return self.TERMS.get(known.get(term_id, term_id))
+
+    def list_ontologies_sync(self, limit: int = 50) -> list[dict[str, str | None]]:
+        return [
+            {
+                "id": "go",
+                "title": "Gene Ontology",
+                "prefix": "GO",
+                "description": "The Gene Ontology",
+                "homepage": "http://geneontology.org",
+            },
+            {
+                "id": "pato",
+                "title": "Phenotype And Trait Ontology",
+                "prefix": "PATO",
+                "description": None,
+                "homepage": None,
+            },
+        ][:limit]
 
 
 class TestOntologyTools:
@@ -147,128 +187,73 @@ class TestOntologyTools:
             assert data["results"][0]["source"] == "co_321.json"
 
     def test_get_ontology_term_curie_format(self, server) -> None:
-        """Get ontology term accepts CURIE format."""
+        """Get ontology term accepts CURIE format and reports what OLS holds."""
         get_fn = get_tool(server, "get_ontology_term")
 
-        mock_response = {
-            "obo_id": "PATO:0000015",
-            "label": "temperature",
-            "ontology_prefix": "PATO",
-            "iri": "http://purl.obolibrary.org/obo/PATO_0000015",
-            "description": ["A quality of thermal energy"],
-            "synonyms": ["thermal quality"],
-            "is_obsolete": False,
-        }
+        with _answering(_OlsLikeSource()):
+            data = json.loads(get_fn(term_id="PATO:0000015"))
 
-        with patch(
-            "metaseed.agent.mcp.tools.ontology._make_request",
-            return_value=mock_response,
-        ):
-            result = get_fn(term_id="PATO:0000015")
-            data = json.loads(result)
-
-            assert data["id"] == "PATO:0000015"
-            assert data["label"] == "temperature"
-            assert data["definition"] == "A quality of thermal energy"
-            assert data["synonyms"] == ["thermal quality"]
-            assert data["is_obsolete"] is False
+        assert data["id"] == "PATO:0000015"
+        assert data["label"] == "temperature"
+        assert data["definition"] == "A quality of thermal energy"
+        assert data["synonyms"] == ["thermal quality"]
+        assert data["is_obsolete"] is False
 
     def test_get_ontology_term_iri_format(self, server) -> None:
         """Get ontology term accepts IRI format."""
         get_fn = get_tool(server, "get_ontology_term")
 
-        mock_response = {
-            "obo_id": "GO:0008150",
-            "label": "biological_process",
-            "ontology_prefix": "GO",
-            "iri": "http://purl.obolibrary.org/obo/GO_0008150",
-        }
+        with _answering(_OlsLikeSource()):
+            data = json.loads(
+                get_fn(term_id="http://purl.obolibrary.org/obo/GO_0008150")
+            )
 
-        with patch(
-            "metaseed.agent.mcp.tools.ontology._make_request",
-            return_value=mock_response,
-        ):
-            result = get_fn(term_id="http://purl.obolibrary.org/obo/GO_0008150")
-            data = json.loads(result)
-
-            assert data["id"] == "GO:0008150"
-            assert data["label"] == "biological_process"
+        assert data["id"] == "GO:0008150"
+        assert data["label"] == "biological_process"
 
     def test_get_ontology_term_invalid_format(self, server) -> None:
         """Get ontology term handles invalid format."""
         get_fn = get_tool(server, "get_ontology_term")
 
-        result = get_fn(term_id="invalid")
-        data = json.loads(result)
+        with _answering(_OlsLikeSource()):
+            data = json.loads(get_fn(term_id="invalid"))
 
-        assert "error" in data
         assert "Invalid" in data["error"]
 
     def test_get_ontology_term_not_found(self, server) -> None:
         """Get ontology term handles not found."""
         get_fn = get_tool(server, "get_ontology_term")
 
-        with patch(
-            "metaseed.agent.mcp.tools.ontology._make_request", return_value=None
-        ):
-            result = get_fn(term_id="PATO:9999999")
-            data = json.loads(result)
+        with _answering(_OlsLikeSource()):
+            data = json.loads(get_fn(term_id="PATO:9999999"))
 
-            assert "error" in data
-            assert "not found" in data["error"].lower()
+        assert "not found" in data["error"].lower()
 
     def test_list_ontologies_returns_list(self, server) -> None:
         """List ontologies returns structured list."""
         list_fn = get_tool(server, "list_ontologies")
 
-        mock_response = {
-            "_embedded": {
-                "ontologies": [
-                    {
-                        "ontologyId": "go",
-                        "config": {
-                            "title": "Gene Ontology",
-                            "preferredPrefix": "GO",
-                            "description": "The Gene Ontology",
-                            "homepage": "http://geneontology.org",
-                        },
-                    },
-                    {
-                        "ontologyId": "pato",
-                        "config": {
-                            "title": "Phenotype And Trait Ontology",
-                            "preferredPrefix": "PATO",
-                        },
-                    },
-                ]
-            },
-            "page": {"totalElements": 2},
+        with _answering(_OlsLikeSource()):
+            data = json.loads(list_fn(rows=10))
+
+        assert data["total"] == 2
+        assert data["ontologies"][0] == {
+            "id": "go",
+            "name": "Gene Ontology",
+            "prefix": "GO",
+            "description": "The Gene Ontology",
+            "homepage": "http://geneontology.org",
         }
-
-        with patch(
-            "metaseed.agent.mcp.tools.ontology._make_request",
-            return_value=mock_response,
-        ):
-            result = list_fn(rows=10)
-            data = json.loads(result)
-
-            assert data["total"] == 2
-            assert len(data["ontologies"]) == 2
-            assert data["ontologies"][0]["id"] == "go"
-            assert data["ontologies"][0]["name"] == "Gene Ontology"
-            assert data["ontologies"][0]["prefix"] == "GO"
+        assert data["ontologies"][1]["name"] == "Phenotype And Trait Ontology"
 
     def test_list_ontologies_handles_error(self, server) -> None:
-        """List ontologies handles API errors."""
+        """No source that lists ontologies is an error, not an empty list."""
         list_fn = get_tool(server, "list_ontologies")
 
-        with patch(
-            "metaseed.agent.mcp.tools.ontology._make_request", return_value=None
-        ):
-            result = list_fn()
-            data = json.loads(result)
+        with _answering(_FakeSource()):
+            data = json.loads(list_fn())
 
-            assert "error" in data
+        assert "error" in data
 
     def test_suggest_ontology_term_returns_suggestions(self, server) -> None:
         """Suggestions come from the configured sources."""
