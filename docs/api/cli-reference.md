@@ -270,6 +270,10 @@ Fetch a public record through an import adapter and save it.
 The adapter is chosen by profile, from the same registry the web interface
 and the MCP server use, so all three import the same way.
 
+The dataset takes the profile and version of the record the adapter
+returns. A profile no installed adapter imports into, and a record that
+holds no metadata, write nothing and exit with an error.
+
 | Argument or option | Description |
 |---|---|
 | `NAME` | Dataset name to write (required) |

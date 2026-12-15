@@ -209,6 +209,10 @@ def import_record(
 
     The adapter is chosen by profile, from the same registry the web interface
     and the MCP server use, so all three import the same way.
+
+    The dataset takes the profile and version of the record the adapter
+    returns. A profile no installed adapter imports into, and a record that
+    holds no metadata, write nothing and exit with an error.
     """
     from metaseed.adapters import import_action_for_profile, importable_profiles
     from metaseed.cli.app import resolve_profile_version
