@@ -218,6 +218,32 @@ def ontology_of(term_id: str) -> str | None:
     return None
 
 
+_OBO = "http://purl.obolibrary.org/obo/"
+
+
+def obo_iri(term_id: str) -> str | None:
+    """The OBO PURL of a term id, or ``None`` when it names no OBO term.
+
+    Read by the same rules as :func:`ontology_of`, so the IRI an ontology
+    service is asked about is the term the check accepted: ``PO:0009005`` and
+    ``http://purl.obolibrary.org/obo/PO_0009005`` give that PURL,
+    ``CO_321_0000123`` gives ``.../CO_321_0000123``. Read separately, a PURL
+    became ``.../http_//purl...`` and a valid value was reported as no term
+    of its ontology (#680).
+    """
+    value = term_id.strip()
+    purl = _OBO_PURL.match(value)
+    if purl:
+        value = purl.group(1)
+    elif "://" in value or value.lower().startswith("urn:"):
+        return None
+    if _CURIE.match(value):
+        return _OBO + value.replace(":", "_")
+    if _UNDERSCORED_ID.match(value):
+        return _OBO + value
+    return None
+
+
 def check_term(
     value: str,
     ontologies: list[str] | None,

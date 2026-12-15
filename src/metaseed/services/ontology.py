@@ -40,7 +40,12 @@ from urllib.parse import quote
 
 import httpx
 
-from metaseed.services.term_check import Materialisation, SourceCapabilities
+from metaseed.services.term_check import (
+    Materialisation,
+    SourceCapabilities,
+    obo_iri,
+    ontology_of,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -361,7 +366,7 @@ class OntologyService:
             params["exact"] = "true"
         if within:
             # OLS restricts to a subtree by the ancestor's IRI, not its CURIE.
-            iri = self._construct_iri(within)
+            iri = obo_iri(within)
             if iri:
                 params["childrenOf"] = iri
 
@@ -459,7 +464,7 @@ class OntologyService:
             return cast("OntologyTerm | None", cached)
 
         # Parse term ID to get ontology
-        ontology = self._parse_ontology_from_term_id(term_id)
+        ontology = ontology_of(term_id)
         if not ontology:
             logger.warning("Could not determine ontology from term ID: %s", term_id)
             return None
@@ -469,7 +474,7 @@ class OntologyService:
 
         # Construct the OLS4 term path. The endpoint expects the full IRI
         # double-URL-encoded as a single path segment.
-        iri = self._construct_iri(term_id)
+        iri = obo_iri(term_id)
         encoded_iri = quote(quote(iri, safe=""), safe="") if iri else ""
 
         try:
@@ -600,9 +605,9 @@ class OntologyService:
         if not term_id or not ancestor:
             return None
 
-        ontology = self._parse_ontology_from_term_id(term_id)
-        iri = self._construct_iri(term_id)
-        ancestor_iri = self._construct_iri(ancestor)
+        ontology = ontology_of(term_id)
+        iri = obo_iri(term_id)
+        ancestor_iri = obo_iri(ancestor)
         if not ontology or not iri or not ancestor_iri:
             return None
 
@@ -702,38 +707,6 @@ class OntologyService:
 
         self._set_cached(cache_key, True)
         return True
-
-    def _parse_ontology_from_term_id(self: Self, term_id: str) -> str | None:
-        """Extract ontology prefix from a term ID.
-
-        Args:
-            term_id: Term ID like "PATO:0000001" or "GO_0008150".
-
-        Returns:
-            Lowercase ontology prefix or None.
-        """
-        if ":" in term_id:
-            return term_id.split(":", maxsplit=1)[0].lower()
-        if "_" in term_id:
-            return term_id.split("_", maxsplit=1)[0].lower()
-        return None
-
-    def _construct_iri(self: Self, term_id: str) -> str | None:
-        """Construct OBO IRI from term ID.
-
-        Args:
-            term_id: Term ID like "PATO:0000001".
-
-        Returns:
-            Full IRI or None.
-        """
-        if ":" in term_id:
-            # Convert PATO:0000001 to http://purl.obolibrary.org/obo/PATO_0000001
-            normalized = term_id.replace(":", "_")
-            return f"http://purl.obolibrary.org/obo/{normalized}"
-        if "_" in term_id:
-            return f"http://purl.obolibrary.org/obo/{term_id}"
-        return None
 
 
 # Context-scoped variable holding the ontology service instance.
