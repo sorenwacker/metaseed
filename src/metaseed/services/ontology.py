@@ -148,7 +148,12 @@ class OntologySearchResult:
 
 @dataclass
 class OntologyTerm:
-    """Detailed information about an ontology term."""
+    """Detailed information about an ontology term.
+
+    Carries everything a caller reports about a term, obsolescence and the OBO
+    namespace included, so no caller asks OLS a second time for the parts this
+    one left out (#700).
+    """
 
     term_id: str
     label: str
@@ -156,6 +161,8 @@ class OntologyTerm:
     ontology: str | None = None
     iri: str | None = None
     synonyms: list[str] = field(default_factory=list)
+    is_obsolete: bool = False
+    namespace: Any = None
 
     def to_dict(self: Self) -> dict[str, Any]:
         """Convert to dictionary."""
@@ -166,6 +173,8 @@ class OntologyTerm:
             "ontology": self.ontology,
             "iri": self.iri,
             "synonyms": self.synonyms,
+            "is_obsolete": self.is_obsolete,
+            "namespace": self.namespace,
         }
 
 
@@ -515,6 +524,8 @@ class OntologyService:
             ontology=data.get("ontology_prefix") or data.get("ontology_name"),
             iri=data.get("iri"),
             synonyms=data.get("synonyms", []),
+            is_obsolete=bool(data.get("is_obsolete", False)),
+            namespace=(data.get("annotation") or {}).get("has_obo_namespace"),
         )
 
         # Cache result
@@ -535,7 +546,8 @@ class OntologyService:
             limit: How many to return, 1..500.
 
         Returns:
-            One dictionary per ontology: ``id``, ``title``, ``description``.
+            One dictionary per ontology: ``id``, ``title``, ``prefix``,
+            ``description`` and ``homepage``.
 
         Raises:
             TermSourceUnavailableError: If the service does not answer. The
@@ -565,7 +577,9 @@ class OntologyService:
                 {
                     "id": entry.get("ontologyId"),
                     "title": config.get("title"),
+                    "prefix": config.get("preferredPrefix"),
                     "description": config.get("description"),
+                    "homepage": config.get("homepage"),
                 }
             )
         return listed

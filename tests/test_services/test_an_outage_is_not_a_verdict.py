@@ -114,38 +114,29 @@ def test_the_router_says_it_could_not_ask_rather_than_returning_none() -> None:
 def test_the_agent_tool_says_unchecked_rather_than_not_found() -> None:
     """The same rule at the MCP surface, where an agent reads the answer.
 
-    `_make_request` returned None for a transport failure exactly as it did for
-    a 404, so `get_ontology_term` told the agent "Term not found" when OLS was
-    simply unreachable. The suite missed it because the tool's other tests mock
-    `_make_request` and never exercised the failure path — and the three that
-    reached the network passed only because the router swallowed the blocked
-    connection.
+    The tool's own OLS client returned None for a transport failure exactly as
+    it did for a 404, so `get_ontology_term` told the agent "Term not found"
+    when OLS was simply unreachable. The tool now asks the context's sources,
+    and a source that cannot be asked is "not checked" (#700).
     """
     import json
-    from unittest.mock import patch
 
-    import httpx
-
-    from metaseed.agent.mcp.tools import ontology as ontology_tools
-    from metaseed.services.term_check import TermSourceUnavailableError
-
-    with (
-        patch.object(
-            ontology_tools.httpx, "Client", side_effect=httpx.ConnectError("down")
-        ),
-        pytest.raises(TermSourceUnavailableError),
-    ):
-        ontology_tools._make_request("/ontologies/pato/terms/x")
-
-    def _unreachable(endpoint, params=None):
-        raise TermSourceUnavailableError("OLS could not be reached")
-
+    from metaseed.agent.mcp.context import resolve_default_context
     from metaseed.agent.mcp.server import create_server
     from tests.test_agent.helpers import get_tool
 
-    tool = get_tool(create_server(), "get_ontology_term")
-    with patch.object(ontology_tools, "_make_request", _unreachable):
+    class _Unreachable:
+        def get_term_sync(self, term_id: str) -> None:
+            raise ConnectionError("OLS could not be reached")
+
+    context = resolve_default_context()
+    previous = context.term_source
+    context.term_source = TermRouter([_Unreachable()])
+    try:
+        tool = get_tool(create_server(), "get_ontology_term")
         answer = json.loads(tool(term_id="PATO:0000015"))
+    finally:
+        context.term_source = previous
 
     assert answer.get("checked") is False
     assert "not found" not in answer.get("error", "").lower()
