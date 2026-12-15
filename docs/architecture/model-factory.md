@@ -14,6 +14,8 @@ flowchart LR
 3. **Generate**: Create Pydantic model class with appropriate field types
 4. **Register**: Store model in registry for later retrieval
 
+`create_model_from_spec(spec)` builds a class and registers nothing. The registry, which nested-entity resolution reads, is filled only by `get_model` and a `ProfileFacade`, each under the profile and version it was asked for, and each class carries that pair as `__model_key__`. The validators build classes straight from a spec to check constraints; registered under whatever profile was set last in the process, such a class replaced another profile's entity of the same name, so validating an ISA Study after a MIAPPE one made MIAPPE build its Study from the ISA class (#678).
+
 ## Usage
 
 ```python
