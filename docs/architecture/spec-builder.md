@@ -89,6 +89,15 @@ Each operation refuses what would leave the draft unable to address what it hold
 - `set_root_entity` refuses a name that is not an entity; an empty name clears the root, as `delete_entity` does for the root it deletes.
 - `update_entity` sets `description`, `ontology_term` (empty clears it) and the SEEK `seek_role`, keeping the rest of the entity's `seek` block.
 
+`delete_entity` removes what names the entity, so no interface leaves a draft pointing at an entity that is gone (#719):
+
+- a `list` or `entity` field whose `items` is the entity is removed: it nests nothing once the entity is gone, and with `items` cleared it would hold anything (`validate()` reports such a field);
+- a field's `reference` or `parent_ref` naming the entity is cleared; the field keeps its values;
+- a rule's `applies_to` loses the entity, a rule that applied only to it is removed, and a rule `reference` naming it is cleared;
+- the root is cleared when the entity was the root.
+
+The hub's spec builder had this cascade in a copy of its own, while the library left every reference dangling.
+
 `rename_entity` performs the reference cascade, and renaming a field through `update_field` rewrites every `Entity.field` reference to it (`reference`, `parent_ref`, rule `reference`). `add_field` performs auto
 back-reference creation when the new field is nested (`type` is `list` or
 `entity` and `items` names an existing entity). Both behaviors are identical to

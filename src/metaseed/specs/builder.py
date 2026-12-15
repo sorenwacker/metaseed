@@ -435,7 +435,13 @@ class SpecBuilder:
         self._update_references(old_name, new_name)
 
     def delete_entity(self: Self, name: str) -> None:
-        """Delete an entity. Clears ``root_entity`` if it pointed here.
+        """Delete an entity and what names it (#719).
+
+        A field nesting it (``items``) goes, since it can hold nothing once the
+        entity is gone; a ``reference`` or ``parent_ref`` to it is cleared; a
+        rule loses it from ``applies_to``, goes when it applied only to it,
+        and has a ``reference`` to it cleared; the root is cleared when it was
+        the root.
 
         Raises:
             ValueError: If the entity is not defined.
@@ -444,6 +450,32 @@ class SpecBuilder:
         del self._spec.entities[name]
         if self._spec.root_entity == name:
             self._spec.root_entity = ""
+
+        def names_it(ref: str | None) -> bool:
+            return ref is not None and ref.split(".", 1)[0] == name
+
+        for entity_def in self._spec.entities.values():
+            entity_def.fields = [
+                f for f in entity_def.fields if not (f.is_nested() and f.items == name)
+            ]
+            for field in entity_def.fields:
+                if names_it(field.reference):
+                    field.reference = None
+                if names_it(field.parent_ref):
+                    field.parent_ref = None
+
+        kept: list[ValidationRuleSpec] = []
+        for rule in self._spec.validation_rules:
+            applies_to = rule.applies_to
+            if isinstance(applies_to, list) and name in applies_to:
+                applies_to = [e for e in applies_to if e != name]
+            if applies_to in (name, []):
+                continue
+            rule.applies_to = applies_to
+            if names_it(rule.reference):
+                rule.reference = None
+            kept.append(rule)
+        self._spec.validation_rules = kept
 
     # ------------------------------------------------------------------
     # Fields
