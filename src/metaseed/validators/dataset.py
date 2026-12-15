@@ -6,7 +6,6 @@ references between entities are valid.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Self, cast
 
@@ -24,6 +23,7 @@ from metaseed.validators.dataset_types import (
     _referenced_ids,
     _ReferenceFieldDef,
 )
+from metaseed.validators.tree import Visitor, at_path, walk_records
 from metaseed.validators.uniqueness import UniquenessChecker, rules_from_profile
 
 
@@ -262,10 +262,10 @@ class DatasetValidator:
         self: Self,
         data: dict[str, Any],
         entity_type: str,
-        visitor: Callable[[dict[str, Any], str, str], None],
+        visitor: Visitor,
         path: str = "",
     ) -> None:
-        """Traverse entity tree recursively, calling visitor at each node.
+        """:func:`walk_records` over this validator's specs.
 
         Args:
             data: Entity data dictionary.
@@ -273,44 +273,7 @@ class DatasetValidator:
             visitor: Callback function(data, entity_type, path) called for each entity.
             path: Current path for error reporting.
         """
-        visitor(data, entity_type, path)
-
-        try:
-            spec = self._entity_spec(entity_type)
-        except SpecLoadError:
-            return
-
-        for f in spec.fields:
-            if not f.items:
-                continue
-
-            child_entity = to_snake_case(f.items)
-
-            if f.type.value == "list":
-                items = data.get(f.name, [])
-                if not isinstance(items, list):
-                    continue
-
-                for i, item in enumerate(items):
-                    if isinstance(item, dict):
-                        item_path = (
-                            f"{path}.{f.name}[{i}]" if path else f"{f.name}[{i}]"
-                        )
-                        self._traverse_entity_tree(
-                            item, child_entity, visitor, item_path
-                        )
-
-            elif f.type.value == "entity":
-                # A child held singly rather than in a list. Only lists were
-                # descended, so an entity nested this way was never visited: its
-                # own fields were checked against its *parent's* spec — every one
-                # reported as "Extra inputs are not permitted" — and its
-                # references were never checked at all. Darwin Core nests both
-                # its Event and its Organism this way.
-                child = data.get(f.name)
-                if isinstance(child, dict):
-                    child_path = f"{path}.{f.name}" if path else f.name
-                    self._traverse_entity_tree(child, child_entity, visitor, child_path)
+        walk_records(data, entity_type, self._entity_spec, visitor, path)
 
     def _collect_ids(
         self: Self,
@@ -527,15 +490,7 @@ class DatasetValidator:
             except (FileNotFoundError, KeyError, ValueError, SpecLoadError):
                 return
             for finding in found:
-                at = ValidationError(
-                    field=f"{p}.{finding.field}" if p else finding.field,
-                    message=finding.message,
-                    rule=finding.rule,
-                    # Carried, not re-derived: rebuilding the error to prefix
-                    # its path silently dropped what the rule claimed, so
-                    # every missing field arrived here as a wrong value.
-                    kind=finding.kind,
-                )
+                at = at_path(finding, p)
                 # A value nobody could check is not a fault in the data: an
                 # outage must not fill a dataset with errors it cannot
                 # justify, but silence would hide how much went unverified.

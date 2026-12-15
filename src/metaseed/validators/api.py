@@ -4,7 +4,6 @@ The public ``validate`` / ``validate_entity`` / ``validate_entity_with_report``
 helpers, re-exported from :mod:`metaseed.validators`.
 """
 
-import logging
 from typing import Any, Self
 
 from pydantic import BaseModel
@@ -12,8 +11,7 @@ from pydantic import BaseModel
 from metaseed.utils import to_snake_case
 from metaseed.validators.base import Kind, ValidationCheck, ValidationError, has_value
 from metaseed.validators.engine import create_engine_for_entity
-
-logger = logging.getLogger(__name__)
+from metaseed.validators.tree import at_path, walk_records
 
 
 def _pydantic_message(error: Any, entity_type: str) -> str:
@@ -99,112 +97,6 @@ def _pydantic_constraint_errors(
     return errors
 
 
-def _unknown_entity_error(entity: str, exc: Exception) -> ValidationError:
-    """The error both validate() paths return for an entity the profile lacks."""
-    return ValidationError(
-        field=entity, message=f"Unknown entity type: {entity} - {exc}", rule="error"
-    )
-
-
-def _validate_nested(
-    data: dict[str, Any],
-    entity: str,
-    version: str,
-    profile: str = "miappe",
-    path: str = "",
-) -> list[ValidationError]:
-    """Recursively validate data and nested entities.
-
-    Args:
-        data: Dictionary to validate.
-        entity: Entity type name.
-        version: Profile version.
-        profile: Profile name.
-        path: Current path for error reporting.
-
-    Returns:
-        List of all validation errors including nested ones.
-    """
-    from metaseed.specs.loader import SpecLoader, SpecLoadError
-
-    errors: list[ValidationError] = []
-
-    # Validate current entity. An unknown entity is a returned error, exactly
-    # as validate_entity() reports it: both entry points declare a list of
-    # errors, and which answer a caller got used to depend on the door.
-
-    try:
-        engine = create_engine_for_entity(entity, version, profile=profile)
-    except SpecLoadError as e:
-        return [_unknown_entity_error(entity, e)]
-    for error in engine.validate(data):
-        # Prefix field with path for nested errors. `kind` rides along: a
-        # rebuild that drops it silently upgrades every completeness report to
-        # a blocking value error downstream.
-        error_field = f"{path}.{error.field}" if path else error.field
-        errors.append(
-            ValidationError(
-                field=error_field,
-                message=error.message,
-                rule=error.rule,
-                kind=error.kind,
-            )
-        )
-
-    # Find and validate nested list fields
-    loader = SpecLoader(profile=profile)
-    try:
-        spec = loader.load_entity(entity, version)
-    except (FileNotFoundError, KeyError, ValueError, SpecLoadError) as e:
-        # Entity spec not found - return errors collected so far
-        logger.debug("Could not load entity spec %s: %s", entity, e)
-        return errors
-
-    # Pydantic constraint validation (types/patterns/ranges/enums) for this entity.
-    for error in _pydantic_constraint_errors(data, spec, entity):
-        error_field = f"{path}.{error.field}" if path else error.field
-        errors.append(
-            ValidationError(
-                field=error_field,
-                message=error.message,
-                rule=error.rule,
-                kind=error.kind,
-            )
-        )
-
-    for field in spec.fields:
-        if field.type.value not in ("list", "entity") or not field.items:
-            continue
-        value = data.get(field.name)
-        # An entity-typed field holds ONE child dict — Darwin Core nests its
-        # Event and Organism this way — and skipping that branch left singly
-        # nested children unvalidated. An empty dict is still a claimed child
-        # (its required fields must be reported); an absent field is not.
-        single = field.type.value == "entity"
-        items = ([value] if isinstance(value, dict) else []) if single else value or []
-
-        if not items:
-            continue
-
-        # Check if items is a known entity type
-        item_entity = to_snake_case(field.items)
-        try:
-            loader.load_entity(item_entity, version)
-        except (FileNotFoundError, KeyError, ValueError, SpecLoadError):
-            # Not a known entity type, skip nested validation
-            continue
-
-        for i, item in enumerate(items):
-            if isinstance(item, dict):
-                label = field.name if single else f"{field.name}[{i}]"
-                item_path = f"{path}.{label}" if path else label
-                errors.extend(
-                    _validate_nested(item, item_entity, version, profile, item_path)
-                )
-
-    return errors
-
-
 def validate(
     data: dict[str, Any] | BaseModel,
     entity: str | None = None,
@@ -249,22 +141,25 @@ def validate(
     if entity is None:
         raise ValueError("entity must be specified when data is a dict")
 
-    if cascade:
-        return _validate_nested(data, entity, version, profile)
+    # The one per-record check and the one walk every validator uses (#727).
+    checks = EntityChecks(profile, version)
+    if not cascade:
+        return checks.findings(data, entity)
 
-    from metaseed.specs.loader import SpecLoader, SpecLoadError
+    from metaseed.specs.loader import SpecLoader
 
-    try:
-        engine = create_engine_for_entity(entity, version, profile=profile)
-    except SpecLoadError as e:
-        return [_unknown_entity_error(entity, e)]
-    errors: list[ValidationError] = list(engine.validate(data))
+    loader = SpecLoader(profile=profile)
+    errors: list[ValidationError] = []
 
-    try:
-        spec = SpecLoader(profile=profile).load_entity(entity, version)
-    except (FileNotFoundError, KeyError, ValueError, SpecLoadError):
-        return errors
-    errors.extend(_pydantic_constraint_errors(data, spec, entity))
+    def check(record: dict[str, Any], entity_type: str, path: str) -> None:
+        errors.extend(at_path(e, path) for e in checks.findings(record, entity_type))
+
+    walk_records(
+        data,
+        entity,
+        lambda entity_type: loader.load_entity(entity_type, version),
+        check,
+    )
     return errors
 
 

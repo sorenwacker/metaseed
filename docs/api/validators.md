@@ -30,16 +30,20 @@ for error in errors:
 
 ## Validating many records
 
-`EntityChecks` runs both layers on one record at a time and sets each entity type up once: its spec, its Pydantic constraint model and its rule engine are built on first use and reused for the rest of the run. None of them keeps state between records, so each record gets the errors it would get on its own. `validate_entity` is a one-off `EntityChecks`; `MetaseedClient.validate()` and the web interface's **Validate** button use one per run.
+`EntityChecks` runs both layers on one record at a time and sets each entity type up once: its spec, its Pydantic constraint model and its rule engine are built on first use and reused for the rest of the run. None of them keeps state between records, so each record gets the errors it would get on its own. Given a `term_source`, it also looks up the values of `ontology_term` fields; a term no source could be asked about comes back marked `Kind.NOT_CHECKED`, for the caller to report apart from the errors.
+
+It is the one per-record check. `validate()`, `validate_entity`, `MetaseedClient.validate()`, `metaseed check` (`DatasetValidator`) and the web interface's **Validate** button all run it, and every one that descends into nested records walks them with `walk_records`, so none can check a record differently from another.
 
 ```python
 from metaseed.validators.api import EntityChecks
 
 checks = EntityChecks(profile="miappe", version="1.2")
 for record in [{"unique_id": "INV-1", "title": "Trial"}, {"unique_id": "INV-2"}]:
-    for error in checks.errors(record, "Investigation"):
+    for error in checks.findings(record, "Investigation"):
         print(f"{error.field}: {error.message}")
 ```
+
+`validate()` with `cascade=True` (the default) checks a record and every record nested in it, prefixing each nested error with its path (`studies[0].title`). It looks up no ontology terms: it returns a list of errors, with no place for what could not be checked. `MetaseedClient.validate()` and `metaseed check` do.
 
 Build one per run rather than keeping it: a profile edited between two runs is read by the next one.
 
