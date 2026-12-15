@@ -2,8 +2,12 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
     hooks:
+      # Vendored libraries stay byte-identical to the release, so the checksum
+      # in static/vendor/README.md identifies the file (#724).
       - id: trailing-whitespace
+        exclude: ^src/metaseed/ui/static/vendor/.*\.js$
       - id: end-of-file-fixer
+        exclude: ^src/metaseed/ui/static/vendor/.*\.js$
       - id: check-yaml
         exclude: ^mkdocs\.yml$
       - id: check-toml
