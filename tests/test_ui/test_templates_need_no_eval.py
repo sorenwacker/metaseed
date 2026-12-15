@@ -90,3 +90,24 @@ def test_no_stylesheet_imports_a_webfont_from_another_origin() -> None:
         f"an imported stylesheet from another origin is blocked by "
         f"style-src 'self': {offenders}. Serve the font files from here."
     )
+
+
+VENDOR = ROOT / "src" / "metaseed" / "ui" / "static" / "vendor"
+
+
+def test_each_vendored_file_is_the_one_its_readme_names() -> None:
+    """The checksum identifies the release; a reformatted file is another file."""
+    import hashlib
+
+    recorded = dict(
+        re.findall(
+            r"^\| `([\w.-]+\.js)` \|.*\| `([0-9a-f]{64})` \|$",
+            (VENDOR / "README.md").read_text(),
+            re.MULTILINE,
+        )
+    )
+    served = {path.name for path in VENDOR.glob("*.js")}
+
+    assert served and set(recorded) == served, (recorded, served)
+    for name, digest in recorded.items():
+        assert hashlib.sha256((VENDOR / name).read_bytes()).hexdigest() == digest, name
