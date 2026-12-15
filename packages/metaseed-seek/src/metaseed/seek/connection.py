@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from metaseed.availability import service_did_not_answer
 from metaseed.connection import PROBE_TIMEOUT, ConnectionCheck
 from metaseed.seek.client import SeekApiError, client_from_settings
 
@@ -54,7 +55,7 @@ def describe_failure(exc: Exception, url: str) -> str:
     if code is not None:
         if code in (401, 403):
             return "SEEK rejected the API key. Check it was copied whole and has not expired."
-        if code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+        if service_did_not_answer(exc):
             return (
                 f"{host} is not serving SEEK right now (HTTP {code}). The instance "
                 "or the proxy in front of it is down; try again once it is back."

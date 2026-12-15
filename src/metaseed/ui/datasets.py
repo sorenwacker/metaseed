@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict
-from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 from metaseed.adapters import EmptyImportError, NoImporterError, fetch_record
@@ -261,20 +260,6 @@ def imported_dataset_name(
     return None
 
 
-def source_did_not_answer(exc: Exception) -> bool:
-    """Whether an import failed on the repository's availability, not the identifier."""
-    try:
-        import httpx
-    except ModuleNotFoundError:  # an importer that does not use httpx raised it
-        transport_error: tuple[type[Exception], ...] = ()
-    else:
-        transport_error = (httpx.TransportError,)
-    if isinstance(exc, transport_error):
-        return True
-    status = getattr(getattr(exc, "response", None), "status_code", None)
-    return isinstance(status, int) and status >= HTTPStatus.INTERNAL_SERVER_ERROR
-
-
 def import_as_new_dataset(
     manager: DatasetManager, profile: str, value: str
 ) -> dict[str, Any]:
@@ -305,7 +290,9 @@ def import_as_new_dataset(
     except EmptyImportError:
         return {"identifier": value, "status": "empty"}
     except Exception as exc:  # noqa: BLE001 - importers are plugins that may raise anything; reported per identifier
-        status = "not_checked" if source_did_not_answer(exc) else "failed"
+        from metaseed.availability import service_did_not_answer
+
+        status = "not_checked" if service_did_not_answer(exc) else "failed"
         return {"identifier": value, "status": status, "detail": str(exc)[:200]}
 
     roots = state.get_or_create_facade().get_roots()
