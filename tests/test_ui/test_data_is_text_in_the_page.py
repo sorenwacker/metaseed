@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 import subprocess
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -70,20 +71,42 @@ def test_no_template_writes_a_value_into_an_event_handler() -> None:
     assert found == []
 
 
+class _InlineScripts(HTMLParser):
+    """The text of every ``<script>`` without ``src``, with its first line.
+
+    The parser reads tags as a browser does (any case, any spacing), which a
+    pattern over the text did not.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.scripts: list[tuple[int, str]] = []
+        self._inline = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._inline = tag == "script" and not any(name == "src" for name, _ in attrs)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            self._inline = False
+
+    def handle_data(self, data: str) -> None:
+        if self._inline:
+            self.scripts.append((self.getpos()[0], data))
+
+
 def test_a_value_in_an_inline_script_is_json() -> None:
     """``"{{ name }}"`` in a script is HTML-escaped, which a script never decodes."""
     found = []
     for path in sorted(TEMPLATES.rglob("*.html")):
-        text = path.read_text(encoding="utf-8")
-        for script in re.finditer(
-            r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, re.DOTALL
-        ):
-            first = text[: script.start(1)].count("\n") + 1
-            found.extend(
-                f"{path.relative_to(TEMPLATES)}:{first + script.group(1)[: v.start()].count(chr(10))}"
-                for v in re.finditer(r"\{\{(.*?)\}\}", script.group(1))
-                if "tojson" not in v.group(1)
-            )
+        parser = _InlineScripts()
+        parser.feed(path.read_text(encoding="utf-8"))
+        found.extend(
+            f"{path.relative_to(TEMPLATES)}:{line + body[: v.start()].count(chr(10))}"
+            for line, body in parser.scripts
+            for v in re.finditer(r"\{\{(.*?)\}\}", body)
+            if "tojson" not in v.group(1)
+        )
 
     assert found == []
 
