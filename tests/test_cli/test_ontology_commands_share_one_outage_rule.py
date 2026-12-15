@@ -52,3 +52,12 @@ def test_an_outage_exits_unavailable(arguments, term_sources) -> None:
 def test_the_router_reports_a_failing_listing_as_unavailable() -> None:
     with pytest.raises(TermSourceUnavailableError):
         TermRouter([_Unreachable()]).list_ontologies_sync()
+
+
+def test_no_command_reads_any_failure_as_bad_input() -> None:
+    """A catch-all is how `term` came to call an outage a wrong term id."""
+    from pathlib import Path
+
+    import metaseed.cli.commands.ontology as commands
+
+    assert "except Exception" not in Path(commands.__file__).read_text()
