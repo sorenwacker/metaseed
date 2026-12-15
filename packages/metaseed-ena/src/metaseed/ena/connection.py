@@ -14,7 +14,6 @@ Submission chooses its service separately and deliberately.
 from __future__ import annotations
 
 import socket
-from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 try:
@@ -26,6 +25,7 @@ except (
         "ENA submission requires httpx. Install with: pip install 'metaseed[ena]'"
     ) from exc
 
+from metaseed.availability import service_did_not_answer
 from metaseed.connection import PROBE_TIMEOUT, ConnectionCheck
 from metaseed.ena.client import USER_AGENT
 
@@ -54,7 +54,7 @@ def _describe_failure(exc: Exception) -> str:
                 "ENA rejected the Webin credentials. Check the username is the "
                 "Webin-NNNNN account and the password was copied whole."
             )
-        if code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+        if service_did_not_answer(exc):
             return (
                 f"{host} is not answering right now (HTTP {code}). Try again "
                 "once it is back; the credentials were not judged."

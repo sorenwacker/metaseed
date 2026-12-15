@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from metaseed.availability import service_did_not_answer
 from metaseed.connection import PROBE_TIMEOUT, ConnectionCheck
 from metaseed.hub.client import HubApiError, HubClient, client_from_settings
 
@@ -48,7 +49,7 @@ def describe_failure(exc: Exception, url: str) -> str:
             # The hub is up; it could not ask SRAM about the token. Someone
             # else's downtime must not read as a hub failure or a refusal.
             return f"Not checked: {detail}"
-        if exc.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
+        if service_did_not_answer(exc):
             return f"{host} is not serving the hub right now (HTTP {exc.status_code})."
         return f"The hub answered HTTP {exc.status_code}: {exc.detail}"
     return f"Could not reach the hub at {host}: {exc}"

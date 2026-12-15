@@ -14,11 +14,10 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
+from metaseed.availability import status_did_not_answer
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-# Status codes worth retrying: rate limiting and transient server errors.
-_RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
 
 def pause(seconds: float) -> None:
@@ -79,7 +78,7 @@ def request_json(
             attempt += 1
             continue
 
-        if response.status_code in _RETRYABLE_STATUS and attempt < retries:
+        if status_did_not_answer(response.status_code) and attempt < retries:
             pause(backoff * 2**attempt)
             attempt += 1
             continue
