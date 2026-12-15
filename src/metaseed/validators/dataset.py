@@ -55,17 +55,23 @@ class DatasetValidator:
         Args:
             profile: Profile name. If None, uses default profile.
             version: Profile version. If None, uses latest version.
-            term_source: Where to check ontology terms. ``None`` asks the
-                application's configured sources, which for OLS means a network
-                request per term — so a caller that must not do I/O, or that
-                wants a particular vocabulary, supplies its own.
+            term_source: Where to check ontology terms. ``None`` uses the
+                process's configured sources (``get_term_source()``), which for
+                OLS means a network request per term not yet cached -- so a
+                caller that must not do I/O, or that wants a particular
+                vocabulary, supplies its own.
             profile_spec: The :class:`ProfileSpec` to enforce, when the caller
                 already holds it. Given this, nothing is resolved by name --
                 the only way a client composed with a supplied spec
                 (``MetaseedClient.from_spec``) can have its references checked,
                 since no profile of that name exists on disk.
         """
-        self._term_source = term_source
+        from metaseed.services.terms import get_term_source
+
+        # A library entry point: with nothing composed, the configured sources.
+        self._term_source: TermSource = (
+            term_source if term_source is not None else get_term_source()
+        )
         self._profile_spec = profile_spec
         if profile_spec is not None:
             profile = profile or str(getattr(profile_spec, "name", "") or "supplied")

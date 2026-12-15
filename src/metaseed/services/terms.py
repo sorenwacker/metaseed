@@ -21,9 +21,9 @@ from __future__ import annotations
 
 import logging
 import os
-from contextvars import ContextVar
+import threading
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import Any, NoReturn
 
 from metaseed.services.term_check import (
     _MATERIALISATION_ORDER,
@@ -31,9 +31,6 @@ from metaseed.services.term_check import (
     SourceCapabilities,
     TermSourceUnavailableError,
 )
-
-if TYPE_CHECKING:
-    from metaseed.services.term_check import TermSource
 
 logger = logging.getLogger(__name__)
 
@@ -479,15 +476,56 @@ class TermRouter:
         )
 
 
-_router_var: ContextVar[TermRouter | None] = ContextVar("term_router", default=None)
+class _UnloadedSources:
+    """Stands in for term sources whose configuration could not be loaded.
+
+    Every question is answered "could not be asked", so each value is reported
+    not checked. OLS is not asked in their place: a local vocabulary may narrow
+    a public ontology, and the public one would widen it again.
+    """
+
+    def __init__(self, reason: str) -> None:
+        self._reason = reason
+
+    def _unavailable(self, *_args: object, **_kwargs: object) -> NoReturn:
+        raise TermSourceUnavailableError(
+            f"the term sources could not be loaded ({self._reason})"
+        )
+
+    get_term_sync = _unavailable
+    has_ontology_sync = _unavailable
+    is_within_sync = _unavailable
+    search_sync = _unavailable
+    list_ontologies_sync = _unavailable
 
 
-def _default_router() -> TermRouter:
+@dataclass
+class _ConfiguredSources:
+    """The router this process asks, built on first use.
+
+    A holder rather than a module global, so binding it is an attribute write.
+    Process scope is the scope of what configures it: ``METASEED_VOCABULARIES``
+    and ``METASEED_OLS_BASE_URL`` are read once, and the OLS client's cache and
+    rate limiter must cover every request the process makes. A context
+    variable here was rebuilt on every web request (#697).
+    """
+
+    router: TermRouter | None = None
+    lock: threading.Lock = field(default_factory=threading.Lock)
+
+
+_configured = _ConfiguredSources()
+
+
+def _configured_sources() -> list[Any]:
     """Local vocabularies if any are configured, then OLS.
 
     Ordering is the whole configuration: local first means offline work
     resolves without a network round trip, and a vocabulary held locally
     answers for itself rather than being second-guessed by a public service.
+
+    Raises:
+        ValueError: If a vocabulary file or an OLS setting cannot be read.
     """
     from metaseed.services.local_terms import VocabularyStore
     from metaseed.services.ontology import get_ontology_service
@@ -499,43 +537,35 @@ def _default_router() -> TermRouter:
         if store.vocabularies:
             sources.append(store)
     sources.append(get_ontology_service())
-    return TermRouter(sources=sources)
+    return sources
+
+
+def _configured_router() -> TermRouter:
+    """The router over the configured sources, or one that reports why there is none."""
+    try:
+        return TermRouter(sources=_configured_sources())
+    except ValueError as exc:
+        # A configuration mistake, not a verdict on anyone's values: said once
+        # here, and every check reports "not checked" until it is fixed.
+        logger.error("%s; terms are not checked until it is fixed", exc)  # noqa: TRY400 - the message names the file or setting; a traceback points at the loader
+        return TermRouter(sources=[_UnloadedSources(str(exc))])
 
 
 def get_term_source() -> TermRouter:
-    """The router this context asks about terms.
+    """The term sources this process is configured with.
 
-    Built on first use and kept for the context, like the ontology service it
-    composes, so a request or a test can install its own sources without
-    reaching into global state.
+    Called where an application is composed (the web app, the MCP context, a
+    command) and by the library entry points; everything else is handed the
+    router by its caller. Built once per process, so the OLS cache and rate
+    limit apply to all of it.
     """
-    router = _router_var.get()
-    if router is None:
-        router = _default_router()
-        _router_var.set(router)
-    return router
-
-
-def register_term_source(source: TermSource, *, first: bool = False) -> TermRouter:
-    """Add an adapter to this context's router.
-
-    Args:
-        source: Anything answering the ``TermSource`` questions.
-        first: Ask it before the sources already registered. Use this for a
-            vocabulary that should answer for itself rather than deferring to
-            a public service.
-
-    Returns:
-        The router, so a caller can hold it directly.
-    """
-    router = get_term_source()
-    if first:
-        router.sources.insert(0, source)
-    else:
-        router.sources.append(source)
-    return router
+    with _configured.lock:
+        if _configured.router is None:
+            _configured.router = _configured_router()
+        return _configured.router
 
 
 def reset_term_sources() -> None:
-    """Forget this context's router, so the next call rebuilds it."""
-    _router_var.set(None)
+    """Forget the configured router, so the next call reads the configuration again."""
+    with _configured.lock:
+        _configured.router = None

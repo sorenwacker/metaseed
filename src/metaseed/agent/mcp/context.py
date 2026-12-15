@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from metaseed.agent.mcp.ui_session import (
     AppState,
@@ -17,6 +17,7 @@ from metaseed.agent.mcp.ui_session import (
     EntityService,
 )
 from metaseed.repositories.memory import MemoryEntityRepository
+from metaseed.services.terms import TermRouter, get_term_source
 
 
 @dataclass
@@ -32,11 +33,15 @@ class MCPContext:
         get_entity_service: Factory function that returns a fresh EntityService.
             Called on each tool invocation to ensure the service uses current state.
         dataset_factory: Factory for creating DatasetManager instances tied to state.
+        term_source: The term sources the ontology tools ask. Defaults to the
+            process's configured ones; a host with sources of its own passes
+            its router.
     """
 
     state: AppState
     get_entity_service: Callable[[], EntityService]
     dataset_factory: DatasetManagerFactory
+    term_source: TermRouter = field(default_factory=get_term_source)
 
 
 class ContextUnavailableError(RuntimeError):

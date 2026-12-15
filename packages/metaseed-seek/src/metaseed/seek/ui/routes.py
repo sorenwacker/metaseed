@@ -283,10 +283,9 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             # actually provisioned: CV terms carry their ontology IRIs when a
             # configured source can name them. The preview stays label-only —
             # it must render without a network round trip per term.
-            from metaseed.services.terms import get_term_source
-
             plan = build_provisioning_plan(
-                _load_profile_named(profile, version), term_source=get_term_source()
+                _load_profile_named(profile, version),
+                term_source=request.app.state.term_source,
             )
             return execute_provisioning_plan(client, plan, project_id=pid)
 

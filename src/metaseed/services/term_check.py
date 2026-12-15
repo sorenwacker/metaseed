@@ -247,7 +247,7 @@ def obo_iri(term_id: str) -> str | None:
 def check_term(
     value: str,
     ontologies: list[str] | None,
-    source: TermSource | None = None,
+    source: TermSource,
     within: str | None = None,
 ) -> TermVerdict:
     """Check ``value`` against the ontologies a field names.
@@ -258,9 +258,9 @@ def check_term(
             means any: the value is still checked to be a real term, and only
             the restriction is lifted. Stated rather than implied, because two
             shipped profiles depend on it (#246).
-        source: Where to ask whether a term exists. ``None`` asks the
-            application's router, which holds whichever adapters are
-            configured — local vocabularies, OLS, or both.
+        source: Where to ask whether a term exists: the router the caller
+            was composed with (:func:`~metaseed.services.terms.get_term_source`
+            where nothing else was given), or any single source.
         within: The branch the field restricts values to, if it declares one.
             Checked only once the term is known to exist: where a value sits is
             not a question worth asking about a value that is not a term.
@@ -297,22 +297,6 @@ def check_term(
             f"{' or '.join(allowed)}.",
             allowed,
         )
-
-    if source is None:
-        from metaseed.services.terms import get_term_source
-
-        try:
-            source = get_term_source()
-        except Exception as exc:  # noqa: BLE001 - builds plugin sources; reported as not checked
-            # A source that cannot even be built (e.g. a malformed local
-            # vocabulary file) is a configuration problem, not a verdict on
-            # this value. Crashing here buried the cause deep in a validator.
-            return TermVerdict(
-                Outcome.NOT_CHECKED,
-                f"'{value}' could not be checked: the term sources could not "
-                f"be loaded ({exc}).",
-                allowed,
-            )
 
     try:
         term = source.get_term_sync(value)
@@ -418,7 +402,7 @@ def _branch_verdict(
 def check_entity_terms(
     fields: list[FieldSpec],
     data: dict[str, object],
-    source: TermSource | None = None,
+    source: TermSource,
 ) -> dict[str, TermVerdict]:
     """Check every ontology-term field of one entity.
 

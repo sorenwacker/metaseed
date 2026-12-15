@@ -1,15 +1,12 @@
 """A broken vocabulary configuration is not a verdict on the data (260816).
 
-`check_term` resolves `source=None` itself, inside a guard that turns a source
-which cannot even be built — a malformed local vocabulary file, say — into
-`NOT_CHECKED` rather than an exception, and says why: "a configuration problem,
-not a verdict on this value. Crashing here buried the cause deep in a
-validator."
-
-`validate_cv_terms` resolved the source first, unguarded, which reinstated
-exactly that crash: it is declared to return `list[ValidationError]`, and so
-are its callers `pride.validate_cv` and `metabolights.validate_cv`, but a bad
-configuration raised straight out of all three.
+A source that cannot even be built — a malformed local vocabulary file, say —
+is a configuration problem, not a verdict on any value. `validate_cv_terms` once
+resolved the source unguarded and raised out of a function declared to return
+`list[ValidationError]`, and so out of its callers `pride.validate_cv` and
+`metabolights.validate_cv`. The configured sources now answer every question
+"could not be asked" instead (#697), so the terms are not checked and nothing
+raises.
 """
 
 from __future__ import annotations
@@ -17,11 +14,9 @@ from __future__ import annotations
 from metaseed.validators.cv import validate_cv_terms
 
 
-def test_a_source_that_cannot_be_built_does_not_raise(monkeypatch) -> None:
-    def _explode() -> object:
-        raise RuntimeError("vocabulary directory is malformed")
-
-    monkeypatch.setattr("metaseed.services.terms.get_term_source", _explode)
+def test_a_source_that_cannot_be_built_does_not_raise(tmp_path, monkeypatch) -> None:
+    (tmp_path / "bad.json").write_text("{broken", encoding="utf-8")
+    monkeypatch.setenv("METASEED_VOCABULARIES", str(tmp_path))
 
     errors = validate_cv_terms([("sample.organism", "NCBITaxon:9606")])
 

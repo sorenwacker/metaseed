@@ -103,6 +103,42 @@ def _private_datasets_dir(tmp_path_factory: pytest.TempPathFactory, monkeypatch)
     monkeypatch.setenv("METASEED_UI_ALLOWED_HOSTS", "testserver")
 
 
+@pytest.fixture(autouse=True)
+def _term_sources_are_read_per_test():
+    """Each test reads the term-source configuration its own environment sets.
+
+    The configured sources are built once per process (#697); without this, the
+    router a test built under its ``METASEED_OLS_BASE_URL`` or vocabulary
+    directory would answer every test after it.
+    """
+    from metaseed.services.ontology import reset_ontology_service
+    from metaseed.services.terms import reset_term_sources
+
+    reset_term_sources()
+    reset_ontology_service()
+    yield
+    reset_term_sources()
+    reset_ontology_service()
+
+
+@pytest.fixture
+def term_sources(monkeypatch):
+    """Install the given sources as the process's configured term sources.
+
+    What ``METASEED_VOCABULARIES`` and OLS are in production: every composer
+    that asks ``get_term_source()`` (the web app, the MCP context, a command)
+    gets a router over these.
+    """
+    from metaseed.services import terms
+
+    def install(*sources: object) -> terms.TermRouter:
+        router = terms.TermRouter(sources=list(sources))
+        monkeypatch.setattr(terms._configured, "router", router)
+        return router
+
+    return install
+
+
 @pytest.fixture
 def temp_datasets_dir() -> Path:
     """The datasets directory of this test's own, set by ``_private_datasets_dir``.

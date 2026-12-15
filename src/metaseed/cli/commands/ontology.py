@@ -117,7 +117,9 @@ def validate_terms(
     someone else's downtime must not invalidate the data.
     """
     from metaseed.services.term_check import check_entity_terms
+    from metaseed.services.terms import get_term_source
 
+    source = get_term_source()
     client, _data = open_dataset(dataset)
     checked: list[dict[str, object]] = []
     wrong = False
@@ -128,7 +130,7 @@ def validate_terms(
         if entity_spec is None:
             continue
         for field_name, verdict in check_entity_terms(
-            entity_spec.fields, entity
+            entity_spec.fields, entity, source
         ).items():
             wrong = wrong or verdict.is_problem
             checked.append(

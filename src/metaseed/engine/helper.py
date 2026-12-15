@@ -49,8 +49,9 @@ def validate_ontology_term(term_id: str) -> tuple[bool, str | None]:
         Tuple of (is_valid, warning_message). Warning is None if valid.
     """
     from metaseed.services.term_check import check_term
+    from metaseed.services.terms import get_term_source
 
-    verdict = check_term(term_id, None)
+    verdict = check_term(term_id, None, get_term_source())
     return (not verdict.is_problem, verdict.message if verdict.is_problem else None)
 
 
@@ -488,8 +489,11 @@ class EntityHelper:
             return warnings
 
         from metaseed.services.term_check import check_entity_terms
+        from metaseed.services.terms import get_term_source
 
-        for field_name, verdict in check_entity_terms(self._spec.fields, data).items():
+        for field_name, verdict in check_entity_terms(
+            self._spec.fields, data, get_term_source()
+        ).items():
             if not verdict.is_problem or not verdict.message:
                 continue
             full_warning = f"{self._name}.{field_name}: {verdict.message}"

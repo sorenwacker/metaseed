@@ -20,6 +20,7 @@ import pytest
 
 from metaseed.services.ontology import OntologyService
 from metaseed.services.term_check import Outcome, check_term
+from metaseed.services.terms import get_term_source
 
 
 @pytest.fixture(scope="module")
@@ -58,20 +59,26 @@ class TestWhatOlsCannotPlace:
 @pytest.mark.network
 class TestTheVerdictAValidatorSees:
     def test_a_value_outside_the_branch_is_a_problem(self) -> None:
-        verdict = check_term("AGRO:00000006", ["agro"], within="AGRO:00000000")
+        verdict = check_term(
+            "AGRO:00000006", ["agro"], get_term_source(), within="AGRO:00000000"
+        )
 
         assert verdict.outcome is Outcome.NOT_IN_BRANCH
         assert verdict.is_problem
 
     def test_a_value_inside_it_passes(self) -> None:
-        verdict = check_term("AGRO:00000006", ["agro"], within="AGRO:00000665")
+        verdict = check_term(
+            "AGRO:00000006", ["agro"], get_term_source(), within="AGRO:00000665"
+        )
 
         assert verdict.outcome is Outcome.OK
 
     def test_the_shipped_miappe_branch_reports_not_checked(self) -> None:
         """What a MIAPPE event accession does today: `co_715` is carried by no
         configured source, so the value is not checked rather than passed."""
-        verdict = check_term("CO_715:0000129", ["co_715"], within="CO_715:0000006")
+        verdict = check_term(
+            "CO_715:0000129", ["co_715"], get_term_source(), within="CO_715:0000006"
+        )
 
         assert verdict.outcome is Outcome.NOT_CHECKED
         assert not verdict.is_problem
