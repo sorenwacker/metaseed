@@ -167,13 +167,20 @@ The local web UI does not store the origin with a saved dataset; metaseed-hub st
 | Host | Entry point |
 |------|-------------|
 | Web UI | On the New Dataset screen, one button per importer from `import_options`: `POST /import/new` with `key` and `values` (identifiers, one per line, up to 20) answers with one pending row each, and each row posts its identifier to `POST /import/new/record`, in turn and on a worker thread, which saves it as a dataset named by the title its record carries, or by the identifier where it has none; a taken name gets the identifier appended. Into an existing dataset: `POST /import/source` with `key` and `value` form fields; the control is rendered from `import_options_for_profile` on the page of a dataset that has no entities, and the route answers 409 for one that has, because the import replaces the whole dataset |
-| MCP | the `import_from_database` tool (`profile`, `accession`, `name`) |
+| MCP | the `import_from_database` tool (`profile`, `accession`, `name`); a name that is not a valid dataset name or is already a dataset's is refused before anything is fetched |
 | Library | `metaseed.<repo>.import_accession(...)` directly |
 
 The web UI renders one import control per action the active profile offers, next
 to the adapter exports, and saves nothing until the import succeeds. The MCP
 tool additionally saves the result under a dataset name, because an agent has no
 page to leave the result sitting on.
+
+An import into a new dataset (the New Dataset screen, the MCP tool) installs the
+fetched record in the session before saving it. If it is not saved, because the
+record is already imported, the name is refused or the save fails, the dataset
+that was open before is opened again. Left in the session under the previous
+dataset's name, the record was written over that dataset by the next edit's
+auto-save (#674).
 
 ## Decisions (and why)
 

@@ -231,3 +231,60 @@ class TestWhatThePageIsTold:
 
         assert "addEventListener('importRecordDone'" in script
         assert "showNotification('Imported '" in script
+
+
+class TestAnImportThatIsNotSaved:
+    """#674: the fetched record stayed in the session under the open dataset's name.
+
+    The record is installed in the session before it is saved. When it was not
+    saved, the session still named the dataset that had been open, so the next
+    edit's auto-save wrote the record over that dataset.
+    """
+
+    def test_an_already_imported_record_reopens_the_open_dataset(
+        self, temp_datasets_dir
+    ) -> None:
+        from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+        from metaseed.ui.datasets import dataset_data_from_saved
+
+        repo = FilesystemDatasetRepository()
+        for name, profile, entity in (
+            (
+                "test-open",
+                "miappe",
+                {"_type": "Investigation", "unique_id": "INV-1", "title": "Keep me"},
+            ),
+            (
+                "test-hela_a_time_course",
+                "pride",
+                {"_type": "Dataset", "accession": "PXD000001"},
+            ),
+            (
+                "test-hela_a_time_course_PXD000001",
+                "pride",
+                {"_type": "Dataset", "accession": "PXD000001"},
+            ),
+        ):
+            repo.save(
+                name,
+                dataset_data_from_saved(
+                    {"entities": [entity]},
+                    name=name,
+                    profile=profile,
+                    version="1.2" if profile == "miappe" else "1.0",
+                ),
+            )
+        state = AppState()
+        client = TestClient(create_app(state))
+        client.get("/dataset/test-open/edit")
+
+        with patch(IMPORTER, _project):
+            response = _post(client, "PXD000001")
+
+        assert 'data-status="duplicate"' in response.text
+        assert state._current_dataset == "test-open"
+        assert state.profile == "miappe"
+        titles = [
+            n.instance.title for n in state.get_or_create_facade().list_entities()
+        ]
+        assert titles == ["Keep me"]

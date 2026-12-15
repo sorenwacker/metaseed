@@ -107,3 +107,73 @@ def test_import_of_an_empty_result_does_not_replace_the_dataset(import_tool):
     assert "error" in data
     assert state.profile == "miappe"
     assert [n.entity_type for n in state.nodes_by_id.values()] == ["Investigation"]
+
+
+class TestANameThatCannotBeUsed:
+    """#674: the record was installed before the name was checked.
+
+    A refused name left the fetched record in the session under the open
+    dataset's name, and the next edit's auto-save wrote it over that dataset; a
+    name already in use was overwritten without a word.
+    """
+
+    @pytest.fixture
+    def open_dataset(self, import_tool):
+        tool, datasets_dir = import_tool
+        state = srv.get_mcp_state()
+        state.add_node(
+            "Investigation",
+            {"unique_id": "INV-1", "title": "Keep me"},
+            skip_validation=True,
+        )
+        context = srv.get_context()
+        context.dataset_factory.get_manager(state).save_dataset("test-open")
+        state._current_dataset = "test-open"
+        return tool, datasets_dir, state
+
+    def _session(self, state: AppState) -> tuple:
+        titles = [
+            n.instance.title for n in state.get_or_create_facade().list_entities()
+        ]
+        return state._current_dataset, state.profile, titles
+
+    def test_an_invalid_name_is_refused_before_anything_is_fetched(self, open_dataset):
+        tool, _datasets_dir, state = open_dataset
+        fetched = []
+
+        def _record(accession: str, **kwargs: object) -> MetaseedClient:
+            fetched.append(accession)
+            return _pride_client(accession, **kwargs)
+
+        with patch("metaseed.pride.import_accession", _record):
+            data = json.loads(
+                tool(profile="pride", accession="PXD000001", name="bad name!")
+            )
+
+        assert "letters, numbers" in data["error"], data
+        assert fetched == []
+        assert self._session(state) == ("test-open", "miappe", ["Keep me"])
+
+    def test_a_name_in_use_is_refused_and_that_dataset_is_kept(self, open_dataset):
+        tool, datasets_dir, state = open_dataset
+        (datasets_dir / "test-taken.json").write_text(
+            json.dumps(
+                {
+                    "name": "test-taken",
+                    "profile": "pride",
+                    "version": "1.0",
+                    "entities": [],
+                }
+            )
+        )
+
+        with patch("metaseed.pride.import_accession", _pride_client):
+            data = json.loads(
+                tool(profile="pride", accession="PXD000001", name="test-taken")
+            )
+
+        assert data["error"] == "A dataset named 'test-taken' already exists.", data
+        assert (
+            json.loads((datasets_dir / "test-taken.json").read_text())["entities"] == []
+        )
+        assert self._session(state) == ("test-open", "miappe", ["Keep me"])
