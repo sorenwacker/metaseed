@@ -607,7 +607,7 @@ Constraints define validation rules for individual fields. Different constraints
 
 | Constraint | Description |
 |------------|-------------|
-| `pattern` | Regular expression the value must match. A pattern that is exactly `None` is read as no pattern: the Spec Builder wrote that text into fields that had another constraint and no pattern (#541), and as a pattern it refused every value |
+| `pattern` | Regular expression the value must match. A pattern that is exactly `None` is read as no pattern: the Spec Builder wrote that text into fields that had another constraint and no pattern (#541), and as a pattern it refused every value. The pattern is written in the syntax of the Rust `regex` engine that enforces it: no lookahead, lookbehind or backreferences. A spec holding a pattern that engine cannot compile is refused where the pattern is declared, on a field or on a validation rule, with the pattern and the engine's reason, so it never loads; before #713 it loaded and every validation of the entity failed |
 | `min_length` | Minimum character count |
 | `max_length` | Maximum character count |
 | `enum` | List of allowed values |
