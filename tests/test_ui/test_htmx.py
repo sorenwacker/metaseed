@@ -1117,8 +1117,6 @@ class TestDatasetStability:
     def test_dataset_save_load_preserves_hierarchy(self, client_with_entity, tmp_path):
         """Dataset save/load preserves parent-child relationships using unique_id."""
 
-        from metaseed.ui.datasets import load_dataset, save_dataset
-
         state = client_with_entity.app.state.ui_state
         facade = state.get_or_create_facade()
 
@@ -1139,13 +1137,14 @@ class TestDatasetStability:
         assert inv_node.children[0].id == study_node.id
 
         # Save dataset
-        save_dataset(state, "test-stability")
+        manager = client_with_entity.app.state.dataset_factory.get_manager(state)
+        manager.save_dataset("test-stability")
 
         # Reset and reload
         state.reset()
         assert len(state.nodes_by_id) == 0
 
-        load_dataset(state, "test-stability")
+        manager.load_dataset("test-stability")
 
         # Verify hierarchy restored
         assert len(state.nodes_by_id) == 2
@@ -1175,7 +1174,6 @@ class TestDatasetStability:
         import json
 
         from metaseed.paths import get_datasets_dir
-        from metaseed.ui.datasets import save_dataset
 
         state = client_with_entity.app.state.ui_state
         facade = state.get_or_create_facade()
@@ -1193,7 +1191,9 @@ class TestDatasetStability:
         study_node = state.add_node("Study", study, parent_id=inv_node.id)
 
         # Save dataset
-        save_dataset(state, "test-unique-id-ref")
+        client_with_entity.app.state.dataset_factory.get_manager(state).save_dataset(
+            "test-unique-id-ref"
+        )
 
         # Read the JSON file directly
         datasets_dir = get_datasets_dir()

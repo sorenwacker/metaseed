@@ -8,7 +8,7 @@ that dataset, and two sessions with no dataset open wrote over each other.
 from __future__ import annotations
 
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-from metaseed.ui.datasets import auto_save
+from metaseed.ui.dataset_manager import DatasetManagerFactory
 from metaseed.ui.state import AppState
 
 
@@ -18,6 +18,10 @@ def _session_with(unique_id: str, title: str) -> AppState:
         "Investigation", {"unique_id": unique_id, "title": title}, skip_validation=True
     )
     return state
+
+
+def auto_save(state: AppState) -> str | None:
+    return DatasetManagerFactory().get_manager(state).auto_save()
 
 
 def _titles(name: str) -> list[str]:

@@ -1,53 +1,26 @@
 """Tests for dataset persistence."""
 
 import json
-import os
-from unittest.mock import patch
 
 import pytest
 
 from metaseed.repositories.dataset_repository import DatasetRepository
-from metaseed.ui.datasets import (
-    delete_dataset,
-    list_datasets,
-    load_dataset,
-    save_dataset,
-    validate_dataset_name,
-)
+from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+from metaseed.ui.dataset_manager import DatasetManager, DatasetManagerFactory
+from metaseed.ui.datasets import validate_dataset_name
 from metaseed.ui.state import AppState
 
 
 @pytest.fixture
-def temp_datasets_dir(tmp_path):
-    """Use a temporary directory for datasets."""
-    from metaseed.agent.mcp.server import get_context, set_context
-    from metaseed.ui.datasets import _factory_var
+def factory(temp_datasets_dir) -> DatasetManagerFactory:
+    """A factory over ``temp_datasets_dir``, as a host composes one."""
+    return DatasetManagerFactory(FilesystemDatasetRepository(temp_datasets_dir))
 
-    datasets_dir = tmp_path / "datasets"
-    datasets_dir.mkdir()
 
-    # Reset the contextvar factory so it picks up the new directory.
-    token = _factory_var.set(None)
-    # Clear any leaked MCP context so _resolve_factory falls back to the
-    # freshly reset contextvar factory pointing at the temp directory.
-    previous_context = get_context()
-    set_context(None)
-    try:
-        # The autouse isolation fixture points METASEED_DATASETS_DIR at its own
-        # directory, and the override wins over the default; this fixture's
-        # directory has to be the override too, or files written here are
-        # listed from there.
-        with (
-            patch(
-                "metaseed.repositories.filesystem_dataset.DEFAULT_DATASETS_DIR",
-                datasets_dir,
-            ),
-            patch.dict(os.environ, {"METASEED_DATASETS_DIR": str(datasets_dir)}),
-        ):
-            yield datasets_dir
-    finally:
-        _factory_var.reset(token)
-        set_context(previous_context)
+def _manager(
+    factory: DatasetManagerFactory, state: AppState | None = None
+) -> DatasetManager:
+    return factory.get_manager(state or AppState())
 
 
 class TestValidateDatasetName:
@@ -87,12 +60,11 @@ class TestValidateDatasetName:
 class TestListDatasets:
     """Tests for listing datasets."""
 
-    def test_empty_directory(self, temp_datasets_dir):
+    def test_empty_directory(self, factory):
         """Empty directory should return empty list."""
-        result = list_datasets()
-        assert result == []
+        assert _manager(factory).list_datasets() == []
 
-    def test_lists_datasets(self, temp_datasets_dir):
+    def test_lists_datasets(self, temp_datasets_dir, factory):
         """Should list saved datasets."""
         # Create test dataset files
         (temp_datasets_dir / "test1.json").write_text(
@@ -118,15 +90,14 @@ class TestListDatasets:
             )
         )
 
-        result = list_datasets()
+        result = _manager(factory).list_datasets()
         assert len(result) == 2
 
-        # Should be sorted by modified time, most recent first
-        names = [d["name"] for d in result]
+        names = [d.name for d in result]
         assert "test1" in names
         assert "test2" in names
 
-    def test_skips_invalid_files(self, temp_datasets_dir):
+    def test_skips_invalid_files(self, temp_datasets_dir, factory):
         """Should skip invalid JSON files."""
         (temp_datasets_dir / "valid.json").write_text(
             json.dumps(
@@ -135,29 +106,30 @@ class TestListDatasets:
         )
         (temp_datasets_dir / "invalid.json").write_text("not json")
 
-        result = list_datasets()
-        assert len(result) == 1
-        assert result[0]["name"] == "valid"
+        result = _manager(factory).list_datasets()
+        assert [d.name for d in result] == ["valid"]
 
 
 class TestSaveDataset:
     """Tests for saving datasets."""
 
-    def test_save_empty_state(self, temp_datasets_dir):
+    def test_save_empty_state(self, temp_datasets_dir, factory):
         """Should save empty state."""
         state = AppState(profile="miappe")
 
-        result = save_dataset(state, "test-dataset")
+        result = _manager(factory, state).save_dataset("test-dataset")
 
-        assert result["name"] == "test-dataset"
-        assert result["profile"] == "miappe"
-        assert result["entity_count"] == 0
+        assert (result.name, result.profile, result.entity_count) == (
+            "test-dataset",
+            "miappe",
+            0,
+        )
 
         # Verify file was created
         path = temp_datasets_dir / "test-dataset.json"
         assert path.exists()
 
-    def test_save_with_entities(self, temp_datasets_dir):
+    def test_save_with_entities(self, temp_datasets_dir, factory):
         """Should save state with entities."""
         state = AppState(profile="miappe")
         facade = state.get_or_create_facade()
@@ -169,9 +141,9 @@ class TestSaveDataset:
         )
         state.add_node("Investigation", inv)
 
-        result = save_dataset(state, "test-with-entities")
+        result = _manager(factory, state).save_dataset("test-with-entities")
 
-        assert result["entity_count"] == 1
+        assert result.entity_count == 1
 
         # Verify content
         path = temp_datasets_dir / "test-with-entities.json"
@@ -180,21 +152,21 @@ class TestSaveDataset:
         assert data["entities"][0]["_type"] == "Investigation"
         assert data["entities"][0]["unique_id"] == "INV-001"
 
-    def test_save_invalid_name(self, temp_datasets_dir):
+    def test_save_invalid_name(self, factory):
         """Should reject invalid names."""
-        state = AppState(profile="miappe")
+        manager = _manager(factory, AppState(profile="miappe"))
 
         with pytest.raises(ValueError, match=r"Dataset name is required"):
-            save_dataset(state, "")
+            manager.save_dataset("")
 
         with pytest.raises(ValueError, match=r"Name must start with alphanumeric"):
-            save_dataset(state, "invalid name")
+            manager.save_dataset("invalid name")
 
 
 class TestLoadDataset:
     """Tests for loading datasets."""
 
-    def test_load_dataset(self, temp_datasets_dir):
+    def test_load_dataset(self, temp_datasets_dir, factory):
         """Should load dataset into state."""
         # Create dataset file
         (temp_datasets_dir / "mydata.json").write_text(
@@ -215,32 +187,29 @@ class TestLoadDataset:
         )
 
         state = AppState(profile="isa")  # Different initial profile
-        result = load_dataset(state, "mydata")
+        result = _manager(factory, state).load_dataset("mydata")
 
-        assert result["name"] == "mydata"
-        assert result["entity_count"] == 1
+        assert (result.name, result.entity_count) == ("mydata", 1)
         assert state.profile == "miappe"
         assert len(state.entity_tree) == 1
 
-    def test_load_nonexistent(self, temp_datasets_dir):
+    def test_load_nonexistent(self, factory):
         """Should raise error for nonexistent dataset."""
-        state = AppState()
-
         with pytest.raises(FileNotFoundError):
-            load_dataset(state, "nonexistent")
+            _manager(factory).load_dataset("nonexistent")
 
 
 class TestDeleteDataset:
     """Tests for deleting datasets."""
 
-    def test_delete_existing(self, temp_datasets_dir):
+    def test_delete_existing(self, temp_datasets_dir, factory):
         """Should delete existing dataset."""
         path = temp_datasets_dir / "todelete.json"
         path.write_text(json.dumps({"name": "todelete"}))
 
-        assert delete_dataset("todelete") is True
+        assert _manager(factory).delete_dataset("todelete") is True
         assert not path.exists()
 
-    def test_delete_nonexistent(self, temp_datasets_dir):
+    def test_delete_nonexistent(self, factory):
         """Should return False for nonexistent."""
-        assert delete_dataset("nonexistent") is False
+        assert _manager(factory).delete_dataset("nonexistent") is False

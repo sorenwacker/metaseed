@@ -96,11 +96,8 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             JSON with save status and dataset info.
         """
         try:
-            state = current_state()
             manager = _get_dataset_manager(resolve_context())
             result = manager.save_dataset(name)
-            # Update state's current dataset so auto_save uses correct target
-            ui_datasets.set_current_dataset_name(state, name)
             return json.dumps(
                 {
                     "status": "saved",
@@ -127,22 +124,9 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             JSON with loaded dataset info or error.
         """
         try:
-            context = resolve_context()
-            state = context.state
             # The caller's own repository: falling back to a default one here
             # would load a dataset from somewhere the caller never wrote to.
-            repo = context.dataset_factory.sync_repo
-
-            # Create fresh manager to avoid stale state issues
-            manager = DatasetManager(repo, state)
-            result = manager.load_dataset(name)
-
-            # Explicitly update state's current dataset
-            ui_datasets.set_current_dataset_name(state, name)
-
-            # Do NOT recreate the facade here: manager.load_dataset already
-            # rebuilt it with the loaded profile and entities, and discarding it
-            # would drop everything that was just loaded.
+            result = _get_dataset_manager(resolve_context()).load_dataset(name)
 
             return json.dumps(
                 {
@@ -274,10 +258,9 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
                 )
 
             try:
-                ui_datasets.set_current_dataset_name(state, name)
                 manager.save_dataset(name)
             except Exception:
-                ui_datasets.reopen_dataset(state, manager, previous)
+                ui_datasets.reopen_dataset(manager, previous)
                 raise
 
             return json.dumps(

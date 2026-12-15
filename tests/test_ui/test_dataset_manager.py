@@ -261,27 +261,16 @@ class TestDatasetManagerFactory:
 
 
 class TestResolveDatasetManager:
-    """resolve_dataset_manager must reuse the shared factory, not make a fresh one."""
+    """resolve_dataset_manager uses the factory the app was composed with (#695)."""
 
-    def test_falls_back_to_shared_factory_across_calls(self):
-        """With no MCP context, repeated resolves reuse one repository.
-
-        The old implementation created a fresh DatasetManagerFactory per call, so
-        two resolves used different repositories; it now delegates to the shared
-        metaseed.ui.datasets._resolve_factory.
-        """
+    def test_the_manager_comes_from_the_app_s_factory(self) -> None:
         from types import SimpleNamespace
 
-        from metaseed.ui.datasets import _resolve_factory
+        factory = DatasetManagerFactory(sync_repo=MockDatasetRepository())
+        app = SimpleNamespace(state=SimpleNamespace(dataset_factory=factory))
+        state = AppState(profile="miappe")
 
-        app = SimpleNamespace(state=SimpleNamespace())  # nothing injected
-
-        m1 = resolve_dataset_manager(app, AppState(profile="miappe"))
-        m2 = resolve_dataset_manager(app, AppState(profile="isa"))
-
-        # Same shared repository, and it is the one datasets.py resolves to.
-        assert m1.repository is m2.repository
-        assert m1.repository is _resolve_factory().sync_repo
+        assert resolve_dataset_manager(app, state) is factory.get_manager(state)
 
 
 class TestLoadKeepsCatalogMetadata:

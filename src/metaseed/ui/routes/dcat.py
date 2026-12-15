@@ -155,8 +155,7 @@ def register_dcat_routes(app: FastAPI, get_state: Callable[[], AppState]) -> Non
         Core) supply title/description/publisher that cannot be derived.
         """
         from metaseed.repositories.dataset_repository import CatalogMetadata
-
-        from ..datasets import auto_save
+        from metaseed.ui.dataset_manager import resolve_dataset_manager
 
         state = get_state()
         state.catalog_metadata = CatalogMetadata(
@@ -169,9 +168,7 @@ def register_dcat_routes(app: FastAPI, get_state: Callable[[], AppState]) -> Non
         # Saved on the same terms as every other mutating route: without this
         # the response said "saved" while nothing was written, and the metadata
         # was gone on the next load.
-        save_error = auto_save(
-            state, getattr(request.app.state, "dataset_factory", None)
-        )
+        save_error = resolve_dataset_manager(request.app, state).auto_save()
         if save_error is not None:
             return JSONResponse({"status": "not_saved", "save_warning": save_error})
         return JSONResponse({"status": "saved"})

@@ -15,34 +15,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 import httpx
-import pytest
 from fastapi.testclient import TestClient
 
 from metaseed import adapters
 from metaseed.api.client import MetaseedClient
+from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
 from metaseed.ui.app import create_app
-from metaseed.ui.datasets import imported_dataset_name, list_datasets
+from metaseed.ui.datasets import imported_dataset_name
 from metaseed.ui.state import AppState
 
 IMPORTER = "metaseed.pride.import_accession"
-
-
-@pytest.fixture
-def temp_datasets_dir(tmp_path):
-    """Use a temporary directory for datasets so tests never touch real storage."""
-    from metaseed.ui.datasets import _factory_var
-
-    datasets_dir = tmp_path / "datasets"
-    datasets_dir.mkdir()
-    token = _factory_var.set(None)
-    try:
-        with patch(
-            "metaseed.repositories.filesystem_dataset.DEFAULT_DATASETS_DIR",
-            datasets_dir,
-        ):
-            yield datasets_dir
-    finally:
-        _factory_var.reset(token)
 
 
 def _project(accession: str, **_kwargs: object) -> MetaseedClient:
@@ -60,7 +42,7 @@ def _nothing(_accession: str, **_kwargs: object) -> MetaseedClient:
 
 
 def _saved() -> list[str]:
-    return sorted(dataset["name"] for dataset in list_datasets())
+    return sorted(dataset.name for dataset in FilesystemDatasetRepository().list())
 
 
 class _Imported:

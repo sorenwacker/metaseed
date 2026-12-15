@@ -77,24 +77,19 @@ def register_example_routes(
         # The datasets overview at "/" does not render in-memory state, so a bare
         # redirect there would leave the freshly loaded example invisible.
         from metaseed.repositories.dataset_repository import free_dataset_name
-
-        from ..datasets import (
-            list_datasets,
-            save_dataset,
-            set_current_dataset_name,
-        )
+        from metaseed.ui.dataset_manager import resolve_dataset_manager
 
         # Dataset names allow only alphanumerics, hyphens and underscores, so the
         # version's dots must be normalised (e.g. "1.0" -> "1_0").
         safe_version = version.replace(".", "_")
         # Loaded again, after the user changed the first one, the example gets
         # the next free name rather than replacing their work (#656).
+        manager = resolve_dataset_manager(app, state)
         dataset_name = free_dataset_name(
             f"{profile_name}-{safe_version}-example",
-            (d["name"] for d in list_datasets()),
+            (d.name for d in manager.list_datasets()),
         )
-        save_dataset(state, dataset_name)
-        set_current_dataset_name(state, dataset_name)
+        manager.save_dataset(dataset_name)
 
         return RedirectResponse(
             url=f"{base_url}/dataset/{quote(dataset_name, safe='')}/edit",

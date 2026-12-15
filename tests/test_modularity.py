@@ -211,27 +211,25 @@ def test_list_profiles_is_public_and_lists_builtins() -> None:
     assert "list_profiles" in metaseed.__all__
 
 
-def test_the_save_callback_resolves_when_it_is_called() -> None:
-    """Patching ``auto_save`` must take effect on a session already built.
+def test_the_default_session_saves_through_its_own_factory() -> None:
+    """An edit's auto-save writes to the repository the session's tools use (#695).
 
-    ``_build_default_context`` used to pass the function object itself, so the
-    repository captured whichever ``auto_save`` existed at build time. A test
-    that patched it afterwards still ran the real one, writing to the user's
-    datasets directory instead of a stub.
+    The callback once looked the save up in ``metaseed.ui.datasets``, which
+    found its factory in a context variable; the session's dataset tools used
+    the session's own, so the two could write to different repositories.
     """
-    from unittest.mock import patch
-
     from metaseed.agent.mcp import context as context_module
 
     context_module.clear_context()
     try:
         context = context_module.resolve_default_context()
-        repository = context.get_entity_service().repository
-        with patch("metaseed.ui.datasets.auto_save") as stub:
-            repository._on_change(context.state)  # type: ignore[misc]
-        assert stub.called, (
-            "the save callback ran the real auto_save; a session built before "
-            "the patch still writes to the user's datasets directory"
+        context.state.add_node(
+            "Investigation",
+            {"unique_id": "test-saved", "title": "Saved"},
+            skip_validation=True,
         )
+        repository = context.get_entity_service().repository
+        repository._on_change(context.state)  # type: ignore[misc]
+        assert context.dataset_factory.sync_repo.exists("test-saved")
     finally:
         context_module.clear_context()

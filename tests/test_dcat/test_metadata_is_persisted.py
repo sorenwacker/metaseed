@@ -40,33 +40,24 @@ def test_setting_catalog_metadata_triggers_a_save() -> None:
     client = TestClient(app)
     client.post("/load-example/miappe/1.2", follow_redirects=True)
 
-    from metaseed.ui import datasets as datasets_module
-
-    calls: list[Any] = []
-    original = datasets_module.auto_save
-
-    def _spy(state: Any, factory: Any = None) -> Any:
-        calls.append(state)
-        return original(state, factory)
-
-    datasets_module.auto_save = _spy
-    try:
-        response = client.post(
-            "/api/dcat/metadata",
-            data={
-                "title": "A title only the user knows",
-                "description": "d",
-                "publisher": "p",
-                "license": "l",
-                "keywords": "one, two",
-            },
-        )
-    finally:
-        datasets_module.auto_save = original
+    response = client.post(
+        "/api/dcat/metadata",
+        data={
+            "title": "A title only the user knows",
+            "description": "d",
+            "publisher": "p",
+            "license": "l",
+            "keywords": "one, two",
+        },
+    )
 
     assert response.status_code == 200
     assert response.json()["status"] == "saved"
-    assert calls, "answered 'saved' without asking anything to save"
+    stored = app.state.dataset_factory.sync_repo.load("miappe-1_2-example")
+    assert stored.catalog_metadata is not None
+    assert stored.catalog_metadata.title == "A title only the user knows", (
+        "answered 'saved' without writing the metadata"
+    )
 
 
 def test_the_metadata_survives_into_the_card() -> None:

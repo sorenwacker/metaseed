@@ -12,6 +12,7 @@ import json
 from unittest.mock import patch
 
 from metaseed.agent.mcp.server import create_server, set_mcp_state
+from metaseed.ui.dataset_manager import DatasetManager
 from metaseed.ui.state import AppState
 
 
@@ -22,7 +23,7 @@ def _tools():
 
 def test_batch_create_reports_a_non_object_element_and_keeps_the_rest() -> None:
     tools = _tools()
-    with patch("metaseed.ui.datasets.auto_save") as save:
+    with patch.object(DatasetManager, "auto_save", return_value=None) as save:
         result = json.loads(
             tools["batch_create"].fn(
                 entities=json.dumps(
@@ -46,7 +47,7 @@ def test_batch_create_reports_a_non_object_element_and_keeps_the_rest() -> None:
 
 def test_bulk_update_reports_a_non_object_element_and_keeps_the_rest() -> None:
     tools = _tools()
-    with patch("metaseed.ui.datasets.auto_save") as save:
+    with patch.object(DatasetManager, "auto_save", return_value=None) as save:
         created = json.loads(
             tools["create_entity"].fn(
                 entity_type="Investigation",

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from unittest.mock import patch
 
 import pytest
 
@@ -20,30 +19,27 @@ def study():
     set_mcp_state(state)
     server = create_server()
     create = get_tool(server, "create_entity")
-    with patch("metaseed.ui.datasets.auto_save"):
-        investigation = json.loads(
-            create(
-                entity_type="Investigation",
-                data=json.dumps(
-                    {
-                        "identifier": "INV-1",
-                        "project_id": "1",
-                        "title": "I",
-                        "description": "I",
-                    }
-                ),
-            )
+    investigation = json.loads(
+        create(
+            entity_type="Investigation",
+            data=json.dumps(
+                {
+                    "identifier": "INV-1",
+                    "project_id": "1",
+                    "title": "I",
+                    "description": "I",
+                }
+            ),
         )
-        created = json.loads(
-            create(
-                entity_type="Study",
-                data=json.dumps(
-                    {"identifier": "STU-1", "title": "S", "description": "S"}
-                ),
-                parent_id=investigation["id"],
-            )
+    )
+    created = json.loads(
+        create(
+            entity_type="Study",
+            data=json.dumps({"identifier": "STU-1", "title": "S", "description": "S"}),
+            parent_id=investigation["id"],
         )
-        yield server, state, created["id"]
+    )
+    yield server, state, created["id"]
 
 
 def _study_data(state: AppState, study_id: str) -> dict:

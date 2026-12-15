@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from starlette.requests import Request
 
+from metaseed.ui.dataset_manager import resolve_dataset_manager
 from metaseed.ui.services.heading_note import field_notes
 
 from ..helpers import (
@@ -138,14 +139,7 @@ def register_entity_crud_routes(
         state.editing_node_id = node.id
         state.current_nested_items = extract_nested_items(instance, helper)
 
-        from ..datasets import auto_save
-
-        # Through the factory the app was composed with, not the ambient one:
-        # a host serving several sessions would otherwise read through its own
-        # repository and write through a private default.
-        save_error = auto_save(
-            state, getattr(request.app.state, "dataset_factory", None)
-        )
+        save_error = resolve_dataset_manager(request.app, state).auto_save()
 
         message, message_type = _with_save_error(
             *_created_message(entity_type, node.label, warning), save_error
@@ -213,14 +207,8 @@ def register_entity_crud_routes(
         state.update_node(node_id, instance, skip_validation=parent_warning is not None)
 
         # Always persist — a draft save is not rejected for incompleteness.
-        # Through the factory the app was composed with, not the ambient one:
-        # a host serving several sessions would otherwise read through its own
-        # repository and write through a private default.
         validation_result, save_error = store_children_and_save(
-            state,
-            facade,
-            node_id,
-            getattr(request.app.state, "dataset_factory", None),
+            resolve_dataset_manager(request.app, state), facade, node_id
         )
 
         action = form_data.get("_action", "")
@@ -281,14 +269,7 @@ def register_entity_crud_routes(
 
         state.delete_node(node_id)
 
-        from ..datasets import auto_save
-
-        # Through the factory the app was composed with, not the ambient one:
-        # a host serving several sessions would otherwise read through its own
-        # repository and write through a private default.
-        save_error = auto_save(
-            state, getattr(request.app.state, "dataset_factory", None)
-        )
+        save_error = resolve_dataset_manager(request.app, state).auto_save()
 
         message, _ = _with_save_error(
             f"Deleted {entity_type}: {label}", "warning", save_error
@@ -332,11 +313,7 @@ def _register_remove_undeclared(
         facade = state.get_or_create_facade()
         facade.remove_undeclared(node_id, field)
 
-        from ..datasets import auto_save
-
-        save_error = auto_save(
-            state, getattr(request.app.state, "dataset_factory", None)
-        )
+        save_error = resolve_dataset_manager(request.app, state).auto_save()
         message, message_type = _with_save_error(
             f"Removed {field} from {node.entity_type}: {node.label}",
             "success",

@@ -21,27 +21,6 @@ from metaseed.ui.routes.import_export import import_options_for_profile
 from metaseed.ui.state import AppState
 
 
-@pytest.fixture
-def temp_datasets_dir(tmp_path):
-    """Use a temporary directory for datasets so tests never touch real storage."""
-    from metaseed.ui.datasets import _factory_var
-
-    datasets_dir = tmp_path / "datasets"
-    datasets_dir.mkdir()
-
-    token = _factory_var.set(None)
-    try:
-        with (
-            patch(
-                "metaseed.repositories.filesystem_dataset.DEFAULT_DATASETS_DIR",
-                datasets_dir,
-            ),
-        ):
-            yield datasets_dir
-    finally:
-        _factory_var.reset(token)
-
-
 def _pride_client(accession: str = "PXD000000", **_kwargs: object) -> MetaseedClient:
     """Stand in for ``metaseed.pride.import_accession`` without the network."""
     client = MetaseedClient("pride", "1.0")
@@ -257,11 +236,10 @@ class TestImportControlIsRendered:
         one, so offering the control in only one of them hides it precisely when
         it is most useful.
         """
-        from metaseed.ui.datasets import save_dataset
-
         state = AppState(profile="pride", version="1.0")
-        save_dataset(state, "test-blank")
-        client = TestClient(create_app(state), follow_redirects=True)
+        app = create_app(state)
+        app.state.dataset_factory.get_manager(state).save_dataset("test-blank")
+        client = TestClient(app, follow_redirects=True)
 
         response = client.get("/dataset/test-blank/edit")
 
@@ -274,11 +252,10 @@ class TestImportControlIsRendered:
     def test_an_empty_dataset_of_a_profile_without_an_importer_offers_none(
         self, temp_datasets_dir
     ) -> None:
-        from metaseed.ui.datasets import save_dataset
-
         state = AppState(profile="darwin-core", version="1.0")
-        save_dataset(state, "test-blank-dwc")
-        client = TestClient(create_app(state), follow_redirects=True)
+        app = create_app(state)
+        app.state.dataset_factory.get_manager(state).save_dataset("test-blank-dwc")
+        client = TestClient(app, follow_redirects=True)
 
         response = client.get("/dataset/test-blank-dwc/edit")
 

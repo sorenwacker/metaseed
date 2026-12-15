@@ -31,7 +31,6 @@ from metaseed.agent.mcp.ui_session import (
     AppState,
     DatasetManagerFactory,
     EntityService,
-    ui_datasets,
 )
 from metaseed.agent.parsers.registry import create_default_registry
 from metaseed.repositories.memory import MemoryEntityRepository
@@ -68,15 +67,18 @@ def get_mcp_state() -> AppState:
 
 def set_mcp_state(state: AppState) -> None:
     """Bind a session built around ``state`` (tests and standalone use)."""
-    set_context(
-        MCPContext(
-            state=state,
-            get_entity_service=lambda: EntityService(
-                MemoryEntityRepository(state, on_change=ui_datasets.auto_save)
-            ),
-            dataset_factory=DatasetManagerFactory(),
-        )
+    context = MCPContext(
+        state=state,
+        get_entity_service=lambda: EntityService(
+            MemoryEntityRepository(
+                state,
+                # Read when it runs, so the save follows the session's factory.
+                on_change=lambda s: context.dataset_factory.get_manager(s).auto_save(),
+            )
+        ),
+        dataset_factory=DatasetManagerFactory(),
     )
+    set_context(context)
 
 
 def reset_mcp_state() -> None:

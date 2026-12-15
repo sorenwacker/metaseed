@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
+from metaseed.ui.dataset_manager import resolve_dataset_manager
 from metaseed.ui.services.heading_note import field_notes
 
 from ..helpers import (
@@ -64,10 +65,7 @@ def _save_through_the_open_record(
                 if nested_values:
                     rows[ctx.row_idx][nested_field] = nested_values
     _, save_error = store_children_and_save(
-        state,
-        facade,
-        state.editing_node_id,
-        getattr(request.app.state, "dataset_factory", None),
+        resolve_dataset_manager(request.app, state), facade, state.editing_node_id
     )
     return save_error
 

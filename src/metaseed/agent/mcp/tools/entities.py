@@ -42,7 +42,7 @@ def _auto_save_dataset(ctx: MCPContext) -> dict[str, str]:
         An empty dict if the dataset was saved, otherwise ``save_warning``
         naming why it was not, for the tool to merge into its response.
     """
-    save_error = ui_datasets.auto_save(ctx.state, factory=ctx.dataset_factory)
+    save_error = ctx.dataset_factory.get_manager(ctx.state).auto_save()
     if save_error is None:
         return {}
     return {
