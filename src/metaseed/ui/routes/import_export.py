@@ -25,8 +25,10 @@ from ..datasets import (
     NoImporterError,
     get_current_dataset_name,
     import_as_new_dataset,
-    import_dataset,
+    import_file_as_new_dataset,
+    import_file_into_dataset,
     import_from_source,
+    read_dataset_file,
 )
 from ..services.export import export_to_bytes, generate_filename
 
@@ -256,45 +258,79 @@ def register_import_routes(
 
     @app.post("/import")
     async def import_file(request: Request, file: UploadFile) -> HTMLResponse:
-        """Import an uploaded dataset file — JSON, or an exported Excel workbook.
+        """Save an uploaded dataset file as a new dataset, and open it.
 
-        Sniffed by content, not filename: an ``.xlsx`` is a zip and starts with
-        ``PK``, which no JSON document can.
+        The dataset list's Import. A workbook is refused: it does not record its
+        profile, and no dataset is open here to read it with.
         """
         state = get_state()
         raw = await file.read()
         try:
             if raw[:2] == b"PK":
-                from metaseed.ui.datasets import import_payload
+                raise ValueError(  # noqa: TRY301 - reported like every other refused file
+                    "A workbook does not record its profile. Open a dataset of "
+                    "its profile and choose Import in the dataset's toolbar."
+                )
+            name = import_file_as_new_dataset(
+                state, file.filename or "", read_dataset_file(raw)
+            )
+        except ValueError as exc:
+            return _import_notification(
+                request, templates, "error", f"Import failed: {exc}"
+            )
+        response = _import_notification(
+            request, templates, "success", f"Imported as dataset {name}"
+        )
+        response.headers["HX-Redirect"] = f"{app.state.base_url}/dataset/{name}/edit"
+        return response
+
+    @app.post("/dataset/{name}/import")
+    async def import_file_into(
+        request: Request, name: str, file: UploadFile
+    ) -> HTMLResponse:
+        """Replace the open dataset's records with an uploaded file's, and save it.
+
+        The toolbar's Import, for a dataset file (JSON) or an exported workbook,
+        sniffed by content, not filename: an ``.xlsx`` is a zip and starts with
+        ``PK``, which no JSON document can.
+        """
+        state = get_state()
+        open_dataset = get_current_dataset_name(state)
+        if open_dataset is None or open_dataset != name:
+            # A page left open on another dataset would write into this one.
+            raise HTTPException(
+                status_code=409,
+                detail="That is not the open dataset; reload the page.",
+            )
+        raw = await file.read()
+        try:
+            if raw[:2] == b"PK":
                 from metaseed.ui.services.import_excel import workbook_to_payload
 
+                facade = state.get_or_create_facade()
                 payload = workbook_to_payload(
                     raw,
                     profile=state.profile,
-                    version=state.version or state.get_or_create_facade().version,
-                    facade=state.get_or_create_facade(),
+                    version=state.version or facade.version,
+                    facade=facade,
                 )
-                info = import_payload(state, payload)
             else:
-                info = import_dataset(state, raw)
+                payload = read_dataset_file(raw)
+            # The session's own name from here on: the one in the URL was only compared.
+            info = import_file_into_dataset(state, open_dataset, payload)
         except ValueError as exc:
-            return templates.TemplateResponse(
-                request,
-                "components/notification.html",
-                {"type": "error", "message": f"Import failed: {exc}"},
+            return _import_notification(
+                request, templates, "error", f"Import failed: {exc}"
             )
-
-        return templates.TemplateResponse(
+        response = _import_notification(
             request,
-            "components/notification.html",
-            {
-                "type": "success",
-                "message": (
-                    f"Imported {info['entity_count']} entities "
-                    f"from profile '{info['profile']}'"
-                ),
-            },
+            templates,
+            "success",
+            f"Imported {info['entity_count']} entities into {open_dataset}",
         )
+        # The records live outside the swapped fragment, so the page reloads.
+        response.headers["HX-Trigger"] = "refreshPage"
+        return response
 
     @app.post("/import/source")
     async def import_source(

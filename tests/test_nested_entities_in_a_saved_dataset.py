@@ -151,12 +151,12 @@ def test_dataset_import_stores_every_nested_entity(tmp_path: Path) -> None:
 
 
 def test_the_web_import_loads_every_nested_entity() -> None:
-    from metaseed.ui.datasets import import_dataset
+    from metaseed.ui.datasets import import_payload, read_dataset_file
     from metaseed.ui.state import AppState
 
     state = AppState(profile=PROFILE)
     payload = {"profile": PROFILE, "version": VERSION, "entities": [_nested()]}
 
-    result = import_dataset(state, json.dumps(payload))
+    result = import_payload(state, read_dataset_file(json.dumps(payload)))
 
     assert result["entity_count"] == 5

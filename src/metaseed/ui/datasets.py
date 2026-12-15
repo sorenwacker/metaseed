@@ -156,24 +156,21 @@ def load_dataset(state: AppState, name: str) -> dict[str, Any]:
     return asdict(result)
 
 
-def import_dataset(state: AppState, raw: bytes | str) -> dict[str, Any]:
-    """Import a dataset from raw JSON content into the state.
+def read_dataset_file(raw: bytes | str) -> dict[str, Any]:
+    """Parse an uploaded dataset file (JSON) into a payload for :func:`import_payload`.
 
-    The expected JSON shape matches a saved dataset file: an object with
-    ``profile`` and ``entities`` (a list), and optionally ``name``, ``version``,
-    ``modified``, ``created`` and ``catalog_metadata``, read exactly as a saved
-    dataset file is loaded. The imported dataset replaces the current state but is
-    not persisted to storage.
+    The expected shape matches a saved dataset file: an object with ``profile``
+    and ``entities`` (a list), and optionally ``name``, ``version``,
+    ``modified``, ``created`` and ``catalog_metadata``.
 
     Args:
-        state: AppState to load the imported dataset into.
         raw: Raw JSON content (bytes or str) from an uploaded file.
 
     Returns:
-        Dict with imported dataset info (name, profile, version, entity_count).
+        The parsed payload.
 
     Raises:
-        ValueError: If the content is not a valid dataset JSON document.
+        ValueError: If the content is not a JSON object.
     """
     try:
         payload = json.loads(raw)
@@ -182,15 +179,93 @@ def import_dataset(state: AppState, raw: bytes | str) -> dict[str, Any]:
 
     if not isinstance(payload, dict):
         raise ValueError("Dataset JSON must be an object")  # noqa: TRY004 - the import route reports a ValueError as a refused file
+    return payload
 
-    return import_payload(state, payload)
+
+def import_file_into_dataset(
+    state: AppState, name: str, payload: dict[str, Any]
+) -> dict[str, Any]:
+    """Replace the open dataset's records with ``payload``'s and save it as ``name``.
+
+    The toolbar's Import. A file of another profile or profile version is
+    refused: the dataset would change profile under its own name. Anything that
+    fails once the session has been replaced reloads the dataset from disk, so a
+    refused import leaves the dataset as it was (#672).
+
+    Args:
+        state: AppState holding the open dataset ``name``.
+        name: The open dataset, written with the imported records.
+        payload: The parsed file, from :func:`read_dataset_file` or the workbook reader.
+
+    Returns:
+        Dict with the imported dataset info (name, profile, version, entity_count).
+
+    Raises:
+        ValueError: If the file's profile or version differs, or it cannot be loaded or saved.
+    """
+    own_version = state.version or state.get_or_create_facade().version
+    profile = payload.get("profile")
+    version = payload.get("version") or own_version
+    if (profile, version) != (state.profile, own_version):
+        raise ValueError(
+            f"The file is a {profile} {version} dataset and {name} is "
+            f"{state.profile} {own_version}; import it into a dataset of its profile."
+        )
+    manager = _resolve_factory().get_manager(state)
+    try:
+        info = import_payload(state, {**payload, "version": version})
+        manager.save_dataset(name)
+    except Exception:
+        manager.load_dataset(name)
+        raise
+    set_current_dataset_name(state, name)
+    return {**info, "name": name}
+
+
+def import_file_as_new_dataset(
+    state: AppState, file_name: str, payload: dict[str, Any]
+) -> str:
+    """Save ``payload`` as a new dataset named after ``file_name`` and open it.
+
+    The dataset list's Import. The name is the file's stem, numbered when a
+    dataset already has it, so no dataset is replaced. If the import fails the
+    dataset that was open before is open again.
+
+    Args:
+        state: AppState the new dataset is opened in.
+        file_name: The uploaded file's name.
+        payload: The parsed dataset file, from :func:`read_dataset_file`.
+
+    Returns:
+        The new dataset's name.
+
+    Raises:
+        ValueError: If the file cannot be loaded or saved.
+    """
+    stem = file_name.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    taken = [entry["name"] for entry in list_datasets()]
+    name = free_dataset_name(_name_part(stem, 40) or "imported", taken)
+    previous = get_current_dataset_name(state)
+    manager = _resolve_factory().get_manager(state)
+    try:
+        import_payload(state, payload)
+        set_current_dataset_name(state, name)
+        manager.save_dataset(name)
+    except Exception:
+        if previous:
+            manager.load_dataset(previous)
+            set_current_dataset_name(state, previous)
+        else:
+            state.reset()
+        raise
+    return name
 
 
 def import_payload(state: AppState, payload: dict[str, Any]) -> dict[str, Any]:
     """Install an already-parsed dataset payload into ``state``.
 
-    The dict-level half of :func:`import_dataset`, shared with the Excel
-    importer so both formats load through one code path.
+    Shared by the JSON and the Excel import, so both formats load through one
+    code path. The session is replaced, not saved: the callers above save it.
     """
     profile = payload.get("profile")
     entities = payload.get("entities")

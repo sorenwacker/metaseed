@@ -39,7 +39,7 @@
             Import
             <input type="file"
                    accept=".json,.xlsx"
-                   hx-post="{{ base_url }}/import"
+                   hx-post="{{ base_url }}/dataset/{{ current_dataset }}/import"
                    hx-trigger="change"
                    hx-target="#notification-container"
                    hx-swap="beforeend"

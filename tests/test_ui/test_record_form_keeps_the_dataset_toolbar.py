@@ -51,7 +51,7 @@ def test_the_toolbar_links_carry_the_mount_prefix() -> None:
     page = client.get(f"/dataset/{state._current_dataset}/edit").text
 
     assert 'href="/hub/export"' in page
-    assert 'hx-post="/hub/import"' in page
+    assert f'hx-post="/hub/dataset/{state._current_dataset}/import"' in page
 
 
 def test_the_bar_does_not_take_the_row_that_fills_the_screen() -> None:

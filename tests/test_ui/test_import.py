@@ -6,8 +6,9 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
 from metaseed.ui.app import create_app
-from metaseed.ui.datasets import import_dataset
+from metaseed.ui.datasets import import_payload, read_dataset_file
 from metaseed.ui.state import AppState
 
 
@@ -50,8 +51,13 @@ def _dataset_json(profile: str = "miappe", version: str = "1.2") -> str:
     )
 
 
+def import_dataset(state: AppState, raw: bytes | str) -> dict:
+    """What both Import routes do with a dataset file before saving it."""
+    return import_payload(state, read_dataset_file(raw))
+
+
 class TestImportDatasetHelper:
-    """Tests for the import_dataset helper."""
+    """Tests for reading and installing a dataset file."""
 
     def test_imports_entities_and_switches_profile(self, temp_datasets_dir):
         """A valid dataset JSON loads its entities and adopts its profile."""
@@ -120,20 +126,20 @@ class TestImportDatasetHelper:
 class TestImportRoute:
     """Tests for the POST /import route."""
 
-    def test_import_route_loads_dataset(self, temp_datasets_dir):
-        """Uploading a valid file imports the dataset and reports the count."""
+    def test_import_route_saves_a_new_dataset(self, temp_datasets_dir):
+        """Uploading a valid file saves it as a dataset named after the file."""
         state = AppState()
         client = TestClient(create_app(state))
 
         response = client.post(
             "/import",
-            files={"file": ("data.json", _dataset_json(), "application/json")},
+            files={"file": ("test-data.json", _dataset_json(), "application/json")},
         )
 
-        assert response.status_code == 200
-        assert "Imported 1 entities" in response.text
-        assert "miappe" in response.text
-        assert "notification-success" in response.text
+        assert "Imported as dataset test-data" in response.text
+        assert response.headers["HX-Redirect"] == "/dataset/test-data/edit"
+        stored = FilesystemDatasetRepository().load("test-data")
+        assert [e["unique_id"] for e in stored.entities] == ["INV-001"]
         assert len(state.entity_tree) == 1
 
     def test_import_route_reports_invalid_file(self, temp_datasets_dir):
