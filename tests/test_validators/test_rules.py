@@ -3,8 +3,6 @@
 import datetime
 import time
 
-import regex
-
 from metaseed.validators.rules import (
     ConditionalRule,
     CoordinatePairRule,
@@ -22,9 +20,9 @@ class TestPatternReDoS:
 
     ``(a+)+$`` against a non-matching input backtracks catastrophically under the
     stdlib ``re`` engine -- the original code hung for minutes on ~35 characters.
-    These assert the bounded behaviour: matching runs on the ``regex`` engine with
-    a per-match timeout, so a pathological pattern returns a validation error
-    quickly instead of blocking.
+    These assert the bounded behaviour: matching runs on the Rust engine every
+    spec pattern goes through (#715), which is linear in the input, so a
+    pathological pattern returns a validation error quickly instead of blocking.
     """
 
     _EVIL = r"(a+)+$"
@@ -43,11 +41,6 @@ class TestPatternReDoS:
         errors = rule.validate({"x": self._BAD_INPUT})
         assert time.time() - start < 2.0
         assert errors
-
-    def test_patterns_compile_on_the_regex_engine_not_stdlib_re(self) -> None:
-        # The regex engine (not stdlib re) is what makes the timeout possible.
-        assert isinstance(PatternRule(field="x", pattern="^a+$").pattern, regex.Pattern)
-        assert isinstance(UniqueIdPatternRule(field="x").pattern, regex.Pattern)
 
     def test_normal_patterns_still_validate(self) -> None:
         rule = PatternRule(field="x", pattern=r"^[A-Za-z0-9_-]+$")

@@ -38,9 +38,10 @@ Operator = Literal[
 ]
 """The operators a predicate may use.
 
-``matches`` is deliberately absent: a user-supplied regex is hostile input this
-repository already has to bound in time (``rules._matches_within_timeout``), and
-leaving it out is what lets the bounds below be structural and checked once.
+``matches`` is deliberately absent: a user-supplied regex is hostile input, and
+leaving it out is what lets the bounds below be structural and checked once
+(ADR 003). Field patterns are bounded instead by their engine, which is linear
+in the input (``metaseed.specs.patterns``).
 """
 
 OPERATORS: tuple[str, ...] = (
