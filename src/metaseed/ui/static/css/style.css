@@ -1401,13 +1401,6 @@ body::before {
     font-weight: 500;
 }
 
-.validation-not-checked {
-    margin-top: var(--space-md);
-    padding: var(--space-sm) var(--space-md);
-    border-left: 3px solid var(--clr-warning);
-    color: var(--clr-ink);
-}
-
 .validation-item {
     padding: var(--space-sm) var(--space-md);
     margin-bottom: var(--space-sm);

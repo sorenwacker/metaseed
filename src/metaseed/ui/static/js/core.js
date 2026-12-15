@@ -144,7 +144,7 @@ function validateDataset() {
             // read as "every term checked", and not counted as invalid.
             var notChecked = data.not_checked || [];
             if (notChecked.length > 0) {
-                html += '<div class="validation-not-checked" data-testid="validation-not-checked">';
+                html += '<div class="hub-status status-block-warning" data-testid="validation-not-checked">';
                 html += '<strong>Not checked (' + escapeHtml(notChecked.length) + ')</strong><ul>';
                 notChecked.forEach(function(w) {
                     html += '<li>' + escapeHtml(w.entity_type) + ' ' + escapeHtml(w.label)
