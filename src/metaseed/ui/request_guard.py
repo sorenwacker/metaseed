@@ -4,13 +4,17 @@ The interface has no sign-in and acts with the credentials in the user's
 settings, so "who can send it a request" is its whole access control. A web
 page in another tab can send one (a form posted to ``127.0.0.1:8080``), and a
 page whose own name has been made to resolve to the user's machine (DNS
-rebinding) can also read the answers. Two checks close both, the rule the MCP
-SDK applies to its own HTTP transport:
+rebinding) can also read the answers. Three checks close them; the first two
+are the rule the MCP SDK applies to its own HTTP transport:
 
 - the ``Host`` header must name the interface: a loopback name, or one the
   deployment lists in ``METASEED_UI_ALLOWED_HOSTS``;
 - a state-changing request or a WebSocket handshake that carries an
-  ``Origin`` must come from the interface's own origin.
+  ``Origin`` must come from the interface's own origin;
+- a request the browser marks, in ``Sec-Fetch-Site``, as sent from another
+  site is refused whatever its method, except following a link to the start
+  page. GET routes move the session -- opening a form or a dataset is a GET --
+  so "a GET only reads" could not be the boundary (#706).
 
 See docs/api/cli.md, *ui*.
 """
@@ -26,6 +30,11 @@ if TYPE_CHECKING:
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]"})
 ALLOWED_HOSTS_VARIABLE = "METASEED_UI_ALLOWED_HOSTS"
 _UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+#: ``Sec-Fetch-Site`` values that name a page other than the interface's own.
+#: ``same-site`` is another port on the same host: another application.
+_FOREIGN_SITES = frozenset({"cross-site", "same-site"})
+#: The page a link from elsewhere may open: it only reads.
+_START_PAGE = "/"
 
 
 def allowed_hosts() -> frozenset[str]:
@@ -72,6 +81,9 @@ class LocalRequestGuard:
         if checks_origin and origin is not None and origin != _own_origin(scope, host):
             await self._refuse(scope, receive, send, 403, "Cross-site request refused")
             return
+        if _from_another_site(scope, headers):
+            await self._refuse(scope, receive, send, 403, "Cross-site request refused")
+            return
         await self.app(scope, receive, send)
 
     @staticmethod
@@ -85,6 +97,32 @@ class LocalRequestGuard:
         from starlette.responses import PlainTextResponse
 
         await PlainTextResponse(text, status_code=status)(scope, receive, send)
+
+
+def _from_another_site(scope: Scope, headers: dict[str, str]) -> bool:
+    """Whether the browser says another site's page sent this request.
+
+    A request without ``Sec-Fetch-Site`` -- curl, a script, a browser from
+    before 2023 -- is not judged here; the ``Origin`` check still applies.
+    """
+    if headers.get("sec-fetch-site") not in _FOREIGN_SITES:
+        return False
+    follows_a_link = (
+        scope["type"] == "http"
+        and scope["method"] == "GET"
+        and headers.get("sec-fetch-mode") == "navigate"
+        and _path_within_app(scope) == _START_PAGE
+    )
+    return not follows_a_link
+
+
+def _path_within_app(scope: Scope) -> str:
+    """The request path below the prefix the app is mounted under, if any."""
+    path: str = scope["path"]
+    root: str = scope.get("root_path", "")
+    if root and path.startswith(root):
+        return path[len(root) :] or "/"
+    return path
 
 
 def _own_origin(scope: Scope, host: str) -> str:
