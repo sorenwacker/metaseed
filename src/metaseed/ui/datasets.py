@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from metaseed.api.schema import ValidationResult
 
-    from .dataset_manager import DatasetManagerFactory
+    from .dataset_manager import DatasetManager, DatasetManagerFactory
     from .state import AppState
 
 from contextvars import ContextVar, Token
@@ -182,6 +182,27 @@ def read_dataset_file(raw: bytes | str) -> dict[str, Any]:
     return payload
 
 
+def reopen_dataset(
+    state: AppState, manager: DatasetManager, previous: str | None
+) -> None:
+    """Open again the dataset that was open before an import that was not saved.
+
+    An import into a new dataset installs its record in the session before
+    saving it. Left there unsaved, the record sat under the open dataset's name
+    and the next edit's auto-save wrote it over that dataset (#674).
+
+    Args:
+        state: AppState the import was installed in.
+        manager: The dataset manager the import saves through.
+        previous: The dataset that was open before the import, if any.
+    """
+    if previous:
+        manager.load_dataset(previous)
+        set_current_dataset_name(state, previous)
+    else:
+        state.reset()
+
+
 def import_file_into_dataset(
     state: AppState, name: str, payload: dict[str, Any]
 ) -> dict[str, Any]:
@@ -252,11 +273,7 @@ def import_file_as_new_dataset(
         set_current_dataset_name(state, name)
         manager.save_dataset(name)
     except Exception:
-        if previous:
-            manager.load_dataset(previous)
-            set_current_dataset_name(state, previous)
-        else:
-            state.reset()
+        reopen_dataset(state, manager, previous)
         raise
     return name
 
@@ -447,6 +464,7 @@ def import_as_new_dataset(state: AppState, profile: str, value: str) -> dict[str
     Raises:
         NoImporterError: If no installed adapter imports into ``profile``.
     """
+    previous = get_current_dataset_name(state)
     try:
         import_from_source(state, profile, value)
     except NoImporterError:
@@ -462,10 +480,16 @@ def import_as_new_dataset(state: AppState, profile: str, value: str) -> dict[str
     data = instance.model_dump() if instance is not None else {}
     title = str(data.get("title") or "")
     name = imported_dataset_name(title, value, (d["name"] for d in list_datasets()))
+    manager = _resolve_factory().get_manager(state)
     if name is None:
+        reopen_dataset(state, manager, previous)
         return {"identifier": value, "status": "duplicate", "detail": title}
-    save_dataset(state, name)
-    set_current_dataset_name(state, name)
+    try:
+        set_current_dataset_name(state, name)
+        manager.save_dataset(name)
+    except Exception as exc:  # noqa: BLE001 - reported per identifier, as every other failure here
+        reopen_dataset(state, manager, previous)
+        return {"identifier": value, "status": "failed", "detail": str(exc)[:200]}
     return {"identifier": value, "status": "imported", "name": name}
 
 

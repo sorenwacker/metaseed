@@ -30,6 +30,20 @@ def _get_dataset_manager(context: MCPContext) -> DatasetManager:
     return manager
 
 
+def _name_refusal(manager: DatasetManager, name: str) -> str | None:
+    """Why ``name`` cannot name a new dataset, or ``None`` if it can.
+
+    Checked before a tool touches the session: a refusal afterwards leaves the
+    session holding what the tool installed, under the open dataset's name.
+    """
+    error = DatasetRepository.validate_name(name)
+    if error:
+        return error
+    if manager.dataset_exists(name):
+        return f"A dataset named '{name}' already exists."
+    return None
+
+
 def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     mcp: FastMCP,
     resolve_context: ResolveContext,
@@ -193,13 +207,9 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             facade = ProfileFacade(profile, version)
 
             manager = _get_dataset_manager(resolve_context())
-            name_error = DatasetRepository.validate_name(name)
-            if name_error:
-                return json.dumps({"error": name_error})
-            if manager.dataset_exists(name):
-                return json.dumps(
-                    {"error": f"A dataset named '{name}' already exists."}
-                )
+            refusal = _name_refusal(manager, name)
+            if refusal:
+                return json.dumps({"error": refusal})
 
             state.profile = profile
             state.version = version
@@ -252,6 +262,13 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
         try:
             context = resolve_context()
             state = context.state
+            manager = _get_dataset_manager(context)
+            # Before the fetch: installed first, a refused name left the record
+            # under the open dataset's name for the next auto-save (#674).
+            refusal = _name_refusal(manager, name)
+            if refusal:
+                return json.dumps({"error": refusal})
+            previous = ui_datasets.get_current_dataset_name(state)
 
             try:
                 info = ui_datasets.import_from_source(state, profile, accession)
@@ -263,9 +280,12 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
                     }
                 )
 
-            manager = _get_dataset_manager(context)
-            manager.save_dataset(name)
-            ui_datasets.set_current_dataset_name(state, name)
+            try:
+                ui_datasets.set_current_dataset_name(state, name)
+                manager.save_dataset(name)
+            except Exception:
+                ui_datasets.reopen_dataset(state, manager, previous)
+                raise
 
             return json.dumps(
                 {
