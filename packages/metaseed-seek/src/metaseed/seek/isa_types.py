@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, TypeGuard
 
 from metaseed.seek.attribute_types import attribute_type_title, is_cv_field
 from metaseed.seek.payloads import isa_sample_attribute
+from metaseed.seek.values import DESCRIPTION_FIELDS, is_seek_attribute
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -239,8 +240,25 @@ def sample_type_attribute_plans(
     )
     position += 1
 
-    for field in entity.fields if entity is not None else ():
-        if field.is_nested():
+    fields = list(entity.fields) if entity is not None else []
+    # The Sample is posted with its core fields moved onto Title and
+    # Description (values.sample_data), so they are not columns of their own:
+    # a required `name` column kept here never received a value, and SEEK
+    # refused every Sample (#686). Description only where a field fills it, so
+    # the types of profiles without one stay as installed templates have them.
+    if any(field.name in DESCRIPTION_FIELDS for field in fields):
+        plans.append(
+            AttributePlan(
+                title="Description",
+                attribute_type_title="String",
+                isa_tag=default_tag,
+                pos=position,
+            )
+        )
+        position += 1
+
+    for field in fields:
+        if not is_seek_attribute(field):
             continue
         plans.append(
             AttributePlan(
