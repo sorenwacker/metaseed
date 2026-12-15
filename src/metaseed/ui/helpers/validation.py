@@ -96,13 +96,19 @@ def _find_existing_child_node(
     state: AppState,
     child_type: str,
     item_id: str | None,
+    parent_id: str,
 ) -> Any | None:
-    """Find an existing node for a child item.
+    """Find the open record's stored child that a table row edits.
+
+    Only the open record's own children are candidates. A new row carries no
+    record id, and searching the whole dataset by identifier matched a record
+    under another parent and overwrote it (#670).
 
     Args:
         state: Application state containing nodes.
         child_type: The child entity type.
         item_id: The item's node_id, alias, or unique_id.
+        parent_id: ID of the open record whose rows are being saved.
 
     Returns:
         The existing TreeNode if found, None otherwise.
@@ -110,19 +116,18 @@ def _find_existing_child_node(
     if not item_id:
         return None
 
-    existing_node = state.nodes_by_id.get(item_id)
-    if existing_node:
-        return existing_node
-
-    # Try to find by identifier
-    for node in state.nodes_by_id.values():
-        if node.entity_type == child_type:
-            node_data = node.instance.model_dump() if node.instance else {}
-            if (
-                node_data.get("alias") == item_id
-                or node_data.get("unique_id") == item_id
-            ):
-                return node
+    children = [
+        node
+        for node in state.nodes_by_id.values()
+        if node.parent_id == parent_id and node.entity_type == child_type
+    ]
+    for node in children:
+        if node.id == item_id:
+            return node
+    for node in children:
+        node_data = node.instance.model_dump() if node.instance else {}
+        if node_data.get("alias") == item_id or node_data.get("unique_id") == item_id:
+            return node
 
     return None
 
@@ -248,7 +253,7 @@ def _process_child_items(
         logger.info(f"Processing {child_type} item: {list(item.keys())}")
 
         item_id = item.get("_node_id") or item.get("alias") or item.get("unique_id")
-        existing_node = _find_existing_child_node(state, child_type, item_id)
+        existing_node = _find_existing_child_node(state, child_type, item_id, node_id)
 
         cleaned = _clean_item_for_child_entity(
             item, child_helper, parent_ref_field, parent_identifier
