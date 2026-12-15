@@ -21,8 +21,6 @@ from metaseed import adapters
 
 from ..datasets import (
     MAX_IMPORTED_AT_ONCE,
-    ImportSourceError,
-    NoImporterError,
     get_current_dataset_name,
     import_as_new_dataset,
     import_file_as_new_dataset,
@@ -370,7 +368,7 @@ def register_import_routes(
             info = await run_in_threadpool(
                 import_from_source, state, state.profile, value.strip()
             )
-        except ImportSourceError as exc:
+        except adapters.ImportSourceError as exc:
             return _import_notification(request, templates, "error", str(exc))
         except ModuleNotFoundError:
             return _import_notification(
@@ -454,7 +452,7 @@ def _new_dataset_import_route(
             outcome = await run_in_threadpool(
                 import_as_new_dataset, get_state(), option["profile"], value.strip()
             )
-        except NoImporterError as exc:
+        except adapters.NoImporterError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
         response = templates.TemplateResponse(

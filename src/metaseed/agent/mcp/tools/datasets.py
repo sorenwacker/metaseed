@@ -272,7 +272,7 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
 
             try:
                 info = ui_datasets.import_from_source(state, profile, accession)
-            except ui_datasets.ImportSourceError as exc:
+            except adapters.ImportSourceError as exc:
                 return json.dumps(
                     {
                         "error": str(exc),

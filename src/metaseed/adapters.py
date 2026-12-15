@@ -670,6 +670,57 @@ def importable_profiles() -> tuple[str, ...]:
     return tuple(sorted(profiles))
 
 
+class ImportSourceError(ValueError):
+    """A source-database import could not be completed."""
+
+
+class NoImporterError(ImportSourceError):
+    """The profile declares no importer, so nothing could be fetched."""
+
+
+class EmptyImportError(ImportSourceError):
+    """The importer ran but the record held no metadata.
+
+    Separate from :class:`NoImporterError` because the remedy differs: retype
+    the accession rather than choose another profile.
+    """
+
+
+def fetch_record(profile: str, value: str) -> Any:
+    """Fetch one public record through ``profile``'s importer.
+
+    The one fetch every host runs (web UI, MCP tool, CLI), so an import cannot
+    behave differently depending on where it started. The CLI once read the
+    result itself, as a list of entities, and failed for every importer (#682).
+
+    Args:
+        profile: Profile to import into (e.g. ``"pride"``, ``"miappe"``).
+        value: The single string the importer takes: an accession for the
+            archives, a server URL for BrAPI.
+
+    Returns:
+        The ``MetaseedClient`` the importer built, holding at least one root.
+
+    Raises:
+        NoImporterError: If no installed adapter imports into ``profile``.
+        EmptyImportError: If the importer returned no entities.
+        ModuleNotFoundError: If the adapter's extra is not installed. Left to
+            propagate: no host can install a package on the user's behalf.
+    """
+    action = import_action_for_profile(profile)
+    if action is None:
+        importable = ", ".join(importable_profiles()) or "none"
+        raise NoImporterError(
+            f"No importer for profile '{profile}'. Importable profiles: {importable}."
+        )
+    client = action.resolve()(value)
+    if not client.get_roots():
+        raise EmptyImportError(
+            f"'{value}' returned no {profile} metadata; nothing was imported."
+        )
+    return client
+
+
 def find_action(key: str) -> Action | None:
     """Return the :class:`Action` with ``key`` across all adapters, or None."""
     for adapter in all_adapters():
