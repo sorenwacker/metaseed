@@ -11,6 +11,7 @@ See `docs/architecture/spec-builder.md` for the design.
 from __future__ import annotations
 
 import copy
+from enum import Enum, auto
 from typing import TYPE_CHECKING, Any, Self
 
 import yaml
@@ -29,6 +30,7 @@ from metaseed.specs.schema import (
     FieldSpec,
     FieldType,
     ProfileSpec,
+    SeekEntityConfig,
     ValidationRuleSpec,
 )
 from metaseed.specs.spec_yaml import load_spec_yaml
@@ -38,6 +40,14 @@ from metaseed.utils.text import to_snake_case
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+
+class _Unchanged(Enum):
+    """The value of an argument the caller did not pass."""
+
+    UNCHANGED = auto()
+
+
+_UNCHANGED = _Unchanged.UNCHANGED
 
 _PROFILE_METADATA_FIELDS = frozenset(
     {"name", "version", "display_name", "description", "ontology", "spec_version"}
@@ -321,12 +331,16 @@ class SpecBuilder:
             setattr(self._spec, key, value)
 
     def set_root_entity(self: Self, entity: str) -> None:
-        """Set the root entity. The entity must already exist.
+        """Set the root entity, which must already exist; an empty name clears it.
+
+        Clearing leaves the draft as ``delete_entity`` leaves it when the root
+        it deletes was the root.
 
         Raises:
             ValueError: If the entity is not defined.
         """
-        self._require_entity(entity)
+        if entity:
+            self._require_entity(entity)
         self._spec.root_entity = entity
 
     # ------------------------------------------------------------------
@@ -361,17 +375,36 @@ class SpecBuilder:
         *,
         description: str | None = None,
         ontology_term: str | None = None,
+        seek_role: str | None | _Unchanged = _UNCHANGED,
     ) -> None:
         """Update an entity's metadata. Unset arguments are left unchanged.
 
+        Args:
+            name: The entity.
+            description: Its description.
+            ontology_term: Its ontology term; an empty one clears it.
+            seek_role: The SEEK object it maps to, one of ``SEEK_ROLES``, or
+                ``None`` for none. The rest of its ``seek`` block is kept, and
+                the block goes when nothing is left in it (#523).
+
         Raises:
-            ValueError: If the entity is not defined.
+            ValueError: If the entity is not defined or the role is unknown.
         """
         entity = self._require_entity(name)
+        seek = entity.seek
+        if not isinstance(seek_role, _Unchanged):
+            updated = SeekEntityConfig.model_validate(
+                {
+                    **(seek.model_dump(exclude_none=True) if seek else {}),
+                    "role": seek_role,
+                }
+            )
+            seek = updated if updated.model_dump(exclude_none=True) else None
         if description is not None:
             entity.description = description
         if ontology_term is not None:
-            entity.ontology_term = ontology_term
+            entity.ontology_term = ontology_term or None
+        entity.seek = seek
 
     def rename_entity(self: Self, old_name: str, new_name: str) -> None:
         """Rename an entity and rewrite every reference to it.
@@ -466,9 +499,14 @@ class SpecBuilder:
         :meth:`update_field_constraints` to change individual constraints while
         keeping the rest.
 
+        A ``name`` is checked as :meth:`add_field` checks one, and every
+        ``Entity.field`` reference to the field (``reference``, ``parent_ref``,
+        rule ``reference``) follows the rename.
+
         Raises:
-            ValueError: If the entity or field is missing, or an attribute is
-                not a valid field property.
+            ValueError: If the entity or field is missing, an attribute is not
+                a valid field property, the new name is malformed or taken, or
+                the field or entity would not validate. Nothing changes then.
         """
         field = self._require_field(entity, field_name)
         valid = set(FieldSpec.model_fields)
@@ -477,6 +515,13 @@ class SpecBuilder:
             raise ValueError(
                 f"Unknown field attribute(s): {', '.join(sorted(unknown))}"
             )
+        new_name = attrs.get("name", field_name)
+        if new_name != field_name:
+            error = validate_field_name(new_name)
+            if error:
+                raise ValueError(error)
+            if self._field_index(self._spec.entities[entity], new_name) is not None:
+                raise ValueError(f"Field '{new_name}' already exists on '{entity}'")
         # Rebuilt rather than assigned onto, like update_rule: pydantic does
         # not validate an assignment, so a bad isa_tag or a second
         # is_identifier sat in the spec and surfaced only on load-back.
@@ -498,6 +543,10 @@ class SpecBuilder:
         except ValidationError as exc:
             raise ValueError(str(exc)) from exc
         entity_def.fields[index] = rebuilt
+        if new_name != field_name:
+            self._update_field_references(
+                f"{entity}.{field_name}", f"{entity}.{new_name}"
+            )
 
     def update_field_constraints(
         self: Self,
@@ -552,7 +601,13 @@ class SpecBuilder:
         merged.update(values)
         merged.update(dict.fromkeys(cleared))
         constraints = Constraints(**merged)
-        field.constraints = None if constraints == Constraints() else constraints
+        # Through update_field, so the field's own checks (a pattern on a list
+        # that holds no text) run as they do for any other edit (#717).
+        self.update_field(
+            entity,
+            field_name,
+            constraints=None if constraints == Constraints() else constraints,
+        )
 
     def delete_field(self: Self, entity: str, field_name: str) -> None:
         """Delete a field by name.
@@ -610,6 +665,14 @@ class SpecBuilder:
         unknown = set(attrs) - valid
         if unknown:
             raise ValueError(f"Unknown rule attribute(s): {', '.join(sorted(unknown))}")
+        if "name" in attrs:
+            attrs["name"] = (attrs["name"] or "").strip()
+            if not attrs["name"]:
+                raise ValueError("A validation rule needs a name")
+            if attrs["name"] != rule_name and any(
+                r.name == attrs["name"] for r in self._spec.validation_rules
+            ):
+                raise ValueError(f"Validation rule '{attrs['name']}' already exists")
         # Rebuilt rather than assigned onto: pydantic does not validate an
         # assignment, so a `where` set as a plain mapping would sit in the spec
         # unparsed and the rule would silently do nothing with it.
@@ -789,6 +852,18 @@ class SpecBuilder:
                 rule.applies_to = new_name
             if rule.reference and rule.reference.startswith(f"{old_name}."):
                 rule.reference = f"{new_name}.{rule.reference.split('.', 1)[1]}"
+
+    def _update_field_references(self: Self, old: str, new: str) -> None:
+        """Rewrite every ``Entity.field`` reference equal to ``old`` to ``new``."""
+        for entity_def in self._spec.entities.values():
+            for field in entity_def.fields:
+                if field.reference == old:
+                    field.reference = new
+                if field.parent_ref == old:
+                    field.parent_ref = new
+        for rule in self._spec.validation_rules:
+            if rule.reference == old:
+                rule.reference = new
 
     def _auto_create_back_reference(
         self: Self, entity_name: str, entity: EntityDefSpec, field: FieldSpec
