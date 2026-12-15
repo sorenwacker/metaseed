@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from metaseed.specs.builder import SpecBuilder
-from metaseed.specs.schema import SEEK_ROLES, SeekEntityConfig
+from metaseed.specs.schema import SEEK_ROLES
 from metaseed.ui.spec_builder.access import (
     entity_editor_response,
     require_entity,
@@ -23,19 +23,6 @@ from metaseed.ui.spec_builder.access import (
 
 if TYPE_CHECKING:
     from .state import SpecBuilderState
-
-
-def _with_role(
-    seek: SeekEntityConfig | None, role: str | None
-) -> SeekEntityConfig | None:
-    """``seek`` with only its role changed (#523).
-
-    The entity editor shows the role alone, so its template, Extended Metadata
-    Type and groups, measurement and technology types stay. The block goes only
-    when nothing is left in it.
-    """
-    updated = (seek or SeekEntityConfig()).model_copy(update={"role": role})
-    return updated if updated.model_dump(exclude_none=True) else None
 
 
 def register_entity_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
@@ -112,7 +99,7 @@ def register_entity_routes(  # noqa: C901 - a registrar: its count is the sum of
 
         # If first entity and no root set, make it the root
         if not spec.root_entity:
-            spec.root_entity = name
+            SpecBuilder.from_spec(spec).set_root_entity(name)
 
         return _entity_editor_response(request, builder, name)
 
@@ -156,15 +143,19 @@ def register_entity_routes(  # noqa: C901 - a registrar: its count is the sum of
 
             final_name = new_name
 
-        entity = spec.entities[final_name]
-        entity.description = description.strip()
-        entity.ontology_term = ontology_term.strip() or None
         # Only touch the role when the form carried the field, so a post that
         # omits it (an API caller) keeps a saved one. FastAPI reads the "none"
         # option's empty value as None, so presence comes from the raw form.
+        role_change: dict[str, str | None] = {}
         if "seek_role" in await request.form():
             role = (seek_role or "").strip()
-            entity.seek = _with_role(entity.seek, role if role in SEEK_ROLES else None)
+            role_change["seek_role"] = role if role in SEEK_ROLES else None
+        SpecBuilder.from_spec(spec).update_entity(
+            final_name,
+            description=description.strip(),
+            ontology_term=ontology_term.strip(),
+            **role_change,
+        )
 
         builder.mark_changed()
 

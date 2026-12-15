@@ -201,11 +201,16 @@ def _edits_outside_the_state(source: str) -> list[str]:
             targets = [node.target]
         elif isinstance(node, ast.Delete):
             targets = node.targets
+        # An attribute is an object's; a subscript only when its collection is
+        # (``entity.fields[i]``), not a dict the route builds for itself.
         found.extend(
             f"line {node.lineno}: {ast.unparse(target)}"
             for target in targets
-            if isinstance(target, ast.Attribute | ast.Subscript)
-            and not on_the_state(target)
+            if (isinstance(target, ast.Attribute) and not on_the_state(target))
+            or (
+                isinstance(target, ast.Subscript)
+                and isinstance(target.value, ast.Attribute | ast.Subscript)
+            )
         )
         if (
             isinstance(node, ast.Call)

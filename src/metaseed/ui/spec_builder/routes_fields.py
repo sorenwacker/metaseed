@@ -163,19 +163,17 @@ def register_field_routes(
         """Update a field."""
         builder = _require_spec()
         entity = _require_entity(builder, entity_name)
-        _require_field(entity, idx)
+        field = _require_field(entity, idx)
 
-        # Map the form to the field via the shared, pure FieldForm mapping so the
-        # form -> FieldSpec logic (all markers) lives in one place.
+        # Through SpecBuilder.update_field, which checks a rename, rebuilds the
+        # field and re-validates the entity, and changes nothing when it
+        # refuses. Assigning the form onto a copy skipped all of that: a
+        # rename onto a sibling, a second identifier or an unknown isa_tag was
+        # reported as saved (#717).
         #
-        # This deliberately *replaces* the constraints rather than merging them
-        # (SpecBuilder.update_field_constraints). The field editor renders an
-        # input for every constraint and posts all of them on every save, so an
-        # empty box means the user cleared that constraint, not that it is
-        # unchanged. Merging here would make constraints impossible to remove
-        # from the UI. FieldForm.build_constraints collapses an all-empty form to
-        # None, matching the merge path's rule that no constraints means no
-        # constraints block.
+        # The form *replaces* every attribute it carries, constraints included:
+        # the editor posts every input on each save, so an empty box means the
+        # user cleared it, not that it is unchanged (FieldForm.attributes).
         form = FieldForm(
             name=name,
             field_type=field_type,
@@ -210,19 +208,14 @@ def register_field_routes(
             dcat=dcat,
         )
 
-        # Applied to a copy and swapped in on success: `apply_to` assigns field
-        # by field, so a bad value mid-way (an invalid field_type, a malformed
-        # constraint) used to leave the stored field half-edited — and the
-        # route had no error handling at all, so the person saw a 500 and the
-        # draft kept the damage.
         try:
-            updated = entity.fields[idx].model_copy(deep=True)
-            form.apply_to(updated)
-        except (ValueError, TypeError) as exc:
+            _spec_builder(builder).update_field(
+                entity_name, field.name, **form.attributes()
+            )
+        except ValueError as exc:
             return _entity_editor_response(
                 request, builder, entity_name, error=f"Field not saved: {exc}"
             )
-        entity.fields[idx] = updated
 
         builder.editing_field_idx = None
         builder.mark_changed()

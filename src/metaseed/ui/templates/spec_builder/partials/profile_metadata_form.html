@@ -3,7 +3,9 @@
       hx-swap="innerHTML"
       class="metadata-form compact-form">
 
-    {% if success %}
+    {% if error %}
+    <div class="form-error">Not saved: {{ error }}</div>
+    {% elif success %}
     <div class="form-success">Saved</div>
     {% endif %}
 

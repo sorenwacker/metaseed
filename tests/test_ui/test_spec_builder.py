@@ -679,7 +679,8 @@ class TestSpecBuilderIntegration:
         # Start new spec
         client.post("/spec-builder/new")
 
-        # Set metadata
+        # Set metadata. The root names no entity yet: it is refused, and the
+        # first entity added becomes the root (#717).
         client.post(
             "/spec-builder/profile-metadata",
             data={
@@ -688,7 +689,7 @@ class TestSpecBuilderIntegration:
                 "display_name": "Simple Spec",
                 "description": "A simple test specification",
                 "ontology": "",
-                "root_entity": "Document",
+                "root_entity": "",
             },
         )
 
@@ -971,8 +972,11 @@ class TestSpecBuilderMarkers:
             data={"name": "studies", "field_type": "list", "items": "Study"},
         )
 
+        # Index 1: the nested field gave Investigation an `identifier` at 0.
+        # Editing 0 as `studies` renamed the identifier onto its sibling, which
+        # the route saved until #717.
         resp = client.put(
-            "/spec-builder/entity/Investigation/field/0",
+            "/spec-builder/entity/Investigation/field/1",
             data={
                 "name": "studies",
                 "field_type": "list",

@@ -1,4 +1,4 @@
-"""Map a flat field form to a :class:`FieldSpec`.
+"""Map a flat field form to the attributes of a :class:`FieldSpec`.
 
 This is the single source of truth for turning the raw values a field editor
 collects (all strings/booleans) into a populated ``FieldSpec`` -- every attribute
@@ -15,9 +15,9 @@ between them.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
-from metaseed.specs.schema import Constraints, FieldSpec, FieldType
+from metaseed.specs.schema import Constraints, FieldType
 
 _TIERS: tuple[str, ...] = ("required", "recommended", "optional")
 Tier = Literal["required", "recommended", "optional"]
@@ -29,7 +29,7 @@ class FieldForm:
 
     Every value is the raw form input (string or checkbox boolean); normalization
     (trimming, splitting lists, dropping empties, coercing constraint numbers)
-    happens in :meth:`apply_to` / :meth:`to_field_spec`.
+    happens in :meth:`attributes`.
     """
 
     name: str
@@ -92,54 +92,53 @@ class FieldForm:
         value = self.tier.strip()
         return cast("Tier | None", value if value in _TIERS else None)
 
-    def apply_to(self, field: FieldSpec) -> None:
-        """Populate an existing ``FieldSpec`` in place from this form.
+    def attributes(self) -> dict[str, Any]:
+        """Every ``FieldSpec`` attribute the form sets, for ``SpecBuilder.update_field``.
 
-        Booleans and empty strings normalize to ``None`` so an unset marker is
-        dropped on serialization rather than written as ``false``/``""``.
+        The editor posts every input on each save, so an empty one means
+        cleared, not unchanged: booleans off and empty strings normalize to
+        ``None``, which ``update_field`` writes over the stored value and
+        serialization then drops. The builder validates the result; this only
+        maps it (#717).
+
+        Raises:
+            ValueError: The field type is not one of :class:`FieldType`.
         """
-        field.name = self.name.strip()
-        field.type = FieldType(self.field_type)
-        field.required = self.required
-        field.description = self.description.strip()
-        field.ontology_term = self.ontology_term.strip() or None
-        field.ontologies = [
-            o.strip()
-            for o in self.ontologies.replace("\n", ",").split(",")
-            if o.strip()
-        ] or None
-        field.within = self.within.strip() or None
-        field.codename = self.codename.strip() or None
-        field.items = self.items.strip() or None
-        field.parent_ref = self.parent_ref.strip() or None
-        field.unique_within = self.unique_within.strip() or None
-        field.reference = self.reference.strip() or None
         # "dataset" is what an absent key already means, so it is not written
         # back: the content hash must not record which way it was said.
         scope = self.reference_scope.strip()
-        field.reference_scope = scope if scope == "external" else None  # type: ignore[assignment]
-        field.constraints = self.build_constraints()
-        field.owns = self.owns or None
-        field.is_identifier = self.is_identifier or None
-        field.is_label = self.is_label or None
-        field.tier = self._tier()
-        field.isa_tag = self.isa_tag.strip() or None
-        field.label = self.label.strip() or None
-        field.unit = self.unit.strip() or None
-        field.example = self.example.strip() or None
-        field.options = [
-            o.strip() for o in self.options.split(",") if o.strip()
-        ] or None
-        field.dcat = self.dcat.strip() or None
-
-    def to_field_spec(self) -> FieldSpec:
-        """Build a fresh ``FieldSpec`` from this form."""
-        field = FieldSpec(name=self.name.strip(), type=FieldType(self.field_type))
-        self.apply_to(field)
-        # Re-validated rather than returned as assigned: pydantic does not
-        # validate assignment, so `apply_to` could leave an unknown isa_tag in
-        # the draft that only failed when the saved profile was loaded.
-        return FieldSpec.model_validate(field.model_dump())
+        return {
+            "name": self.name.strip(),
+            "type": FieldType(self.field_type),
+            "required": self.required,
+            "description": self.description.strip(),
+            "ontology_term": self.ontology_term.strip() or None,
+            "ontologies": [
+                o.strip()
+                for o in self.ontologies.replace("\n", ",").split(",")
+                if o.strip()
+            ]
+            or None,
+            "within": self.within.strip() or None,
+            "codename": self.codename.strip() or None,
+            "items": self.items.strip() or None,
+            "parent_ref": self.parent_ref.strip() or None,
+            "unique_within": self.unique_within.strip() or None,
+            "reference": self.reference.strip() or None,
+            "reference_scope": scope if scope == "external" else None,
+            "constraints": self.build_constraints(),
+            "owns": self.owns or None,
+            "is_identifier": self.is_identifier or None,
+            "is_label": self.is_label or None,
+            "tier": self._tier(),
+            "isa_tag": self.isa_tag.strip() or None,
+            "label": self.label.strip() or None,
+            "unit": self.unit.strip() or None,
+            "example": self.example.strip() or None,
+            "options": [o.strip() for o in self.options.split(",") if o.strip()]
+            or None,
+            "dcat": self.dcat.strip() or None,
+        }
 
 
 def _opt_int(value: str) -> int | None:

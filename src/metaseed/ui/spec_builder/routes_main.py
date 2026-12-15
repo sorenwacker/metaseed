@@ -5,7 +5,6 @@ Handles the index page, new spec creation, cloning templates, and reset.
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Annotated, cast
 
@@ -261,23 +260,26 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             value = form_data.get(field, "")
             return value.strip() if isinstance(value, str) else ""
 
-        spec.name = text("name")
-        spec.version = text("version")
-        spec.display_name = text("display_name") or None
-        spec.description = text("description")
-        spec.ontology = text("ontology") or None
-        root_entity = text("root_entity")
-        if root_entity:
-            # Through the builder, whose whole purpose here is to refuse a root
-            # that names no entity. Assigning it directly produced a profile
-            # that cannot build anything.
-            # Left as it was when the entity does not exist: a root naming
-            # nothing would make the profile unable to build anything, and the
-            # form still shows what the draft actually holds.
-            with contextlib.suppress(ValueError):
-                SpecBuilder(spec).set_root_entity(root_entity)
-        else:
-            spec.root_entity = ""
+        editor = SpecBuilder(spec)
+        # The root first, through the builder that refuses one naming no
+        # entity: its refusal then returns before any other edit reaches the
+        # draft. It was swallowed, and the form said "Saved" on a root left
+        # as it was (#717). An empty root clears it.
+        try:
+            editor.set_root_entity(text("root_entity"))
+        except ValueError as exc:
+            return templates.TemplateResponse(
+                request,
+                "spec_builder/partials/profile_metadata_form.html",
+                {"spec": builder.spec, "error": str(exc)},
+            )
+        editor.set_metadata(
+            name=text("name"),
+            version=text("version"),
+            display_name=text("display_name") or None,
+            description=text("description"),
+            ontology=text("ontology") or None,
+        )
         builder.mark_changed()
 
         return templates.TemplateResponse(
