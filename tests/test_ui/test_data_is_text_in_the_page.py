@@ -70,6 +70,24 @@ def test_no_template_writes_a_value_into_an_event_handler() -> None:
     assert found == []
 
 
+def test_a_value_in_an_inline_script_is_json() -> None:
+    """``"{{ name }}"`` in a script is HTML-escaped, which a script never decodes."""
+    found = []
+    for path in sorted(TEMPLATES.rglob("*.html")):
+        text = path.read_text(encoding="utf-8")
+        for script in re.finditer(
+            r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, re.DOTALL
+        ):
+            first = text[: script.start(1)].count("\n") + 1
+            found.extend(
+                f"{path.relative_to(TEMPLATES)}:{first + script.group(1)[: v.start()].count(chr(10))}"
+                for v in re.finditer(r"\{\{(.*?)\}\}", script.group(1))
+                if "tojson" not in v.group(1)
+            )
+
+    assert found == []
+
+
 def test_no_script_concatenates_a_value_into_an_event_handler() -> None:
     """``'onclick="f(\\'' + name + '\\')"'``: escaping cannot make that safe."""
     handler = re.compile(r"on[a-z]+=\\?[\"'][^\"']*\(\\?'\s*['\"]?\s*\+")
@@ -210,7 +228,13 @@ def test_a_notes_link_cannot_carry_script(page) -> None:
         "[run](javascript:document.title='INJECTED')\n\n"
         "[hover](https://example.org/\" onmouseover=\"document.title='INJECTED')"
     )
-    _wait_for(driver, "return document.getElementById('notes-textarea')")
+    # htmx inserts the notes panel's textarea before its script defines
+    # updateNotesPreview; under load the test ran between the two.
+    _wait_for(
+        driver,
+        "return document.getElementById('notes-textarea')"
+        " && typeof updateNotesPreview === 'function'",
+    )
     driver.execute_script(
         "const t = document.getElementById('notes-textarea'); t.value = arguments[0];"
         "updateNotesPreview();",
