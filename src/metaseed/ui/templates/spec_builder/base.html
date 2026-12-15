@@ -249,7 +249,7 @@
         // ERD Data - injected from server template
         const entities = {
             {% for name, entity in spec.entities.items() %}
-            "{{ name }}": {
+            {{ name | tojson }}: {
                 "ontology_term": {{ entity.ontology_term | tojson | safe if entity.ontology_term else 'null' }},
                 "description": {{ (entity.description or "") | tojson | safe }},
                 "fields": [
@@ -257,7 +257,7 @@
                     {
                         "name": {{ field.name | tojson | safe }},
                         "type": {{ field.type | tojson | safe }},
-                        "required": {{ 'true' if field.required else 'false' }},
+                        "required": {{ field.required | tojson }},
                         "items": {{ field.items | tojson | safe if field.items else 'null' }},
                         "reference": {{ field.reference | tojson | safe if field.reference else 'null' }}
                     }{% if not loop.last %},{% endif %}
@@ -270,8 +270,9 @@
         const fieldTypes = {{ field_types | tojson | safe }};
     </script>
     <script>
-        const BASE_URL = "{{ base_url }}";
+        const BASE_URL = {{ base_url | tojson }};
     </script>
+    <script src="{{ base_url }}/static/js/escape.js?v=1"></script>
     <script src="{{ base_url }}/static/js/post-links.js?v=1"></script>
     <script src="{{ base_url }}/static/js/erd-common.js?v=2"></script>
     <script src="{{ base_url }}/static/js/spec-builder-core.js?v=2"></script>

@@ -8,7 +8,8 @@
 <div class="rules-list-container">
     {% for rule in rules %}
     <div class="rule-list-item {% if loop.index0 == editing_rule_idx %}active{% endif %}"
-         onclick="showRuleModal({{ loop.index0 }}, '{{ rule.name }}')">
+         data-index="{{ loop.index0 }}" data-rule-name="{{ rule.name }}"
+         onclick="showRuleModal(Number(this.dataset.index), this.dataset.ruleName)">
         <div class="rule-list-item-info">
             <span class="rule-name">{{ rule.name }}</span>
             <span class="rule-applies">

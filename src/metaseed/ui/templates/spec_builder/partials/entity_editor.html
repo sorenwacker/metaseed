@@ -3,7 +3,7 @@
        follows every edit without a reload. Same shape as base.html's map. #}
     <script type="application/json" data-entity-fields="{{ entity_name }}">[
         {%- for field in entity.fields %}
-        {"name": {{ field.name | tojson }}, "type": {{ field.type | tojson }}, "required": {{ 'true' if field.required else 'false' }}, "items": {{ (field.items or none) | tojson }}, "reference": {{ (field.reference or none) | tojson }}}{% if not loop.last %},{% endif %}
+        {"name": {{ field.name | tojson }}, "type": {{ field.type | tojson }}, "required": {{ field.required | tojson }}, "items": {{ (field.items or none) | tojson }}, "reference": {{ (field.reference or none) | tojson }}}{% if not loop.last %},{% endif %}
         {%- endfor %}
     ]</script>
     {% if error %}
@@ -16,7 +16,7 @@
     <!-- Entity metadata -->
     <div class="panel-section">
         <h4 class="panel-section-title">Details</h4>
-        <form id="entity-details-form" onsubmit="return updateEntity(event, '{{ entity_name }}')" class="panel-form">
+        <form id="entity-details-form" data-entity="{{ entity_name }}" onsubmit="return updateEntity(event, this.dataset.entity)" class="panel-form">
             <div class="form-group">
                 <label class="form-label" title="The entity type's name, such as Investigation or Sample. It is the type datasets record against and the heading shown on forms, so renaming it changes both.">Name</label>
                 <input type="text"
@@ -169,7 +169,8 @@
     <!-- Delete entity -->
     <div class="panel-section panel-danger">
         <button class="btn btn-sm btn-danger"
-                onclick="deleteEntity('{{ entity_name }}')"
+                data-entity="{{ entity_name }}"
+                onclick="deleteEntity(this.dataset.entity)"
                 title="Delete entity '{{ entity_name }}'">
             Delete Entity
         </button>

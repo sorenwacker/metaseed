@@ -5,6 +5,7 @@
  * metaseed for apps that mount its static directory. metaseed's own UI uses
  * the modal-based lookup in lookup.js and does not load this file;
  * metaseed-hub attaches it to its `[data-ontology-autocomplete]` inputs.
+ * The page loads escape.js (escapeHtml) before this file.
  *
  * Usage: OntologyAutocomplete.create(config);
  * create() scans the document for matching inputs on DOMContentLoaded and
@@ -38,12 +39,6 @@
 
 const OntologyAutocomplete = (function() {
     'use strict';
-
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
 
     function create(config) {
         const selector = config.selector || '[data-ontology-autocomplete]';

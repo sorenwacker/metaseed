@@ -13,14 +13,12 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 
-LOOKUP = Path(__file__).resolve().parents[2] / "src/metaseed/ui/static/js/lookup.js"
+from tests.page_scripts import as_a_page_loads
 
 _HARNESS = r"""
-const fs = require('fs');
 const vm = require('vm');
 const elements = {};
 function element() {
@@ -55,7 +53,7 @@ globalThis.fetch = (url) => new Promise((resolve) => {
     const q = new URL(url, 'http://hub').searchParams.get('q');
     answers[q] = (results) => resolve({json: () => Promise.resolve({results})});
 });
-vm.runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
+vm.runInThisContext(process.argv[1]);
 const ORDER = JSON.parse(process.argv[2]);
 const RESULTS = {
     '37': [{value: 'NCBITaxon:371778', label: 'rumen bacterium 37H-28A'}],
@@ -79,7 +77,7 @@ def _shown(order: list[str]) -> list[str]:
     if node is None:
         pytest.skip("node is not installed")
     out = subprocess.run(
-        [node, "-e", _HARNESS, str(LOOKUP), json.dumps(order)],
+        [node, "-e", _HARNESS, as_a_page_loads("lookup.js"), json.dumps(order)],
         capture_output=True,
         text=True,
         check=True,

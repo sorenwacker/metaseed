@@ -638,10 +638,12 @@ function renderGraphLegend(data) {
         if (!isVisible) itemClass += ' legend-hidden';
         if (isEmpty) itemClass += ' legend-empty';
 
-        html += '<label class="' + itemClass + '" data-type="' + type + '">';
-        html += '<input type="checkbox" ' + (isVisible ? 'checked' : '') + ' onchange="toggleNodeType(\'' + type + '\')">';
+        // The type comes from the profile, so it is escaped, and the handler
+        // reads it from the label's data attribute rather than its own code.
+        html += '<label class="' + itemClass + '" data-type="' + escapeHtml(type) + '">';
+        html += '<input type="checkbox" ' + (isVisible ? 'checked' : '') + ' onchange="toggleNodeType(this.parentElement.dataset.type)">';
         html += getLegendShapeSvg(display.shape, display.color);
-        html += '<span class="graph-legend-label">' + type;
+        html += '<span class="graph-legend-label">' + escapeHtml(type);
         if (count > 0) {
             html += ' (' + count + ')';
         }
