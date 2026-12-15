@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from metaseed.agent.core import ExtractionContext
 from metaseed.specs.loader import SpecLoadError
@@ -14,7 +14,6 @@ if TYPE_CHECKING:
 
     from metaseed.agent.mcp.context import ResolveContext
     from metaseed.agent.mcp.ui_session import AppState, TreeNode
-    from metaseed.facade import ProfileFacade
 
 
 def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
@@ -111,24 +110,16 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
             if not node:
                 return json.dumps({"error": f"Entity not found: {node_id}"})
 
-            if not node.instance:
-                return json.dumps({"error": "Entity has no instance data"})
-
-            facade = state.get_or_create_facade()
-
-            # Validate via Pydantic
-            helper = facade.get_helper(node.entity_type)
-            if not helper:
-                return json.dumps({"error": f"Unknown entity type: {node.entity_type}"})
-
-            checks, errors = _node_checks(node, facade)
+            # What the one validator reports for this record, references
+            # included: checked alone, a record cannot see that the record it
+            # names does not exist (#710).
+            errors = _issues_by_record(state).get(node.id, [])
 
             return json.dumps(
                 {
                     "id": node.id,
                     "entity_type": node.entity_type,
                     "valid": len(errors) == 0,
-                    "checks": checks,
                     "errors": errors,
                 },
                 indent=2,
@@ -149,11 +140,24 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
         state = current_state()
 
         try:
-            facade = state.get_or_create_facade()
-            results: list[dict[str, Any]] = []
-
-            for node in state.entity_tree:
-                _validate_node_recursive(node, facade, results)
+            by_record = _issues_by_record(state)
+            results = [
+                {
+                    "id": node.id,
+                    "entity_type": node.entity_type,
+                    "label": node.label,
+                    "valid": not by_record.get(node.id),
+                    "errors": by_record.get(node.id, []),
+                }
+                for node in _walk(state.entity_tree)
+            ]
+            known = {entry["id"] for entry in results}
+            dataset_errors = [
+                error
+                for record, errors in by_record.items()
+                if record not in known
+                for error in errors
+            ]
 
             return json.dumps(
                 {
@@ -161,6 +165,7 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
                     "valid": sum(1 for r in results if r["valid"]),
                     "invalid": sum(1 for r in results if not r["valid"]),
                     "results": results,
+                    "dataset_errors": dataset_errors,
                 },
                 indent=2,
                 cls=DateAwareEncoder,
@@ -283,83 +288,35 @@ def register_validation_tools(  # noqa: C901 - a registrar: its count is the sum
             return json.dumps({"error": str(e)})
 
 
-def _node_checks(
-    node: TreeNode, facade: ProfileFacade
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Validate one node with its children and report the checks and errors.
+def _issues_by_record(state: AppState) -> dict[str, list[dict[str, str]]]:
+    """What the one validator reports on the session's dataset, by record.
 
-    Shared by validate_entity and validate_dataset so the two tools cannot
-    judge the same entity differently.
-
-    Args:
-        node: TreeNode to validate.
-        facade: ProfileFacade instance.
-
-    Returns:
-        The checks run, and the errors among them, as the tools report them.
+    ``validate_open_dataset``: ``MetaseedClient.validate()`` on the session's
+    facade -- the per-entity checks against its own spec, then references,
+    declared uniqueness and reference cycles
+    (docs/specification/system-specification.md). The same call the Validate
+    button makes, through the one module that wraps a facade (ADR 008). An
+    issue that names no record is listed under the empty key.
     """
-    from metaseed.engine.children import data_with_children
-    from metaseed.validators import validate_entity_with_report
+    from metaseed.agent.mcp.ui_session import ui_datasets
 
-    checks: list[dict[str, Any]] = []
-    errors: list[dict[str, Any]] = []
-    if not node.instance:
-        return checks, errors
-
-    # With its children in the fields that hold them: a node dumped on its
-    # own has empty lists, and every cardinality rule then fails (#343).
-    validation_checks = validate_entity_with_report(
-        data=data_with_children(node, facade),
-        entity_type=node.entity_type,
-        profile=facade.profile,
-        version=facade.version,
-    )
-    for check in validation_checks:
-        check_dict: dict[str, Any] = {
-            "field": check.field,
-            "check": check.check,
-            "passed": check.passed,
-        }
-        if check.message:
-            check_dict["message"] = check.message
-        checks.append(check_dict)
-        if not check.passed:
-            errors.append(
-                {
-                    "field": check.field,
-                    "message": check.message or f"{check.check} check failed",
-                    "rule": check.check,
-                }
-            )
-    return checks, errors
+    grouped: dict[str, list[dict[str, str]]] = {}
+    for issue in ui_datasets.validate_open_dataset(state).issues:
+        grouped.setdefault(issue.entity_id or "", []).append(
+            {
+                "field": issue.field,
+                "message": issue.message,
+                "rule": issue.rule,
+                "kind": issue.kind,
+            }
+        )
+    return grouped
 
 
-def _validate_node_recursive(
-    node: TreeNode, facade: ProfileFacade, results: list[dict[str, Any]]
-) -> None:
-    """Recursively validate a node and its children.
-
-    Uses comprehensive validation from the validators module, including:
-    - Pydantic type checking and constraints (patterns, min/max length, ranges)
-    - Custom validation rules from the profile spec
-
-    Args:
-        node: TreeNode to validate.
-        facade: ProfileFacade instance.
-        results: List to append results to.
-    """
-    checks, errors = _node_checks(node, facade)
-
-    results.append(
-        {
-            "id": node.id,
-            "entity_type": node.entity_type,
-            "label": node.label,
-            "valid": len(errors) == 0,
-            "checks": checks,
-            "errors": errors,
-        }
-    )
-
-    for child in node.children:
-        _validate_node_recursive(child, facade, results)
+def _walk(nodes: list[TreeNode]) -> list[TreeNode]:
+    """Every node of the tree, parents before their children."""
+    walked: list[TreeNode] = []
+    for node in nodes:
+        walked.append(node)
+        walked.extend(_walk(node.children))
+    return walked

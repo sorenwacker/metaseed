@@ -92,3 +92,18 @@ def test_a_facade_over_a_supplied_spec_is_checked_against_that_spec(ask) -> None
 
     messages = [m for found in _by_record(report).values() for m in found]
     assert not [m for m in messages if "Unknown entity" in m], messages
+
+
+def test_no_mcp_tool_validates_records_one_by_one() -> None:
+    """A per-entity validator called from a tool is how the loop came back."""
+    from pathlib import Path
+
+    import metaseed.agent.mcp as package
+
+    per_entity = ("validate_entity_with_report(", "validators import validate_entity")
+    offenders = [
+        str(path)
+        for path in sorted(Path(package.__file__).parent.rglob("*.py"))
+        if any(call in path.read_text(encoding="utf-8") for call in per_entity)
+    ]
+    assert not offenders, offenders
