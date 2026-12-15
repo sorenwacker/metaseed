@@ -40,6 +40,11 @@ _CORE_PRIORITY = {"unique_id": 0, "identifier": 1, "name": 2, "title": 3}
 #: place the names live.
 CORE_FIELDS = frozenset(_CORE_TO_ATTRIBUTE)
 
+#: The core fields a Sample carries as its ``Description``.
+DESCRIPTION_FIELDS = frozenset(
+    name for name, attribute in _CORE_TO_ATTRIBUTE.items() if attribute == "Description"
+)
+
 
 def is_seek_attribute(field: FieldSpec) -> bool:
     """Whether a field becomes an attribute of its own in SEEK.
