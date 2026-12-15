@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import typer
 
-from metaseed.cli.output import echo_success
+from metaseed.cli.output import echo_success, echo_warning
+
+if TYPE_CHECKING:
+    from metaseed.api.schema import ValidationIssue
 
 _STORED_KEYS = ("profile", "version", "entities")
 
@@ -71,12 +74,18 @@ def check_stored_dataset(
     typer.echo(f"Dataset {name!r} checked against {profile} {version}")
     for entry in unplaced:
         typer.secho(f"  cannot be placed: {entry}", fg=typer.colors.RED)
+
+    def where(issue: ValidationIssue) -> str:
+        if not issue.entity_id:
+            return issue.field
+        entity = client.get_entity(issue.entity_id)
+        return f"{entity.entity_type} {issue.entity_id}: {issue.field}"
+
+    # As check prints them: what could not be checked does not fail the run.
+    for warning in result.warnings:
+        echo_warning(f"{where(warning)}: {warning.message}")
     for issue in result.issues:
-        where = issue.field
-        if issue.entity_id:
-            entity = client.get_entity(issue.entity_id)
-            where = f"{entity.entity_type} {issue.entity_id}: {issue.field}"
-        typer.secho(f"  {where}: {issue.message}", fg=typer.colors.RED)
+        typer.secho(f"  {where(issue)}: {issue.message}", fg=typer.colors.RED)
     if valid:
         echo_success("Validation passed.")
     else:

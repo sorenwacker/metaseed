@@ -146,7 +146,7 @@ def test_the_button_lists_a_term_it_could_not_look_up_as_not_checked(
     assert [
         (w["entity_type"], w["label"], w["field"]) for w in report["not_checked"]
     ] == [("ObservedVariable", "VAR-1", "trait_accession_number")]
-    assert "unreachable" in report["not_checked"][0]["message"]
+    assert "could not be checked" in report["not_checked"][0]["message"]
     variable = next(
         r for r in report["results"] if r["entity_type"] == "ObservedVariable"
     )

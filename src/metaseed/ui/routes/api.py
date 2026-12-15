@@ -11,6 +11,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from fastapi import Body, Query, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from ..dataset_manager import resolve_dataset_manager
@@ -167,15 +168,21 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
                 manager.load_dataset(current_dataset)
 
         try:
-            issues = validate_open_dataset(state).issues
+            # In a worker thread: the ontology-term check may ask a source over
+            # the network, which must not stall every other request.
+            checked = await run_in_threadpool(
+                validate_open_dataset, state, app.state.term_source
+            )
             by_entity: dict[str | None, list[dict[str, str]]] = {}
-            for issue in issues:
+            for issue in checked.issues:
                 by_entity.setdefault(issue.entity_id, []).append(
                     {"field": issue.field, "message": issue.message}
                 )
             results = []
+            nodes: dict[str, TreeNode] = {}
 
             def collect(node: TreeNode) -> None:
+                nodes[node.id] = node
                 errors = by_entity.pop(node.id, [])
                 results.append(
                     {
@@ -210,6 +217,20 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
                     "valid": sum(1 for r in results if r["valid"]),
                     "invalid": sum(1 for r in results if not r["valid"]),
                     "results": results,
+                    # What could not be checked, such as a term while its
+                    # source was down: listed, not counted against a record.
+                    "not_checked": [
+                        {
+                            "entity_type": node.entity_type if node else "Dataset",
+                            "label": node.label
+                            if node
+                            else (current_dataset or "dataset"),
+                            "field": warning.field,
+                            "message": warning.message,
+                        }
+                        for warning in checked.warnings
+                        for node in [nodes.get(warning.entity_id or "")]
+                    ],
                 }
             )
 
