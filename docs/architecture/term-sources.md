@@ -179,3 +179,5 @@ Neither file has to be edited to accommodate the other, which is the point: a pr
 ## The gate
 
 `tests/test_term_sources_are_adapters.py` fails when a module reaches for OLS directly instead of asking the router — importing `get_ontology_service`, or calling OLS4's HTTP API — outside the adapter boundary. The rule is that OLS is one mechanism; the gate is what keeps it one.
+
+The adapter (`metaseed.services.ontology`) is the only module that speaks OLS4's HTTP API; there is no exemption. The MCP tools answer from the router their context holds, including `get_ontology_term`, whose answer carries what the adapter reads from OLS (definition, synonyms, `is_obsolete`, the OBO namespace), and `list_ontologies`, which asks the router's `list_ontologies_sync`. The tool module once kept an OLS client of its own for those two: it ignored `METASEED_OLS_BASE_URL`, the cache and the rate limiter, asked OLS a second time for a term the router had already fetched, and reported a rate-limited OLS (HTTP 429) as "Term not found" (#700).
