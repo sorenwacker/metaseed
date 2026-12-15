@@ -31,6 +31,8 @@ So OLS is one adapter. A term source is anything that can answer the same questi
 | `LocalVocabulary` | `services.local_terms` | One vocabulary as a JSON file |
 | `VocabularyStore` | `services.local_terms` | A directory of them, layered |
 
+A term is written as a CURIE (`PO:0009005`), an underscored id (`NCBITaxon_3702`, `CO_321_0000123`) or an OBO PURL (`http://purl.obolibrary.org/obo/PO_0009005`). `term_check.ontology_of` reads its ontology and `term_check.obo_iri` its IRI; `OntologyService` asks OLS with both, so the prefix the check accepts is the ontology OLS is asked about. The service once read the prefix itself, took `http` from a PURL, asked OLS about a term that does not exist and reported a valid value as not a term of its ontology (#680).
+
 An adapter is not required to live in metaseed. Anything with those methods can be registered — an AgroPortal client, a SEEK instance's vocabularies, a lab's internal service.
 
 ## The router
