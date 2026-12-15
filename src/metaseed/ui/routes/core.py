@@ -397,13 +397,10 @@ def register_core_routes(
     async def reset_state() -> HTMLResponse:
         """Reset all application state. Used for testing.
 
-        Clears in-memory state and the *current dataset* pointer on both the
-        state and its manager, so a reset returns to a clean, empty datasets
-        overview (the manager tracks the current dataset separately).
+        Clears in-memory state and the open dataset, so a reset returns to a
+        clean, empty datasets overview.
         """
-        state = get_state()
-        state.reset()
-        resolve_dataset_manager(app, state).current_dataset = None
+        get_state().reset()
         return HTMLResponse(content="OK")
 
 

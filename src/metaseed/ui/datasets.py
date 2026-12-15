@@ -509,11 +509,7 @@ def auto_save(
         None if the dataset was saved, otherwise the reason it was not.
     """
     factory = factory or _resolve_factory()
-    manager = factory.get_manager(state)
-    manager.current_dataset = get_current_dataset_name(state)
-    save_error = manager.auto_save()
-    set_current_dataset_name(state, manager.current_dataset)
-    return save_error
+    return factory.get_manager(state).auto_save()
 
 
 def validate_open_dataset(state: AppState) -> ValidationResult:
