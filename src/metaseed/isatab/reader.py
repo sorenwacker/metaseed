@@ -88,8 +88,10 @@ def _positional_rows(text: str) -> tuple[list[str], list[list[str]]]:
     lines = _split_lines(text)
     if not lines[1:]:  # a header and no rows
         return [], []
-    headers = [h.strip() for h in lines[0].split(TAB)]
-    rows = [[c.strip() for c in line.split(TAB)] for line in lines[1:]]
+    # Unquoted as read_rows does: with the quotes kept, a quoted study file
+    # gave no samples and a quoted assay file no data files (#684).
+    headers = [_unquote(h) for h in lines[0].split(TAB)]
+    rows = [[_unquote(c) for c in line.split(TAB)] for line in lines[1:]]
     return headers, rows
 
 

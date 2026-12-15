@@ -89,3 +89,27 @@ def test_a_quoted_cell_is_read_without_its_quotes():
 def test_a_doubled_quote_inside_a_quoted_cell_is_one_quote():
     rows = read_rows('Comment\n"a ""quoted"" word"\n')
     assert rows == [{"Comment": 'a "quoted" word'}]
+
+
+def _quoted(text: str) -> str:
+    """The same table with every header and cell in double quotes, as ISA-API writes it."""
+    return "\n".join(
+        "\t".join(f'"{cell}"' for cell in line.split("\t"))
+        for line in text.splitlines()
+        if line.strip()
+    )
+
+
+def test_a_quoted_study_file_gives_the_same_samples():
+    # #684: only read_rows removed the quotes, so a quoted study file gave none.
+    text = _read("s_*.txt")
+    samples = read_samples(text)
+    assert samples
+    assert read_samples(_quoted(text)) == samples
+
+
+def test_a_quoted_assay_file_gives_the_same_data_files():
+    text = _read("a_*.txt")
+    files = read_data_files(text)
+    assert files
+    assert read_data_files(_quoted(text)) == files
