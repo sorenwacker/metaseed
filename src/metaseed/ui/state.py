@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Self
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from metaseed.facade import EntityNode, ProfileFacade
     from metaseed.repositories.dataset_repository import CatalogMetadata
     from metaseed.specs.schema import ProfileSpec
@@ -403,6 +405,44 @@ class AppState:
         """
         facade = self.get_or_create_facade()
         return facade.get_tree()
+
+    def open_dataset(
+        self: Self,
+        profile: str,
+        version: str | None = None,
+        *,
+        facade: ProfileFacade | None = None,
+        catalog_metadata: CatalogMetadata | None = None,
+        name: str | None = None,
+        unplaced: Iterable[str] = (),
+    ) -> None:
+        """Put a dataset into the session, leaving nothing of the one before.
+
+        The one way a dataset enters the session: loading a saved one,
+        importing a record, loading an example, creating one. Each once set the
+        fields itself, each a different subset, and an import kept the previous
+        dataset's catalogue card (#693).
+
+        Args:
+            profile: The dataset's profile.
+            version: Its profile version; ``None`` (or empty) means the latest.
+            facade: Its records, already built; ``None`` for a dataset with
+                none yet, whose facade is created on first use.
+            catalog_metadata: Its DCAT card, if it has one.
+            name: The saved dataset it is, if any.
+            unplaced: The stored entities a load could not place (#513).
+        """
+        if self.facade is not None and self.facade is not facade:
+            self.facade.clear()
+        self.facade = None
+        self.reset()
+        self.profile = profile
+        self.version = version or None
+        self.facade = facade
+        self.catalog_metadata = catalog_metadata
+        self.unplaced = list(unplaced)
+        self._current_dataset = name
+        self.invalidate_cache()
 
     def reset(self: Self) -> None:
         """Reset the working entity state to a clean datasets overview.

@@ -328,14 +328,17 @@ def import_from_source(state: AppState, profile: str, value: str) -> dict[str, A
     """
     client = fetch_record(profile, value)
 
-    state.profile = client.profile
-    state.version = client.version
-    # Adopt the importer's facade wholesale rather than replaying entities into
-    # the old one: it already holds the validated nested structure, and
-    # state.reset() would clear the entities that were just fetched.
-    state.facade = client.facade
-    state.editing_node_id = None
-    state.invalidate_cache()
+    # Opened as a dataset of its own: what the session held before (its
+    # catalogue card, unsaved rows) is not the record's (#693). The name stays,
+    # for the import into the open, empty dataset; an import into a new one
+    # names it afterwards. The importer's facade is adopted wholesale: it
+    # already holds the validated nested structure.
+    state.open_dataset(
+        client.profile,
+        client.version,
+        facade=client.facade,
+        name=get_current_dataset_name(state),
+    )
 
     return {
         "profile": client.profile,

@@ -146,7 +146,6 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         """
         from ..datasets import (
             dataset_exists,
-            set_current_dataset_name,
             validate_dataset_name,
         )
 
@@ -169,12 +168,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 {**context, "name": dataset, "error": problem},
             )
 
-        state = get_state()
-        state.profile = profile
-        state.version = version
-        state.facade = None
-        state.reset()
-        set_current_dataset_name(state, dataset)
+        get_state().open_dataset(profile, version, name=dataset)
         return render_new_form(request, context["profile"]["root_entity"])
 
     @app.get("/form/child/{parent_id}/{child_entity_type}", response_class=HTMLResponse)

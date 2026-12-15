@@ -191,10 +191,12 @@ class MemoryEntityRepository(EntityRepository):
         return self._state.version
 
     def set_profile(self: Self, profile: str, version: str | None = None) -> None:
-        """Set the profile in the wrapped state."""
-        self._state.profile = profile
-        self._state.version = version
-        self._state.facade = None
+        """Start an empty dataset of ``profile`` in the wrapped state.
+
+        A profile's records cannot be read through another's, so the records
+        of the one before go with it, as on every other way a dataset opens.
+        """
+        self._state.open_dataset(profile, version)
 
     def _node_to_entity(
         self: Self, node: EntityTreeNode, include_children: bool = True
