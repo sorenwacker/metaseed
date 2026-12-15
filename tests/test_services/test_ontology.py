@@ -17,6 +17,7 @@ from metaseed.services.ontology import (
     get_ontology_service,
     reset_ontology_service,
 )
+from metaseed.services.term_check import obo_iri
 
 
 class TestCacheEntry:
@@ -178,23 +179,29 @@ class TestOntologyService:
         assert stats["expired_entries"] == 1
         assert stats["valid_entries"] == 1
 
-    def test_parse_ontology_from_term_id(self) -> None:
-        """Ontology prefix is extracted from term ID."""
-        service = OntologyService()
-
-        assert service._parse_ontology_from_term_id("PATO:0000001") == "pato"
-        assert service._parse_ontology_from_term_id("GO_0008150") == "go"
-        assert service._parse_ontology_from_term_id("invalid") is None
-
-    def test_construct_iri(self) -> None:
-        """IRI is constructed correctly."""
-        service = OntologyService()
-
-        iri = service._construct_iri("PATO:0000001")
-        assert iri == "http://purl.obolibrary.org/obo/PATO_0000001"
-
-        iri = service._construct_iri("GO_0008150")
-        assert iri == "http://purl.obolibrary.org/obo/GO_0008150"
+    def test_a_term_id_becomes_its_obo_iri(self) -> None:
+        """The IRI OLS is asked about, by the rules the check reads ids with."""
+        obo = "http://purl.obolibrary.org/obo/"
+        assert [
+            obo_iri(term)
+            for term in (
+                "PATO:0000001",
+                "GO_0008150",
+                "CO_321_0000123",
+                f"{obo}PO_0009005",
+                "https://purl.obolibrary.org/obo/PO_0009005",
+                "https://example.org/term/1",
+                "leaf_area",
+            )
+        ] == [
+            f"{obo}PATO_0000001",
+            f"{obo}GO_0008150",
+            f"{obo}CO_321_0000123",
+            f"{obo}PO_0009005",
+            f"{obo}PO_0009005",
+            None,
+            None,
+        ]
 
     def test_get_cached_distinguishes_miss_from_cached_none(self) -> None:
         """A cached None negative result is distinct from an absent key."""
