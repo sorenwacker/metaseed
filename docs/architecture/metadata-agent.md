@@ -84,9 +84,7 @@ class ExtractionContext:
         """Export extracted entities to JSON."""
 ```
 
-`validate_instance` reports missing required fields and field-level constraints
-itself, then runs the profile's `validation_rules` through the shared validation
-engine. Each issue carries the name of the rule that produced it. A row is a
+`validate_instance` reports missing required fields, then the field-level constraints (type, enum, pattern, length, range, list size) as every other validation path checks them: through the entity's Pydantic model, built by the model factory (`validators.api._pydantic_constraint_errors`). It then runs the profile's `validation_rules` through the shared validation engine. It once checked constraints with a copy of its own, which read a list field's enum against the whole list and so rejected every value of it (#712). Each issue carries the name of the rule that produced it. A row is a
 flat record with no children and no siblings, so the rules that need a child
 collection or the rest of the dataset are not run against it; the table in
 [Validators](../api/validators.md#rules-on-a-single-extracted-record) states
