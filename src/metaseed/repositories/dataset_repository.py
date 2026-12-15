@@ -13,6 +13,7 @@ cases).
 
 import re
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Self
 
@@ -314,3 +315,17 @@ class AsyncDatasetRepository(ABC):
     def validate_name(name: str) -> str | None:
         """Validate a dataset name."""
         return validate_dataset_name(name)
+
+
+def free_dataset_name(name: str, taken: Iterable[str]) -> str:
+    """``name``, or ``name-2``, ``name-3`` and on: the first no dataset has.
+
+    A name the application chooses itself must never be one in use: saving
+    under it replaces that dataset (#656).
+    """
+    taken = set(taken)
+    candidate, number = name, 1
+    while candidate in taken:
+        number += 1
+        candidate = f"{name}-{number}"
+    return candidate

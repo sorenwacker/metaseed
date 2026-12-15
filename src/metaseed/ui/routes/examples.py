@@ -79,8 +79,9 @@ def register_example_routes(
         # Persist the loaded example as a named dataset and open its edit view.
         # The datasets overview at "/" does not render in-memory state, so a bare
         # redirect there would leave the freshly loaded example invisible.
+        from metaseed.repositories.dataset_repository import free_dataset_name
+
         from ..datasets import (
-            free_dataset_name,
             list_datasets,
             save_dataset,
             set_current_dataset_name,

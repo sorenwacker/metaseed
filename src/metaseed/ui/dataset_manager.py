@@ -27,6 +27,7 @@ from metaseed.repositories.dataset_repository import (
     DatasetData,
     DatasetInfo,
     DatasetRepository,
+    free_dataset_name,
     validate_dataset_name,
 )
 from metaseed.repositories.filesystem_dataset import (
@@ -116,14 +117,19 @@ class DatasetManager:
         self._state._current_dataset = name
 
     def _get_default_dataset_name(self: Self) -> str:
-        """Get a default dataset name from the first entity's label."""
+        """A name for a session with no dataset open, one no dataset has.
+
+        From the first entity's label, else ``autosave``. Taken as it came, it
+        wrote over the dataset that had it (#691).
+        """
+        name = "autosave"
         if self._state.entity_tree:
             label = self._state.entity_tree[0].label
             if label and label != f"New {self._state.entity_tree[0].entity_type}":
-                name = re.sub(r"[^a-zA-Z0-9]+", "-", label).strip("-").lower()
-                if validate_dataset_name(name) is None:
-                    return name
-        return "autosave"
+                slug = re.sub(r"[^a-zA-Z0-9]+", "-", label).strip("-").lower()
+                if validate_dataset_name(slug) is None:
+                    name = slug
+        return free_dataset_name(name, (d.name for d in self._repo.list()))
 
     def _build_dataset_data(self: Self, name: str) -> DatasetData:
         """Build DatasetData from current state.

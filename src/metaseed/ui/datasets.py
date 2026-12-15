@@ -17,6 +17,7 @@ from metaseed.adapters import EmptyImportError, NoImporterError, fetch_record
 from metaseed.repositories.dataset_repository import (
     DatasetRepository,
     dataset_data_from_saved,
+    free_dataset_name,
 )
 
 if TYPE_CHECKING:
@@ -380,20 +381,6 @@ def imported_dataset_name(
         if name and name not in taken and validate_dataset_name(name) is None:
             return name
     return None
-
-
-def free_dataset_name(name: str, taken: Iterable[str]) -> str:
-    """``name``, or ``name-2``, ``name-3`` and on: the first no dataset has.
-
-    A name the application chooses itself must never be one in use: saving
-    under it replaces that dataset (#656).
-    """
-    taken = set(taken)
-    candidate, number = name, 1
-    while candidate in taken:
-        number += 1
-        candidate = f"{name}-{number}"
-    return candidate
 
 
 def dataset_exists(name: str) -> bool:
