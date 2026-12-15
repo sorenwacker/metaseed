@@ -15,8 +15,13 @@ import pytest
 import yaml
 
 from metaseed import MetaseedClient
+from metaseed.ui.routes.validation import _validate_entity_deep
 from metaseed.validators import DatasetValidator, validate
-from metaseed.validators.api import EntityChecks, validate_entity
+from metaseed.validators.api import (
+    EntityChecks,
+    validate_entity,
+    validate_entity_with_report,
+)
 from tests.test_examples import get_all_example_files
 
 INVESTIGATION = {
@@ -65,6 +70,12 @@ ENTRY_POINTS: dict[str, Any] = {
     ),
     "MetaseedClient.validate": lambda _: _client_validate(),
     "check": _check,
+    "validate_entity_with_report": lambda _: validate_entity_with_report(
+        INVESTIGATION, "Investigation", "miappe", "1.2"
+    ),
+    "the form's Validate": lambda _: _validate_entity_deep(
+        INVESTIGATION, "Investigation", "miappe", "1.2"
+    ),
 }
 
 
@@ -76,7 +87,11 @@ def test_the_entry_point_checks_each_record_through_entity_checks(
 
     names = [name.lower() for name in checked]
     assert "investigation" in names
-    if entry_point not in ("validate without cascade", "validate_entity"):
+    if entry_point not in (
+        "validate without cascade",
+        "validate_entity",
+        "validate_entity_with_report",
+    ):
         assert "study" in names, names
 
 
@@ -98,4 +113,30 @@ def test_validate_and_check_report_the_same_records(profile, version, path) -> N
 
     assert found(validate(data, entity_type, version, profile)) == found(
         validator._validate_entity(data, entity_type)
+    )
+
+
+@pytest.mark.parametrize(
+    ("profile", "version", "entity_type", "data"),
+    [
+        ("miappe", "1.2", "Investigation", {"title": "T"}),
+        ("miappe", "1.2", "Investigation", {"unique_id": "INV 1", "title": "T"}),
+        # An empty required list: the required rule says so, once (#712).
+        ("rembi", "1.5", "Study", {"title": "T", "keywords": []}),
+        ("rembi", "1.5", "Study", {"title": "T", "not_a_field": "x"}),
+    ],
+)
+def test_the_report_fails_exactly_what_validate_entity_reports(
+    profile, version, entity_type, data
+) -> None:
+    """The form's report listed an empty required list twice."""
+    failed = sorted(
+        (c.field, c.message)
+        for c in validate_entity_with_report(data, entity_type, profile, version)
+        if not c.passed
+    )
+
+    assert failed == sorted(
+        (e.field, e.message)
+        for e in validate_entity(data, entity_type, profile, version)
     )
