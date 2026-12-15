@@ -47,14 +47,25 @@ An adapter is not required to live in metaseed. Anything with those methods can 
 
 Order is composition, not preference given at each call: local vocabularies are registered ahead of OLS, so offline work resolves without a network round trip.
 
-```python
-from metaseed.services.terms import get_term_source, register_term_source
+### Who holds the router
 
-register_term_source(my_adapter, first=True)   # asked before the defaults
-source = get_term_source()
+`get_term_source()` builds the configured router (local vocabularies, then OLS) once per process and returns the same one after that, together with its OLS client (`get_ontology_service()`), so the OLS cache and rate limiter apply to everything the process asks. It is called where an application is composed, and the router is passed from there:
+
+- the web interface: `create_app(term_source=...)` keeps it on `app.state.term_source`, and its routes and plugin routes use that;
+- the MCP server: `MCPContext.term_source`, which the ontology tools use;
+- the command line: each `metaseed ontology` command;
+- the library entry points a person calls without composing anything: `DatasetValidator(term_source=None)`, `validate_ontology_term`, `validate_cv_terms` and an entity helper's `validate()`.
+
+`check_term` and `check_entity_terms` take the source from their caller and look nothing up. A host with sources of its own builds a `TermRouter` and passes it to `create_app` or `MCPContext`:
+
+```python
+from metaseed.services.terms import TermRouter, get_term_source
+
+router = TermRouter(sources=[my_adapter, *get_term_source().sources])
+app = create_app(term_source=router)
 ```
 
-Registration is context-scoped, like the ontology service it composes, so a test or a request can install its own sources without touching global state.
+The router was once kept in a context variable. A web request runs in a copy of the server's context, so each request built a new router and a new OLS client, and the cache and rate limit never applied (#697). `tests/test_ui/test_the_term_sources_live_as_long_as_the_app.py` fails when a module outside the composers above calls `get_term_source()`.
 
 ## Searching by identifier
 
