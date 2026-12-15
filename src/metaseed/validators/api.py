@@ -10,7 +10,7 @@ from typing import Any, Self
 from pydantic import BaseModel
 
 from metaseed.utils import to_snake_case
-from metaseed.validators.base import ValidationCheck, ValidationError, has_value
+from metaseed.validators.base import Kind, ValidationCheck, ValidationError, has_value
 from metaseed.validators.engine import create_engine_for_entity
 
 logger = logging.getLogger(__name__)
@@ -63,11 +63,10 @@ def _pydantic_constraint_errors(
     errors: list[ValidationError] = []
     try:
         model_class = model_class or create_model_from_spec(entity_spec)
-        nested_field_names = {
-            f.name
-            for f in entity_spec.fields
-            if f.type.value in ("list", "entity") and f.items
-        }
+        # A list of plain values (``items: string``) is the record's own field
+        # and its constraints are checked here; only a field holding entities
+        # is left to the tree (#712).
+        nested_field_names = {f.name for f in entity_spec.fields if f.is_nested()}
         simple_data = {
             key: value
             for key, value in data.items()
@@ -75,15 +74,26 @@ def _pydantic_constraint_errors(
         }
         model_class(**simple_data)
     except PydanticValidationError as e:
+        lists = {f.name: f for f in entity_spec.fields if f.type.value == "list"}
         for err in e.errors():
             if err["type"] == "missing":
                 continue
+            kind = Kind.VALUE
+            listed = lists.get(str(err["loc"][0])) if err["loc"] else None
+            if listed is not None and err["type"] == "too_short":
+                # Fewer entries than the list needs is a list not finished,
+                # as the engine says of a list of records (#246); an empty
+                # required one is the required-field rule's to report (#712).
+                if listed.required and not data.get(listed.name):
+                    continue
+                kind = Kind.COMPLETENESS
             field_path = ".".join(str(loc) for loc in err["loc"])
             errors.append(
                 ValidationError(
                     field=field_path,
                     message=_pydantic_message(err, entity_type),
                     rule="constraint",
+                    kind=kind,
                 )
             )
     return errors
@@ -443,11 +453,7 @@ def validate_entity_with_report(  # noqa: C901 - complexity 18, split in #629
     fields_to_check = required_fields | optional_fields_with_values
 
     # Get nested field names (to exclude from Pydantic validation)
-    nested_field_names = {
-        f.name
-        for f in entity_spec.fields
-        if f.type.value in ("list", "entity") and f.items
-    }
+    nested_field_names = {f.name for f in entity_spec.fields if f.is_nested()}
 
     # 1. Pydantic validation - checks types, patterns, ranges, etc.
     try:

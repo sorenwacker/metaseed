@@ -104,3 +104,32 @@ def test_the_agent_does_not_check_constraints_itself() -> None:
     source = Path(core.__file__).read_text(encoding="utf-8")
     assert "constraints.enum" not in source
     assert "constraints.pattern" not in source
+
+
+def test_too_few_entries_in_a_plain_list_is_unfinished_not_wrong() -> None:
+    """As the engine says of a list of records: it does not block a draft (#246)."""
+    from metaseed.validators import validate_entity
+
+    keywords = [
+        (e.rule, e.kind.value)
+        for e in validate_entity(
+            {"keywords": []}, entity_type="Study", profile="rembi", version="1.5"
+        )
+        if e.field == "keywords"
+    ]
+    # Once, by the required-field rule: an empty list is a field not filled in.
+    assert keywords == [("required_fields", "completeness")], keywords
+
+
+def test_a_plain_list_is_checked_by_the_one_validator() -> None:
+    from metaseed import MetaseedClient
+
+    client = MetaseedClient.from_spec(_context_with(TAGS).profile)
+    client.create_entity(
+        "Investigation",
+        {"unique_id": "INV-1", "title": "T", "tags": ["a", "z"]},
+        skip_validation=True,
+    )
+
+    found = [i.kind for i in client.validate().issues if i.field.startswith("tags")]
+    assert found == ["value"], client.validate().issues

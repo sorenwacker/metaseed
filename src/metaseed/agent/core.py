@@ -9,13 +9,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Any, Self, cast
+from typing import Any, Self, cast
 
 import yaml
-from pydantic import BaseModel, StringConstraints, TypeAdapter, ValidationError
-from pydantic_core import SchemaError
+from pydantic import BaseModel
 
 from metaseed.agent.mapping import ColumnMapping, FieldMapping, suggest_mapping
 from metaseed.agent.parsers import ParsedContent, ParserRegistry
@@ -26,35 +24,6 @@ from metaseed.validators.engine import (
     ValidationEngine,
     create_engine_for_extracted_record,
 )
-
-
-@lru_cache(maxsize=512)
-def _pattern_matcher(pattern: str) -> TypeAdapter[str]:
-    """Cache a Pydantic string-pattern validator for a spec-supplied regex.
-
-    Pydantic's default engine is the Rust ``regex`` crate — linear-time and
-    ReDoS-immune — unlike Python's backtracking ``re``. Used so a malicious
-    spec pattern (e.g. ``^(a+)+$``) cannot stall the process.
-    """
-    return TypeAdapter(Annotated[str, StringConstraints(pattern=pattern)])
-
-
-def _pattern_matches(pattern: str, value: str) -> bool:
-    """Whether ``value`` matches ``pattern`` using the linear (Rust) engine.
-
-    A pattern that will not compile (e.g. Python-only lookbehind/backrefs, none
-    of which ship) is treated as unenforceable and passes, rather than crashing
-    or falsely rejecting — consistent with the Pydantic model path.
-    """
-    try:
-        adapter = _pattern_matcher(pattern)
-    except SchemaError:
-        return True
-    try:
-        adapter.validate_python(value)
-    except ValidationError:
-        return False
-    return True
 
 
 class TypeConverter:
@@ -202,6 +171,7 @@ class ExtractionContext:
         # One engine per entity, built on first use: validation runs per row and
         # the profile does not change for the life of the context.
         self._rule_engines: dict[str, ValidationEngine] = {}
+        self._constraint_models: dict[str, type[BaseModel]] = {}
 
     @classmethod
     def from_profile(
@@ -432,25 +402,20 @@ class ExtractionContext:
             List of validation issues. Empty if the instance passes.
         """
         entity_spec = self.get_entity_spec(entity_name)
-        errors: list[ValidationIssue] = []
 
         # Check required fields. A field present with a null value is as absent
-        # as a missing key, so treat both as a missing required field.
-        for field in entity_spec.fields:
-            if field.required and (field.name not in data or data[field.name] is None):
-                errors.append(
-                    ValidationIssue(
-                        field=field.name,
-                        message=f"Required field '{field.name}' is missing",
-                        # Not filled in yet, not wrong: must not block saving
-                        # what is already there.
-                        kind="completeness",
-                    )
-                )
-            elif field.name in data and data[field.name] is not None:
-                field_errors = self._validate_field(data[field.name], field)
-                errors.extend(field_errors)
-
+        # as a missing key, so treat both as a missing required field. Not
+        # filled in yet is not wrong: it must not block saving what is there.
+        errors = [
+            ValidationIssue(
+                field=field.name,
+                message=f"Required field '{field.name}' is missing",
+                kind="completeness",
+            )
+            for field in entity_spec.fields
+            if field.required and data.get(field.name) is None
+        ]
+        errors.extend(self._constraint_issues(data, entity_spec, entity_name))
         errors.extend(self._profile_rule_issues(data, entity_name))
 
         return errors
@@ -482,120 +447,40 @@ class ExtractionContext:
             for error in engine.validate(data)
         ]
 
-    def _validate_field(
-        self: Self, value: Any, field_spec: FieldSpec
+    def _constraint_issues(
+        self: Self, data: dict[str, Any], entity_spec: EntitySpec, entity_name: str
     ) -> list[ValidationIssue]:
-        """Validate a single field value."""
-        errors: list[ValidationIssue] = []
+        """The field constraints the record breaks, as every validation path finds them.
 
-        if field_spec.constraints:
-            constraints = field_spec.constraints
+        Type, enum, pattern, length, range and list size, through the entity's
+        Pydantic model (``validators.api._pydantic_constraint_errors``): a copy
+        of its own once read a list field's enum against the whole list (#712).
+        A field holding ``None`` is left to the required-field check above.
+        """
+        from metaseed.models.factory import create_model_from_spec
+        from metaseed.validators.api import _pydantic_constraint_errors
 
-            if constraints.enum and value not in constraints.enum:
-                errors.append(
-                    ValidationIssue(
-                        field=field_spec.name,
-                        message=f"Value must be one of: {constraints.enum}",
-                        value=value,
-                    )
-                )
-
-            if (
-                constraints.pattern
-                and isinstance(value, str)
-                and not _pattern_matches(constraints.pattern, value)
-            ):
-                errors.append(
-                    ValidationIssue(
-                        field=field_spec.name,
-                        message=f"Value does not match pattern: {constraints.pattern}",
-                        value=value,
-                    )
-                )
-
-            if (
-                constraints.min_length is not None
-                and isinstance(value, str)
-                and len(value) < constraints.min_length
-            ):
-                errors.append(
-                    ValidationIssue(
-                        field=field_spec.name,
-                        message=f"Value must be at least {constraints.min_length} characters",
-                        value=value,
-                    )
-                )
-
-            if (
-                constraints.max_length is not None
-                and isinstance(value, str)
-                and len(value) > constraints.max_length
-            ):
-                errors.append(
-                    ValidationIssue(
-                        field=field_spec.name,
-                        message=f"Value must be at most {constraints.max_length} characters",
-                        value=value,
-                    )
-                )
-
-            if (
-                constraints.minimum is not None
-                and isinstance(value, int | float)
-                and value < constraints.minimum
-            ):
-                errors.append(
-                    ValidationIssue(
-                        field=field_spec.name,
-                        message=f"Value must be at least {constraints.minimum}",
-                        value=value,
-                    )
-                )
-
-            if (
-                constraints.maximum is not None
-                and isinstance(value, int | float)
-                and value > constraints.maximum
-            ):
-                errors.append(
-                    ValidationIssue(
-                        field=field_spec.name,
-                        message=f"Value must be at most {constraints.maximum}",
-                        value=value,
-                    )
-                )
-
-            errors.extend(self._validate_cardinality(value, field_spec))
-
-        return errors
-
-    @staticmethod
-    def _validate_cardinality(
-        value: Any, field_spec: FieldSpec
-    ) -> list[ValidationIssue]:
-        """Enforce list min_items/max_items constraints for list values."""
-        constraints = field_spec.constraints
-        if constraints is None or not isinstance(value, list):
-            return []
-
-        errors: list[ValidationIssue] = []
-        if constraints.min_items is not None and len(value) < constraints.min_items:
-            errors.append(
+        model = self._constraint_models.get(entity_name)
+        if model is None:
+            model = create_model_from_spec(entity_spec)
+            self._constraint_models[entity_name] = model
+        present = {key: value for key, value in data.items() if value is not None}
+        issues = []
+        for error in _pydantic_constraint_errors(
+            present, entity_spec, entity_name, model
+        ):
+            # A list item's error names its index (``tags.1``); the record's
+            # issue is about the field.
+            name = error.field.split(".", 1)[0]
+            issues.append(
                 ValidationIssue(
-                    field=field_spec.name,
-                    message=f"Must have at least {constraints.min_items} item(s)",
-                    value=value,
+                    field=name,
+                    message=error.message,
+                    value=data.get(name),
+                    rule=error.rule,
                 )
             )
-        if constraints.max_items is not None and len(value) > constraints.max_items:
-            errors.append(
-                ValidationIssue(
-                    field=field_spec.name,
-                    message=f"Must have at most {constraints.max_items} item(s)",
-                    value=value,
-                )
-            )
-        return errors
+        return issues
 
     def export_yaml(self: Self, entity_name: str | None = None) -> str:
         """Export extracted entities to YAML.
