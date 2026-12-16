@@ -14,6 +14,7 @@ from starlette.requests import Request
 
 from metaseed.forms import row_values
 from metaseed.specs.loader import SpecLoader, SpecLoadError
+from metaseed.specs.schema import applies_to_entity
 from metaseed.validators.api import EntityChecks
 from metaseed.validators.tree import walk_records
 
@@ -136,7 +137,7 @@ def _get_validation_rules_for_entity(
                     description=rule_spec.description or "Custom validation rule",
                 )
                 for rule_spec in profile_spec.validation_rules
-                if _rule_applies_to_entity(rule_spec.applies_to, entity_type)
+                if applies_to_entity(rule_spec.applies_to, entity_type)
             )
     except FileNotFoundError:
         logger.debug("Profile spec not found: %s v%s", profile, version)
@@ -144,24 +145,6 @@ def _get_validation_rules_for_entity(
         logger.debug("Failed to load profile spec: %s", profile, exc_info=True)
 
     return rules
-
-
-def _rule_applies_to_entity(applies_to: str | list[str], entity_type: str) -> bool:
-    """Check if a validation rule applies to an entity type.
-
-    Args:
-        applies_to: Rule's applies_to value ("all", entity name, or list).
-        entity_type: Entity type to check.
-
-    Returns:
-        True if the rule applies to this entity.
-    """
-    entity_lower = entity_type.lower()
-    if applies_to == "all":
-        return True
-    if isinstance(applies_to, list):
-        return any(e.lower() == entity_lower for e in applies_to)
-    return applies_to.lower() == entity_lower
 
 
 def _validate_entity_deep(

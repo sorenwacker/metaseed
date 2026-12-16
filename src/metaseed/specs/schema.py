@@ -428,6 +428,37 @@ def applies_to_entity(applies_to: list[str] | str, entity: str) -> bool:
     return any(comparable_entity_name(name) == wanted for name in names)
 
 
+def rename_in_applies_to(
+    applies_to: list[str] | str, entity: str, new_name: str | None
+) -> list[str] | str:
+    """``applies_to`` with ``entity`` renamed, or left out when ``new_name`` is None.
+
+    Names are matched as :func:`applies_to_entity` matches them, so a rule that
+    spells the entity another way follows a rename or a delete too. ``"all"``
+    is returned unchanged.
+
+    Args:
+        applies_to: A rule's ``applies_to``.
+        entity: The entity renamed or deleted.
+        new_name: Its new name; ``None`` when it was deleted.
+
+    Returns:
+        The new ``applies_to``; an empty list when the rule named only
+        ``entity`` and ``entity`` was deleted.
+    """
+    if applies_to == "all":
+        return applies_to
+    wanted = comparable_entity_name(entity)
+    names = [applies_to] if isinstance(applies_to, str) else applies_to
+    renamed = [
+        name if comparable_entity_name(name) != wanted else new_name for name in names
+    ]
+    kept = [name for name in renamed if name is not None]
+    if isinstance(applies_to, str) and kept:
+        return kept[0]
+    return kept
+
+
 def identifying_field(fields: Sequence[FieldSpec]) -> FieldSpec | None:
     """The field an entity is keyed by, declared or inferred.
 

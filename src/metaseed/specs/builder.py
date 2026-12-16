@@ -32,6 +32,7 @@ from metaseed.specs.schema import (
     ProfileSpec,
     SeekEntityConfig,
     ValidationRuleSpec,
+    rename_in_applies_to,
 )
 from metaseed.specs.spec_yaml import load_spec_yaml
 from metaseed.specs.versioning import check_profile_version
@@ -466,10 +467,8 @@ class SpecBuilder:
 
         kept: list[ValidationRuleSpec] = []
         for rule in self._spec.validation_rules:
-            applies_to = rule.applies_to
-            if isinstance(applies_to, list) and name in applies_to:
-                applies_to = [e for e in applies_to if e != name]
-            if applies_to in (name, []):
+            applies_to = rename_in_applies_to(rule.applies_to, name, None)
+            if applies_to == []:
                 continue
             rule.applies_to = applies_to
             if names_it(rule.reference):
@@ -876,12 +875,7 @@ class SpecBuilder:
                     field.parent_ref = f"{new_name}.{field.parent_ref.split('.', 1)[1]}"
 
         for rule in self._spec.validation_rules:
-            if isinstance(rule.applies_to, list):
-                rule.applies_to = [
-                    new_name if name == old_name else name for name in rule.applies_to
-                ]
-            elif rule.applies_to == old_name:
-                rule.applies_to = new_name
+            rule.applies_to = rename_in_applies_to(rule.applies_to, old_name, new_name)
             if rule.reference and rule.reference.startswith(f"{old_name}."):
                 rule.reference = f"{new_name}.{rule.reference.split('.', 1)[1]}"
 
