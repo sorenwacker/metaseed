@@ -12,9 +12,10 @@ import json
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from itertools import chain, count
 from typing import Any, Protocol
 
-from metaseed.repositories.dataset_repository import DatasetData
+from metaseed.repositories.dataset_repository import DatasetData, dataset_name_from
 
 # Suffix a pulled dataset gets when a differing local one holds its name.
 PULLED_BESIDE_SUFFIX = "-hub"
@@ -277,46 +278,50 @@ class PullTarget:
     """Where a pulled dataset lands."""
 
     kind: str
-    """``new`` (no local dataset of that name), ``identical`` (nothing to
-    write), or ``beside`` (saved under the ``-hub`` name)."""
+    """``new`` (under the record's name), ``identical`` (a local dataset
+    already holds it: nothing to write), or ``beside`` (under a ``-hub`` name,
+    next to a differing dataset)."""
     name: str
 
 
-def dataset_pull_target(record: HubRecord, local: DatasetData | None) -> PullTarget:
-    """Decide where ``record`` is saved, given the local dataset of its name."""
-    if local is None:
-        return PullTarget("new", record.name)
-    mine = sorted(_canonical(e) for e in local.entities)
-    theirs = sorted(_canonical(e) for e in record.entities)
-    if mine == theirs and (local.profile, local.version) == (
-        record.profile,
-        record.version,
-    ):
-        return PullTarget("identical", record.name)
-    return PullTarget("beside", f"{record.name}{PULLED_BESIDE_SUFFIX}")
+def dataset_pull_target(record: HubRecord, store: Any) -> PullTarget:
+    """Decide the name ``record`` is saved under in ``store``.
 
-
-def local_counterpart(store: Any, name: str) -> DatasetData | None:
-    """The local dataset a hub record would meet, if there can be one.
-
-    A hub name need not be a name this store can hold -- it may carry a space
-    or a separator -- and asking the store about one of those raises rather
-    than answering (deliberately: that check is what stops a crafted name
-    escaping the datasets directory). A listing compares many names, so it
-    asks here: an impossible name simply has no local counterpart.
+    A pull never writes over a dataset it did not come from. The record's own
+    name comes first -- made into one the store can hold when it is not, since
+    a hub name may carry a space or a slash -- then ``<name>-hub``,
+    ``<name>-hub-2`` and on. The first of these no dataset has is where a
+    pull lands; one holding the record's content already is where it is.
 
     Args:
-        store: The dataset repository.
-        name: The hub record's name.
+        record: The hub dataset to pull.
+        store: The local dataset repository.
 
     Returns:
-        The stored dataset of that name, or None when there is none -- or when
-        the name is not one this store could ever hold.
+        ``new`` under the record's name, ``beside`` under a ``-hub`` name, or
+        ``identical`` with the name of the dataset that already holds it.
     """
-    if store.validate_name(name):
-        return None
-    loaded: DatasetData | None = store.load(name) if store.exists(name) else None
-    return loaded
+    base = record.name
+    if store.validate_name(base):
+        base = dataset_name_from(base, fallback="hub-dataset")
+    beside = f"{base}{PULLED_BESIDE_SUFFIX}"
+    candidates = chain([base, beside], (f"{beside}-{n}" for n in count(2)))
+    name = next(
+        c for c in candidates if not store.exists(c) or _holds(store.load(c), record)
+    )
+    if store.exists(name):
+        return PullTarget("identical", name)
+    return PullTarget("new" if name == base else "beside", name)
+
+
+def _holds(local: DatasetData, record: HubRecord) -> bool:
+    """Whether ``local`` is ``record``: the same entities, profile and version."""
+    mine = sorted(_canonical(e) for e in local.entities)
+    theirs = sorted(_canonical(e) for e in record.entities)
+    return mine == theirs and (local.profile, local.version) == (
+        record.profile,
+        record.version,
+    )
 
 
 def list_hub_datasets(hub: HubApi) -> list[HubRecord]:

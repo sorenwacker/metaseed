@@ -148,7 +148,6 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         from metaseed.hub.sync import (
             dataset_pull_target,
             list_hub_datasets,
-            local_counterpart,
         )
 
         hub, error = _hub(request)
@@ -162,9 +161,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         rows = [
             (
                 record,
-                dataset_pull_target(
-                    record, local_counterpart(manager.repository, record.name)
-                ),
+                dataset_pull_target(record, manager.repository),
             )
             for record in records
         ]
@@ -180,7 +177,6 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         from metaseed.hub.sync import (
             HubRecord,
             dataset_pull_target,
-            local_counterpart,
             provenance,
         )
 
@@ -192,9 +188,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
             record = HubRecord.from_row(hub.get_dataset(dataset_id))
         except Exception as exc:
             return _status(request, error=_failure(exc, hub))
-        target = dataset_pull_target(
-            record, local_counterpart(manager.repository, record.name)
-        )
+        target = dataset_pull_target(record, manager.repository)
         if target.kind == "identical":
             return _status(
                 request, ok=True, message=f"{record.name!r} is already here, unchanged."
