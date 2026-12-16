@@ -18,7 +18,7 @@ except ProfileNotFoundError as e:
 | Exception | When raised |
 |-----------|-------------|
 | `ProfileNotFoundError` | Profile or version does not exist; names the extra to install where an uninstalled distribution publishes it. Also a `ValueError`. |
-| `InvalidSpecError` | A specification cannot be parsed or is inconsistent |
+| `InvalidSpecError` | A specification cannot be parsed or is inconsistent: one given to `from_spec` or `from_yaml`, or an installed profile the loader refuses; the message is the loader's reason |
 | `EntityNotFoundError` | Entity ID not found in the store |
 | `EntityTypeNotFoundError` | Entity type not in the profile schema |
 | `ParentFieldError` | No single field of the parent holds a child of the given type: the named one does not, or several do. Also a `ValueError`. |
@@ -30,9 +30,11 @@ Modules below the API raise their own exceptions and the API layer translates th
 
 | Exception | Module | When raised |
 |-----------|--------|-------------|
-| `SpecLoadError` | `specs/loader.py` | Loading or parsing a YAML specification |
+| `SpecLoadError` | `specs/loader.py` | A profile cannot be loaded. Its subclass `ProfileMissingError` means the profile, or that version of it, is not there; any other `SpecLoadError` means it is there and cannot be read (not valid YAML or LinkML, refused by the profile schema or its rules, or stored in both formats). `MetaseedClient` raises `ProfileNotFoundError` for the first and `InvalidSpecError` for the second, so an invalid profile is not reported as a missing one |
 | `SeekApiError` | `seek/client.py` | A SEEK instance answers with an error status. Carries `status_code`, `detail` (what SEEK said was wrong: the JSON:API `errors`, or for a refused form such as `/isa_assays` the messages of the page's `error_explanation` list) and `request_body` (what was sent, at most 4000 characters) |
 | `OntologyServiceError` | `services/ontology.py` | An ontology lookup fails |
+
+Saving a specification over a stored version (`save_spec`) compares the two first. When the stored file does not load, there is nothing to compare: `save_spec` raises `StoredVersionUnreadableError`, a `ValueError` like every other refusal of a save, naming the reason, and writes nothing. The stored version is repaired through the Spec Builder's **Repair**, or the draft saved as another version.
 
 ## Adding an exception
 

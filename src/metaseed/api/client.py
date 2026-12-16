@@ -101,14 +101,20 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
 
         Raises:
             ProfileNotFoundError: If profile or version not found.
+            InvalidSpecError: If the profile is there but cannot be read; the
+                message is the loader's reason (#758).
         """
         from metaseed.engine import EntityGraph
-        from metaseed.specs.loader import SpecLoadError
+        from metaseed.specs.loader import ProfileMissingError, SpecLoadError
 
         try:
             self._graph = EntityGraph(profile, version)
-        except (SpecLoadError, ValueError) as e:
+        except ProfileNotFoundError:
+            raise
+        except ProfileMissingError as e:
             raise ProfileNotFoundError(profile, version) from e
+        except (SpecLoadError, ValueError) as e:
+            raise InvalidSpecError(str(e)) from e
 
     @classmethod
     def from_spec(cls, spec: dict[str, Any] | ProfileSpec) -> MetaseedClient:

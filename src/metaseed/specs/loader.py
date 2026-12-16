@@ -61,7 +61,16 @@ _PROFILE_CACHE: dict[tuple[str, int, int], ProfileSpec] = {}
 
 
 class SpecLoadError(Exception):
-    """Raised when a specification file cannot be loaded or parsed."""
+    """A profile cannot be loaded: it is not there, or cannot be read.
+
+    :class:`ProfileMissingError` is the first; any other is the second (not valid
+    YAML or LinkML, refused by the schema or the rule checks, stored in both
+    formats), and its message is the reason (#758).
+    """
+
+
+class ProfileMissingError(SpecLoadError):
+    """The profile, or that version of it, is not there."""
 
 
 def _not_found(message: str, profile: str) -> str:
@@ -227,8 +236,6 @@ def profile_file_in(version_dir: Path) -> Path | None:
 
 def _profile_from_linkml(data: dict[str, Any], profile_path: Path) -> ProfileSpec:
     """The ProfileSpec a LinkML profile file describes."""
-    import json
-
     from metaseed.specs.linkml import from_linkml
 
     try:
@@ -237,7 +244,9 @@ def _profile_from_linkml(data: dict[str, Any], profile_path: Path) -> ProfileSpe
         raise SpecLoadError(
             f"Invalid profile {profile_path}: {e.errors()[0]['msg']}"
         ) from e
-    except (KeyError, ValueError, TypeError, json.JSONDecodeError) as e:
+    except (AttributeError, KeyError, ValueError, TypeError) as e:
+        # A wrong-shaped schema (``classes`` a list) fails inside the reader as
+        # an AttributeError; it is as much a malformed file as the rest (#758).
         raise SpecLoadError(f"Invalid LinkML profile {profile_path}: {e}") from e
 
 
@@ -597,7 +606,7 @@ class SpecLoader:
         profile_name = profile or self._default_profile
         loaded = self._load_profile_following_renames(version, profile)
         if loaded is None:
-            raise SpecLoadError(
+            raise ProfileMissingError(
                 _not_found(
                     f"Profile not found: {profile_name} version {version}", profile_name
                 )
@@ -634,7 +643,7 @@ class SpecLoader:
                     f"Entity not found: {entity} ({profile_name} v{version})"
                 ) from None
 
-        raise SpecLoadError(
+        raise ProfileMissingError(
             _not_found(f"Profile not found: {profile_name} v{version}", profile_name)
         )
 
@@ -664,7 +673,7 @@ class SpecLoader:
         if loaded_profile is not None:
             return loaded_profile.list_entities()
 
-        raise SpecLoadError(f"Version not found: {profile_name} v{version}")
+        raise ProfileMissingError(f"Version not found: {profile_name} v{version}")
 
     def list_versions(self: Self, profile: str | None = None) -> list[str]:
         """List available versions for a profile.
