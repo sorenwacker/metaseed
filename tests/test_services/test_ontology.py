@@ -221,6 +221,8 @@ class TestOntologyService:
         captured: dict[str, str] = {}
 
         class _FakeResponse:
+            status_code = 200
+
             def raise_for_status(self) -> None:
                 return None
 
@@ -241,7 +243,7 @@ class TestOntologyService:
             def __exit__(self, *args) -> None:
                 return None
 
-            def get(self, url: str):
+            def get(self, url: str, params=None):
                 captured["url"] = url
                 return _FakeResponse()
 
@@ -272,7 +274,7 @@ class TestOntologyService:
             def __exit__(self, *args) -> None:
                 return None
 
-            def get(self, url: str):
+            def get(self, url: str, params=None):
                 raise httpx.ConnectError("boom")
 
         monkeypatch.setattr(ontology_module.httpx, "Client", _FailingClient)

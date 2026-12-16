@@ -34,12 +34,16 @@ def server_env(data_dir: Path) -> dict[str, str]:
     """The calling environment with every metaseed data location in ``data_dir``.
 
     Set here rather than inherited, so the server's data does not depend on
-    which fixtures ran before it.
+    which fixtures ran before it. OLS is a local port nothing listens on unless
+    the test names a source itself: every lookup fails at once and is reported
+    as not checked, instead of waiting on the public service (#773).
     """
     return {
         **os.environ,
         "XDG_DATA_HOME": str(data_dir),
         "METASEED_DATASETS_DIR": str(data_dir / "datasets"),
+        "METASEED_OLS_BASE_URL": os.environ.get("METASEED_OLS_BASE_URL")
+        or f"http://127.0.0.1:{free_port()}/ols4/api",
     }
 
 

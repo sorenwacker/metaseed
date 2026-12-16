@@ -35,6 +35,10 @@ A term is written as a CURIE (`PO:0009005`), an underscored id (`NCBITaxon_3702`
 
 An adapter is not required to live in metaseed. Anything with those methods can be one of a router's sources — an AgroPortal client, a SEEK instance's vocabularies, a lab's internal service.
 
+### When OLS does not answer
+
+Every request `OntologyService` makes goes through one method, `_get`: the rate limit, the request and the outage window live there. When a request cannot be made (a refused connection, a timeout, a dropped read) or OLS answers with a server error, the service stops asking for `OUTAGE_SECONDS` (60): every lookup in that window raises at once, without a request and without taking a place in the rate limit, so it is reported as *not checked*. Before #773 each lookup asked again. Validate on a dataset naming 30 terms sent 30 failing requests on every click, past 60 in a minute the rate limiter held every lookup in the process (the term picker's too), and against a slow OLS each term waited up to 30 seconds. The first request after the window asks again.
+
 ## The router
 
 `metaseed.services.terms.get_term_source()` returns the `TermRouter` the application asks. Its rule:
