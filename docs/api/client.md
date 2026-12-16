@@ -85,6 +85,12 @@ child = client.create_entity("Study", {
 }, parent_id=entity.id)
 ```
 
+`parent_id` must be the id of an entity in the dataset: an unknown one raises `EntityNotFoundError` and creates nothing. An entity under no parent the dataset holds is reached by neither `validate()` nor a save, which both start at the roots, so it would otherwise vanish on the next save while the call reported success. When the parent holds the child's type in several fields, name the one with `parent_field`; without it `create_entity` raises `ParentFieldError`, which names the fields (see [Containment](#containment-where-a-child-goes)):
+
+```python
+client.create_entity("Agent", {"name": "Publisher"}, parent_id=catalog.id, parent_field="publisher")
+```
+
 ### Permissive Mode (skip_validation)
 
 For progressive editing where users fill in fields over multiple sessions:
