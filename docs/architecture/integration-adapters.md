@@ -41,6 +41,8 @@ command runs every `validate` action registered for the chosen profile after
 the entity validation, so a check like PRIDE's submission.px rules is
 reachable from the command line rather than only as a library call.
 
+An `export` action has the shape `fn(client: MetaseedClient) -> dict[str, str | bytes]`, file name to content. An export that renders a catalogue card (DCAT) also names the keyword parameters `catalog_metadata` (the dataset's stored `CatalogMetadata`: title, publisher and the rest set on the DCAT page or by `metaseed dcat set`) and `identifier` (the dataset's name). Every host runs an export through `metaseed.adapters.run_export(action, client, catalog_metadata=..., identifier=...)`, which passes the context the function names and raises `EmptyExportError` when it produced no file (an empty dataset, or one without the structure the format needs). The web UI answers that with 400 and the CLI `dataset export` with exit code 2, writing nothing; the CLI once called the function with the client alone, so its DCAT card lacked the stored title and publisher, and it reported an empty export as written (#762).
+
 | Action | Kind | Profile | Takes |
 |--------|------|---------|-------|
 | `ena-import` | import | `ena` | ENA accession |
