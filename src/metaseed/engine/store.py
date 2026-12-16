@@ -13,7 +13,11 @@ from typing import TYPE_CHECKING, Any, Self
 
 from pydantic import BaseModel
 
-from metaseed.engine.flat_format import FlatFormatReader, generate_node_id
+from metaseed.engine.flat_format import (
+    FlatFormatReader,
+    generate_node_id,
+    reference_value,
+)
 from metaseed.engine.linking import link_child, unlink_child
 from metaseed.engine.node import IDENTIFIER_FIELDS, EntityNode
 
@@ -598,24 +602,12 @@ class EntityStore(FlatFormatReader):
                 data["_parent_field"] = node.parent_field
             entities.append(data)
 
-            # The identifier value children reference. Consult the entity's own
-            # declared identifier field: hardcoding unique_id and alias produced
-            # no parent link at all for the seven profiles keyed on anything
-            # else, so their hierarchy flattened on every reload.
-            node_unique_id = data.get("unique_id") or data.get("alias")
-            if not node_unique_id:
-                try:
-                    id_field = self._get_helper(node.entity_type).identifier_field
-                except (KeyError, AttributeError):
-                    id_field = None
-                if id_field:
-                    candidate = data.get(id_field)
-                    # Only a scalar can serve as a reference value: an
-                    # identifier field may itself be entity-typed (e.g. isa
-                    # ProtocolParameter.parameter_name), and a dict is neither
-                    # hashable nor meaningful as a parent reference.
-                    if isinstance(candidate, (str, int, float, bool)):
-                        node_unique_id = str(candidate)
+            # The value children name this node by: its identifier (#738).
+            try:
+                helper = self._get_helper(node.entity_type)
+            except (KeyError, AttributeError):
+                helper = None
+            node_unique_id = reference_value(helper, data)
 
             for child in node.children:
                 serialize_node(child, node_unique_id, node.id)
