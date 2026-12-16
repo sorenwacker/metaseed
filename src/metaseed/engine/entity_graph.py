@@ -430,12 +430,17 @@ class EntityGraph:
                 continue
             data = node.instance.model_dump()
             embedded = loader.embedded_children(data, node.entity_type)
-            stored_in = {child.parent_field for child in node.children}
-            stored_types = {child.entity_type for child in node.children}
+            # A stored child counts for the field it records; one recording
+            # none (a file older than ``_parent_field``) may sit in any field
+            # of its type, so it counts for each (#742).
+            stored_in = {c.parent_field for c in node.children if c.parent_field}
+            unplaced_types = {
+                c.entity_type for c in node.children if not c.parent_field
+            }
             new = [
                 (child_type, data, field)
                 for child_type, data, field in embedded
-                if field not in stored_in and child_type not in stored_types
+                if field not in stored_in and child_type not in unplaced_types
             ]
             if not new:
                 continue
