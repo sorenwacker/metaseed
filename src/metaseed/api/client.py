@@ -390,10 +390,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         if node is None:
             raise EntityNotFoundError(entity_id)
 
-        helper = self._graph.get_helper(node.entity_type)
-        if helper and node.instance:
-            return helper.get_label(node.instance)
-        return node.label
+        return self._graph.entity_label(node)
 
     # ========================================================================
     # Schema Introspection

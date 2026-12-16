@@ -291,10 +291,14 @@ Validate every entity of a dataset against its profile.
 
 ### `metaseed dataset validate-links`
 
-Report entities that are not linked to a parent or a reference.
+Report a dataset's links: entities not placed, and links left unset.
 
-The same check the ``validate_relationships`` MCP tool reports: an entity
-the profile expects to hang off another, standing on its own.
+`unplaced` lists entities at the top of the dataset whose type the
+profile places under a parent; any of them fails the command. `warnings`
+lists links the profile makes possible and the dataset leaves unset (an
+empty list of references, an entity nothing refers to, a container with
+no child); they are advice. The MCP tool `validate_relationships` prints
+the same report.
 
 | Argument or option | Description |
 |---|---|

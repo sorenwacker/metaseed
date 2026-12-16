@@ -352,6 +352,20 @@ class EntityGraph:
         """
         return self._store.get_roots()
 
+    def entity_label(self: Self, node: EntityNode) -> str:
+        """How every surface names ``node``: its type's label field, else a fallback.
+
+        Args:
+            node: A node of this graph.
+
+        Returns:
+            The display label.
+        """
+        helper = self.get_helper(node.entity_type)
+        if helper and node.instance:
+            return helper.get_label(node.instance)
+        return node.label
+
     def list_entities(self: Self, entity_type: str | None = None) -> list[EntityNode]:
         """List all stored entities, optionally filtered by type.
 
