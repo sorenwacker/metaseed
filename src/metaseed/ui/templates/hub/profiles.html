@@ -77,7 +77,7 @@
         <tr data-testid="hub-remote-profile-{{ spec.name }}-{{ spec.version }}">
             <td>{{ spec.name }} {{ spec.version }}{% if spec.description %} — {{ spec.description }}{% endif %}</td>
             <td>{{ 'your draft' if spec.visibility == 'draft' else ('published by you' if spec.mine else 'published') }}</td>
-            <td>{{ {'new': 'not here', 'identical': 'identical', 'differs': 'different content'}[target.kind] }}</td>
+            <td>{{ {'new': 'not here', 'identical': 'identical', 'differs': 'different content', 'unusable': 'name not usable here'}[target.kind] }}</td>
             <td>
                 {% if target.kind == 'new' %}
                 <button class="btn btn-secondary btn-sm"

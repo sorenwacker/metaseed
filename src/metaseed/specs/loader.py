@@ -183,6 +183,24 @@ def _inside(base: Path, *parts: str) -> Path | None:
     return candidate
 
 
+def profile_dir(base: Path, name: str, version: str) -> Path | None:
+    """The version directory of profile ``name`` ``version`` under ``base``.
+
+    ``None`` when the name or version would lead out of ``base`` (``..``, a
+    separator, a symlink): every caller that reads or writes a user's profile
+    by name goes through here, or through the loader that does.
+
+    Args:
+        base: A specs directory.
+        name: The profile name.
+        version: The profile version.
+
+    Returns:
+        The directory, which need not exist, or None.
+    """
+    return _inside(base, name, version)
+
+
 def has_profile_file(version_dir: Path) -> bool:
     """Whether ``version_dir`` holds a profile in either format."""
     return version_dir.is_dir() and any(
