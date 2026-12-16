@@ -289,6 +289,10 @@ for warning in result.warnings:
     print(f"{warning.entity_name}.{warning.field_name}: {warning.message}")
 ```
 
+`compare` and `merge` read the profiles through the filesystem `SpecLoader` unless a `loader` is passed: `merge(profiles=..., loader=my_loader)` merges the profiles that loader serves, as `compare(profiles, loader=my_loader)` compares them (#783).
+
+The merged profile's `spec_version` (its format version) is the highest of its sources', compared as numbers, so `0.10` is above `0.9`.
+
 ### Merge Strategies
 
 | Strategy | Behavior |
@@ -299,7 +303,7 @@ for warning in result.warnings:
 | `least_restrictive` | `required=False` wins, looser constraints |
 | `prefer_<profile>` | Always prefer specific profile (e.g., `prefer_miappe/1.1`). The profile is written `name/version` and must be one of the profiles merged; otherwise the merge is refused and the message names them (#779). |
 
-The strategy chooses the definition of every field present in more than one profile, including a field absent from the base (added) or from some later profile (removed). A field present in one profile only is taken from that profile.
+The strategy chooses the definition of every field present in more than one profile, including a field absent from the base (added) or from some later profile (removed). A field present in one profile only is taken from that profile. A strategy refuses a field by raising `ValueError` from `resolve_field`; a refused field is left out of the merged profile and listed in `unresolved_conflicts`, whether it conflicts, is identical, or is present in one profile only (#783).
 
 An entity designates at most one `is_identifier` field and one `is_label` field. When the merged profiles mark different fields, the marker stays on the first marked field in the merged entity and is removed from the others, and a warning names the field that lost it.
 
@@ -312,7 +316,8 @@ Contains the merged profile and metadata:
 - `strategy_used`: Name of the merge strategy applied
 - `resolutions_applied`: List of conflict resolutions
 - `warnings`: List of warnings generated
-- `has_unresolved_conflicts`: Whether conflicts remain
+- `unresolved_conflicts`: The fields the strategy refused, left out of the merged profile
+- `has_unresolved_conflicts`: Whether any remain
 
 ### ConflictResolution
 
