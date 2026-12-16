@@ -782,8 +782,8 @@ class TestMCPIntegration:
     def test_create_entity_auto_detects_parent_from_reference(self):
         """A child with a reference value but no parent_id links to the parent.
 
-        Exercises _find_parent_from_references / _auto_fill_reference_fields,
-        which resolve the parent from the facade's reference_fields map.
+        The repository finds the parent by the store's lookup
+        (``parent_from_references``, #736).
         """
         from metaseed.agent.mcp.server import set_mcp_state
         from metaseed.ui.state import AppState

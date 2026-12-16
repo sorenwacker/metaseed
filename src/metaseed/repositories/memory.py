@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Self
 
+from metaseed.engine.linking import UnknownParentError
 from metaseed.repositories.base import (
     EntityData,
     EntityRepository,
@@ -17,8 +18,6 @@ from metaseed.repositories.base import (
     EntityTreeState,
 )
 from metaseed.repositories.helpers import (
-    find_parent_ref_field,
-    get_identifier_from_instance,
     normalize_reference_fields,
     update_parent_reference,
 )
@@ -93,16 +92,19 @@ class MemoryEntityRepository(EntityRepository):
         # where the parent was mis-cased, mis-linked them without an error.
         entity_type = helper.name
 
-        # Auto-detect parent from reference fields if not explicitly provided
-        if not parent_id:
-            parent_id = self._find_parent_from_references(helper, data)
+        # Normalize reference fields (convert embedded objects to IDs)
+        data = normalize_reference_fields(data, helper, facade)
 
-        # Validate parent
+        # The store's lookup, asked before creating: the containment check
+        # below needs the parent (#736).
+        if not parent_id:
+            parent_id = facade.parent_from_references(entity_type, data)
+
         parent = None
         if parent_id:
-            if parent_id not in self._state.nodes_by_id:
-                raise ValueError(f"Parent entity not found: {parent_id}")
-            parent = self._state.nodes_by_id[parent_id]
+            parent = self._state.nodes_by_id.get(parent_id)
+            if parent is None:
+                raise UnknownParentError(parent_id)
 
             # Validate parent-child relationship
             parent_helper = facade.get_helper(parent.entity_type)
@@ -114,21 +116,10 @@ class MemoryEntityRepository(EntityRepository):
                         f"Valid child types: {valid_child_types or 'none'}"
                     )
 
-            # Auto-fill child's reference to parent
-            ref_field = find_parent_ref_field(helper, parent.entity_type)
-            if ref_field and ref_field not in data and parent_helper:
-                parent_identifier = get_identifier_from_instance(
-                    parent.instance, parent_helper
-                )
-                if parent_identifier:
-                    data[ref_field] = parent_identifier
-
-        # Normalize reference fields (convert embedded objects to IDs)
-        data = normalize_reference_fields(data, helper, facade)
-
         instance = helper.create(**data)
-        # The store chooses the parent field and rejects an ambiguous one
-        # (ADR 006); the child is then named in the field it recorded.
+        # The store fills the child's reference to the parent, chooses the
+        # parent field and rejects an ambiguous one (ADR 006); the child is
+        # then named in the field it recorded.
         node = self._state.add_node(
             entity_type, instance, parent_id=parent_id, parent_field=parent_field
         )
@@ -225,31 +216,6 @@ class MemoryEntityRepository(EntityRepository):
             if include_children
             else [],
         )
-
-    def _find_parent_from_references(
-        self: Self,
-        helper: Any,
-        data: dict[str, Any],
-    ) -> str | None:
-        """Auto-detect parent from reference fields in data.
-
-        Looks at the entity's reference fields and finds matching parent entities.
-        """
-        for field_name, (target_type, target_field) in helper.reference_fields.items():
-            ref_value = data.get(field_name)
-            if not ref_value:
-                continue
-
-            # Search for entity with matching identifier
-            for node in self._state.nodes_by_id.values():
-                if node.entity_type != target_type:
-                    continue
-
-                node_data = node.instance.model_dump() if node.instance else {}
-                if node_data.get(target_field) == ref_value:
-                    return node.id
-
-        return None
 
     def _update_parent_ref(
         self: Self,

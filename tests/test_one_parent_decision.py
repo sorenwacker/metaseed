@@ -122,7 +122,9 @@ def resolutions(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             id="the memory repository",
         ),
         pytest.param(
-            lambda state, data: _mcp_create(state, "Sample", data)["parent_id"],
+            lambda state, data: (
+                state.nodes_by_id[_mcp_create(state, "Sample", data)["id"]].parent_id
+            ),
             id="the MCP create_entity tool",
         ),
     ],

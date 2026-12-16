@@ -75,24 +75,29 @@ def test_a_bug_reading_the_specification_for_an_export_is_raised() -> None:
         _load_spec(object())
 
 
-def test_a_failure_finding_the_parent_is_raised_not_read_as_no_parent() -> None:
-    """The entity was created without its parent when detection failed."""
-    from metaseed.agent.mcp.tools.entities import _find_parent_from_references
+def test_a_failure_finding_the_parent_is_raised_not_read_as_no_parent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The entity was created without its parent when detection failed (#620).
+
+    The MCP tool's own lookup swallowed the failure; the one lookup left, the
+    store's (#736), must not.
+    """
     from metaseed.ui.state import AppState
 
-    class BrokenService:
-        def list_entities(self, _entity_type: str) -> dict[str, Any]:
-            raise RuntimeError("a bug")
-
     state = AppState(profile="miappe", version="1.2")
-    helper = state.get_or_create_facade().get_helper("ObservationUnit")
+    facade = state.get_or_create_facade()
+    helper = facade.get_helper("ObservationUnit")
     reference = next(iter(helper.reference_fields), None)
     assert reference, "ObservationUnit should reference another entity"
 
+    def broken(entity_type: str) -> None:
+        raise RuntimeError("a bug")
+
+    # The store's helper getter is injected, so it is replaced on the instance.
+    monkeypatch.setattr(facade._store, "_get_helper", broken)
     with pytest.raises(RuntimeError):
-        _find_parent_from_references(
-            state, "ObservationUnit", {reference: "test-ref"}, BrokenService()
-        )
+        facade.parent_from_references("ObservationUnit", {reference: "test-ref"})
 
 
 class _FailingSource:
