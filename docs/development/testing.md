@@ -169,6 +169,8 @@ def server(tmp_path_factory):
 
 The server writes its output to `server.log` in that data directory, not to a pipe: a pipe nobody reads fills up, the server then blocks on its next log line, and at shutdown it blocks again, so the run never ended (#658). If the server does not start, the error carries the log. At the end of the module the server is stopped, and killed if it has not exited within ten seconds.
 
+The server does not reach the public OLS4 service: `server_env` points `METASEED_OLS_BASE_URL` at a local port nothing listens on, so every term lookup fails at once and is reported as not checked. With the public service, a Validate call on an example with ontology terms waited 30 seconds per slow OLS4 request and outlasted the browser's script timeout, so browser tests failed whenever OLS4 was slow (#773). A test that needs a source sets `METASEED_OLS_BASE_URL` itself, and a test that needs the public service is marked `network`.
+
 A test that edits existing data writes that data into its own data directory first, from a fixture in the repository; it never loads a dataset it expects to find on the machine.
 
 #### Test ID Convention
