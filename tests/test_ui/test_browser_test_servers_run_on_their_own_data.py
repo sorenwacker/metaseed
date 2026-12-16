@@ -138,3 +138,32 @@ def test_the_scan_sees_a_server_started_by_hand(tmp_path: Path) -> None:
         'subprocess.Popen(["uv", "run", "uvicorn", "metaseed.ui.app:app"])\n'
     )
     assert _starts_the_interface(planted)
+
+
+def test_the_server_does_not_ask_the_public_ontology_service(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A browser test's term lookups fail at once instead of waiting on OLS4 (#773).
+
+    With the public service, Validate on an example with ontology terms waited
+    30 seconds per slow request and outlasted the browser's script timeout.
+    """
+    monkeypatch.delenv("METASEED_OLS_BASE_URL", raising=False)
+
+    url = module.server_env(tmp_path)["METASEED_OLS_BASE_URL"]
+    host, _, port = url.removeprefix("http://").partition("/")[0].partition(":")
+
+    assert host == "127.0.0.1"
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        assert probe.connect_ex((host, int(port))) != 0
+
+
+def test_a_test_may_point_the_server_at_a_source_of_its_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("METASEED_OLS_BASE_URL", "http://127.0.0.1:9/ols4/api")
+
+    assert (
+        module.server_env(tmp_path)["METASEED_OLS_BASE_URL"]
+        == "http://127.0.0.1:9/ols4/api"
+    )
