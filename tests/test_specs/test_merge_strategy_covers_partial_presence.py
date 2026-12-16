@@ -34,7 +34,7 @@ def _merge(
         for m in manual or []
     }
     merged, _, _, unresolved = SpecMerger()._merge_entity_fields(
-        "Study", [diff], ORDER, get_strategy(strategy), resolution_map, {}
+        "Study", [diff], ORDER, get_strategy(strategy), resolution_map
     )
     assert not unresolved
     (field,) = merged

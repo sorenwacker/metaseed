@@ -5,7 +5,7 @@ These thin entry points are re-exported from :mod:`metaseed.specs.merge`.
 
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.merge.comparator import SpecComparator
-from metaseed.specs.merge.merger import merge as _merge_func
+from metaseed.specs.merge.merger import SpecMerger
 from metaseed.specs.merge.models import (
     ComparisonResult,
     ConflictResolution,
@@ -49,6 +49,7 @@ def merge(
     output_name: str = "merged",
     output_version: str = "1.0",
     manual_resolutions: list[ConflictResolution] | None = None,
+    loader: SpecLoader | None = None,
 ) -> MergeResult:
     """Merge multiple profile specifications.
 
@@ -64,6 +65,8 @@ def merge(
         output_name: Name for the merged profile.
         output_version: Version for the merged profile.
         manual_resolutions: Optional manual conflict resolutions.
+        loader: Loader the profiles are read through; the filesystem
+            :class:`SpecLoader` when omitted, as for :func:`compare` (#783).
 
     Returns:
         MergeResult with merged profile and metadata.
@@ -79,7 +82,7 @@ def merge(
         ... )
         >>> print(merged.to_yaml())
     """
-    return _merge_func(
+    return SpecMerger(loader=loader).merge(
         profiles=profiles,
         strategy=strategy,
         output_name=output_name,
