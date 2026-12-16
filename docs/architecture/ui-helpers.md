@@ -148,36 +148,21 @@ Handles breadcrumb building and reference field resolution.
 | `build_breadcrumb(state)` | Build breadcrumb navigation from nested edit stack |
 | `build_ancestor_breadcrumb(state, node)` | Build breadcrumb from a node's containment chain (`parent_id` and `parent_field`, ADR 006), so an entity opened directly for editing still shows its ancestors and the field it sits in |
 | `error_response(request, templates, message)` | Create error response with notification template |
-| `get_reference_fields(profile, version, entity_type)` | Get all reference fields for an entity type |
-| `get_parent_id_fields(reference_fields, parent_type)` | Get fields that reference the parent entity |
+| `get_parent_id_fields(reference_fields, parent_type)` | Of `EntityHelper.reference_fields`, the fields that reference the parent type, by the field they target |
 | `get_parent_identifier(state, parent_type, target_field)` | Get parent entity's identifier value |
 
 ### Reference Field Resolution
 
-Reference fields link entities to their parents. The helper checks two sources:
+A reference field names an entity by the value of another entity's field: `investigation_id: INV-1` names the Investigation whose `unique_id` is `INV-1`. Which fields are references, and what they target, is the engine's answer, `EntityHelper.reference_fields` (`{field: (target_type, target_field)}`), read from the open profile through the facade. The inline tables, the nested forms and `/api/reference-fields/{entity_type}` use it; the UI does not parse a profile's references itself or load the profile again from disk.
 
-1. Field definitions with `parent_ref` attribute (e.g., `parent_ref: Study.identifier`)
-2. Validation rules with `reference` attribute (legacy)
-
-```python
-from metaseed.ui.helpers.navigation_helpers import get_reference_fields
-
-refs = get_reference_fields("miappe", "1.2", "Sample")
-# Returns:
-# {
-#     "observation_unit_id": {
-#         "target_entity": "ObservationUnit",
-#         "target_field": "unique_id"
-#     }
-# }
-```
+The lookup that fills a reference field, `/api/lookup/{entity_type}`, offers each entity of that type once, by the value of its type's identifier field (the field every shipped reference targets) and its label as `EntityHelper.get_label` derives it. It does not guess the identifier from a list of usual names: a Darwin Core Occurrence keyed on `occurrenceID` or an ISA Assay keyed on `filename` is offered like a MIAPPE Study keyed on `unique_id`.
 
 ## Module Dependencies
 
 ```
 entity_helpers      (standalone)
-table_helpers       --> navigation_helpers (for reference fields)
-navigation_helpers  --> specs.loader
+table_helpers       --> navigation_helpers (for the parent's reference fields)
+navigation_helpers  --> engine (EntityHelper.reference_fields, through the facade)
 ```
 
 `FormContext` is defined in `metaseed.forms` and re-exported from
