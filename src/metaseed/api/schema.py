@@ -39,6 +39,12 @@ class FieldInfo:
         label: Optional human-readable label distinct from ``name`` (#98).
         tier: Optional advisory completeness tier
             ("required"/"recommended"/"optional") (#98).
+        codename: Optional short name used in exports.
+        reference: Optional ``Entity.field`` this field refers to.
+        ontologies: Optional ontologies a term in this field is looked up in.
+        within: Optional term a value must descend from.
+
+    The keys are those of ``FieldSpec.describe()`` (#750).
     """
 
     name: str
@@ -53,6 +59,10 @@ class FieldInfo:
     unit: str | None = None
     label: str | None = None
     tier: str | None = None
+    codename: str | None = None
+    reference: str | None = None
+    ontologies: list[str] | None = None
+    within: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

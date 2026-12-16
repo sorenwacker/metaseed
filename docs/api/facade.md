@@ -121,6 +121,8 @@ info = m.Investigation.field_info("unique_id")
 # }
 ```
 
+The dictionary is the field's description, `FieldSpec.describe()`: `name`, `type`, `required` and `description` always, and each of `codename`, `items`, `reference`, `ontology_term`, `ontologies`, `within`, `constraints`, `example`, `options`, `unit`, `label` and `tier` when the profile declares it. `options` is the declared `options`, else `constraints.enum`. Every surface that describes a field reports this one dictionary, or a subset of it named there: `client.get_entity_fields()`, the MCP tools `get_field_spec` and `get_profile_schema`, the MCP resource `profile://{name}/{version}/entity/{entity}`, and the Spec Builder's diagram. A key one of them reported alone, such as `ontologies`, which tells an agent where `validate_ontology_terms` will look a term up, was missing from the others.
+
 #### `help()`
 
 Print formatted help showing all fields.

@@ -431,26 +431,10 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         entity_type = self._validate_entity_type(entity_type)
         helper = self._graph.require_helper(entity_type)
 
-        fields = []
-        for field_name in helper.all_fields:
-            info = helper.field_info(field_name)
-            fields.append(
-                FieldInfo(
-                    name=info["name"],
-                    type=info["type"],
-                    required=info["required"],
-                    description=info.get("description", ""),
-                    ontology_term=info.get("ontology_term"),
-                    items=info.get("items"),
-                    constraints=info.get("constraints"),
-                    example=info.get("example"),
-                    options=info.get("options"),
-                    unit=info.get("unit"),
-                    label=info.get("label"),
-                    tier=info.get("tier"),
-                )
-            )
-        return fields
+        return [
+            FieldInfo(**helper.field_info(field_name))
+            for field_name in helper.all_fields
+        ]
 
     def get_entity_schema(self: Self, entity_type: str) -> EntitySchema:
         """Get complete schema information for an entity type.

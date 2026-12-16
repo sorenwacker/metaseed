@@ -2,13 +2,12 @@
 
 ``example``/``options``/``unit``/``label``/``tier`` must appear via
 ``helper.field_info``, ``forms.get_field_data``, ``client.get_entity_fields``
-(FieldInfo) and the MCP ``_field_to_dict`` when a field declares them, and be
+(FieldInfo) and ``FieldSpec.describe`` (which the MCP tools report) when a field declares them, and be
 absent otherwise. ``options`` falls back to ``constraints.enum``.
 """
 
 from __future__ import annotations
 
-from metaseed.agent.mcp.tools.profiles import _field_to_dict
 from metaseed.api.client import MetaseedClient
 from metaseed.forms import get_field_data
 from metaseed.specs.schema import Constraints, FieldSpec, FieldType
@@ -88,8 +87,8 @@ def test_client_field_info_carries_metadata():
     assert fields["plain"].example is None
 
 
-def test_mcp_field_to_dict_carries_metadata():
-    height = _field_to_dict(
+def test_the_field_description_carries_metadata():
+    height = (
         FieldSpec(
             name="height",
             type=FieldType.FLOAT,
@@ -98,21 +97,21 @@ def test_mcp_field_to_dict_carries_metadata():
             example=42.0,
             tier="recommended",
         )
-    )
+    ).describe()
     assert height["unit"] == "cm"
     assert height["example"] == 42.0
     assert height["tier"] == "recommended"
 
-    enum_field = _field_to_dict(
+    enum_field = (
         FieldSpec(
             name="status",
             type=FieldType.STRING,
             constraints=Constraints(enum=["a", "b"]),
         )
-    )
+    ).describe()
     assert enum_field["options"] == ["a", "b"]
 
-    plain = _field_to_dict(FieldSpec(name="plain", type=FieldType.STRING))
+    plain = FieldSpec(name="plain", type=FieldType.STRING).describe()
     assert not any(k in plain for k in _META_KEYS)
 
 

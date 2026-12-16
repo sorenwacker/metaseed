@@ -305,48 +305,8 @@ class EntityHelper:
         """
         for f in self._spec.fields:
             if f.name == field_name:
-                info: dict[str, Any] = {
-                    "name": f.name,
-                    "type": f.type.value,
-                    "required": f.required,
-                    "description": f.description,
-                }
-                if f.ontology_term:
-                    info["ontology_term"] = f.ontology_term
-                if f.ontologies:
-                    info["ontologies"] = f.ontologies
-                if f.items:
-                    info["items"] = f.items
-                if f.constraints:
-                    info["constraints"] = {
-                        k: v
-                        for k, v in f.constraints.model_dump().items()
-                        if v is not None
-                    }
-                self._add_metadata(info, f)
-                return info
+                return f.describe()
         raise KeyError(f"Field '{field_name}' not found in {self._name}")
-
-    @staticmethod
-    def _add_metadata(info: dict[str, Any], f: FieldSpec) -> None:
-        """Attach the richer #98 field metadata to a field-info dict.
-
-        ``example``/``unit``/``label``/``tier`` are copied when present.
-        ``options`` is the field's declared ``options``, falling back to a
-        ``constraints.enum`` when unset, so an enumerated field surfaces its
-        allowed values without the author restating them.
-        """
-        if f.example is not None:
-            info["example"] = f.example
-        options = f.allowed_values()
-        if options:
-            info["options"] = options
-        if f.unit:
-            info["unit"] = f.unit
-        if f.label:
-            info["label"] = f.label
-        if f.tier:
-            info["tier"] = f.tier
 
     def get_label(self: Self, instance: BaseModel | dict[str, Any]) -> str:
         """Get a human-readable label for an entity instance.

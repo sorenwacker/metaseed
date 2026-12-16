@@ -39,40 +39,6 @@ def _load_entity_def(
     return entity_def, None
 
 
-def _field_to_dict(field: FieldSpec) -> dict[str, Any]:
-    """Convert a FieldSpec to a dictionary for JSON serialization.
-
-    Args:
-        field: FieldSpec object.
-
-    Returns:
-        Dictionary with field properties.
-    """
-    field_info: dict[str, Any] = {
-        "name": field.name,
-        "type": field.type.value,
-        "required": field.required,
-        "description": field.description,
-    }
-    if field.codename:
-        field_info["codename"] = field.codename
-    if field.items:
-        field_info["items"] = field.items
-    # Richer per-field metadata (#98), present only when declared.
-    if field.example is not None:
-        field_info["example"] = field.example
-    options = field.allowed_values()
-    if options:
-        field_info["options"] = options
-    if field.unit:
-        field_info["unit"] = field.unit
-    if field.label:
-        field_info["label"] = field.label
-    if field.tier:
-        field_info["tier"] = field.tier
-    return field_info
-
-
 def _placeholder_value(field: FieldSpec) -> Any:
     """Return a valid placeholder value for a field by its type.
 
@@ -190,7 +156,7 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
 
             for entity_name in spec.list_entities():
                 entity_def = spec.entities[entity_name]
-                fields = [_field_to_dict(f) for f in entity_def.fields]
+                fields = [f.describe() for f in entity_def.fields]
 
                 entities[entity_name] = {
                     "description": entity_def.description,
@@ -369,23 +335,11 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
             if not helper:
                 return json.dumps({"error": f"Unknown entity type: {entity_type}"})
 
-            fields = []
-            for field in helper._spec.fields:
-                if field_name and field.name != field_name:
-                    continue
-
-                # _field_to_dict carries name/type/required/description/codename/
-                # items plus the #98 metadata (example/options/unit/label/tier);
-                # this tool additionally surfaces ontology_term and constraints.
-                field_info = _field_to_dict(field)
-                if field.ontology_term:
-                    field_info["ontology_term"] = field.ontology_term
-                if field.constraints:
-                    field_info["constraints"] = field.constraints.model_dump(
-                        exclude_none=True
-                    )
-
-                fields.append(field_info)
+            fields = [
+                field.describe()
+                for field in helper.spec.fields
+                if not field_name or field.name == field_name
+            ]
 
             if field_name:
                 if fields:
@@ -425,7 +379,7 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
         if entity_def is None:
             return json.dumps({"error": error})
 
-        fields = [_field_to_dict(f) for f in entity_def.fields]
+        fields = [f.describe() for f in entity_def.fields]
         identifier, note = _identifier_info(entity_def)
 
         payload: dict[str, Any] = {
