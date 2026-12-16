@@ -137,7 +137,7 @@ The same reading extends to the field markers (`owns`, `is_identifier`,
 `ontologies`, `unique_within` and `dcat`). Each is one whole attribute, so
 `update_field` assigns it whole and no third convention is needed: the scalar
 markers are indistinguishable from a partial update, and the two list-valued ones
-(`options`, `ontologies`) are single values — one controlled vocabulary, one
+(`options`, `ontologies`) are single values — one list of suggestions, one
 ontology list — not containers of independently addressable named values the way
 `Constraints` is. `Constraints` earned `update_field_constraints` because one
 attribute holds eight *named* values; a list has no names to merge on, which is

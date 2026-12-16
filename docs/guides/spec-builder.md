@@ -45,7 +45,8 @@ Fields define the data within an entity. Each field has:
 | Owns | For `list`/`entity` fields, marks the target as a **containment child** rather than a lookup or embedded value-object. Drives the entity tree. |
 | Identifier / Label | Declare which field is the entity's identifier and which is its display label, instead of relying on field position. |
 | Tier | Advisory completeness tier (`required` / `recommended` / `optional`); `Required` remains the validation rule. |
-| Display label / Unit / Example / Options | Presentation metadata used when generating forms and templates. |
+| Display label / Unit / Example | Presentation metadata used when generating forms and templates. |
+| Suggested Values | Values the entity form, the tables and the workbook offer as you type; any other value is accepted and nothing checks them. To restrict a field to a list, fill in **Allowed Values** under Constraints instead. |
 
 The identity, ownership, and metadata markers correspond to the `owns`,
 `is_identifier`, `is_label`, `tier`, `label`, `unit`, `example`, and `options`

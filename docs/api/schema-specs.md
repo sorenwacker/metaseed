@@ -206,7 +206,7 @@ A change is **editorial** when it is a `field_metadata_changed`, `entity_metadat
 | `pattern` added or changed | breaking | `pattern_tightened` |
 | Validation rule added or changed | breaking | `validation_rule_added`, `validation_rule_changed` |
 | The entity's effective identifier changed | breaking | `identifier_changed` |
-| Any other semantic field attribute changed (`reference`, `parent_ref`, `unique_within`, `owns`, `options`) | breaking | `field_changed` |
+| Any other semantic field attribute changed (`reference`, `parent_ref`, `unique_within`, `owns`) | breaking | `field_changed` |
 | Entity added | compatible | `entity_added` |
 | Optional field added | compatible | `optional_field_added` |
 | Required field became optional | compatible | `field_became_optional` |
@@ -214,7 +214,7 @@ A change is **editorial** when it is a `field_metadata_changed`, `entity_metadat
 | A bound loosened or dropped | compatible | `constraint_loosened` |
 | `pattern` removed | compatible | `pattern_relaxed` |
 | Fields reordered within an entity (also `identifier_changed` when it moves an undeclared identifier) | compatible | `fields_reordered` |
-| `description`, `ontology_term`, `display_name`, `label`, `codename`, `example`, `unit`, `tier`, `dcat`, `is_label` changed | compatible | `field_metadata_changed`, `entity_metadata_changed`, `profile_metadata_changed` |
+| `description`, `ontology_term`, `display_name`, `label`, `codename`, `example`, `options`, `unit`, `tier`, `dcat`, `is_label` changed | compatible | `field_metadata_changed`, `entity_metadata_changed`, `profile_metadata_changed` |
 | `is_identifier` declared on the field inference already resolved to | compatible | `identifier_declared` |
 | Validation rule removed | compatible | `validation_rule_removed` |
 
@@ -364,7 +364,7 @@ fields:
 | `reference_scope` | no | `dataset` (default) or `external` — whether a `reference` must resolve here (see Entity References) |
 | `is_label` | no | Marks this field as the entity's declared display label (see Field Markers) |
 | `example` | yes, on every value field | Illustrative value for templates, forms and the hub's field panel. Every field that holds a value carries one; `list` and `entity` fields whose `items` name another entity hold child records and carry none (see Field Markers) |
-| `options` | no | Allowed values (controlled vocabulary); falls back to `constraints.enum` |
+| `options` | no | Suggested values: forms, tables and the workbook offer them and accept any other value; nothing enforces them. To restrict a field to a list, use `constraints.enum` |
 | `unit` | no | Expected unit, where the standard defines one |
 | `label` | no | Human-readable field label distinct from the machine `name` |
 | `tier` | no | Advisory completeness tier: `required`, `recommended`, or `optional` |
@@ -430,7 +430,7 @@ valid — see [Issues versus warnings](spec-builder-mcp.md#issues-versus-warning
 **`example` / `options` / `unit` / `label` / `tier` — field metadata.** Surfaced
 through `get_field_data()`, the client's `FieldInfo`, and the MCP field tools so
 consumers can generate forms, spreadsheet templates, dropdowns and completeness
-indicators from the spec. `options` falls back to `constraints.enum` when unset, and `FieldSpec.allowed_values()` gives that result;
+indicators from the spec. `options` are suggestions and are never enforced; a field's allowed values are its `constraints.enum`, which `FieldSpec.allowed_values()` returns. Before #776, `options` stood for the allowed values wherever `constraints.enum` was unset, yet validation never checked them;
 `tier` is advisory only — `required` remains the validation source of truth. The
 `EntityHelper.fields_by_tier` helper groups an entity's fields into
 required/recommended/optional.

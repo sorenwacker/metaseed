@@ -224,8 +224,8 @@ spec_update_field(entity="Assay", field_name="file_name", unit="")
 
 A list-valued marker (`options`, `ontologies`) is **replaced**, not merged. This
 mirrors constraints, where the merge granularity is the named constraint and the
-list-valued `enum` is likewise swapped whole: `options` is one controlled
-vocabulary, not eight independent values, so appending a term means resending the
+list-valued `enum` is likewise swapped whole: `options` is one list of
+suggested values, not eight independent values, so appending a term means resending the
 list.
 
 `tier` accepts only `required`, `recommended` or `optional`; any other value is
