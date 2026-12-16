@@ -15,7 +15,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from ..dataset_manager import resolve_dataset_manager
-from ..helpers import collect_entities_by_type, get_reference_fields
+from ..helpers import collect_entities_by_type, reference_targets
 from ..websocket import manager
 
 logger = logging.getLogger(__name__)
@@ -114,13 +114,7 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
         state = get_state()
         facade = state.get_or_create_facade()
 
-        ref_fields = get_reference_fields(
-            profile=state.profile,
-            version=facade.version,
-            entity_type=entity_type,
-        )
-
-        return JSONResponse(content=ref_fields)
+        return JSONResponse(content=reference_targets(facade, entity_type))
 
     @app.get("/api/graph")
     async def get_graph() -> JSONResponse:

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from metaseed.engine.flat_format import reference_value
+
 if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
     from metaseed.ui.state import AppState, NestedEditContext
@@ -348,26 +350,39 @@ def collect_entities_by_type(  # noqa: C901 - complexity 20, split in #629
     # identifier can still be two records. See f9efabc.)
     seen: set[tuple[str, str]] = set()
 
-    def _extract_label(data: dict[str, Any]) -> tuple[str, str]:
-        """Extract identifier and label from entity data."""
-        identifier = ""
-        label = ""
+    def _extract_label(entity_type: str, data: dict[str, Any]) -> tuple[str, str]:
+        """The identifier a reference names this entity by, and its label.
 
-        for id_field in ["unique_id", "identifier", "name", "title"]:
-            if data.get(id_field):
-                identifier = str(data[id_field])
-                break
-
-        for label_field in ["title", "name", "description", "unique_id", "identifier"]:
-            if data.get(label_field):
-                label = str(data[label_field])
-                break
-
-        return identifier, label or identifier
+        Both from the type's helper (#756): the identifier field is what every
+        reference targets, and a list of usual names missed every profile
+        keyed otherwise (``occurrenceID``, ``filename``).
+        """
+        helper = facade.get_helper(entity_type)
+        if helper is None or not data:
+            return "", ""
+        identifier = reference_value(helper, data) or ""
+        # The picker shows the identifier and, beside it, a label that says
+        # more: the helper's label where it is another value (a declared
+        # ``is_label``), else the first text in the profile's field order that
+        # is neither the identifier nor a reference (MIAPPE's ``title``).
+        label = str(helper.get_label(data))
+        if label in ("", identifier):
+            skip = {helper.identifier_field, *helper.reference_fields}
+            label = next(
+                (
+                    data[name]
+                    for name in helper.all_fields
+                    if name not in skip
+                    and isinstance(data.get(name), str)
+                    and data[name]
+                ),
+                identifier,
+            )
+        return identifier, label
 
     def add_entity(entity_type: str, data: dict[str, Any]) -> None:
         """Add an entity to the collection, once."""
-        identifier, label = _extract_label(data)
+        identifier, label = _extract_label(entity_type, data)
         if identifier:
             if (entity_type, identifier) in seen:
                 return

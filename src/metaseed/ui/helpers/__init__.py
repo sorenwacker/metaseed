@@ -45,7 +45,7 @@ from metaseed.ui.helpers.navigation_helpers import (
     build_breadcrumb,
     error_response,
     get_parent_id_fields,
-    get_reference_fields,
+    reference_targets,
 )
 
 # Re-export from table_helpers
@@ -87,7 +87,6 @@ __all__ = [
     "get_items_store",
     "get_nested_items_for_edit",
     "get_parent_id_fields",
-    "get_reference_fields",
     "get_table_column_info",
     "get_table_columns",
     "infer_entity_type_from_field",
@@ -96,6 +95,7 @@ __all__ = [
     "missing_required_fields",
     "nested_row",
     "rebuild_nested_items_with_failures",
+    "reference_targets",
     "store_children_and_save",
     "to_dict",
     "walk_nested_entities",
