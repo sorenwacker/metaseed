@@ -27,6 +27,37 @@ from metaseed.validators.tree import Visitor, at_path, walk_records
 from metaseed.validators.uniqueness import UniquenessChecker, rules_from_profile
 
 
+def _read_record_file(
+    path: Path,
+) -> tuple[dict[str, Any] | None, ValidationError | None]:
+    """One file's metadata, or the error that says why it cannot be checked.
+
+    ``None`` with no error is an empty file. A file whose top level is not a
+    mapping of field names (a YAML list, a scalar) is reported as an error of
+    that file, so a directory check goes on with the rest (#760).
+    """
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as e:
+        return None, ValidationError(
+            field=str(path), message=f"Invalid YAML: {e}", rule="yaml_syntax"
+        )
+    except OSError as e:
+        return None, ValidationError(
+            field=str(path), message=f"Cannot read file: {e}", rule="file_access"
+        )
+    if data is not None and not isinstance(data, dict):
+        return None, ValidationError(
+            field=str(path),
+            message=(
+                f"The top level is a {type(data).__name__}, not a mapping of "
+                "field names to values."
+            ),
+            rule="file_shape",
+        )
+    return data, None
+
+
 class DatasetValidator:
     """Validates datasets with reference integrity checking.
 
@@ -571,30 +602,12 @@ class DatasetValidator:
         result = DatasetValidationResult()
         result.files_checked.append(path)
 
-        # Load the file
-        try:
-            content = path.read_text(encoding="utf-8")
-            data = yaml.safe_load(content)
-            if data is None:
-                data = {}
-        except yaml.YAMLError as e:
-            result.errors.append(
-                ValidationError(
-                    field=str(path),
-                    message=f"Invalid YAML: {e}",
-                    rule="yaml_syntax",
-                )
-            )
+        data, unreadable = _read_record_file(path)
+        if unreadable is not None:
+            result.errors.append(unreadable)
             return result
-        except OSError as e:
-            result.errors.append(
-                ValidationError(
-                    field=str(path),
-                    message=f"Cannot read file: {e}",
-                    rule="file_access",
-                )
-            )
-            return result
+        if data is None:
+            data = {}
 
         # Detect entity type, falling back to the profile's root entity. The
         # fallback yields ``None`` only when the profile cannot be loaded, a
@@ -671,51 +684,34 @@ class DatasetValidator:
         # Pass 1: Collect all IDs from all files
         file_data: list[tuple[Path, dict[str, Any], str]] = []
         for file_path in files:
-            try:
-                content = file_path.read_text(encoding="utf-8")
-                data = yaml.safe_load(content)
-                if data is None:
-                    continue
+            data, unreadable = _read_record_file(file_path)
+            if unreadable is not None:
+                result.errors.append(unreadable)
+                continue
+            if data is None:
+                continue
 
-                # See validate_file: the fallback is None only for an unloadable
-                # profile; cast to str leaves runtime behavior unchanged.
-                detected_type = self._detect_entity_type(data)
-                entity_type = cast("str", detected_type or self._default_entity_type())
+            # See validate_file: the fallback is None only for an unloadable
+            # profile; cast to str leaves runtime behavior unchanged.
+            detected_type = self._detect_entity_type(data)
+            entity_type = cast("str", detected_type or self._default_entity_type())
 
-                result.files_checked.append(file_path)
+            result.files_checked.append(file_path)
 
-                # Flag a declared-but-unknown _type rather than fail open (see
-                # validate_file); skip collecting/validating this file further.
-                if detected_type is not None and not self._is_known_entity(
-                    detected_type
-                ):
-                    result.errors.append(
-                        ValidationError(
-                            field=f"{file_path}:_type",
-                            message=f"Unknown entity type: '{data.get('_type')}'",
-                            rule="unknown_entity_type",
-                        )
-                    )
-                    continue
-
-                self._collect_ids(data, entity_type)
-                file_data.append((file_path, data, entity_type))
-            except yaml.YAMLError as e:
+            # Flag a declared-but-unknown _type rather than fail open (see
+            # validate_file); skip collecting/validating this file further.
+            if detected_type is not None and not self._is_known_entity(detected_type):
                 result.errors.append(
                     ValidationError(
-                        field=str(file_path),
-                        message=f"Invalid YAML: {e}",
-                        rule="yaml_syntax",
+                        field=f"{file_path}:_type",
+                        message=f"Unknown entity type: '{data.get('_type')}'",
+                        rule="unknown_entity_type",
                     )
                 )
-            except OSError as e:
-                result.errors.append(
-                    ValidationError(
-                        field=str(file_path),
-                        message=f"Cannot read file: {e}",
-                        rule="file_access",
-                    )
-                )
+                continue
+
+            self._collect_ids(data, entity_type)
+            file_data.append((file_path, data, entity_type))
 
         # Pass 2: Validate all files. Uniqueness is shared across files so that
         # global-scope rules catch cross-file duplicates.

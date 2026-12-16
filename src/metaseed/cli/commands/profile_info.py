@@ -14,20 +14,9 @@ import typer
 
 from metaseed.cli.options import ProfileOption, VersionOption
 from metaseed.cli.output import ExitCode, echo_error
-from metaseed.cli.workspace import emit, load_profile_spec
+from metaseed.cli.workspace import emit, entity_spec, load_profile_spec
 
 app = typer.Typer(name="profile", no_args_is_help=True, help="What a profile defines.")
-
-
-def _entity(spec: Any, entity_type: str) -> Any:
-    entity = spec.entities.get(entity_type)
-    if entity is None:
-        echo_error(
-            f"'{entity_type}' is not an entity of {spec.name} {spec.version}. "
-            f"Available: {', '.join(sorted(spec.entities))}."
-        )
-        raise typer.Exit(ExitCode.INPUT_ERROR)
-    return entity
 
 
 def _field_summary(field: Any) -> dict[str, Any]:
@@ -104,7 +93,7 @@ def fields(
 ) -> None:
     """Every field of one entity type."""
     spec = load_profile_spec(profile, version)
-    emit([_field_summary(f) for f in _entity(spec, entity_type).fields])
+    emit([_field_summary(f) for f in entity_spec(spec, entity_type).fields])
 
 
 @app.command("required")
@@ -115,7 +104,9 @@ def required(
 ) -> None:
     """The fields an entity of this type must carry."""
     spec = load_profile_spec(profile, version)
-    emit([_field_summary(f) for f in _entity(spec, entity_type).fields if f.required])
+    emit(
+        [_field_summary(f) for f in entity_spec(spec, entity_type).fields if f.required]
+    )
 
 
 @app.command("field")
@@ -127,7 +118,7 @@ def field(
 ) -> None:
     """One field's full specification."""
     spec = load_profile_spec(profile, version)
-    entity = _entity(spec, entity_type)
+    entity = entity_spec(spec, entity_type)
     found = next((f for f in entity.fields if f.name == field_name), None)
     if found is None:
         echo_error(

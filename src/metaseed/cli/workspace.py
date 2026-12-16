@@ -21,26 +21,76 @@ from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
-    from metaseed.specs.schema import ProfileSpec
+    from metaseed.specs.schema import EntitySpec, ProfileSpec
+
+
+def resolve_profile_version(
+    profile: str | None, version: str | None
+) -> tuple[str, str]:
+    """The profile and version a command names, checked before it reads data.
+
+    ``None`` takes the default profile and its latest version. Every command
+    resolves them here, so an unknown profile or version, named or defaulted,
+    is one message and exit code 3 everywhere (docs/api/cli.md, #760).
+
+    Raises:
+        typer.Exit: When the profile is unknown, or the version is not one it
+            has or does not load (exit code 3).
+    """
+    from metaseed.profiles import ProfileFactory
+    from metaseed.specs.loader import ProfileMissingError, SpecLoader, SpecLoadError
+
+    factory = ProfileFactory()
+    name = profile or factory.get_default_profile()
+    if name not in factory.list_profiles():
+        echo_error(f"Unknown profile '{name}'")
+        raise typer.Exit(ExitCode.CONFIG_ERROR)
+    resolved = version or factory.get_latest_version(name)
+    if resolved is None:
+        echo_error(f"No versions found for profile '{name}'")
+        raise typer.Exit(ExitCode.CONFIG_ERROR)
+    try:
+        SpecLoader().load_profile(version=resolved, profile=name)
+    except ProfileMissingError as exc:
+        installed = ", ".join(factory.list_versions(name))
+        echo_error(f"Profile '{name}' has no version {resolved}; it has {installed}.")
+        raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
+    except SpecLoadError as exc:
+        echo_error(f"Could not load profile {name} {resolved}: {exc}")
+        raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
+    return name, resolved
 
 
 def load_profile_spec(profile: str | None, version: str | None) -> ProfileSpec:
     """A profile's spec, or exit with a config error naming it.
 
-    ``None`` takes the default profile and its latest version, as
-    :func:`metaseed.cli.app.resolve_profile_version` resolves them. Every
-    command module loads a profile through here, so a profile that cannot be
+    Resolved by :func:`resolve_profile_version`, so a profile that cannot be
     loaded is one message and exit code 3 everywhere, never a traceback.
     """
-    from metaseed.cli.app import resolve_profile_version
     from metaseed.specs.loader import SpecLoader
 
     name, resolved = resolve_profile_version(profile, version)
+    return SpecLoader().load_profile(version=resolved, profile=name)
+
+
+def entity_spec(profile: ProfileSpec, entity: str) -> EntitySpec:
+    """The profile's entity type a command names, or exit naming the types it has.
+
+    Matched as the profile matches entity names (``investigation`` names
+    ``Investigation``); every command that takes an entity type resolves it
+    here, before it reads data, so an unknown one is exit code 2 everywhere.
+
+    Raises:
+        typer.Exit: When the profile has no such entity type (exit code 2).
+    """
     try:
-        return SpecLoader().load_profile(version=resolved, profile=name)
-    except Exception as exc:
-        echo_error(f"Could not load profile {name} {resolved}: {exc}")
-        raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
+        return profile.get_entity(entity)
+    except KeyError:
+        echo_error(
+            f"'{entity}' is not an entity of {profile.name} {profile.version}. "
+            f"Available: {', '.join(sorted(profile.entities))}."
+        )
+        raise typer.Exit(ExitCode.INPUT_ERROR) from None
 
 
 def repository() -> FilesystemDatasetRepository:
