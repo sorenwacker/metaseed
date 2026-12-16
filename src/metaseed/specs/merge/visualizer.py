@@ -214,13 +214,14 @@ class DiffVisualizer:
             sides = []
             for profile_id in comparison.profiles:
                 side_spec = fd.profiles.get(profile_id)
+                described = side_spec.describe() if side_spec else {}
                 sides.append(
                     {
                         "profile": profile_id,
                         "present": side_spec is not None,
-                        "type": side_spec.type.value if side_spec else None,
-                        "required": side_spec.required if side_spec else False,
-                        "items": side_spec.items if side_spec else None,
+                        "type": described.get("type"),
+                        "required": described.get("required", False),
+                        "items": described.get("items"),
                     }
                 )
 

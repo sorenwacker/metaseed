@@ -348,6 +348,43 @@ class FieldSpec(BaseModel):
             return list(self.constraints.enum)
         return None
 
+    def describe(self: Self) -> dict[str, Any]:
+        """This field as every surface that describes a field reports it.
+
+        ``name``, ``type``, ``required`` and ``description`` always; each
+        other key only when the profile declares it. ``options`` is
+        :meth:`allowed_values`. The engine's ``field_info``, the client's
+        ``FieldInfo``, the MCP tools and resource and the Spec Builder's
+        diagram all report this, or a subset of it, so none can drop a key
+        the others report (#750).
+        """
+        info: dict[str, Any] = {
+            "name": self.name,
+            "type": self.type.value,
+            "required": self.required,
+            "description": self.description,
+        }
+        declared: dict[str, Any] = {
+            "codename": self.codename,
+            "items": self.items,
+            "reference": self.reference,
+            "ontology_term": self.ontology_term,
+            "ontologies": self.ontologies,
+            "within": self.within,
+            "constraints": (
+                self.constraints.model_dump(exclude_none=True)
+                if self.constraints
+                else None
+            ),
+            "example": self.example,
+            "options": self.allowed_values(),
+            "unit": self.unit,
+            "label": self.label,
+            "tier": self.tier,
+        }
+        info.update({k: v for k, v in declared.items() if v not in (None, "", [], {})})
+        return info
+
     def is_nested(self: Self) -> bool:
         """Check if this field represents a nested entity.
 

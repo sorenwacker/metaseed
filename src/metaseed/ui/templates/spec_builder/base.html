@@ -247,25 +247,7 @@
 
     <script>
         // ERD Data - injected from server template
-        const entities = {
-            {% for name, entity in spec.entities.items() %}
-            {{ name | tojson }}: {
-                "ontology_term": {{ entity.ontology_term | tojson | safe if entity.ontology_term else 'null' }},
-                "description": {{ (entity.description or "") | tojson | safe }},
-                "fields": [
-                    {% for field in entity.fields %}
-                    {
-                        "name": {{ field.name | tojson | safe }},
-                        "type": {{ field.type | tojson | safe }},
-                        "required": {{ field.required | tojson }},
-                        "items": {{ field.items | tojson | safe if field.items else 'null' }},
-                        "reference": {{ field.reference | tojson | safe if field.reference else 'null' }}
-                    }{% if not loop.last %},{% endif %}
-                    {% endfor %}
-                ]
-            }{% if not loop.last %},{% endif %}
-            {% endfor %}
-        };
+        const entities = {{ spec | diagram_entities | tojson }};
         let rootEntity = {{ spec.root_entity | tojson | safe }};
         const fieldTypes = {{ field_types | tojson | safe }};
     </script>

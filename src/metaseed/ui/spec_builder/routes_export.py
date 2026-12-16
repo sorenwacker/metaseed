@@ -24,7 +24,7 @@ from metaseed.specs.linkml import profile_from_document
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.spec_yaml import load_spec_yaml
 
-from ..helpers.spec_builder_helpers import spec_to_yaml
+from ..helpers.spec_builder_helpers import diagram_entities, spec_to_yaml
 from ..routes.explore import documentation_download
 from .access import require_spec, spec_in_progress
 
@@ -87,25 +87,7 @@ def register_export_routes(  # noqa: C901 - a registrar: its count is the sum of
         if builder.spec is None:
             return JSONResponse({"entities": {}, "root_entity": None})
 
-        entities_data = {
-            name: {
-                "ontology_term": entity.ontology_term,
-                "description": entity.description or "",
-                "fields": [
-                    {
-                        "name": f.name,
-                        "type": f.type.value
-                        if hasattr(f.type, "value")
-                        else str(f.type),
-                        "required": f.required,
-                        "items": f.items,
-                        "reference": f.reference,
-                    }
-                    for f in entity.fields
-                ],
-            }
-            for name, entity in builder.spec.entities.items()
-        }
+        entities_data = diagram_entities(builder.spec)
 
         return JSONResponse(
             {

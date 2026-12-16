@@ -94,3 +94,19 @@ def test_the_spec_builder_diagram_draws_from_the_description() -> None:
     on_page = re.search(r"const entities = (\{.*?\});\n", page, re.DOTALL)
     assert on_page, "the page carries the diagram's entities"
     assert json.loads(on_page.group(1))[ENTITY]["fields"] == expected
+
+
+def test_only_describe_turns_a_field_into_a_description() -> None:
+    """A dictionary keyed ``"type"`` from a field's type is built in one place."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    builds = re.compile(r"""["']type["']\s*:\s*[\w.]+\.type\.value""")
+    offenders = [
+        f"{path.relative_to(root)}:{number}"
+        for base in (root / "src", root / "packages")
+        for path in sorted(base.rglob("*.py"))
+        for number, line in enumerate(path.read_text().splitlines(), 1)
+        if builds.search(line) and path.name != "schema.py"
+    ]
+    assert not offenders, f"describe a field with FieldSpec.describe(): {offenders}"
