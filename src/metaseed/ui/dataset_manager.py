@@ -18,7 +18,6 @@ for loading and saving operations.
 from __future__ import annotations
 
 import logging
-import re
 import weakref
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Self
@@ -27,8 +26,8 @@ from metaseed.repositories.dataset_repository import (
     DatasetData,
     DatasetInfo,
     DatasetRepository,
+    dataset_name_from,
     free_dataset_name,
-    validate_dataset_name,
 )
 from metaseed.repositories.filesystem_dataset import (
     FilesystemDatasetRepository,
@@ -131,9 +130,7 @@ class DatasetManager:
         if self._state.entity_tree:
             label = self._state.entity_tree[0].label
             if label and label != f"New {self._state.entity_tree[0].entity_type}":
-                slug = re.sub(r"[^a-zA-Z0-9]+", "-", label).strip("-").lower()
-                if validate_dataset_name(slug) is None:
-                    name = slug
+                name = dataset_name_from(label, fallback=name)
         return free_dataset_name(name, (d.name for d in self._repo.list()))
 
     def _build_dataset_data(self: Self, name: str) -> DatasetData:

@@ -317,6 +317,17 @@ class AsyncDatasetRepository(ABC):
         return validate_dataset_name(name)
 
 
+def dataset_name_from(text: str, fallback: str) -> str:
+    """A dataset name made from ``text``, which may not be one: ``My trial 2026`` -> ``my-trial-2026``.
+
+    Each run of characters a name cannot hold becomes one hyphen; ``fallback``
+    when nothing of ``text`` is left.
+    """
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", text).strip("-").lower()
+    slug = slug[:MAX_DATASET_NAME_LENGTH].rstrip("-")
+    return slug if validate_dataset_name(slug) is None else fallback
+
+
 def free_dataset_name(name: str, taken: Iterable[str]) -> str:
     """``name``, or ``name-2``, ``name-3`` and on: the first no dataset has.
 

@@ -59,7 +59,6 @@ def list_datasets() -> None:
     from metaseed.hub.sync import (
         dataset_pull_target,
         list_hub_datasets,
-        local_counterpart,
     )
 
     hub = client()
@@ -71,7 +70,7 @@ def list_datasets() -> None:
     store = repository()
     rows = []
     for record in records:
-        target = dataset_pull_target(record, local_counterpart(store, record.name))
+        target = dataset_pull_target(record, store)
         rows.append(
             {
                 "id": record.id,
@@ -159,7 +158,6 @@ def pull_dataset(
     from metaseed.hub.sync import (
         HubRecord,
         dataset_pull_target,
-        local_counterpart,
         provenance,
     )
 
@@ -170,7 +168,7 @@ def pull_dataset(
         _fail(exc, hub)
         return
     store = repository()
-    target = dataset_pull_target(record, local_counterpart(store, record.name))
+    target = dataset_pull_target(record, store)
     if target.kind == "identical":
         echo_success(f"'{record.name}' is already here, unchanged.")
         return
