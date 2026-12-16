@@ -621,9 +621,9 @@ class TestValidateForm:
         captured: dict[str, str] = {}
         original = validation_module._validate_entity_deep
 
-        def _capture(values, entity_type, profile, version, path_prefix=""):
+        def _capture(values, entity_type, profile, version):
             captured["version"] = version
-            return original(values, entity_type, profile, version, path_prefix)
+            return original(values, entity_type, profile, version)
 
         monkeypatch.setattr(validation_module, "_validate_entity_deep", _capture)
 

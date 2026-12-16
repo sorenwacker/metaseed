@@ -10,12 +10,12 @@ from typing import TYPE_CHECKING, Any, TypedDict
 
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import ValidationError as PydanticValidationError
 from starlette.requests import Request
 
 from metaseed.forms import row_values
 from metaseed.specs.loader import SpecLoader, SpecLoadError
-from metaseed.validators import validate_entity_with_report
+from metaseed.validators.api import EntityChecks
+from metaseed.validators.tree import walk_records
 
 from ..helpers import collect_form_values
 
@@ -169,38 +169,46 @@ def _validate_entity_deep(
     entity_type: str,
     profile: str,
     version: str,
-    path_prefix: str = "",
 ) -> tuple[list[ValidationError], list[ValidationRule], list[ValidationCheckResult]]:
-    """Recursively validate an entity and all nested entities.
+    """Validate an entity and every entity nested in it, with the checks it passed.
+
+    The one per-record check (``EntityChecks.report``) over the one walk
+    (``walk_records``), as every other validator runs them (#727).
 
     Args:
         values: Entity data to validate.
         entity_type: Entity type name.
         profile: Profile name.
         version: Profile version.
-        path_prefix: Path prefix for nested errors (e.g., "samples[0].").
 
     Returns:
         Tuple of (error_list, rules_list, checks_list).
     """
     error_list: list[ValidationError] = []
     check_list: list[ValidationCheckResult] = []
-    rules = _get_validation_rules_for_entity(entity_type, profile, version)
+    rules: list[ValidationRule] = []
+    checks = EntityChecks(profile, version)
     loader = SpecLoader(profile=profile)
+    described: set[str] = set()
 
-    try:
-        entity_spec = loader.load_entity(entity_type, version)
+    def spec_of(record_type: str) -> EntitySpec:
+        return loader.load_entity(record_type, version)
 
-        # Use validate_entity_with_report for detailed checks
-        validation_checks = validate_entity_with_report(
-            data=values,
-            entity_type=entity_type,
-            profile=profile,
-            version=version,
-        )
-
-        for check in validation_checks:
-            field = f"{path_prefix}{check.field}" if path_prefix else check.field
+    def visit(record: dict[str, Any], record_type: str, path: str) -> None:
+        if record_type not in described:
+            described.add(record_type)
+            # The rules are named by the spec's own name, not the walk's key.
+            try:
+                shown = spec_of(record_type).name
+            except (FileNotFoundError, SpecLoadError):
+                shown = record_type
+            rules.extend(
+                rule
+                for rule in _get_validation_rules_for_entity(shown, profile, version)
+                if rule not in rules
+            )
+        for check in checks.report(record, record_type):
+            field = f"{path}.{check.field}" if path else check.field
             check_list.append(
                 ValidationCheckResult(
                     field=field,
@@ -218,118 +226,8 @@ def _validate_entity_deep(
                     )
                 )
 
-        # Separate nested fields for recursive validation
-        _, nested_fields = _separate_field_values(entity_spec, values)
-
-        # Recursively validate nested entities
-        _validate_nested_entities_with_checks(
-            nested_fields, profile, version, path_prefix, error_list, rules, check_list
-        )
-
-    except SpecLoadError as e:
-        # An unknown entity type is normal user input, not an unexpected
-        # failure, so log it at debug rather than warning-with-traceback.
-        logger.debug("Could not load spec for %s: %s", entity_type, e)
-        error_list.append(
-            ValidationError(
-                field=path_prefix.rstrip(".") or entity_type,
-                message=str(e),
-                rule="error",
-            )
-        )
-        check_list.append(
-            ValidationCheckResult(
-                field=path_prefix.rstrip(".") or entity_type,
-                check="load_spec",
-                passed=False,
-                message=str(e),
-            )
-        )
-    except PydanticValidationError as e:
-        logger.warning(
-            "Pydantic validation error for %s: %s", entity_type, e, exc_info=True
-        )
-        error_list.append(
-            ValidationError(
-                field=path_prefix.rstrip(".") or entity_type,
-                message=str(e),
-                rule="error",
-            )
-        )
-        check_list.append(
-            ValidationCheckResult(
-                field=path_prefix.rstrip(".") or entity_type,
-                check="constraint",
-                passed=False,
-                message=str(e),
-            )
-        )
-
+    walk_records(values, entity_type, spec_of, visit)
     return error_list, rules, check_list
-
-
-def _separate_field_values(
-    entity_spec: EntitySpec, values: dict[str, Any]
-) -> tuple[dict[str, Any], dict[str, tuple[str | None, Any]]]:
-    """Separate simple field values from nested entity values.
-
-    Args:
-        entity_spec: The entity specification.
-        values: All field values.
-
-    Returns:
-        Tuple of (simple_values, nested_fields) where nested_fields maps
-        field_name to (nested_type, nested_items).
-    """
-    simple_values = {}
-    nested_fields = {}
-    for field in entity_spec.fields:
-        if field.name in values:
-            if field.is_nested():
-                nested_fields[field.name] = (field.items, values[field.name])
-            else:
-                simple_values[field.name] = values[field.name]
-    return simple_values, nested_fields
-
-
-def _validate_nested_entities_with_checks(
-    nested_fields: dict[str, tuple[str | None, Any]],
-    profile: str,
-    version: str,
-    path_prefix: str,
-    error_list: list[ValidationError],
-    rules: list[ValidationRule],
-    check_list: list[ValidationCheckResult],
-) -> None:
-    """Recursively validate nested entity fields with check tracking.
-
-    Args:
-        nested_fields: Map of field_name to (nested_type, nested_items).
-        profile: Profile name.
-        version: Profile version.
-        path_prefix: Path prefix for error fields.
-        error_list: List to append errors to.
-        rules: List to append rules to.
-        check_list: List to append checks to.
-    """
-    for field_name, (nested_type, nested_items) in nested_fields.items():
-        if not nested_items or not nested_type:
-            continue
-
-        items_list = nested_items if isinstance(nested_items, list) else [nested_items]
-        for idx, item in enumerate(items_list):
-            if not isinstance(item, dict):
-                continue
-            nested_path = f"{path_prefix}{field_name}[{idx}]."
-            nested_errors, nested_rules, nested_checks = _validate_entity_deep(
-                item, nested_type, profile, version, nested_path
-            )
-            error_list.extend(nested_errors)
-            check_list.extend(nested_checks)
-            # Add rules from nested entities (avoid duplicates)
-            for rule in nested_rules:
-                if rule not in rules:
-                    rules.append(rule)
 
 
 def register_validation_routes(
