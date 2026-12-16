@@ -127,7 +127,10 @@ Options:
 |--------|-------------|
 | `--output`, `-o` | Output file path (prints to stdout if not specified) |
 | `--format`, `-f` | Output format: `yaml` (default) or `json` |
-| `--version`, `-v` | MIAPPE version (default: 1.1) |
+| `--profile`, `-p` | Profile name (default: the configured profile) |
+| `--version`, `-v` | Profile version (default: the profile's latest) |
+
+The template holds every field of the entity. A required field carries a placeholder valid for its type: `<field_name>` for text, `0`, `0.0`, `false`, `2024-01-01`, `2024-01-01T00:00:00`, `https://example.com`, `[]`; a required nested entity and every optional field are `null`. The MCP tool `get_entity_template` returns the same template, and `get_example_dataset` fills its required fields with the same placeholders (`metaseed.specs.templates`).
 
 ### convert
 
