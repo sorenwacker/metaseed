@@ -240,7 +240,7 @@ get_entity_template("Investigation", "miappe", "1.2") # Template with placeholde
 | `get_example_dataset` | One instance of every entity type with required fields filled and every reference wired to the matching example - a correct relational pattern to copy. Values are placeholders; built from the profile schema (any spec) |
 | `get_entity_fields` | Get all fields for an entity type with `(entity_type, profile, version)` |
 | `get_required_fields` | Get list of required field names for an entity type |
-| `get_entity_template` | Get template with placeholder values by field type |
+| `get_entity_template` | Get template with placeholder values by field type; the same template as `metaseed template` |
 
 `get_entity_fields`, `get_required_fields`, and `get_entity_template` all return
 the entity's `identifier_field`, plus a `note` for types that break the usual
