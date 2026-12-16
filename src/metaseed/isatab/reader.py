@@ -22,6 +22,33 @@ _QUALIFIED = re.compile(r"^(Characteristics|Factor Value|Parameter Value)\[(.+)\
 # Assay columns naming a data file (raw or derived spectral data, etc.).
 _DATA_FILE_COLUMN = re.compile(r"Data File$")
 
+#: Each DataFile type, after the word of an assay-file column header that names
+#: it. The writer heads a column with the type itself and the reader maps a
+#: header back through this table, so MetaboLights' ``Raw Spectral Data File``
+#: and the writer's ``Raw Data File`` read as the same type (#766).
+DATA_FILE_TYPES: tuple[tuple[str, str], ...] = (
+    ("Raw", "Raw Data File"),
+    ("Derived", "Derived Data File"),
+    ("Acquisition", "Acquisition Parameter Data File"),
+    ("Free Induction", "Free Induction Decay Data File"),
+)
+
+
+def file_type_of_column(column: str) -> str:
+    """The DataFile type an assay-file data-file column header names.
+
+    Args:
+        column: A header ending in ``Data File``.
+
+    Returns:
+        The type from :data:`DATA_FILE_TYPES`, or the header itself when no
+        entry names it.
+    """
+    for word, file_type in DATA_FILE_TYPES:
+        if word in column:
+            return file_type
+    return column
+
 
 def read_rows(text: str) -> list[dict[str, str]]:
     """Parse a tab-delimited ISA-Tab file into rows keyed by column header.

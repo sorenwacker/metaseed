@@ -137,6 +137,7 @@ EXPECTED_EXPORT_VIOLATIONS = {
     "health-ri-core/2.0": set(),
     "isa/1.0": set(),
     "metabolights/1.0": set(),
+    "metabolights/1.1": set(),
     "miappe/1.1": set(),
     "miappe/1.2": set(),
     "pride/1.0": {

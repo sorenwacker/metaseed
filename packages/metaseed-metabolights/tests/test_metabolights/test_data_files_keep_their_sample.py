@@ -51,7 +51,7 @@ def _data_files(client: MetaseedClient) -> dict[str, tuple[str | None, str]]:
 
 
 def _written(client: MetaseedClient) -> dict[str, tuple[str | None, str]]:
-    from metaseed.isatab import file_type_of_column
+    from metaseed.isatab.reader import file_type_of_column
 
     text = next(t for n, t in to_isatab(client).items() if n.startswith("a_"))
     return {

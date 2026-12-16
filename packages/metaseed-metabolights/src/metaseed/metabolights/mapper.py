@@ -24,6 +24,7 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from metaseed.isatab import (
+    file_type_of_column,
     read_data_files,
     read_metabolites,
     read_rows,
@@ -85,6 +86,15 @@ def _allowed_values(version: str, entity: str, field: str) -> tuple[str, ...]:
         if spec.name == field and spec.constraints and spec.constraints.enum:
             return tuple(spec.constraints.enum)
     return ()
+
+
+@cache
+def _declares(version: str, entity: str, field: str) -> bool:
+    """Whether the profile version has ``field`` on ``entity``."""
+    from metaseed.specs.loader import SpecLoader
+
+    profile = SpecLoader().load_profile(version, "metabolights")
+    return any(spec.name == field for spec in profile.entities[entity].fields)
 
 
 def _spelled(
@@ -196,33 +206,23 @@ def _add_samples_from_isatab(
             )
 
 
-_DATA_FILE_TYPES = (
-    ("Raw", "Raw Data File"),
-    ("Derived", "Derived Data File"),
-    ("Acquisition", "Acquisition Parameter Data File"),
-    ("Free Induction", "Free Induction Decay Data File"),
-)
-
-
-def _file_type_from_column(column: str) -> str:
-    """Map an assay data-file column header to a DataFile ``file_type`` value."""
-    for needle, file_type in _DATA_FILE_TYPES:
-        if needle in column:
-            return file_type
-    return column
-
-
 def _add_data_files_from_isatab(
     client: MetaseedClient, assay_file: str, *, parent_id: str
 ) -> None:
-    """Create DataFiles from an assay (``a_*.txt``) file's data-file columns."""
+    """Create DataFiles from an assay (``a_*.txt``) file's data-file columns.
+
+    Each keeps the Sample Name of its row where the profile version has
+    ``DataFile.sample`` (1.1 on, #766); 1.0 has no field to hold it.
+    """
+    keeps_sample = _declares(client.version, "DataFile", "sample")
     for data_file in read_data_files(assay_file):
         client.create_entity(
             "DataFile",
             _clean(
                 {
                     "filename": data_file.get("name"),
-                    "file_type": _file_type_from_column(data_file.get("kind", "")),
+                    "file_type": file_type_of_column(data_file.get("kind", "")),
+                    "sample": data_file.get("sample") if keeps_sample else None,
                 }
             ),
             parent_id=parent_id,
@@ -246,7 +246,7 @@ def _add_metabolites_from_isatab(
 def build_dataset(
     study: dict[str, Any],
     *,
-    version: str = "1.0",
+    version: str = "1.1",
     isatab_files: dict[str, str] | None = None,
 ) -> MetaseedClient:
     """Build a ``metabolights``-profile dataset from a MetaboLights document.

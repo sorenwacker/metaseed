@@ -61,7 +61,7 @@ These profiles are published with metaseed. *Install* names what provides each o
 | Darwin Core | `darwin-core` | `metaseed[profiles]` | 1.0 | 10 | 189 | Biodiversity |
 | DiSSCo | `dissco` | `metaseed[profiles]` | 0.4 | 16 | 261 | Digital specimens |
 | ENA | `ena` | `metaseed[ena]` | 1.0 | 12 | 113 | Nucleotide archive submissions |
-| MetaboLights | `metabolights` | `metaseed[metabolights]` | 1.0 | 13 | 73 | Metabolomics |
+| MetaboLights | `metabolights` | `metaseed[metabolights]` | 1.0, 1.1 | 13 | 74 | Metabolomics |
 | PRIDE | `pride` | `metaseed[pride]` | 1.0, 2.0 | 9 | 61 | Proteomics |
 | REMBI | `rembi` | `metaseed[profiles]` | 1.5 | 14 | 101 | Biological imaging |
 | Health-RI core | `health-ri-core` | `metaseed[profiles]` | 2.0 | 13 | 156 | Health data catalogues (DCAT-AP) |
