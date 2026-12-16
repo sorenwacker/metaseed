@@ -534,7 +534,9 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         labels the entity (overriding the positional convention), `owns` marks a
         containment relationship, and `codename`, `ontologies`, `unique_within`,
         `dcat`, `example`, `options`, `unit`, `label` and `tier` carry field
-        metadata. `tier` is one of required/recommended/optional. `seek_attribute_type`,
+        metadata. `options` are suggested values, which forms offer and nothing
+        enforces; to restrict the field to a list, pass `enum` (#776).
+        `tier` is one of required/recommended/optional. `seek_attribute_type`,
         `seek_controlled_vocab` and `seek_cv_free_text` pin the exact SEEK column
         of an entity bound to an installed ISA Template. `isa_tag`
         names the ISA tag the field carries into a SEEK Sample Type attribute.

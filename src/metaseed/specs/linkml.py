@@ -197,9 +197,11 @@ def _field_from_slot(
         "required": bool(slot.get("required", False)),
     }
     target = slot.get("range", "string")
-    options = None
+    # An enum range is a closed list for LinkML's tools, so it is the field's
+    # allowed values, not its suggestions (#776).
+    allowed = None
     if target in enums:
-        options = [str(v) for v in (enums[target].get("permissible_values") or {})]
+        allowed = [str(v) for v in (enums[target].get("permissible_values") or {})]
         base = "string"
     else:
         base = _TYPES.get(target, "string")
@@ -210,8 +212,6 @@ def _field_from_slot(
         data.update(type="entity", items=target)
     else:
         data["type"] = base
-    if options is not None:
-        data["options"] = options
     if "title" in slot:
         data["label"] = slot["title"]
     if "slot_uri" in slot:
@@ -231,6 +231,8 @@ def _field_from_slot(
         )
         if theirs in slot
     }
+    if allowed is not None:
+        constraints["enum"] = allowed
     if constraints:
         data["constraints"] = constraints
     data.update(_annotated(slot, plain=plain))

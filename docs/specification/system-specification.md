@@ -79,7 +79,12 @@ Validation has two layers, and both run before a dataset is considered valid.
    cardinality and zero-valued length bounds are enforced, not silently skipped
    (see [ADR 002](../architecture/decisions/002-edge-case-behavior.md)).
    Requiredness is deliberately excluded here and reported by the engine layer
-   instead; see [Required fields](#required-fields).
+   instead; see [Required fields](#required-fields). A field's allowed values
+   are its `constraints.enum` and nothing else; `FieldSpec.allowed_values()`
+   returns them. A field's `options` are suggested values: the entity form, the
+   tables and the workbook offer them, any other value is accepted, and no
+   validator checks them. A LinkML enum range is a closed list, so a LinkML
+   profile's enum is read as `constraints.enum` (#776).
 2. **Validation rules (engine layer).** Cross-field and cross-entity rules
    (uniqueness, coordinate pairs, conditional requirements, reference integrity)
    run over the assembled dataset. A rule's `applies_to` is `all`, one entity

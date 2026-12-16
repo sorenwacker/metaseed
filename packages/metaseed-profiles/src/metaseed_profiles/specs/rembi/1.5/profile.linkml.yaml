@@ -96,10 +96,14 @@ classes:
       license:
         description: The license under which the data are available. The BioImage Archive publishes under
           CC0 by default.
-        range: Study_license
+        range: string
         examples:
         - value: CC BY 4.0
         annotations:
+          metaseed_options:
+            value:
+            - CC0
+            - CC BY 4.0
           metaseed_tier: optional
       funding_statement:
         description: A description of how the data generation was funded.
@@ -300,10 +304,17 @@ classes:
           metaseed_tier: required
       link_type:
         description: The type of the link.
-        range: Link_link_type
+        range: string
         examples:
         - value: protocol
         annotations:
+          metaseed_options:
+            value:
+            - repository
+            - protocol
+            - related dataset
+            - software
+            - other
           metaseed_tier: optional
       link_description:
         description: The description of the linked content.
@@ -466,10 +477,22 @@ classes:
           metaseed_tier: recommended
       file_format:
         description: The file's format.
-        range: ImageFile_file_format
+        range: string
         examples:
         - value: OME-TIFF
         annotations:
+          metaseed_options:
+            value:
+            - OME-TIFF
+            - OME-Zarr
+            - TIFF
+            - CZI
+            - ND2
+            - LIF
+            - PNG
+            - JPEG
+            - HDF5
+            - other
           metaseed_tier: recommended
       description:
         description: What the file shows, where the name does not say.
@@ -771,8 +794,21 @@ classes:
       annotation_type:
         description: The kinds of annotation in the set.
         multivalued: true
-        range: Annotation_annotation_type
+        range: string
         annotations:
+          metaseed_options:
+            value:
+            - class labels
+            - bounding boxes
+            - counts
+            - derived annotations
+            - geometrical annotations
+            - graphs
+            - point annotations
+            - segmentation mask
+            - tracks
+            - weak annotations
+            - other
           metaseed_example:
             value:
             - segmentation mask
@@ -861,10 +897,17 @@ classes:
           metaseed_tier: recommended
       role:
         description: The person's role in the study; the submitter by default.
-        range: Author_role
+        range: string
         examples:
         - value: submitter
         annotations:
+          metaseed_options:
+            value:
+            - submitter
+            - principal investigator
+            - data acquisition
+            - data analysis
+            - corresponding author
           metaseed_tier: optional
       affiliation_name:
         description: The name of the organisation the person is affiliated with.
@@ -952,52 +995,9 @@ enums:
   Study_rembi_version:
     permissible_values:
       '1.5': {}
-  Study_license:
-    permissible_values:
-      CC0: {}
-      CC BY 4.0: {}
-  Link_link_type:
-    permissible_values:
-      repository: {}
-      protocol: {}
-      related dataset: {}
-      software: {}
-      other: {}
   StudyComponent_rembi_version:
     permissible_values:
       '1.5': {}
-  ImageFile_file_format:
-    permissible_values:
-      OME-TIFF: {}
-      OME-Zarr: {}
-      TIFF: {}
-      CZI: {}
-      ND2: {}
-      LIF: {}
-      PNG: {}
-      JPEG: {}
-      HDF5: {}
-      other: {}
-  Annotation_annotation_type:
-    permissible_values:
-      class labels: {}
-      bounding boxes: {}
-      counts: {}
-      derived annotations: {}
-      geometrical annotations: {}
-      graphs: {}
-      point annotations: {}
-      segmentation mask: {}
-      tracks: {}
-      weak annotations: {}
-      other: {}
-  Author_role:
-    permissible_values:
-      submitter: {}
-      principal investigator: {}
-      data acquisition: {}
-      data analysis: {}
-      corresponding author: {}
 annotations:
   metaseed_annotations: plain
   metaseed_ontology: fbbi

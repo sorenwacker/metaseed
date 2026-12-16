@@ -17,7 +17,7 @@ from metaseed.ui.state import AppState
 from metaseed.workbook.controlled_terms import (
     MAX_EMBEDDED_TERMS,
     TERMS_SHEET,
-    allowed_values,
+    column_terms,
 )
 
 
@@ -33,7 +33,7 @@ class TestWhichFieldsGetADropdown:
             type=FieldType.STRING,
             constraints=Constraints(enum=["leaf", "root", "seed"]),
         )
-        terms = allowed_values(field)
+        terms = column_terms(field)
 
         assert terms is not None
         assert terms.embedded
@@ -47,7 +47,7 @@ class TestWhichFieldsGetADropdown:
             type=FieldType.ONTOLOGY_TERM,
             ontologies=["ncbitaxon"],
         )
-        terms = allowed_values(field)
+        terms = column_terms(field)
 
         assert terms is not None
         assert not terms.embedded
@@ -64,13 +64,13 @@ class TestWhichFieldsGetADropdown:
                 enum=[f"T{i}" for i in range(MAX_EMBEDDED_TERMS + 1)]
             ),
         )
-        terms = allowed_values(field)
+        terms = column_terms(field)
 
         assert terms is not None
         assert not terms.embedded
 
     def test_a_plain_field_has_no_terms(self) -> None:
-        assert allowed_values(FieldSpec(name="title", type=FieldType.STRING)) is None
+        assert column_terms(FieldSpec(name="title", type=FieldType.STRING)) is None
 
 
 class TestTheExportedWorkbook:

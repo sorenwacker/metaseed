@@ -276,7 +276,6 @@ class TestBreaking:
             ("parent_ref", "Film.title"),
             ("unique_within", "parent"),
             ("owns", True),
-            ("options", ["director"]),
         ],
     )
     def test_an_unclassified_semantic_attribute_defaults_to_breaking(

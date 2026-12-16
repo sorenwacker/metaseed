@@ -33,7 +33,7 @@ The practical consequence is that `required` maps almost exactly onto an OWL exi
 **The vocabulary**, in one of three ways, and the choice matters:
 
 - `constraints.enum` — the allowed values written into the spec. Self-contained and enforced offline, but frozen at one ontology version.
-- `options` — the same list, driving dropdowns and pre-import checks. Falls back to `constraints.enum` when unset.
+- `options` — suggested values: forms, tables and the workbook offer them and accept any other value. They are never enforced; a list the values must come from is `constraints.enum`.
 - `type: ontology_term`, optionally with `ontologies` — a live OLS4 lookup, scoped to whole ontologies by their OLS id. Stays current as the ontology evolves, but requires the ontology to be published in OLS.
 
 A field's own `ontology_term` is a fourth thing and easy to confuse with the third: it records **what the column means**, and places no constraint on its values.
