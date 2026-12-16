@@ -96,3 +96,41 @@ def test_a_column_without_allowed_values_is_still_a_text_box() -> None:
     assert re.search(
         r'<input type="text"[^>]*data-testid="cell-0-title"', html, re.DOTALL
     )
+
+
+#: REMBI 1.5's ``Link.link_type`` suggests these (#776); the example's own
+#: value, ``analysis code``, is not among them and stays valid.
+SUGGESTED_LINK_TYPES = [
+    "repository",
+    "protocol",
+    "related dataset",
+    "software",
+    "other",
+]
+
+
+def _suggestions(html: str, testid: str) -> list[str]:
+    """The suggestions listed beside the text cell ``testid``."""
+    cell = re.search(rf'<input[^>]*data-testid="{testid}"[^>]*>', html, re.DOTALL)
+    assert cell, f"{testid} is not a text box"
+    listed = re.search(r'list="([^"]+)"', cell.group(0))
+    assert listed, f"{testid} lists no suggestions"
+    datalist = re.search(
+        rf'<datalist id="{listed.group(1)}">(.*?)</datalist>', html, re.DOTALL
+    )
+    assert datalist
+    return re.findall(r'<option value="([^"]*)"', datalist.group(1))
+
+
+def test_a_cell_of_suggested_values_is_a_text_box_that_lists_them() -> None:
+    state = AppState()
+    client = TestClient(create_app(state), follow_redirects=True)
+    client.post("/load-example/rembi/1.5")
+    root = next(n for n in state.nodes_by_id.values() if not n.parent_id)
+    html = client.get(f"/form/{root.entity_type}/{root.id}").text
+
+    testid = "inline-cell-links-0-link_type"
+    assert _suggestions(html, testid) == SUGGESTED_LINK_TYPES
+    assert re.search(
+        rf'value="analysis code"[^>]*data-testid="{testid}"', html, re.DOTALL
+    )

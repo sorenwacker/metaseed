@@ -169,8 +169,9 @@ def get_field_data(
             "ontologies": info.get("ontologies"),
         }
         # Richer per-field metadata (#98): present only when the field declares
-        # it (options also derives from constraints.enum — see field_info).
-        for key in ("example", "options", "unit", "label", "tier"):
+        # it. ``allowed_values`` is the enum the form offers as a dropdown;
+        # ``options`` are suggestions it lists beside a text box (#776).
+        for key in ("allowed_values", "example", "options", "unit", "label", "tier"):
             if key in info:
                 field_data[key] = info[key]
         # Renderers branch on this instead of keeping their own list of value

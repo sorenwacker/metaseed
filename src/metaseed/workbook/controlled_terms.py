@@ -15,7 +15,7 @@ natively. One of its findings is followed, one is only prepared for:
   to be annotated against the same vocabulary even if the live ontology moves
   underneath it, so the sheet records the version it captured.
 - The hidden sheet has an identifier column, but it is EMPTY today:
-  ``FieldSpec.options`` and enum constraints carry labels only, so there is no
+  enum constraints and suggested values carry labels only, so there is no
   IRI to write. The column exists so a spec format that gains term IRIs can
   fill it without changing the workbook layout — RightField's
   keep-the-identifiers rule is the goal, not yet the behavior.
@@ -82,11 +82,13 @@ class TermList(NamedTuple):
     Attributes:
         entity: Entity type whose column this is.
         field: Field name within that entity.
-        values: The allowed values, in the order the specification gives them.
+        values: The values, in the order the specification gives them.
         iris: Identifier per value where the specification knows one, else "".
         source: Where the values came from, for the record in the sheet.
         embedded: Whether the values back a dropdown, or are documentation only.
         note: What a reader of the sheet needs to know, when not embedded.
+        suggested: Whether the values are suggestions (``options``), which the
+            column offers but does not hold the cell to (#776).
     """
 
     entity: str
@@ -96,23 +98,24 @@ class TermList(NamedTuple):
     source: str
     embedded: bool = True
     note: str = ""
+    suggested: bool = False
 
 
-def allowed_values(field: FieldSpec) -> TermList | None:
-    """The controlled values for ``field``, or ``None`` if it has none.
+def column_terms(field: FieldSpec) -> TermList | None:
+    """The values ``field``'s column lists, or ``None`` if it lists none.
 
-    ``options`` wins over ``constraints.enum`` because it is the marker a
-    curator sets deliberately; the enum is the older, validation-side spelling
-    of the same idea.
+    Its allowed values (``FieldSpec.allowed_values()``, the enum) when it has
+    them; else its suggestions (``options``), marked ``suggested``, which the
+    column offers without holding a cell to them (#776); else the ontologies
+    its values come from, as documentation.
     """
-    options = getattr(field, "options", None)
-    if options:
-        return _term_list(field.name, list(options), "options")
-
-    constraints = getattr(field, "constraints", None)
-    enum = getattr(constraints, "enum", None) if constraints else None
-    if enum:
-        return _term_list(field.name, list(enum), "enum")
+    allowed = field.allowed_values()
+    if allowed:
+        return _term_list(field.name, allowed, "enum")
+    if field.options:
+        return _term_list(field.name, list(field.options), "options")._replace(
+            suggested=True
+        )
 
     ontologies = getattr(field, "ontologies", None)
     if ontologies:
@@ -459,7 +462,7 @@ def apply_validations(
             field = fields.get(column)
             if field is None:
                 continue
-            terms = allowed_values(field)
+            terms = column_terms(field)
             if terms is None:
                 continue
             terms = terms._replace(entity=entity)
@@ -476,9 +479,24 @@ def apply_validations(
     for terms, column, start_row in collected:
         if not terms.embedded:
             continue  # documented in the sheet; the column stays free text
-        term_ranges[(terms.entity, column)] = _term_range(terms_sheet, terms, start_row)
         ws = sheets[terms.entity]
         letter = get_column_letter(columns_by_entity[terms.entity].index(column) + 1)
+        if terms.suggested:
+            # A dropdown that accepts any value, and no cell marked (#776).
+            suggestion = DataValidation(
+                type="list",
+                formula1=_term_range(terms_sheet, terms, start_row),
+                allow_blank=True,
+                showDropDown=False,
+                showErrorMessage=False,
+                showInputMessage=True,
+                prompt="Choose a suggested value, or type your own.",
+                promptTitle=column,
+            )
+            ws.add_data_validation(suggestion)
+            suggestion.add(f"{letter}2:{letter}{VALIDATED_ROWS}")
+            continue
+        term_ranges[(terms.entity, column)] = _term_range(terms_sheet, terms, start_row)
         validation = DataValidation(
             type="list",
             formula1=_term_range(terms_sheet, terms, start_row),

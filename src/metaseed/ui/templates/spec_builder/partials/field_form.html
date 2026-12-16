@@ -72,7 +72,7 @@
                            value="{{ field.example if field.example is not none else '' }}" placeholder="e.g. 2024-05-01">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" title="Explicit choice list (comma-separated); falls back to the enum constraint when empty">Options</label>
+                    <label class="form-label" title="Values the forms and the workbook offer (comma-separated); any other value is accepted. To restrict the field to a list, use Allowed Values under Constraints.">Suggested Values</label>
                     <input type="text" name="options" class="form-input"
                            value="{{ field.options|join(', ') if field.options else '' }}" placeholder="a, b, c">
                 </div>

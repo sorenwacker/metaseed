@@ -150,7 +150,7 @@ class TestWeakInferredIdentifierWarning:
     @pytest.mark.parametrize(
         "narrowing",
         [
-            {"options": ["a", "b"]},
+            {"constraints": {"enum": ["a", "b"]}},
             {"unique_within": "global"},
         ],
     )

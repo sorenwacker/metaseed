@@ -153,11 +153,14 @@ COSMETIC_FIELD_ATTRIBUTES = frozenset(
         "example",
         "is_label",
         "label",
+        "options",
         "tier",
         "unit",
     }
 )
-"""Field attributes that cannot invalidate a dataset: documentation and display."""
+"""Field attributes that cannot invalidate a dataset: documentation and display.
+
+``options`` are suggestions, which nothing enforces (#776)."""
 
 SEMANTIC_FIELD_ATTRIBUTES = (
     frozenset(FieldSpec.model_fields) - _HANDLED_FIELD_ATTRIBUTES

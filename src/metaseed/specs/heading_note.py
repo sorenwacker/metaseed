@@ -125,9 +125,7 @@ def heading_note(column: str, field: Any, rules: Sequence[Any]) -> str:
     if items:
         lines.append(f"Number of values: {items}")
 
-    allowed = getattr(field, "options", None) or declared("enum")
-    if allowed:
-        lines.append(f"Allowed values: {_listed(allowed)}")
+    lines += _value_list(declared("enum"), getattr(field, "options", None))
 
     ontologies = getattr(field, "ontologies", None)
     if ontologies:
@@ -156,6 +154,21 @@ def heading_note(column: str, field: Any, rules: Sequence[Any]) -> str:
     if description:
         parts.append(description)
     return "\n\n".join(parts)
+
+
+def _value_list(
+    allowed: Sequence[Any] | None, suggested: Sequence[Any] | None
+) -> list[str]:
+    """The line naming the values a column takes or is offered.
+
+    Allowed values (the enum) are enforced; suggestions (``options``) are only
+    offered, so they are named apart and only when nothing is allowed (#776).
+    """
+    if allowed:
+        return [f"Allowed values: {_listed(allowed)}"]
+    if suggested:
+        return [f"Suggested values: {_listed(suggested)}"]
+    return []
 
 
 def note_height(note: str) -> int:

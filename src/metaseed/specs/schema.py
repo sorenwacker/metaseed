@@ -234,9 +234,9 @@ class FieldSpec(BaseModel):
             (overrides the positional first-field convention) (#143).
         example: An illustrative value for this field (drives example rows in
             generated templates/forms) (#98).
-        options: The allowed values (controlled vocabulary) for the field, driving
-            dropdowns and pre-import checks. Falls back to ``constraints.enum`` when
-            unset (#98).
+        options: Suggested values, which forms, tables and the workbook offer
+            and which nothing enforces (#98, #776). The allowed values are
+            ``constraints.enum``.
         unit: The expected unit, where the standard defines one (#98).
         label: A human-readable field label distinct from the machine ``name`` (#98).
         tier: Advisory completeness tier ("required" / "recommended" / "optional").
@@ -338,12 +338,11 @@ class FieldSpec(BaseModel):
     def allowed_values(self: Self) -> list[str] | None:
         """The values this field may take, or ``None`` when it lists none.
 
-        ``options`` and ``constraints.enum`` are two spellings of one setting
-        (the Spec Builder's *Options* and *Allowed values*); ``options`` wins.
-        Every form, table and export reads them here, so none disagrees (#535).
+        ``constraints.enum`` (the Spec Builder's *Allowed Values*), the only
+        list validation enforces. ``options`` are suggestions and are not
+        allowed values (#776). Every form, table and export reads the allowed
+        values here, so none disagrees (#535).
         """
-        if self.options:
-            return list(self.options)
         if self.constraints and self.constraints.enum:
             return list(self.constraints.enum)
         return None
@@ -352,8 +351,9 @@ class FieldSpec(BaseModel):
         """This field as every surface that describes a field reports it.
 
         ``name``, ``type``, ``required`` and ``description`` always; each
-        other key only when the profile declares it. ``options`` is
-        :meth:`allowed_values`. The engine's ``field_info``, the client's
+        other key only when the profile declares it. ``allowed_values`` is
+        :meth:`allowed_values`; ``options`` are the declared suggestions,
+        which nothing enforces (#776). The engine's ``field_info``, the client's
         ``FieldInfo``, the MCP tools and resource and the Spec Builder's
         diagram all report this, or a subset of it, so none can drop a key
         the others report (#750).
@@ -376,8 +376,9 @@ class FieldSpec(BaseModel):
                 if self.constraints
                 else None
             ),
+            "allowed_values": self.allowed_values(),
             "example": self.example,
-            "options": self.allowed_values(),
+            "options": self.options,
             "unit": self.unit,
             "label": self.label,
             "tier": self.tier,

@@ -4,8 +4,8 @@
 forms, the workbook, the heading note, the LinkML export and the merge treated
 suggestions as the allowed values while validation never checked them. A
 LinkML enum range, which LinkML's tools treat as a closed list, was read as
-``options``: REMBI 1.5's five lists were not enforced. Owner decision
-2026-12-16: ``options`` are suggestions, never enforced.
+``options``. Owner decision 2026-12-16: ``options`` are suggestions, never
+enforced.
 """
 
 from __future__ import annotations
@@ -88,15 +88,16 @@ def test_suggestions_are_not_exported_as_a_linkml_enum() -> None:
     assert from_linkml(schema).entities["Thing"].fields[1].options == ["leaf", "root"]
 
 
-def test_rembi_rejects_a_licence_outside_its_list() -> None:
-    """REMBI 1.5's licence list is a LinkML enum, so it is enforced."""
+def test_rembis_five_lists_stay_suggestions() -> None:
+    """REMBI 1.5 was written with ``options`` (#338); converting the shipped
+    profiles to LinkML (#477) wrote them as enum ranges, which now read as
+    allowed values. They are suggestions again, so the licence is offered,
+    not enforced."""
     spec = builtin_only_loader().load_profile("1.5", "rembi")
-    client = MetaseedClient.from_spec(spec)
-    client.create_entity(
-        "Study", {"title": "test-study", "license": "MIT"}, skip_validation=True
-    )
+    licence = next(f for f in spec.get_entity("Study").fields if f.name == "license")
 
-    assert "license" in {issue.field for issue in client.validate().issues}
+    assert licence.options == ["CC0", "CC BY 4.0"]
+    assert licence.allowed_values() is None
 
 
 def test_the_heading_note_says_suggested() -> None:

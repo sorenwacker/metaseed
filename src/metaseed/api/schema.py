@@ -32,9 +32,10 @@ class FieldInfo:
         ontology_term: Optional ontology term reference.
         items: For list/entity types, the type of items.
         constraints: Optional validation constraints dict.
+        allowed_values: Optional values a valid record may hold, the field's
+            ``constraints.enum`` (#776).
         example: Optional illustrative value (#98).
-        options: Optional allowed values (controlled vocabulary), falling back to
-            ``constraints.enum`` when the field declares no explicit options (#98).
+        options: Optional suggested values, offered and not enforced (#98, #776).
         unit: Optional expected unit (#98).
         label: Optional human-readable label distinct from ``name`` (#98).
         tier: Optional advisory completeness tier
@@ -54,6 +55,7 @@ class FieldInfo:
     ontology_term: str | None = None
     items: str | None = None
     constraints: dict[str, Any] | None = None
+    allowed_values: list[str] | None = None
     example: str | int | float | bool | list[Any] | None = None
     options: list[str] | None = None
     unit: str | None = None

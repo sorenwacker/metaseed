@@ -3,7 +3,8 @@
 ``example``/``options``/``unit``/``label``/``tier`` must appear via
 ``helper.field_info``, ``forms.get_field_data``, ``client.get_entity_fields``
 (FieldInfo) and ``FieldSpec.describe`` (which the MCP tools report) when a field declares them, and be
-absent otherwise. ``options`` falls back to ``constraints.enum``.
+absent otherwise. ``allowed_values`` is ``constraints.enum``; ``options`` are
+suggestions and never stand in for it (#776).
 """
 
 from __future__ import annotations
@@ -55,9 +56,10 @@ def test_field_info_carries_declared_metadata():
     assert info["tier"] == "recommended"
 
 
-def test_field_info_options_fall_back_to_enum():
+def test_field_info_reports_the_enum_as_allowed_values():
     info = _helper().field_info("status")
-    assert info["options"] == ["a", "b"]
+    assert info["allowed_values"] == ["a", "b"]
+    assert "options" not in info
 
 
 def test_field_info_omits_absent_metadata():
@@ -69,7 +71,7 @@ def test_get_field_data_carries_metadata():
     fields = {f["name"]: f for f in get_field_data(_helper())}
     assert fields["height"]["unit"] == "cm"
     assert fields["height"]["example"] == 42.0
-    assert fields["status"]["options"] == ["a", "b"]
+    assert fields["status"]["allowed_values"] == ["a", "b"]
     assert not any(k in fields["plain"] for k in _META_KEYS)
 
 
@@ -80,7 +82,8 @@ def test_client_field_info_carries_metadata():
     assert fields["height"].label == "Plant height"
     assert fields["height"].example == 42.0
     assert fields["height"].tier == "recommended"
-    assert fields["status"].options == ["a", "b"]
+    assert fields["status"].allowed_values == ["a", "b"]
+    assert fields["status"].options is None
     # Absent metadata is None, not fabricated.
     assert fields["plain"].unit is None
     assert fields["plain"].options is None
@@ -109,7 +112,8 @@ def test_the_field_description_carries_metadata():
             constraints=Constraints(enum=["a", "b"]),
         )
     ).describe()
-    assert enum_field["options"] == ["a", "b"]
+    assert enum_field["allowed_values"] == ["a", "b"]
+    assert "options" not in enum_field
 
     plain = FieldSpec(name="plain", type=FieldType.STRING).describe()
     assert not any(k in plain for k in _META_KEYS)
