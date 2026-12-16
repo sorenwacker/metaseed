@@ -1,9 +1,11 @@
 """Profiles between the user's specs directory and a hub's published specs.
 
-A profile lives locally as ``<specs dir>/<name>/<version>/profile.yaml``.
-Pushing sends that document; the hub publishes it or refuses under its
-version-bump gate. Pulling writes a published one to the same place, never
-over a differing local one.
+A profile lives locally as ``<specs dir>/<name>/<version>/profile.yaml`` or
+``profile.linkml.yaml``. Pushing sends it; the hub publishes it or refuses
+under its version-bump gate. Pulling writes a published one as
+``profile.yaml``, never over a local one of either format. The files are found,
+read and checked by the profile loader's own functions, so what is listed is
+what loads, and a name cannot lead out of the specs directory (#746).
 """
 
 from __future__ import annotations
@@ -12,14 +14,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-import yaml
-from pydantic import ValidationError
-
+from metaseed.specs.loader import (
+    YAML_PROFILE,
+    SpecLoadError,
+    has_profile_file,
+    parse_profile_text,
+    profile_dir,
+    profile_file_in,
+)
 from metaseed.specs.schema import ProfileSpec
-from metaseed.specs.spec_yaml import load_spec_yaml
-
-# The specs directory profiles are pulled into and pushed from.
-_PROFILE_FILE = "profile.yaml"
 
 
 class HubSpecApi(Protocol):
@@ -46,18 +49,26 @@ class ProfileRef:
     version: str
 
 
-def profile_path(specs_dir: Path, ref: ProfileRef) -> Path:
-    return specs_dir / ref.name / ref.version / _PROFILE_FILE
+def _version_dir(specs_dir: Path, ref: ProfileRef) -> Path:
+    """The directory of ``ref``; a name leading out of ``specs_dir`` is refused."""
+    found = profile_dir(specs_dir, ref.name, ref.version)
+    if found is None:
+        raise ValueError(
+            f"{ref.name!r} {ref.version!r} is not a profile name and version "
+            "inside the specs directory"
+        )
+    return found
 
 
 def local_profiles(specs_dir: Path) -> list[ProfileRef]:
-    """Every ``<name>/<version>/profile.yaml`` under the user specs directory."""
+    """Every profile under the user specs directory, in either format."""
     if not specs_dir.is_dir():
         return []
     return sorted(
         (
-            ProfileRef(path.parent.parent.name, path.parent.name)
-            for path in specs_dir.glob(f"*/*/{_PROFILE_FILE}")
+            ProfileRef(version_dir.parent.name, version_dir.name)
+            for version_dir in specs_dir.glob("*/*")
+            if has_profile_file(version_dir)
         ),
         key=lambda r: (r.name, r.version),
     )
@@ -67,6 +78,30 @@ class UnreadableProfileError(ValueError):
     """A local profile file exists but cannot be read as a profile (#596)."""
 
 
+def _local_file(specs_dir: Path, ref: ProfileRef) -> Path | None:
+    """The local profile file of ``ref``, in whichever format, or None."""
+    try:
+        return profile_file_in(_version_dir(specs_dir, ref))
+    except SpecLoadError as exc:
+        raise UnreadableProfileError(str(exc)) from exc
+
+
+def _local_spec(specs_dir: Path, ref: ProfileRef) -> ProfileSpec | None:
+    """The local profile of ``ref``, read as loading it would, or None."""
+    path = _local_file(specs_dir, ref)
+    if path is None:
+        return None
+    try:
+        spec = parse_profile_text(
+            path.read_text(encoding="utf-8"), path, f"{ref.name}:{ref.version}"
+        )
+    except SpecLoadError as exc:
+        raise UnreadableProfileError(str(exc)) from exc
+    if spec is None:
+        raise UnreadableProfileError(f"{path} is empty")
+    return spec
+
+
 def local_hash(specs_dir: Path, ref: ProfileRef) -> str | None:
     """The content hash of the local profile, or None when there is none.
 
@@ -74,16 +109,13 @@ def local_hash(specs_dir: Path, ref: ProfileRef) -> str | None:
         UnreadableProfileError: When the file is not valid YAML, repeats a
             key, or holds content the profile format refuses; the message is
             the reader's.
+        ValueError: When the name or version leads out of ``specs_dir``.
     """
-    path = profile_path(specs_dir, ref)
-    if not path.exists():
+    spec = _local_spec(specs_dir, ref)
+    if spec is None:
         return None
     from metaseed.specs import content_hash
 
-    try:
-        spec = ProfileSpec.model_validate(load_spec_yaml(path.read_text()))
-    except (yaml.YAMLError, ValidationError) as exc:
-        raise UnreadableProfileError(str(exc)) from exc
     return content_hash(spec)
 
 
@@ -138,12 +170,21 @@ def push_profile(
             "An audience only applies when you publish. A draft is private; "
             "share it with the collaboration instead."
         )
-    path = profile_path(specs_dir, ref)
-    if not path.exists():
+    spec = _local_spec(specs_dir, ref)
+    path = _local_file(specs_dir, ref)
+    if spec is None or path is None:
         raise FileNotFoundError(
-            f"No user-local profile {ref.name} {ref.version} at {path}"
+            f"No user-local profile {ref.name} {ref.version} in {specs_dir}"
         )
-    row, created = hub.push_spec(path.read_text(), publish=publish, audience=audience)
+    # The hub reads metaseed's format: a LinkML profile goes as the same
+    # profile written in it, as saving one would write it.
+    if path.name == YAML_PROFILE:
+        text = path.read_text(encoding="utf-8")
+    else:
+        from metaseed.specs.builder import SpecBuilder
+
+        text = SpecBuilder.from_spec(spec).to_yaml()
+    row, created = hub.push_spec(text, publish=publish, audience=audience)
     visibility = str(row.get("visibility") or ("published" if publish else "draft"))
     kind = "identical" if (visibility == "published" and not created) else visibility
     return ProfilePushOutcome(
@@ -189,7 +230,9 @@ class ProfilePullTarget:
     """Where a pulled profile lands, or why it does not."""
 
     kind: str
-    """``new``, ``identical``, or ``differs`` (present locally with other content)."""
+    """``new``, ``identical``, ``differs`` (present locally with other content),
+    or ``unusable`` (a name or version no local profile can have: one leading
+    out of the specs directory)."""
     ref: ProfileRef
 
 
@@ -202,6 +245,9 @@ def profile_pull_target(
     except UnreadableProfileError:
         # A file is there, and a pull would replace it unread.
         return ProfilePullTarget("differs", ref)
+    except ValueError:
+        # Listed, so one such name on the hub does not cost the whole list.
+        return ProfilePullTarget("unusable", ref)
     if mine is None:
         return ProfilePullTarget("new", ref)
     if remote_hash is not None and mine == remote_hash:
@@ -214,9 +260,15 @@ def pull_profile(
 ) -> ProfilePullTarget:
     """Write the hub's published ``ref`` into the specs directory.
 
-    A local profile at that name and version is never replaced: the outcome
-    says whether it is identical or differs, and nothing is written.
+    A local profile at that name and version, in either format, is never
+    replaced: the outcome says whether it is identical or differs, and nothing
+    is written.
+
+    Raises:
+        ValueError: When the name or version leads out of ``specs_dir``, or
+            the hub's answer is not a profile; nothing is written.
     """
+    version_dir = _version_dir(specs_dir, ref)
     remote_hash = next(
         (
             s.get("content_hash")
@@ -229,7 +281,15 @@ def pull_profile(
     if target.kind != "new":
         return target
     text = hub.get_spec(ref.name, ref.version)
-    path = profile_path(specs_dir, ref)
+    path = version_dir / YAML_PROFILE
+    try:
+        spec = parse_profile_text(text, path, f"{ref.name}:{ref.version}")
+    except SpecLoadError as exc:
+        raise ValueError(
+            f"The hub's {ref.name} {ref.version} is not a profile: {exc}"
+        ) from exc
+    if spec is None:
+        raise ValueError(f"The hub's {ref.name} {ref.version} is not a profile: empty")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     return target

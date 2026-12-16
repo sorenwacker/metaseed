@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
 try:
     import httpx
@@ -20,6 +21,11 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 DEFAULT_TIMEOUT = 30.0
+
+
+def _segment(value: str) -> str:
+    """``value`` as one URL path segment: a slash or ``..`` in it stays inside it."""
+    return quote(value, safe="")
 
 
 class HubApiError(RuntimeError):
@@ -119,7 +125,9 @@ class HubClient:
         return rows
 
     def get_dataset(self, dataset_id: str) -> dict[str, Any]:
-        row: dict[str, Any] = self._request("GET", f"/datasets/{dataset_id}").json()
+        row: dict[str, Any] = self._request(
+            "GET", f"/datasets/{_segment(dataset_id)}"
+        ).json()
         return row
 
     def create_dataset(
@@ -148,7 +156,7 @@ class HubClient:
         self, dataset_id: str, *, data: dict[str, Any]
     ) -> dict[str, Any]:
         row: dict[str, Any] = self._request(
-            "PATCH", f"/datasets/{dataset_id}", json={"data": data}
+            "PATCH", f"/datasets/{_segment(dataset_id)}", json={"data": data}
         ).json()
         return row
 
@@ -159,7 +167,7 @@ class HubClient:
 
     def get_spec(self, name: str, version: str) -> str:
         """One published specification as its YAML document."""
-        return self._request("GET", f"/specs/{name}/{version}").text
+        return self._request("GET", f"/specs/{_segment(name)}/{_segment(version)}").text
 
     def push_spec(
         self, yaml_text: str, *, publish: bool = False, audience: str | None = None
@@ -197,7 +205,7 @@ class HubClient:
             HubApiError: For any other refusal, such as datasets built on it.
         """
         try:
-            self._request("DELETE", f"/specs/{name}/{version}")
+            self._request("DELETE", f"/specs/{_segment(name)}/{_segment(version)}")
         except HubApiError as exc:
             if exc.status_code == HTTPStatus.NOT_FOUND:
                 return False
@@ -207,6 +215,6 @@ class HubClient:
     def unpublish_spec(self, spec_id: str) -> dict[str, Any]:
         """Withdraw a published specification back to a private draft."""
         row: dict[str, Any] = self._request(
-            "POST", f"/specs/{spec_id}/unpublish"
+            "POST", f"/specs/{_segment(spec_id)}/unpublish"
         ).json()
         return row

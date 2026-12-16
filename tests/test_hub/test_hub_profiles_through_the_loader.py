@@ -34,13 +34,16 @@ REF = ProfileRef("test-pushed", "1.0")
 
 
 @pytest.fixture
-def linkml_dir(tmp_path: Path) -> Path:
-    """A specs directory whose one profile is kept as a LinkML schema."""
+def linkml_dir() -> Path:
+    """The user specs directory (the test's own), holding one LinkML profile."""
+    from metaseed.paths import get_user_specs_dir
+
+    specs_dir = get_user_specs_dir()
     spec = ProfileSpec.model_validate(load_spec_yaml(PROFILE))
-    path = tmp_path / "specs" / "test-pushed" / "1.0" / "profile.linkml.yaml"
+    path = specs_dir / "test-pushed" / "1.0" / "profile.linkml.yaml"
     path.parent.mkdir(parents=True)
     path.write_text(to_linkml_yaml(spec))
-    return tmp_path / "specs"
+    return specs_dir
 
 
 def test_a_linkml_profile_is_listed_and_pushed(linkml_dir: Path) -> None:
@@ -61,7 +64,7 @@ def test_a_pull_never_writes_beside_a_linkml_profile(linkml_dir: Path) -> None:
     assert sorted(p.name for p in (linkml_dir / "test-pushed" / "1.0").iterdir()) == [
         "profile.linkml.yaml"
     ]
-    loaded = SpecLoader(user_specs_dir=linkml_dir).load_profile("1.0", "test-pushed")
+    loaded = SpecLoader().load_profile("1.0", "test-pushed")
     assert loaded.name == "test-pushed"
 
 
@@ -105,3 +108,30 @@ def test_a_hub_answer_that_is_no_profile_is_not_written(tmp_path: Path) -> None:
         pull_profile(hub, specs_dir, REF)
 
     assert not (specs_dir / "test-pushed").exists()
+
+
+def test_a_name_stays_one_segment_of_the_hub_url() -> None:
+    """A slash or ``..`` in a name went into the request path as it came."""
+    import httpx
+    from tests.test_hub.test_client_and_connection import _hub
+
+    paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.raw_path.decode())
+        return httpx.Response(200, text=PROFILE)
+
+    _hub(handler).get_spec("../admin", "1.0/x")
+
+    assert paths == ["/api/specs/..%2Fadmin/1.0%2Fx"]
+
+
+def test_a_hub_profile_whose_name_leads_out_is_listed_as_unusable(
+    tmp_path: Path,
+) -> None:
+    """One such name must not cost the panel the rest of the list."""
+    from metaseed.hub.profiles import profile_pull_target
+
+    target = profile_pull_target(tmp_path, ProfileRef("..", "x"), None)
+
+    assert target.kind == "unusable"
