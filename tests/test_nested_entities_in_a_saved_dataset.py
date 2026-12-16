@@ -162,3 +162,56 @@ def test_the_web_import_loads_every_nested_entity() -> None:
     result = import_payload(manager, read_dataset_file(json.dumps(payload)))
 
     assert result["entity_count"] == 5
+
+
+def _catalog_agents(entities: list[dict]) -> list[tuple[str, str | None]]:
+    client = MetaseedClient("health-ri-core", "2.0")
+    client.load({"entities": entities})
+    (catalog,) = client.get_tree()
+    return sorted(
+        (client.get_entity(child.id).data["name"], child.parent_field)
+        for child in catalog.children
+    )
+
+
+def test_children_written_in_one_field_load_beside_records_stored_in_another() -> None:
+    """Decided per field: a stored creator kept the publisher embedded (finding 22).
+
+    The publisher stayed a value inside ``Catalog.publisher``, an entity no
+    validation, link check or sync saw -- the #500 failure, for a parent that
+    holds one type in several fields (ADR 006).
+    """
+    entities = [
+        {
+            "_type": "Catalog",
+            "_node_id": "test-catalog",
+            "publisher": [{"name": "test-publisher"}],
+        },
+        {
+            "_type": "Agent",
+            "_parent_id": "test-catalog",
+            "_parent_field": "creator",
+            "name": "test-creator",
+        },
+    ]
+
+    assert _catalog_agents(entities) == [
+        ("test-creator", "creator"),
+        ("test-publisher", "publisher"),
+    ]
+
+
+def test_a_stored_child_that_records_no_field_counts_for_each_field_of_its_type() -> (
+    None
+):
+    """A file written before ``_parent_field``: where the stored Agent sits is unknown."""
+    entities = [
+        {
+            "_type": "Catalog",
+            "_node_id": "test-catalog",
+            "publisher": [{"name": "test-old-name"}],
+        },
+        {"_type": "Agent", "_parent_id": "test-catalog", "name": "test-agent"},
+    ]
+
+    assert [name for name, _ in _catalog_agents(entities)] == ["test-agent"]
