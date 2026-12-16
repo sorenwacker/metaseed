@@ -36,7 +36,7 @@ PROFILE_DOCS: dict[str, tuple[str, str]] = {
     "isa.md": ("isa", "1.0"),
     "seek.md": ("seek", "1.0"),
     "seek-ready-template.md": ("seek-ready-template", "5.0"),
-    "metabolights.md": ("metabolights", "1.0"),
+    "metabolights.md": ("metabolights", "1.1"),
     "miappe.md": ("miappe", "1.2"),  # library default; page targets 1.2
     "pride.md": ("pride", "1.0"),
     "rembi.md": ("rembi", "1.5"),

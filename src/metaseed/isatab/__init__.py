@@ -19,6 +19,8 @@ from typing import TYPE_CHECKING, Any
 
 from metaseed.isatab.dialect import read_table, write_table
 from metaseed.isatab.reader import (
+    DATA_FILE_TYPES,
+    file_type_of_column,
     read_data_files,
     read_metabolites,
     read_rows,
@@ -29,7 +31,9 @@ if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
 
 __all__ = [
+    "DATA_FILE_TYPES",
     "assay_filename",
+    "file_type_of_column",
     "read_data_files",
     "read_metabolites",
     "read_rows",
@@ -455,11 +459,14 @@ def _study_file(
 
 
 def _assay_file(assay: dict[str, Any], data_files: list[dict[str, Any]]) -> str:
-    """Build an assay (``a_*.txt``) file: a header row plus one row per DataFile.
+    """Build an assay (``a_*.txt``) file: one row per sample, a column per file type.
 
-    Each DataFile row links the assay's sample (positionally, falling back to the
-    first) to the data file name, so the material→data linkage round-trips with
-    :func:`metaseed.isatab.reader.read_data_files`. The header carries a
+    A data file goes in a row of its ``sample`` and under the column of its
+    ``file_type``, so the material-to-data link and the type round-trip with
+    :func:`metaseed.isatab.reader.read_data_files`. A sample with two files of
+    one type takes a second row. A file without a sample is written in a row
+    with an empty Sample Name: no sample is chosen for it (#766). A file
+    without a type is written as a raw data file. The header carries a
     ``Metabolite Assignment File`` column when the assay declares a MAF.
 
     Args:
@@ -467,27 +474,41 @@ def _assay_file(assay: dict[str, Any], data_files: list[dict[str, Any]]) -> str:
         data_files: The assay's DataFile entity dicts.
 
     Returns:
-        Tab-delimited text: header plus one row per data file.
+        Tab-delimited text: header plus the data-file rows.
     """
     maf = assay.get("metabolite_assignment_file")
-    header = ["Sample Name", "Assay Name", "Raw Data File"]
+    assay_name = str(assay.get("filename") or assay.get("identifier") or "")
+
+    def type_of(data_file: dict[str, Any]) -> str:
+        return str(data_file.get("file_type") or "Raw Data File")
+
+    present = {type_of(f) for f in data_files} or {"Raw Data File"}
+    columns = [ft for _word, ft in DATA_FILE_TYPES if ft in present]
+    columns += sorted(present - set(columns))
+
+    rows: list[tuple[str, dict[str, str]]] = []
+    for data_file in data_files:
+        sample = str(data_file.get("sample") or "")
+        file_type = type_of(data_file)
+        row = next(
+            (r for s, r in rows if s == sample and file_type not in r),
+            None,
+        )
+        if row is None:
+            row = {}
+            rows.append((sample, row))
+        row[file_type] = str(data_file.get("filename") or "")
+
+    header = ["Sample Name", "Assay Name", *columns]
     if maf:
         header.append("Metabolite Assignment File")
-
-    sample_names = [str(s) for s in assay.get("samples") or []]
-    assay_name = str(assay.get("filename") or assay.get("identifier") or "")
-    rows = [header]
-    for index, data_file in enumerate(data_files):
-        sample = ""
-        if sample_names:
-            sample = (
-                sample_names[index] if index < len(sample_names) else sample_names[0]
-            )
-        cells = [sample, assay_name, str(data_file.get("filename") or "")]
+    table: list[list[str]] = [header]
+    for sample, files in rows:
+        cells = [sample, assay_name, *(files.get(c, "") for c in columns)]
         if maf:
             cells.append(str(maf))
-        rows.append(cells)
-    return write_table(rows)
+        table.append(cells)
+    return write_table(table)
 
 
 def _direct_parent_map(client: MetaseedClient) -> dict[str, str]:

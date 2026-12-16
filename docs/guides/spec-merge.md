@@ -186,7 +186,7 @@ graph_data = visualizer.build_diff_graph(result)
 | `darwin-core/1.0` | Biodiversity data standard |
 | `dissco/0.4` | Digital Specimen standard |
 | `ena/1.0` | European Nucleotide Archive submissions |
-| `metabolights/1.0` | Metabolomics studies |
+| `metabolights/1.0`, `metabolights/1.1` | Metabolomics studies |
 | `pride/1.0` | Proteomics (ProteomeXchange) datasets |
 
 ## Diff Types

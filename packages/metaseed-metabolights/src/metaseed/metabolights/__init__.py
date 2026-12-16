@@ -35,7 +35,7 @@ __all__ = ["build_dataset", "import_accession", "to_metabolights", "validate_cv"
 def import_accession(
     accession: str,
     *,
-    version: str = "1.0",
+    version: str = "1.1",
     client: MetaboLightsClient | None = None,
     http_client: httpx.Client | None = None,
 ) -> MetaseedClient:

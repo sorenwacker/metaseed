@@ -26,6 +26,10 @@ Every ISA-Tab file metaseed writes or reads, the investigation, study, assay and
 
 PRIDE's `submission.px` is not ISA-Tab: its format defines no quoting, so its writer and reader keep their own.
 
+### Assay files
+
+An assay file has one row per sample and one column per data-file type; a sample with two files of the same type takes two rows. The column for a `DataFile.file_type` is the type itself (`Raw Data File`, `Derived Data File`, `Free Induction Decay Data File`, `Acquisition Parameter Data File`), and the reader maps a column back to the type by the same table, `metaseed.isatab.DATA_FILE_TYPES`, so the type round-trips; MetaboLights' own names (`Raw Spectral Data File`, ...) read as the same types. A file without a type is written as a raw data file. The row's `Sample Name` is the file's `sample`; a file without one is written in a row with an empty `Sample Name`. The writer once paired the n-th file with the n-th sample of the assay and wrote every file as raw, so an import and export swapped files between samples (#766).
+
 ### Every label a section defines is written
 
 ISA-Tab states that each investigation-file section "MUST contain the following
