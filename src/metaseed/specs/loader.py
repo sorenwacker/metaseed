@@ -33,7 +33,13 @@ from metaseed.specs.linkml import profile_condition_issues
 from metaseed.specs.ordering import entity_order, is_in_containment_order
 from metaseed.specs.predicates import profile_predicate_issues
 from metaseed.specs.problems import validation_problems
-from metaseed.specs.schema import Constraints, EntitySpec, FieldType, ProfileSpec
+from metaseed.specs.schema import (
+    Constraints,
+    EntitySpec,
+    FieldType,
+    ProfileSpec,
+    applies_to_entity,
+)
 from metaseed.specs.spec_yaml import load_spec_yaml
 from metaseed.specs.versioning import SUPPORTED_SPEC_VERSION
 
@@ -72,20 +78,13 @@ def _rule_target_fields(
     """Return the FieldSpecs a rule applies to (by ``applies_to`` + ``field``)."""
     if not rule.field:
         return []
-    applies = rule.applies_to
-    if applies == "all":
-        targets: list[EntityDefSpec] = list(profile.entities.values())
-    else:
-        names = applies if isinstance(applies, list) else [applies]
-        by_norm = {
-            key.lower().replace("_", ""): entity_def
-            for key, entity_def in profile.entities.items()
-        }
-        targets = [
-            entity_def
-            for name in names
-            if (entity_def := by_norm.get(str(name).lower().replace("_", "")))
-        ]
+    # The engine's own test of ``applies_to``: a rule it runs and one whose
+    # constraint lands on the field cannot then differ (#748).
+    targets: list[EntityDefSpec] = [
+        entity_def
+        for name, entity_def in profile.entities.items()
+        if applies_to_entity(rule.applies_to, name)
+    ]
     fields: list[FieldSpec] = []
     for entity_def in targets:
         fields.extend(f for f in entity_def.fields if f.name == rule.field)

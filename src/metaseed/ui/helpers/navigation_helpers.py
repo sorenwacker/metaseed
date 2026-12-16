@@ -13,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
 from metaseed.specs.loader import SpecLoader, SpecLoadError
-from metaseed.specs.schema import identifying_field
+from metaseed.specs.schema import comparable_entity_name, identifying_field
 
 from .table_helpers import nested_row
 
@@ -175,7 +175,7 @@ def names_the_same_thing(field: str, entity_type: str) -> bool:
     ``dataset > Dataset: …`` says it twice; ``contact_point > Kind: …`` does
     not, and there the field is the only thing that says which field it is.
     """
-    return field.replace("_", "").lower() == entity_type.replace("_", "").lower()
+    return comparable_entity_name(field) == comparable_entity_name(entity_type)
 
 
 def build_breadcrumb(state: AppState) -> list[dict[str, Any]]:

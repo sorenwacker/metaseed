@@ -720,10 +720,11 @@ class ProfileSpec(BaseModel):
                 example=entity_def.example,
             )
 
-        # Try case-insensitive match (also handles snake_case vs PascalCase with acronyms)
-        entity_normalized = entity_name.lower().replace("_", "")
+        # Any other spelling, compared as every reader of an entity name
+        # compares it (#748): case, underscores and hyphens aside.
+        entity_normalized = comparable_entity_name(entity_name)
         for name, entity_def in self.entities.items():
-            if name.lower().replace("_", "") == entity_normalized:
+            if comparable_entity_name(name) == entity_normalized:
                 return EntitySpec(
                     name=name,
                     version=self.version,

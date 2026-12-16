@@ -547,14 +547,24 @@ class EntityGraph:
         Returns:
             An instance of this class configured with the custom spec.
 
+        Raises:
+            SpecLoadError: When the file is not a profile, or fails a check
+                loading it would apply.
+
         Example:
             >>> graph = EntityGraph.from_yaml("my-custom-spec.yaml")
         """
-        from metaseed.specs.spec_yaml import load_spec_yaml
+        from metaseed.specs.loader import SpecLoadError, parse_profile_text
 
-        data = load_spec_yaml(Path(path).read_text(encoding="utf-8"))
-
-        spec = ProfileSpec(**data)
+        # Read as the loader reads a profile, so a rule's pattern, enum or
+        # range lands on its field here too: the engine leaves those to the
+        # field and enforced none of them on this path (#748).
+        profile_path = Path(path)
+        spec = parse_profile_text(
+            profile_path.read_text(encoding="utf-8"), profile_path, str(profile_path)
+        )
+        if spec is None:
+            raise SpecLoadError(f"Empty profile file: {profile_path}")
         return cls(spec.name, spec=spec)
 
     def clear(self: Self) -> None:

@@ -114,3 +114,82 @@ class TestLoaderMerge:
         # latitude's own field-level range is unchanged.
         assert latitude.constraints.minimum == -90
         assert latitude.constraints.maximum == 90
+
+
+class TestEveryReaderComparesEntityNamesOneWay:
+    """Review finding 34: the merge matched ``applies_to`` by its own normaliser.
+
+    It ignored case and underscores but not hyphens, while the engine
+    (``applies_to_entity``) ignores all three. A rule ``applies_to:
+    [sample-type]`` with a ``pattern`` therefore applied to ``SampleType`` for
+    the engine, which leaves the four field constraints to Pydantic, but was
+    never copied onto the field, so no value was checked against it.
+    """
+
+    PROFILE = """\
+spec_version: '0.1'
+version: '1.0'
+name: test-hyphenated-applies-to
+display_name: Hyphenated applies_to
+description: A rule naming its entity with a hyphen.
+root_entity: SampleType
+entities:
+  SampleType:
+    description: A sample type.
+    fields:
+      - name: code
+        type: string
+        is_identifier: true
+validation_rules:
+  - name: code_pattern
+    applies_to: [sample-type]
+    field: code
+    pattern: "^x+$"
+"""
+
+    def test_a_hyphenated_rule_constraint_is_enforced(self, tmp_path):
+        from metaseed import MetaseedClient
+
+        path = tmp_path / "profile.yaml"
+        path.write_text(self.PROFILE)
+        client = MetaseedClient.from_yaml(path)
+        client.create_entity("SampleType", {"code": "not-x"}, skip_validation=True)
+
+        issues = client.validate().issues
+
+        assert [i.field for i in issues] == ["code"], issues
+
+    #: The body of ``schema.comparable_entity_name``, the one line allowed to normalise.
+    THE_NORMALISER = 'return name.lower().replace("_", "").replace("-", "")'
+
+    def test_entity_names_are_normalised_in_one_place(self):
+        """``comparable_entity_name`` is the one home of the normalisation."""
+        import re
+        from pathlib import Path
+
+        src = Path(__file__).resolve().parents[2] / "src" / "metaseed"
+        pattern = re.compile(
+            r'lower\(\)\.replace\("_", ""\)|replace\("_", ""\)\.lower\(\)'
+        )
+        offenders = [
+            f"{path.relative_to(src)}:{number}"
+            for path in sorted(src.rglob("*.py"))
+            for number, line in enumerate(path.read_text().splitlines(), 1)
+            if pattern.search(line) and line.strip() != self.THE_NORMALISER
+        ]
+        assert not offenders, f"entity names normalised outside schema.py: {offenders}"
+
+    def test_from_yaml_opens_a_linkml_profile(self, tmp_path):
+        """``from_yaml`` read only metaseed's format: no shipped profile opened."""
+        from metaseed import MetaseedClient
+        from metaseed.specs.linkml import to_linkml_yaml
+        from metaseed.specs.schema import ProfileSpec
+        from metaseed.specs.spec_yaml import load_spec_yaml
+
+        spec = ProfileSpec.model_validate(load_spec_yaml(self.PROFILE))
+        path = tmp_path / "profile.linkml.yaml"
+        path.write_text(to_linkml_yaml(spec))
+
+        client = MetaseedClient.from_yaml(path)
+
+        assert client.profile == "test-hyphenated-applies-to"
