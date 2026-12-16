@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import yaml
 from typer.testing import CliRunner
 
 from metaseed.cli import app
@@ -116,10 +117,11 @@ class TestTemplateCommand:
         assert all(not key.startswith("# ") for key in data), data
 
     def test_template_yaml_keeps_optional_field_comments(self) -> None:
-        """YAML template keeps commented optional fields."""
+        """YAML template marks optional fields with a comment, not a key (#752)."""
         result = runner.invoke(app, ["template", "investigation"])
         assert result.exit_code == 0
-        assert "# " in result.stdout
+        assert "submission_date: null  # optional" in result.stdout
+        assert all(not key.startswith("#") for key in yaml.safe_load(result.stdout))
 
 
 class TestConvertCommand:

@@ -6,7 +6,8 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from metaseed.specs.loader import SpecLoader, SpecLoadError
-from metaseed.specs.schema import EntityDefSpec, FieldSpec
+from metaseed.specs.schema import EntityDefSpec
+from metaseed.specs.templates import entity_template, placeholder_value
 
 if TYPE_CHECKING:
     from mcp.server.fastmcp import FastMCP
@@ -37,32 +38,6 @@ def _load_entity_def(
     if not entity_def:
         return None, f"Entity '{entity_type}' not found in {profile} v{version}"
     return entity_def, None
-
-
-def _placeholder_value(field: FieldSpec) -> Any:
-    """Return a valid placeholder value for a field by its type.
-
-    Used to build example datasets; values are syntactically valid (e.g. a real
-    ISO date) so the example imports cleanly while clearly being placeholders.
-
-    Args:
-        field: FieldSpec to produce a placeholder for.
-
-    Returns:
-        A placeholder value appropriate to the field's type.
-    """
-    from metaseed.specs.schema import FieldType
-
-    by_type = {
-        FieldType.INTEGER: 0,
-        FieldType.FLOAT: 0.0,
-        FieldType.BOOLEAN: False,
-        FieldType.DATE: "2024-01-01",
-        FieldType.DATETIME: "2024-01-01T00:00:00",
-        FieldType.URI: "https://example.com",
-        FieldType.LIST: [],
-    }
-    return by_type.get(field.type, f"<{field.name}>")
 
 
 def _identifier_info(entity_def: Any) -> tuple[str | None, str | None]:
@@ -296,7 +271,7 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
                             [target_id] if field.type == FieldType.LIST else target_id
                         )
                 elif field.required:
-                    row[name] = _placeholder_value(field)
+                    row[name] = placeholder_value(field)
             entities.append(row)
 
         return json.dumps(
@@ -434,16 +409,11 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
     def get_entity_template(entity_type: str, profile: str, version: str) -> str:
         """Get a template for creating an entity with placeholder values.
 
-        Returns a template object with placeholder values by field type:
-        - string (required): "<required>"
-        - integer: 0
-        - float: 0.0
-        - date: "YYYY-MM-DD"
-        - datetime: "YYYY-MM-DDTHH:MM:SS"
-        - uri: "https://example.com"
-        - list: []
-        - boolean: false
-        - optional fields: null
+        Every field of the entity: a required one holds a placeholder valid
+        for its type (``<name>`` for text, ``0``, ``0.0``, ``false``,
+        ``2024-01-01``, ``2024-01-01T00:00:00``, ``https://example.com``,
+        ``[]``), every other one ``null``. The same template as
+        ``metaseed template``.
 
         Args:
             entity_type: Entity type name (e.g., "Investigation", "Study").
@@ -453,42 +423,12 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
         Returns:
             JSON with entity_type, template object, and _required list.
         """
-        from metaseed.specs.schema import FieldType
-
         entity_def, error = _load_entity_def(entity_type, profile, version)
         if entity_def is None:
             return json.dumps({"error": error})
 
-        template: dict[str, Any] = {}
-        required_fields = []
-
-        for field in entity_def.fields:
-            if field.required:
-                required_fields.append(field.name)
-                # Required field placeholders by type
-                if field.type == FieldType.STRING:
-                    template[field.name] = "<required>"
-                elif field.type == FieldType.INTEGER:
-                    template[field.name] = 0
-                elif field.type == FieldType.FLOAT:
-                    template[field.name] = 0.0
-                elif field.type == FieldType.DATE:
-                    template[field.name] = "YYYY-MM-DD"
-                elif field.type == FieldType.DATETIME:
-                    template[field.name] = "YYYY-MM-DDTHH:MM:SS"
-                elif field.type == FieldType.URI:
-                    template[field.name] = "https://example.com"
-                elif field.type == FieldType.BOOLEAN:
-                    template[field.name] = False
-                elif field.type == FieldType.LIST:
-                    template[field.name] = []
-                elif field.type == FieldType.ENTITY:
-                    template[field.name] = None
-                else:
-                    template[field.name] = "<required>"
-            else:
-                # Optional fields are null
-                template[field.name] = None
+        template = entity_template(entity_def.fields)
+        required_fields = [f.name for f in entity_def.fields if f.required]
 
         identifier, note = _identifier_info(entity_def)
         payload: dict[str, Any] = {

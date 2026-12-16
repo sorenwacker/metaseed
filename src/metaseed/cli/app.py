@@ -6,7 +6,7 @@ The ``app`` object is re-exported from :mod:`metaseed.cli` and wired as the
 
 import importlib.util
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
 import typer
 import yaml
@@ -232,36 +232,29 @@ def template(
         echo_error(str(e))
         raise typer.Exit(ExitCode.CONFIG_ERROR) from None
 
-    # Build template with empty/example values.
-    # The "# name" comment-key technique is YAML-specific, so optional fields
-    # are only represented for YAML output and omitted for JSON.
-    is_yaml = format.lower() != "json"
-    template_data: dict[str, Any] = {}
-    for field in spec.fields:
-        if field.required:
-            if field.type.value == "string":
-                template_data[field.name] = f"<{field.name}>"
-            elif field.type.value == "integer":
-                template_data[field.name] = 0
-            elif field.type.value == "float":
-                template_data[field.name] = 0.0
-            elif field.type.value == "boolean":
-                template_data[field.name] = False
-            elif field.type.value == "date":
-                template_data[field.name] = "2024-01-01"
-            elif field.type.value == "datetime":
-                template_data[field.name] = "2024-01-01T00:00:00"
-            elif field.type.value == "list":
-                template_data[field.name] = []
-            else:
-                template_data[field.name] = None
-        elif is_yaml:
-            # Add commented example for optional fields (YAML only)
-            template_data[f"# {field.name}"] = None
+    from metaseed.specs.templates import entity_template
 
-    # Generate output
+    is_yaml = format.lower() != "json"
+    template_data = entity_template(spec.fields)
+
     if is_yaml:
-        content = yaml.dump(template_data, default_flow_style=False, sort_keys=False)
+        # One line per field, an optional one marked by a YAML comment: the
+        # data is the JSON template's, the comment only says what is optional.
+        optional = {f.name for f in spec.fields if not f.required}
+        content = "".join(
+            yaml.dump(
+                {name: value},
+                default_flow_style=True,
+                sort_keys=False,
+                width=float("inf"),
+            )
+            .strip()
+            .removeprefix("{")
+            .removesuffix("}")
+            + ("  # optional" if name in optional else "")
+            + "\n"
+            for name, value in template_data.items()
+        )
     else:
         import json
 
