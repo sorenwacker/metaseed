@@ -16,7 +16,7 @@ import pytest
 from typer.testing import CliRunner
 
 from metaseed import MetaseedClient
-from metaseed.agent.mcp.server import create_server, set_mcp_state
+from metaseed.agent.mcp.server import create_server, reset_mcp_state, set_mcp_state
 from metaseed.cli import app
 from metaseed.repositories.dataset_repository import DatasetData
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
@@ -56,6 +56,13 @@ def saved() -> str:
 def _cli(name: str) -> tuple[int, dict]:
     result = CliRunner().invoke(app, ["dataset", "validate-links", name])
     return result.exit_code, json.loads(result.stdout)
+
+
+@pytest.fixture(autouse=True)
+def _mcp_state_of_its_own():
+    """The MCP state holds this test's datasets directory; later tests must not."""
+    yield
+    reset_mcp_state()
 
 
 def _mcp(name: str) -> dict:

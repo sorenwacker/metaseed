@@ -19,7 +19,6 @@ from metaseed.cli.output import ExitCode, echo_error, echo_success
 from metaseed.cli.workspace import (
     emit,
     load_data,
-    load_profile_spec,
     open_dataset,
     repository,
 )
@@ -281,24 +280,21 @@ def validate_dataset(name: Annotated[str, typer.Argument(help="Dataset name")]) 
 
 @app.command("validate-links")
 def validate_links(name: Annotated[str, typer.Argument(help="Dataset name")]) -> None:
-    """Report entities that are not linked to a parent or a reference.
+    """Report a dataset's links: entities not placed, and links left unset.
 
-    The same check the ``validate_relationships`` MCP tool reports: an entity
-    the profile expects to hang off another, standing on its own.
+    `unplaced` lists entities at the top of the dataset whose type the
+    profile places under a parent; any of them fails the command. `warnings`
+    lists links the profile makes possible and the dataset leaves unset (an
+    empty list of references, an entity nothing refers to, a container with
+    no child); they are advice. The MCP tool `validate_relationships` prints
+    the same report.
     """
-    client, data = open_dataset(name)
-    spec = load_profile_spec(data.profile, data.version)
-    unlinked = [
-        {
-            "id": node.id,
-            "type": node.entity_type,
-            "label": client.get_entity_label(node.id),
-        }
-        for node in client.get_roots()
-        if node.entity_type != spec.root_entity
-    ]
-    emit({"dataset": name, "linked": not unlinked, "unlinked": unlinked})
-    if unlinked:
+    from metaseed.engine.link_report import link_report
+
+    client, _ = open_dataset(name)
+    report = link_report(client._graph)
+    emit({"dataset": name, **report.to_dict()})
+    if report.unplaced:
         raise typer.Exit(ExitCode.VALIDATION_ERROR)
 
 
