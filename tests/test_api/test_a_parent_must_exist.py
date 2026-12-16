@@ -18,12 +18,17 @@ from metaseed import EntityNotFoundError, MetaseedClient, ParentFieldError
 from metaseed.engine.entity_graph import EntityGraph
 
 
+def _types(client: MetaseedClient) -> list[str]:
+    """The type of every entity the client holds, the flat way a save lists them."""
+    return [e["_type"] for e in client.serialize()["entities"]]
+
+
 def test_an_unknown_parent_is_refused_and_nothing_is_created() -> None:
     client = MetaseedClient("miappe", "1.2")
     with pytest.raises(EntityNotFoundError) as refused:
         client.create_entity("Study", {}, parent_id="test-nope", skip_validation=True)
     assert refused.value.entity_id == "test-nope"
-    assert client.list_entities() == []
+    assert _types(client) == []
 
 
 def test_the_store_refuses_an_unknown_parent_for_every_caller() -> None:
@@ -56,4 +61,4 @@ def test_a_parent_holding_the_type_in_several_fields_needs_one_named() -> None:
         client.create_entity(
             "Agent", {"name": "test-agent"}, parent_id=catalog.id, skip_validation=True
         )
-    assert [e.entity_type for e in client.list_entities()] == ["Catalog"]
+    assert _types(client) == ["Catalog"]

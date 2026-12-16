@@ -208,6 +208,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         data: dict[str, Any],
         parent_id: str | None = None,
         skip_validation: bool = False,
+        parent_field: str | None = None,
     ) -> Entity:
         """Create a new entity instance.
 
@@ -219,12 +220,17 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             data: Field values for the entity.
             parent_id: Optional parent entity ID for hierarchical linking.
             skip_validation: If True, skip Pydantic validation.
+            parent_field: The parent's field the entity goes into; required
+                when the parent holds its type in several fields (ADR 006).
 
         Returns:
             The created Entity.
 
         Raises:
             EntityTypeNotFoundError: If entity_type not found in profile.
+            EntityNotFoundError: If no entity has ``parent_id``.
+            ParentFieldError: If ``parent_field`` does not hold the type, or
+                none is named and several fields do.
             ValidationError: If data fails schema validation.
 
         Example:
@@ -233,13 +239,23 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             ...     "title": "My Study"
             ... })
         """
+        from metaseed.engine.linking import ParentFieldChoiceError, UnknownParentError
+
         entity_type = self._validate_entity_type(entity_type)
         try:
             node = self._graph.add_entity(
-                entity_type, data, parent_id=parent_id, skip_validation=skip_validation
+                entity_type,
+                data,
+                parent_id=parent_id,
+                skip_validation=skip_validation,
+                parent_field=parent_field,
             )
         except PydanticValidationError as e:
             raise self._translate_validation_error(e) from e
+        except UnknownParentError as e:
+            raise EntityNotFoundError(e.parent_id) from e
+        except ParentFieldChoiceError as e:
+            raise ParentFieldError(str(e)) from e
         return self._convert_node(node)
 
     def get_entity(self: Self, entity_id: str) -> Entity:
@@ -496,14 +512,14 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             ParentFieldError: If ``requested`` does not hold the child's type,
                 or none is requested and several fields do.
         """
-        from metaseed.engine.linking import choose_parent_field
+        from metaseed.engine.linking import ParentFieldChoiceError, choose_parent_field
 
         parent_type = self._validate_entity_type(parent_type)
         try:
             return choose_parent_field(
                 self._graph.require_helper(parent_type), child_type, requested
             )
-        except ValueError as e:
+        except ParentFieldChoiceError as e:
             raise ParentFieldError(str(e)) from e
 
     def get_entity_data(
