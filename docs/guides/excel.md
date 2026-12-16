@@ -10,6 +10,8 @@ Open the dataset and choose **Export Excel** in the toolbar, or at the command l
 - **One sheet per entity type** (Investigation, Study, Sample, ...), one record per row. The first row holds the field names.
 - **Hidden sheets** prefixed `metaseed`, which hold the dropdown lists. Leave them unchanged.
 
+A column named after a field that holds records of another type, such as `studies` on Investigation, shows how many records that field holds for the row; the records themselves are rows on their own sheet. Each such column counts its own field: a Dataset with one `publisher` and two `creator` Agents shows 1 and 2. The import ignores these columns, so editing them changes nothing; add or remove the records on their own sheet instead.
+
 ## Read what a field holds
 
 Click a column heading: a note appears beside it while the heading is selected, without having to hover over the small red mark in its corner. Hovering over the heading shows the same note. It lists one fact per line, each with its label: whether the field is required, then `Format:` (its type, in words), `Example:`, `Unit:`, and its `Pattern:`, `Length:`, `Range:`, `Allowed values:` and `Rules:` where the specification declares them. The field's description follows the facts, so a long description never hides the format and example. A note longer than Excel's 255-character limit for a selected-cell message is shortened there; the hover note is complete. A column with allowed values has a dropdown. A cell that breaks a rule is coloured.

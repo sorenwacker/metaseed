@@ -264,12 +264,19 @@ Expand the **Advanced** section to access:
 
 ## Validation Rules
 
-For cross-entity validation, use the **Advanced Rules** section in the sidebar:
+Rules check more than one field or record at a time. Open the **Rules** tab in the sidebar, type a name for the rule and click **+ Add**; the rule opens in a dialog. Click a rule in the list to edit it, or **x** to delete it.
 
-- **Required If**: Field is required when another field has a value
-- **Unique**: Field must be unique within scope
-- **Pattern**: Regex validation
-- **Range**: Numeric min/max validation
+**Rule Type** is one of:
+
+- **Conditional**: fields that must have a value together, written over field names (`A OR B`, `A AND B`), or fields required when other fields hold given values (**Require these fields** ... **when**).
+- **Date Range**: a start field that may not come after an end field.
+- **Coordinate Pair**: a latitude and a longitude field that are given together.
+- **List Cardinality**: the fewest and most items a list field may hold.
+- **Uniqueness**: a field whose value may not repeat, within a parent or across the dataset.
+- **Reference Integrity**: a field whose value must name a record of another entity.
+- **Auto-detect from fields**: the type is read from the fields you fill in.
+
+**Applies To** names the entities the rule checks: `all`, one entity, or several separated by commas. Names match however they are spelled, so `sample-type`, `sample_type` and `SampleType` name the same entity. Renaming or deleting an entity updates every rule that names it, in any of those spellings.
 
 ## Arranging the Diagram
 
