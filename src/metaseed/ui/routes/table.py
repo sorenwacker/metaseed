@@ -21,10 +21,10 @@ from ..helpers import (
     format_table_rows,
     get_items_store,
     get_parent_id_fields,
-    get_reference_fields,
     get_table_column_info,
     infer_entity_type_from_field,
     nested_row,
+    reference_targets,
 )
 
 if TYPE_CHECKING:
@@ -98,12 +98,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         col_info = get_table_column_info(facade, nested_entity_type)
         _, items = get_items_store(state, entity_type, field_name)
 
-        reference_fields = get_reference_fields(
-            profile=state.profile,
-            version=facade.version,
-            entity_type=nested_entity_type,
-        )
-
+        reference_fields = reference_targets(facade, nested_entity_type)
         parent_id_fields = get_parent_id_fields(reference_fields, entity_type)
         display_columns = [c for c in col_info["columns"] if c not in parent_id_fields]
 
@@ -156,16 +151,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         _refuse_a_second_entity(facade, parent_entity_type, field_name, items)
         col_info = get_table_column_info(facade, entity_type)
 
-        reference_fields = (
-            get_reference_fields(
-                profile=state.profile,
-                version=facade.version,
-                entity_type=entity_type,
-            )
-            if entity_type
-            else {}
-        )
-
+        reference_fields = reference_targets(facade, entity_type)
         parent_id_fields = get_parent_id_fields(reference_fields, parent_entity_type)
 
         parent_identifier = ""
@@ -348,11 +334,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
 
         col_info = get_table_column_info(facade, nested_entity_type)
 
-        reference_fields = get_reference_fields(
-            profile=state.profile,
-            version=facade.version,
-            entity_type=nested_entity_type,
-        )
+        reference_fields = reference_targets(facade, nested_entity_type)
         parent_id_fields = get_parent_id_fields(reference_fields, parent_entity_type)
         display_columns = [c for c in col_info["columns"] if c not in parent_id_fields]
 

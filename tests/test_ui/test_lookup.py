@@ -6,9 +6,10 @@ Tests the autocomplete API and reference field detection.
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.facade import ProfileFacade
 from metaseed.repositories.helpers import normalize_reference_fields
 from metaseed.ui.app import create_app
-from metaseed.ui.helpers import collect_entities_by_type, get_reference_fields
+from metaseed.ui.helpers import collect_entities_by_type, reference_targets
 from metaseed.ui.state import AppState
 from tests.builtin_specs import example_dir
 
@@ -28,11 +29,11 @@ def state():
 
 
 class TestGetReferenceFields:
-    """Tests for get_reference_fields helper function."""
+    """Tests for reference_targets, the reference fields read from the helper."""
 
     def test_sample_has_observation_unit_reference(self):
         """Sample entity should have observation_unit_id reference field."""
-        ref_fields = get_reference_fields("miappe", "1.1", "Sample")
+        ref_fields = reference_targets(ProfileFacade("miappe", "1.1"), "Sample")
 
         assert "observation_unit_id" in ref_fields
         assert ref_fields["observation_unit_id"]["target_entity"] == "ObservationUnit"
@@ -40,7 +41,9 @@ class TestGetReferenceFields:
 
     def test_observation_unit_has_biological_material_reference(self):
         """ObservationUnit should have biological_material_id reference."""
-        ref_fields = get_reference_fields("miappe", "1.1", "ObservationUnit")
+        ref_fields = reference_targets(
+            ProfileFacade("miappe", "1.1"), "ObservationUnit"
+        )
 
         assert "biological_material_id" in ref_fields
         assert (
@@ -51,19 +54,19 @@ class TestGetReferenceFields:
 
     def test_event_has_observation_unit_ids_reference(self):
         """Event should have observation_unit_ids reference."""
-        ref_fields = get_reference_fields("miappe", "1.1", "Event")
+        ref_fields = reference_targets(ProfileFacade("miappe", "1.1"), "Event")
 
         assert "observation_unit_ids" in ref_fields
         assert ref_fields["observation_unit_ids"]["target_entity"] == "ObservationUnit"
 
     def test_entity_without_references_returns_empty(self):
         """Entity without reference fields returns empty dict."""
-        ref_fields = get_reference_fields("miappe", "1.1", "Investigation")
+        ref_fields = reference_targets(ProfileFacade("miappe", "1.1"), "Investigation")
         assert ref_fields == {}
 
-    def test_invalid_profile_returns_empty(self):
-        """Invalid profile returns empty dict without error."""
-        ref_fields = get_reference_fields("nonexistent", "1.0", "Sample")
+    def test_unknown_entity_type_returns_empty(self):
+        """An entity type the profile does not define has no reference fields."""
+        ref_fields = reference_targets(ProfileFacade("miappe", "1.1"), "NoSuchType")
         assert ref_fields == {}
 
 

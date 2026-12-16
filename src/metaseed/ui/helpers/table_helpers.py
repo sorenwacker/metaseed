@@ -132,7 +132,7 @@ def build_inline_tables(
     from metaseed.engine.linking import holds_exactly_one
     from metaseed.ui.services.heading_note import field_notes
 
-    from .navigation_helpers import get_parent_id_fields, get_reference_fields
+    from .navigation_helpers import get_parent_id_fields, reference_targets
 
     helper = facade.get_helper(entity_type)
     if not helper:
@@ -175,15 +175,8 @@ def build_inline_tables(
                 for row, node_id in zip(rows, held, strict=True):
                     row["_node_id"] = node_id
 
-        # Get reference fields
-        ref_fields = get_reference_fields(
-            profile=state.profile,
-            version=facade.version,
-            entity_type=nested_type,
-        )
-
-        # Get parent ID fields (fields that reference parent entity)
-        parent_id_fields = get_parent_id_fields(ref_fields, entity_type)
+        reference_fields = reference_targets(facade, nested_type)
+        parent_id_fields = get_parent_id_fields(reference_fields, entity_type)
 
         # Filter out parent ID fields from display columns (relationship is implied by nesting)
         display_columns = [c for c in col_info["columns"] if c not in parent_id_fields]
@@ -197,7 +190,7 @@ def build_inline_tables(
             "column_options": col_info["column_options"],
             "required_columns": col_info["required_columns"],
             "has_nested_children": col_info["has_nested_children"],
-            "reference_fields": ref_fields,
+            "reference_fields": reference_fields,
             "parent_id_fields": parent_id_fields,
             "nested_entity_type": nested_type,
             # What a heading shows on hover: the note a form label shows.

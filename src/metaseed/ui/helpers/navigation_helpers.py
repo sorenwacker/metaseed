@@ -12,12 +12,12 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
-from metaseed.specs.loader import SpecLoader, SpecLoadError
-from metaseed.specs.schema import comparable_entity_name, identifying_field
+from metaseed.specs.schema import comparable_entity_name
 
 from .table_helpers import nested_row
 
 if TYPE_CHECKING:
+    from metaseed.facade import ProfileFacade
     from metaseed.ui.state import AppState
 
 
@@ -35,112 +35,51 @@ def error_response(
     )
 
 
-def get_reference_fields(
-    profile: str, version: str, entity_type: str
+def reference_targets(
+    facade: ProfileFacade, entity_type: str
 ) -> dict[str, dict[str, str]]:
-    """Get all reference fields for an entity type.
+    """The reference fields of ``entity_type``, each with what it targets.
 
-    Checks two sources:
-    1. Field definitions with parent_ref attribute (e.g., parent_ref: Study.identifier)
-    2. Validation rules with reference attribute (legacy)
+    ``EntityHelper.reference_fields`` of the open profile, the engine's one
+    reference resolver (#756), in the shape the tables and
+    ``/api/reference-fields`` give it: ``{field: {"target_entity": ...,
+    "target_field": ...}}``.
 
     Args:
-        profile: Profile name (e.g., "miappe").
-        version: Profile version (e.g., "1.1").
-        entity_type: Entity type name (e.g., "Sample").
+        facade: The open profile.
+        entity_type: The entity type; unknown or empty gives no fields.
 
     Returns:
-        Dictionary mapping field names to their reference info:
-        {
-            "study_id": {
-                "target_entity": "Study",
-                "target_field": "identifier"
-            },
-            ...
-        }
+        The reference fields by name.
     """
-    loader = SpecLoader(profile=profile)
-    try:
-        spec = loader.load_profile(version=version, profile=profile)
-    except SpecLoadError:
-        return {}
-
-    reference_fields: dict[str, dict[str, str]] = {}
-
-    # Check field definitions for parent_ref or reference attribute
-    entity_spec = spec.entities.get(entity_type)
-    if entity_spec:
-        for field in entity_spec.fields:
-            # Check parent_ref first (explicit parent reference)
-            ref_value = None
-            if hasattr(field, "parent_ref") and field.parent_ref:
-                ref_value = field.parent_ref
-            # Fall back to reference attribute (entity reference)
-            elif hasattr(field, "reference") and field.reference:
-                ref_value = field.reference
-
-            if ref_value:
-                parts = ref_value.split(".")
-                if ref_value.count(".") == 1:
-                    reference_fields[field.name] = {
-                        "target_entity": parts[0],
-                        "target_field": parts[1],
-                    }
-                elif len(parts) == 1:
-                    # An entity alone names its identifier field (schema-specs.md).
-                    target = spec.entities.get(parts[0])
-                    identifier = identifying_field(target.fields) if target else None
-                    if identifier is not None:
-                        reference_fields[field.name] = {
-                            "target_entity": parts[0],
-                            "target_field": identifier.name,
-                        }
-
-    # Also check validation rules (for backwards compatibility)
-    for rule in spec.validation_rules:
-        if not rule.reference or not rule.field:
-            continue
-
-        applies_to = rule.applies_to
-        if isinstance(applies_to, str):
-            applies_to = [applies_to] if applies_to != "all" else []
-
-        if entity_type in applies_to:
-            parts = rule.reference.split(".")
-            if rule.reference.count(".") != 1:
-                # rule.reference is free-form text from the spec builder; a value
-                # without exactly one dot is not an entity reference. Skip rather
-                # than raise ValueError on the unpacking.
-                continue
-            target_entity, target_field = parts
-            reference_fields[rule.field] = {
-                "target_entity": target_entity,
-                "target_field": target_field,
-            }
-
-    return reference_fields
+    helper = facade.get_helper(entity_type) if entity_type else None
+    references = helper.reference_fields if helper else {}
+    return {
+        field: {"target_entity": target_type, "target_field": target_field}
+        for field, (target_type, target_field) in references.items()
+    }
 
 
 def get_parent_id_fields(
     reference_fields: dict[str, dict[str, str]], parent_entity_type: str
 ) -> dict[str, str]:
-    """Get fields that reference the parent entity and should be auto-filled.
+    """Of ``reference_fields``, those that reference the parent's type.
+
+    A nested row names its parent by nesting, so these columns are hidden
+    from its table and filled from the parent.
 
     Args:
-        reference_fields: Reference field definitions from get_reference_fields().
-        parent_entity_type: The parent entity type (e.g., "Study").
+        reference_fields: ``reference_targets`` of the nested type.
+        parent_entity_type: The type it is nested in.
 
     Returns:
-        Dictionary mapping field names to the target field name:
-        {
-            "study_id": "unique_id",  # study_id references Study.unique_id
-        }
+        ``{field: target_field}``, e.g. ``{"study_id": "unique_id"}``.
     """
-    parent_id_fields = {}
-    for field_name, ref_info in reference_fields.items():
-        if ref_info["target_entity"] == parent_entity_type:
-            parent_id_fields[field_name] = ref_info["target_field"]
-    return parent_id_fields
+    return {
+        field: target["target_field"]
+        for field, target in reference_fields.items()
+        if target["target_entity"] == parent_entity_type
+    }
 
 
 def short_label(value: str) -> str:
@@ -296,5 +235,5 @@ __all__ = [
     "build_breadcrumb",
     "error_response",
     "get_parent_id_fields",
-    "get_reference_fields",
+    "reference_targets",
 ]

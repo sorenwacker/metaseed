@@ -24,9 +24,9 @@ from ..helpers import (
     get_field_data,
     get_items_store,
     get_parent_id_fields,
-    get_reference_fields,
     get_table_columns,
     nested_row,
+    reference_targets,
     store_children_and_save,
 )
 from ..state import NestedEditContext
@@ -263,11 +263,7 @@ def register_nested_routes(  # noqa: C901 - a registrar: its count is the sum of
                 state.nested_edit_stack.pop()
 
             all_columns = get_table_columns(facade, nested_entity_type or "")
-            reference_fields = get_reference_fields(
-                profile=state.profile,
-                version=facade.version,
-                entity_type=nested_entity_type or "",
-            )
+            reference_fields = reference_targets(facade, nested_entity_type or "")
             parent_id_fields = get_parent_id_fields(reference_fields, parent_type)
             display_columns = [c for c in all_columns if c not in parent_id_fields]
 
