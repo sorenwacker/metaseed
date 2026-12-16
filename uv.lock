@@ -1842,10 +1842,12 @@ wheels = [
 name = "metaseed"
 source = { editable = "." }
 dependencies = [
+    { name = "anyio" },
     { name = "httpx" },
     { name = "mcp" },
     { name = "openpyxl" },
     { name = "pydantic" },
+    { name = "pydantic-core" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
     { name = "typer" },
@@ -1865,6 +1867,7 @@ all = [
     { name = "metaseed-seek" },
     { name = "python-multipart" },
     { name = "rdflib" },
+    { name = "starlette" },
 ]
 brapi = [
     { name = "metaseed-brapi" },
@@ -1913,6 +1916,7 @@ ui = [
     { name = "fastapi" },
     { name = "jinja2" },
     { name = "python-multipart" },
+    { name = "starlette" },
 ]
 
 [package.dev-dependencies]
@@ -1940,6 +1944,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4.0,<5" },
     { name = "fastapi", marker = "extra == 'all'", specifier = ">=0.110,<1" },
     { name = "fastapi", marker = "extra == 'ui'", specifier = ">=0.110,<1" },
     { name = "httpx", specifier = ">=0.27,<1" },
@@ -1971,6 +1976,7 @@ requires-dist = [
     { name = "openpyxl", specifier = ">=3.1,<4" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.7" },
     { name = "pydantic", specifier = ">=2.0,<3" },
+    { name = "pydantic-core", specifier = ">=2.0,<3" },
     { name = "pydantic-settings", specifier = ">=2.0,<3" },
     { name = "pymdown-extensions", marker = "extra == 'docs'", specifier = ">=10.8" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
@@ -1982,6 +1988,8 @@ requires-dist = [
     { name = "rdflib", marker = "extra == 'all'", specifier = ">=7.0,<8" },
     { name = "rdflib", marker = "extra == 'dcat'", specifier = ">=7.0,<8" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
+    { name = "starlette", marker = "extra == 'all'", specifier = ">=0.36,<2" },
+    { name = "starlette", marker = "extra == 'ui'", specifier = ">=0.36,<2" },
     { name = "typer", specifier = ">=0.12,<1" },
     { name = "uvicorn", specifier = ">=0.29,<1" },
     { name = "xmlschema", marker = "extra == 'dev'", specifier = ">=3.0,<5" },
@@ -2085,15 +2093,26 @@ source = { editable = "packages/metaseed-seek" }
 dependencies = [
     { name = "httpx" },
     { name = "metaseed" },
+    { name = "pyyaml" },
     { name = "rdflib" },
+    { name = "typer" },
+]
+
+[package.optional-dependencies]
+ui = [
+    { name = "fastapi" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "fastapi", marker = "extra == 'ui'", specifier = ">=0.110,<1" },
     { name = "httpx", specifier = ">=0.27,<1" },
     { name = "metaseed", editable = "." },
+    { name = "pyyaml", specifier = ">=6.0,<7" },
     { name = "rdflib", specifier = ">=7.0,<8" },
+    { name = "typer", specifier = ">=0.12,<1" },
 ]
+provides-extras = ["ui"]
 
 [[package]]
 name = "mistune"
