@@ -183,6 +183,16 @@ Investigation (root)
 
 The hierarchy is separate from Pydantic model nested fields, which contain string references to related entities.
 
+### Who decides a new entity's parent
+
+The engine's `EntityStore` makes the parent decisions, for every caller: the client, the repositories, the MCP tools and the web interface.
+
+- **Which parent.** A parent named by `parent_id` must be in the store, otherwise `UnknownParentError` is raised and nothing is stored. With no `parent_id`, the parent is the entity a reference field of the new data names (a Sample's `study_ref` naming a Study), looked up by the reference's target type and value. `ProfileFacade.parent_from_references(entity_type, data)` is that lookup, for a caller that needs the parent before it creates.
+- **The child's reference to the parent.** Under an explicit parent, a reference field the caller left empty is filled with the value of the field the reference declares as its target (`reference: Study.alias` takes the parent's `alias`).
+- **The parent field.** It is the one named, or the parent's single field for the child's type; never a guess among several (ADR 006).
+
+The memory repository, behind the MCP tools and the web interface, adds one rule for interactive creation: a parent with no field for the child's type is refused. The store itself accepts one, because importers and the SEEK sync place entities under ancestors that do not contain them, such as a Sample under the Assay it was measured in.
+
 ## State Synchronization
 
 For multi-process scenarios (UI + MCP):

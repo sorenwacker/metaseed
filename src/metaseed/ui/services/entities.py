@@ -129,11 +129,13 @@ class EntityService:
             "label": entity.label,
         }
 
-        if parent_id:
-            result["parent_id"] = parent_id
+        # The parent the entity went under: the one named, or the one its
+        # references name, which the repository found.
+        if entity.parent_id:
+            result["parent_id"] = entity.parent_id
             if entity.parent_field:
                 result["parent_field"] = entity.parent_field
-            parent = self._repo.get_entity(parent_id)
+            parent = self._repo.get_entity(entity.parent_id)
             if parent:
                 result["parent_type"] = parent.entity_type
 

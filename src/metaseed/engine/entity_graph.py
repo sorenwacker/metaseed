@@ -248,6 +248,24 @@ class EntityGraph:
             entity_type, data, node_id, parent_id, skip_validation, parent_field
         )
 
+    def parent_from_references(
+        self: Self, entity_type: str, data: dict[str, Any]
+    ) -> str | None:
+        """The node a new ``entity_type`` with ``data`` would be placed under.
+
+        The entity a reference field of ``data`` names (a Sample's ``study_ref``
+        naming a Study), by the reference's target type and value: the lookup
+        ``add_entity`` makes when no parent is given.
+
+        Args:
+            entity_type: Type of the entity to be created.
+            data: Its field values.
+
+        Returns:
+            The parent's node id, or ``None`` when no reference names one.
+        """
+        return self._store.parent_from_references(entity_type, data)
+
     def get_entity(self: Self, node_id: str) -> EntityNode | None:
         """Get an entity node by its ID.
 

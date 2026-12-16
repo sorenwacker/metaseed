@@ -136,7 +136,7 @@ class EntityStore(FlatFormatReader):
         # Resolve parent: explicit parent_id takes precedence, then reference fields
         resolved_parent_id = parent_id
         if resolved_parent_id is None:
-            resolved_parent_id = self._resolve_parent(entity_type, data)
+            resolved_parent_id = self.parent_from_references(entity_type, data)
 
         node = EntityNode(
             id=node_id or generate_node_id(),
@@ -241,7 +241,7 @@ class EntityStore(FlatFormatReader):
         if self._typed_index.get((entity_type, value)) == node_id:
             del self._typed_index[(entity_type, value)]
 
-    def _resolve_parent(
+    def parent_from_references(
         self: Self,
         entity_type: str,
         data: dict[str, Any],
@@ -249,7 +249,9 @@ class EntityStore(FlatFormatReader):
         """Find parent node via reference fields.
 
         Examines the entity's reference fields (e.g., study_ref, sample_ref)
-        and looks up the referenced entity in the index.
+        and looks up the referenced entity in the index. The one lookup:
+        ``add_entity`` uses it for an entity created with no parent, and a
+        caller that must know the parent before creating asks it here.
 
         Args:
             entity_type: Type of entity being created.
@@ -289,7 +291,7 @@ class EntityStore(FlatFormatReader):
     ) -> dict[str, Any]:
         """Populate a child's parent-reference field from its explicit parent.
 
-        The inverse of :meth:`_resolve_parent`: when a child is created under an
+        The inverse of :meth:`parent_from_references`: when a child is created under an
         explicit ``parent_id``, set its reference to the parent (e.g. a Study's
         ``investigation_id``, or an ENA Sample's ``study_ref``) so callers need
         not repeat it. The field name and the parent value to copy both come from
