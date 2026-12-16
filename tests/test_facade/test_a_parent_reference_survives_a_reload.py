@@ -95,3 +95,48 @@ def test_a_file_naming_the_parent_by_unique_id_still_loads_with_its_hierarchy(
     )
 
     assert _shape(reloaded) == [("Project", ["Item"])]
+
+
+def test_parents_sharing_an_identifier_value_keep_their_own_children(graph) -> None:
+    """Named by a value two parents carry, both children went to one (#740)."""
+    saved = graph()
+    for item in ("test-item-a", "test-item-b"):
+        project = saved.add_entity("Project", {"title": "test-same-title"})
+        saved.add_entity("Item", {"name": item}, parent_id=project.id)
+
+    reloaded = graph()
+    reloaded.load_from_dict(saved.to_dict())
+
+    assert sorted(
+        [child.instance.name for child in root.children]
+        for root in reloaded.get_roots()
+    ) == [["test-item-a"], ["test-item-b"]]
+
+
+def _tree(graph: EntityGraph) -> list[str]:
+    """Each node as its path of type and label from the root, ids left out."""
+    paths: list[str] = []
+
+    def walk(node, prefix: str) -> None:
+        path = f"{prefix}/{node.entity_type}:{node.label}[{node.parent_field}]"
+        paths.append(path)
+        for child in node.children:
+            walk(child, path)
+
+    for root in graph.get_roots():
+        walk(root, "")
+    return sorted(paths)
+
+
+def test_the_shipped_example_with_shared_identifiers_survives_a_reload() -> None:
+    """Several of its Samples and Sources carry the identifier of their study."""
+    from tests.builtin_specs import example_dir
+
+    from metaseed.api.client import MetaseedClient
+
+    client = MetaseedClient(profile="isa", version="1.0")
+    client.load_yaml(str(example_dir("isa", "1.0") / "metabolomics-study.yaml"))
+    reloaded = EntityGraph("isa", "1.0")
+    reloaded.load_from_dict(client.facade.to_dict())
+
+    assert _tree(reloaded) == _tree(client.facade)
