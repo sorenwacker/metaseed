@@ -17,6 +17,10 @@ classifiers = [
     "Topic :: Scientific/Engineering",
 ]
 
+[project.optional-dependencies]
+# The SEEK page of the web interface, which metaseed[ui] serves.
+ui = ["fastapi>=0.110,<1"]
+
 [project.urls]
 Homepage = "https://sorenwacker.github.io/metaseed/"
 Repository = "https://github.com/sorenwacker/metaseed"
@@ -36,7 +40,13 @@ root = "../.."
 local_scheme = "no-local-version"
 
 [tool.hatch.metadata.hooks.custom]
-dependencies = ["httpx>=0.27,<1", "rdflib>=7.0,<8"]
+dependencies = [
+    "httpx>=0.27,<1",
+    "rdflib>=7.0,<8",
+    # The seek command group.
+    "typer>=0.12,<1",
+    "pyyaml>=6.0,<7",
+]
 
 # The package keeps its import path, metaseed.seek: this distribution installs
 # metaseed/seek/ and no metaseed/__init__.py of its own.

@@ -54,6 +54,11 @@ dependencies = [
     # server imports at import time. It arrived through mcp's own pin, which
     # is exactly the transitive arrangement the project rule forbids.
     "httpx>=0.27,<1",
+    # specs/patterns.py catches pydantic-core's SchemaError; it arrives with
+    # pydantic, which is not a declaration.
+    "pydantic-core>=2.0,<3",
+    # The term sources run blocking lookups in a worker thread through it.
+    "anyio>=4.0,<5",
 ]
 
 [project.optional-dependencies]
@@ -82,6 +87,8 @@ docs = [
 # scans for it.
 ui = [
     "fastapi>=0.110,<1",
+    # Imported directly by the web interface (requests, the request guard).
+    "starlette>=0.36,<2",
     "jinja2>=3.1,<4",
     "python-multipart>=0.0.9,<1",
 ]

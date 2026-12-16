@@ -28,9 +28,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from fastapi import FastAPI, Form, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from starlette.concurrency import run_in_threadpool
 
 from metaseed.seek.connection import check_connection
 from metaseed.ui.state import AppState

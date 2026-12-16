@@ -110,6 +110,12 @@ metaseed/
 
 Exceptions API consumers must catch inherit from `MetaseedError` in `api/errors.py`; modules below the API define their own exceptions locally, and the API layer translates them at its boundary. See [Exceptions](../architecture/exceptions.md) for details.
 
+## Declaring a dependency
+
+Every third-party package a distribution's source imports is declared in that distribution's own `pyproject.toml`: in its dependencies, or in the extra that serves the code importing it (the web interface's imports in `ui`). A package that arrives only through another one, such as `starlette` through FastAPI or `httpx` through `mcp`, is not declared until it is listed; the day the other package drops it, a fresh install cannot import the code. The plugin distributions under `packages/` declare theirs in `[tool.hatch.metadata.hooks.custom]`, beside the metaseed pin `hatch_build.py` adds. Each requirement shipped to users is bounded below the next major version.
+
+`tests/test_dependencies_are_declared_and_bounded.py` reads every import in `src/` and `packages/*/src/`, maps each module to the distribution that installs it, and fails on one no requirement of that distribution names, and on a requirement with no upper bound.
+
 ## Where Renovate runs
 
 Renovate runs from this repository's own workflow, `.github/workflows/renovate.yml`: weekly (early Monday, UTC) and on demand from the Actions tab (**Renovate > Run workflow**), reading `renovate.json`. The hosted Mend app is installed but has never run on this repository; a workflow here has a visible log and needs nothing enabled elsewhere.
