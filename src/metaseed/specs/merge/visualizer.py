@@ -160,23 +160,6 @@ class DiffVisualizer:
             entity_diff.diff_type, explore=len(comparison.profiles) == 1
         )
 
-        # Build presence info
-        presence = []
-        for profile_id in comparison.profiles:
-            present = entity_diff.profiles.get(profile_id, False)
-            presence.append(f"{'Y' if present else 'N'}")
-
-        # Build title (tooltip)
-        title_lines = [
-            f"<b>{entity_diff.entity_name}</b>",
-            f"Status: {entity_diff.diff_type.value}",
-            f"Profiles: {' | '.join(presence)}",
-        ]
-
-        if entity_diff.has_conflicts:
-            conflicts = [fd.field_name for fd in entity_diff.conflicting_fields]
-            title_lines.append(f"Conflicts: {', '.join(conflicts)}")
-
         # Build field info for ERD display
         fields_data = []
         for fd in entity_diff.field_diffs:
@@ -252,8 +235,7 @@ class DiffVisualizer:
                 "hover": style["hover"],
             },
             "font": {"bold": True, "color": style["font"]},
-            "title": "<br>".join(title_lines),
-            "borderWidth": 3 if entity_diff.has_conflicts else 2,
+            "borderWidth": 3 if entity_diff.diff_type == DiffType.CONFLICT else 2,
             "data": {
                 "type": "entity",
                 "name": entity_diff.entity_name,

@@ -50,7 +50,6 @@ function buildGraphData(graphData, exploreMode) {
 
 function buildNodeConfig(node, exploreMode) {
     const fields = node.data.fields || [];
-    const diffType = node.data.diff_type || 'unchanged';
     const label = buildNodeLabel(node.label, fields, exploreMode);
     // Sized by the lines actually drawn, not by the field count: a changed
     // field occupies two lines (its base version and its compare version),
@@ -65,7 +64,7 @@ function buildNodeConfig(node, exploreMode) {
         mass: 1 + fields.length * 0.3,
         font: { ...FONT_CONFIG, color: node.font.color },
         color: node.color,
-        borderWidth: diffType === 'conflict' ? 3 : 2,
+        borderWidth: node.borderWidth,
         margin: 15,
         shadow: true,
         data: node.data

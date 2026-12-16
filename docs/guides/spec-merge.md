@@ -27,7 +27,7 @@ The first profile selected is treated as the **base/reference**. Differences are
 
 Green means the two profiles agree, which is the first thing a comparison is asked. Added and removed are a hue apart rather than green against red, and every state also carries a glyph (`=` `+` `-` `~` `!`) so the distinction does not depend on colour vision. The canvas, the legend and the entity panel use the same five colours.
 
-The server decides every colour. Each node in the graph data carries its complete vis.js colour (background, border, highlight, hover) and font colour, and each edge carries its colour and a `diff_type` (`unchanged`, `added` or `removed`; `nested` or `reference` when a single profile is explored). The page draws what it is sent and filters edges by `diff_type`; it keeps no colour table of its own, so a host that renders the graph cannot drift from the legend. When one profile is explored, nodes take the builder's white-and-moss style.
+The server decides every colour. Each node in the graph data carries its complete vis.js colour (background, border, highlight, hover), font colour and border width (thicker for a `conflict` entity), and each edge carries its colour and a `diff_type` (`unchanged`, `added` or `removed`; `nested` or `reference` when a single profile is explored). The page draws what it is sent and filters edges by `diff_type`; it keeps no colour table of its own, so a host that renders the graph cannot drift from the legend. When one profile is explored, nodes take the builder's white-and-moss style.
 
 ### ERD Visualization
 
@@ -201,6 +201,8 @@ graph_data = visualizer.build_diff_graph(result)
 
 With three or more profiles, a field's attributes are compared across every profile that has it, whether or not all of them do. A field that the base lacks but two later profiles define with different types is a `conflict`, not `added`; presence decides between `added`, `removed` and `modified` only when the profiles that have the field agree.
 
+An entity is `added` or `removed` by its presence. An entity in the base and another profile is `conflict` when any of its fields is a `conflict`, `modified` when its fields, ontology term or description otherwise differ, and `unchanged` otherwise (#785).
+
 ## Data Models
 
 ### ComparisonResult
@@ -240,7 +242,7 @@ Summary counts:
 - `total_entities`: Total unique entities across all profiles
 - `common_entities`: Entities present in all profiles
 - `unique_entities`: Entities in only one profile
-- `modified_entities`: Entities with differences
+- `modified_entities`: Entities in more than one profile that differ, `modified` and `conflict` alike
 - `total_fields`: Total unique fields
 - `common_fields`: Fields identical across profiles
 - `conflicting_fields`: Fields with conflicts
