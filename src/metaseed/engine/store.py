@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from pydantic import BaseModel
 
+from metaseed.engine.children import instance_data
 from metaseed.engine.flat_format import (
     FlatFormatReader,
     generate_node_id,
@@ -570,6 +571,7 @@ class EntityStore(FlatFormatReader):
             List of entity dictionaries with _type and optional _parent_unique_id.
         """
         entities: list[dict[str, Any]] = []
+        carriers = self._identifier_carriers()
 
         def serialize_node(
             node: EntityNode,
@@ -594,9 +596,9 @@ class EntityStore(FlatFormatReader):
                 # and is readable in a hand-written payload.
                 data["_parent_unique_id"] = parent_unique_id
             elif parent_node_id:
-                # Only when the parent has no identifier VALUE — routine for
-                # the drafts the UI persists. Without this the child had no
-                # parent reference at all and was orphaned on reload.
+                # When the parent's identifier value does not name it alone:
+                # it has none (routine for the drafts the UI persists), or
+                # another entity of its type carries it too (#740).
                 data["_parent_id"] = parent_node_id
             if node.parent_field:
                 data["_parent_field"] = node.parent_field
@@ -608,6 +610,8 @@ class EntityStore(FlatFormatReader):
             except (KeyError, AttributeError):
                 helper = None
             node_unique_id = reference_value(helper, data)
+            if carriers.get((node.entity_type, node_unique_id), 0) > 1:
+                node_unique_id = None
 
             for child in node.children:
                 serialize_node(child, node_unique_id, node.id)
@@ -616,6 +620,26 @@ class EntityStore(FlatFormatReader):
             serialize_node(root)
 
         return entities
+
+    def _identifier_carriers(self: Self) -> dict[tuple[str, str | None], int]:
+        """How many entities of each type carry each identifier value.
+
+        Counted over every identifier field, the ones a reload resolves a
+        parent reference against: a value two entities of a type carry names
+        neither of them (#740).
+        """
+        carriers: dict[tuple[str, str | None], int] = {}
+        for node in self._instances.values():
+            data = instance_data(node.instance)
+            values = {
+                str(data[field])
+                for field in self._get_identifier_fields(node.entity_type)
+                if data.get(field) not in (None, "")
+            }
+            for value in values:
+                key = (node.entity_type, value)
+                carriers[key] = carriers.get(key, 0) + 1
+        return carriers
 
     def clear(self: Self) -> None:
         """Clear all stored entity instances."""
