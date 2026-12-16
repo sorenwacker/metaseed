@@ -116,6 +116,8 @@ Each report has a validation rule section when the profiles' rules differ: one r
 
 ### Comparing Profiles
 
+`compare` takes one profile or more: with one it describes that profile, which the web interface's Explore view draws on its own; with more it reports how they differ from the first. Merging, and the CLI's `metaseed compare`, which reports differences, need at least two.
+
 ```python
 from metaseed.specs.merge import compare
 
@@ -233,6 +235,7 @@ Represents differences for a single field:
 - `diff_type`: `DiffType` enum value
 - `profiles`: Dict mapping profile ID to `FieldSpec` or None
 - `attributes_changed`: List of attribute names that differ
+- `values`: For each attribute that differs, each profile's value: `{"required": {"a/1.0": True, "b/1.0": False}}`; a constraint is keyed `constraints.<name>`
 - `is_conflict`: Whether this is a conflict
 
 ### ComparisonStatistics
