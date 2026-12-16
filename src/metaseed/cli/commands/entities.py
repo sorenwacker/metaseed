@@ -14,7 +14,15 @@ from typing import Annotated, Any
 import typer
 
 from metaseed.cli.output import ExitCode, echo_error, echo_success
-from metaseed.cli.workspace import emit, open_dataset, parse_assignments, save_dataset
+from metaseed.cli.workspace import (
+    emit,
+    entity_spec,
+    load_profile_spec,
+    open_dataset,
+    parse_assignments,
+    save_dataset,
+)
+from metaseed.repositories.dataset_repository import DatasetData
 
 app = typer.Typer(
     name="entity", no_args_is_help=True, help="Entities inside a dataset."
@@ -43,6 +51,11 @@ def _walk(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return found
 
 
+def _profile_entity(data: DatasetData, entity_type: str) -> str:
+    """The dataset profile's name for an entity type, or exit naming its types."""
+    return entity_spec(load_profile_spec(data.profile, data.version), entity_type).name
+
+
 @app.command("list")
 def list_entities(
     dataset: Annotated[str, typer.Argument(help="Dataset name")],
@@ -51,9 +64,10 @@ def list_entities(
     ] = None,
 ) -> None:
     """List a dataset's entities, optionally of one type."""
-    client, _data = open_dataset(dataset)
+    client, data = open_dataset(dataset)
     entities = _walk(client.serialize(format="tree")["tree"])
     if entity_type:
+        entity_type = _profile_entity(data, entity_type)
         entities = [e for e in entities if e["type"] == entity_type]
     emit(entities)
 
@@ -101,6 +115,7 @@ def create_entity(
     """Add one entity, optionally under a parent."""
     fields = parse_assignments(set_)
     client, data = open_dataset(dataset)
+    entity_type = _profile_entity(data, entity_type)
     try:
         entity = client.create_entity(entity_type, fields, parent_id=parent)
     except Exception as exc:
@@ -187,6 +202,7 @@ def bulk_update(
     """Set the same fields on every entity of one type."""
     fields = parse_assignments(set_)
     client, data = open_dataset(dataset)
+    entity_type = _profile_entity(data, entity_type)
     changed = []
     for entity in _walk(client.serialize(format="tree")["tree"]):
         if entity["type"] != entity_type:

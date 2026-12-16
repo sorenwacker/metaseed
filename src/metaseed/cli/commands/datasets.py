@@ -73,7 +73,7 @@ def create_dataset(
     version: VersionOption = None,
 ) -> None:
     """Create an empty dataset bound to a profile version."""
-    from metaseed.cli.app import resolve_profile_version
+    from metaseed.cli.workspace import resolve_profile_version
 
     profile_name, profile_version = resolve_profile_version(profile, version)
     if repository().exists(name):
@@ -150,7 +150,7 @@ def import_dataset(
     if not profile_name:
         echo_error("The file does not name a profile; pass --profile and --version.")
         raise typer.Exit(ExitCode.INPUT_ERROR)
-    from metaseed.cli.app import resolve_profile_version
+    from metaseed.cli.workspace import resolve_profile_version
 
     # Checks the profile exists and fills a missing version with its latest,
     # as `create` does; an empty version saved here no command could open.
@@ -214,7 +214,7 @@ def import_record(
     holds no metadata, write nothing and exit with an error.
     """
     from metaseed.adapters import ImportSourceError, NoImporterError, fetch_record
-    from metaseed.cli.app import resolve_profile_version
+    from metaseed.cli.workspace import resolve_profile_version
 
     profile_name, _version = resolve_profile_version(profile, version)
     try:

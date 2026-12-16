@@ -29,10 +29,15 @@ from metaseed.cli.commands.profile_info import app as profile_app
 from metaseed.cli.commands.spec import app as spec_app
 from metaseed.cli.output import CheckOutput, ExitCode, echo_error, echo_success
 from metaseed.cli.plugin_commands import WithPluginGroups
+from metaseed.cli.workspace import (
+    entity_spec,
+    load_profile_spec,
+    resolve_profile_version,
+)
 from metaseed.logging import configure_logging
 from metaseed.models import get_model
 from metaseed.profiles import ProfileFactory
-from metaseed.specs.loader import SpecLoader, SpecLoadError
+from metaseed.specs.loader import SpecLoadError
 from metaseed.storage import JsonStorage, StorageError, YamlStorage
 from metaseed.storage.base import StorageBackend
 from metaseed.validators import DatasetValidator
@@ -61,40 +66,6 @@ def main(
 ) -> None:
     """Metaseed CLI for metadata management."""
     _configure_logging_callback(verbose)
-
-
-def resolve_profile_version(
-    profile: str | None, version: str | None
-) -> tuple[str, str]:
-    """Resolve profile and version with smart defaults.
-
-    Args:
-        profile: Profile name, or None for default.
-        version: Version string, or None for latest.
-
-    Returns:
-        Tuple of (profile, version) with defaults resolved.
-
-    Raises:
-        typer.Exit: If profile is unknown (exit code 3).
-    """
-    factory = ProfileFactory()
-
-    if profile is None:
-        profile = factory.get_default_profile()
-
-    if profile not in factory.list_profiles():
-        echo_error(f"Unknown profile '{profile}'")
-        raise typer.Exit(ExitCode.CONFIG_ERROR)
-
-    if version is None:
-        latest = factory.get_latest_version(profile)
-        if latest is None:
-            echo_error(f"No versions found for profile '{profile}'")
-            raise typer.Exit(ExitCode.CONFIG_ERROR)
-        version = latest
-
-    return profile, version
 
 
 @app.command()
@@ -144,6 +115,7 @@ def validate(
 ) -> None:
     """Validate a metadata file against a profile."""
     profile, version = resolve_profile_version(profile, version)
+    entity = entity_spec(load_profile_spec(profile, version), entity).name
 
     if not file.exists():
         echo_error(f"File not found: {file}")
@@ -161,13 +133,7 @@ def validate(
         echo_error(f"{file} must hold one entity as a mapping of field names.")
         raise typer.Exit(ExitCode.INPUT_ERROR)
 
-    try:
-        errors = validate_data(data, entity, version, profile=profile)
-    except SpecLoadError as e:
-        # An unknown entity/profile is the caller's mistake — a clear message
-        # and a clean exit, like every sibling command, not a traceback.
-        echo_error(str(e))
-        raise typer.Exit(ExitCode.INPUT_ERROR) from None
+    errors = validate_data(data, entity, version, profile=profile)
 
     # Profile-specific structural checks (e.g. PRIDE's submission.px rules)
     # declare themselves as `validate` actions; running them here makes them
@@ -223,14 +189,7 @@ def template(
     ] = None,
 ) -> None:
     """Generate a template file for an entity."""
-    profile, version = resolve_profile_version(profile, version)
-
-    try:
-        loader = SpecLoader(profile=profile)
-        spec = loader.load_entity(entity.lower(), version)
-    except SpecLoadError as e:
-        echo_error(str(e))
-        raise typer.Exit(ExitCode.CONFIG_ERROR) from None
+    spec = entity_spec(load_profile_spec(profile, version), entity)
 
     from metaseed.specs.templates import entity_template
 
@@ -284,6 +243,7 @@ def convert(
 ) -> None:
     """Convert between YAML and JSON formats."""
     profile, version = resolve_profile_version(profile, version)
+    entity = entity_spec(load_profile_spec(profile, version), entity).name
 
     if not input_file.exists():
         echo_error(f"File not found: {input_file}")
@@ -337,13 +297,7 @@ def entities(
 ) -> None:
     """List available entities for a profile."""
     profile, version = resolve_profile_version(profile, version)
-
-    try:
-        loader = SpecLoader(profile=profile)
-        entity_list = loader.list_entities(version)
-    except SpecLoadError as e:
-        echo_error(str(e))
-        raise typer.Exit(ExitCode.CONFIG_ERROR) from None
+    entity_list = load_profile_spec(profile, version).list_entities()
 
     typer.echo(f"Available entities ({profile} v{version}):")
     for entity in sorted(entity_list):

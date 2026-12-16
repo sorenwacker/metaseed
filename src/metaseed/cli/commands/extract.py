@@ -19,7 +19,7 @@ import typer
 
 from metaseed.cli.options import ProfileOption, VersionOption
 from metaseed.cli.output import ExitCode, echo_error, echo_success
-from metaseed.cli.workspace import emit, load_profile_spec
+from metaseed.cli.workspace import emit, entity_spec, load_profile_spec
 
 app = typer.Typer(
     name="extract", no_args_is_help=True, help="Extract metadata from files."
@@ -62,17 +62,6 @@ def _read_json(path: Path) -> Any:
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc
 
 
-def _entity_spec(profile: Any, entity: str) -> Any:
-    spec = profile.entities.get(entity)
-    if spec is None:
-        echo_error(
-            f"'{entity}' is not an entity of {profile.name} {profile.version}. "
-            f"Available: {', '.join(sorted(profile.entities))}."
-        )
-        raise typer.Exit(ExitCode.INPUT_ERROR)
-    return spec
-
-
 @app.command("parse")
 def parse(source: Annotated[Path, typer.Argument(help="The file to read")]) -> None:
     """Show what a source file holds: its tables, columns and first rows."""
@@ -108,11 +97,12 @@ def analyze(
     """Suggest which column feeds which field, with a confidence for each."""
     from metaseed.agent.mapping import suggest_mapping
 
+    spec = entity_spec(load_profile_spec(profile, version), entity)
+    entity = spec.name
     content = _parsed(source)
     if not content.tables:
         echo_error(f"{source} holds no tables to map.")
         raise typer.Exit(ExitCode.INPUT_ERROR)
-    spec = _entity_spec(load_profile_spec(profile, version), entity)
     columns = _headers(content, table, source)
     suggestions = suggest_mapping(columns, spec)
     emit(
@@ -158,7 +148,8 @@ def run(
     from metaseed.agent.mapping import create_mapping, suggest_mapping
 
     spec_profile = load_profile_spec(profile, version)
-    spec = _entity_spec(spec_profile, entity)
+    spec = entity_spec(spec_profile, entity)
+    entity = spec.name
     context = ExtractionContext(spec_profile)
     if not source.exists():
         echo_error(f"No such file: {source}")
@@ -227,11 +218,21 @@ def validate(
     """Check extracted records against the profile before they become entities."""
     from metaseed.agent.core import ExtractionContext
 
+    spec_profile = load_profile_spec(profile, version)
+    entity = entity_spec(spec_profile, entity).name
     payload = _read_json(records)
     instances = (
         payload.get("extracted", payload) if isinstance(payload, dict) else payload
     )
-    context = ExtractionContext(load_profile_spec(profile, version))
+    if not isinstance(instances, list) or not all(
+        isinstance(instance, dict) for instance in instances
+    ):
+        echo_error(
+            f"{records} is not records from `extract run`: a list of records, "
+            "or an object whose 'extracted' is one."
+        )
+        raise typer.Exit(ExitCode.INPUT_ERROR)
+    context = ExtractionContext(spec_profile)
     issues: list[dict[str, Any]] = []
     for position, instance in enumerate(instances):
         issues.extend(
