@@ -14,26 +14,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
-TAB = "\t"
+from metaseed.isatab.dialect import read_table
 
 # ISA-Tab "qualified" columns: ``Characteristics[Organism]``, ``Factor Value[Dose]``.
 _QUALIFIED = re.compile(r"^(Characteristics|Factor Value|Parameter Value)\[(.+)\]$")
 
 # Assay columns naming a data file (raw or derived spectral data, etc.).
 _DATA_FILE_COLUMN = re.compile(r"Data File$")
-
-
-def _split_lines(text: str) -> list[str]:
-    return [line for line in text.splitlines() if line.strip()]
-
-
-def _unquote(cell: str) -> str:
-    """A cell's value: ISA-Tab may enclose it in double quotes, a quote inside
-    doubled (``""``)."""
-    value = cell.strip()
-    if len(value) > 1 and value[0] == value[-1] == '"':
-        return value[1:-1].replace('""', '"')
-    return value
 
 
 def read_rows(text: str) -> list[dict[str, str]]:
@@ -49,20 +36,14 @@ def read_rows(text: str) -> list[dict[str, str]]:
     Returns:
         One dict per data row, mapping (de-duplicated) header to cell value.
     """
-    lines = _split_lines(text)
-    if not lines[1:]:  # a header and no rows
+    table = read_table(text)
+    if not table[1:]:  # a header and no rows
         return []
-    headers = _dedupe(_unquote(h) for h in lines[0].split(TAB))
-    rows: list[dict[str, str]] = []
-    for line in lines[1:]:
-        cells = line.split(TAB)
-        rows.append(
-            {
-                h: (_unquote(cells[i]) if i < len(cells) else "")
-                for i, h in enumerate(headers)
-            }
-        )
-    return rows
+    headers = _dedupe(table[0])
+    return [
+        {h: (cells[i] if i < len(cells) else "") for i, h in enumerate(headers)}
+        for cells in table[1:]
+    ]
 
 
 def _dedupe(headers: Any) -> list[str]:
@@ -85,14 +66,12 @@ def _positional_rows(text: str) -> tuple[list[str], list[list[str]]]:
     ``Term Source REF`` / ``Term Accession Number``, so the extractors need the
     raw order rather than a de-duplicated dict.
     """
-    lines = _split_lines(text)
-    if not lines[1:]:  # a header and no rows
+    table = read_table(text)
+    if not table[1:]:  # a header and no rows
         return [], []
-    # Unquoted as read_rows does: with the quotes kept, a quoted study file
-    # gave no samples and a quoted assay file no data files (#684).
-    headers = [_unquote(h) for h in lines[0].split(TAB)]
-    rows = [[_unquote(c) for c in line.split(TAB)] for line in lines[1:]]
-    return headers, rows
+    # Unquoted by the dialect, as read_rows is: with the quotes kept, a quoted
+    # study file gave no samples and a quoted assay file no data files (#684).
+    return table[0], table[1:]
 
 
 def _cell(headers: list[str], cells: list[str], column: str) -> str:

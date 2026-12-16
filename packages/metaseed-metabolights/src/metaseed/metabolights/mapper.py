@@ -23,7 +23,13 @@ import re
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
-from metaseed.isatab import read_data_files, read_metabolites, read_rows, read_samples
+from metaseed.isatab import (
+    read_data_files,
+    read_metabolites,
+    read_rows,
+    read_samples,
+    read_table,
+)
 from metaseed.mapping import clean as _clean
 
 if TYPE_CHECKING:
@@ -100,10 +106,9 @@ def _spelled(
 def _assay_file_names(files: dict[str, str]) -> list[str]:
     """The ``Study Assay File Name`` values of the study's ``i_*.txt`` file."""
     investigation = _isatab_for_prefix(files, "i_")
-    for line in (investigation or "").splitlines():
-        cells = line.split("\t")
-        if cells[0].strip().strip('"') == "Study Assay File Name":
-            return [c.strip().strip('"') for c in cells[1:] if c.strip().strip('"')]
+    for label, *cells in read_table(investigation or ""):
+        if label == "Study Assay File Name":
+            return [cell for cell in cells if cell]
     return []
 
 

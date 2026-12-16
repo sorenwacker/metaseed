@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from metaseed.isatab import to_isatab
+from metaseed.isatab import to_isatab, write_table
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
@@ -99,7 +99,7 @@ def _metabolite_children_by_assay(client: MetaseedClient) -> dict[str, list[Any]
     return result
 
 
-def _maf_row(metabolite: dict[str, Any]) -> str:
+def _maf_row(metabolite: dict[str, Any]) -> list[str]:
     """Render one MAF data row for a metabolite.
 
     The MAF column names match the ``Metabolite`` entity field names, so each
@@ -110,11 +110,11 @@ def _maf_row(metabolite: dict[str, Any]) -> str:
     for column in _MAF_HEADER:
         value = metabolite.get(column)
         values.append("" if value is None else str(value))
-    return "\t".join(values)
+    return values
 
 
 def _maf_content(assay: dict[str, Any]) -> str:
     """Render an assay's MAF: the header row plus one row per metabolite."""
-    lines = ["\t".join(_MAF_HEADER)]
-    lines.extend(_maf_row(metabolite) for metabolite in assay.get("metabolites") or [])
-    return "\n".join(lines) + "\n"
+    rows = [list(_MAF_HEADER)]
+    rows.extend(_maf_row(metabolite) for metabolite in assay.get("metabolites") or [])
+    return write_table(rows)

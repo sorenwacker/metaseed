@@ -20,6 +20,12 @@ referenced, never read or written.
 Because ISA-Tab is the shared backbone of the `isa` and `metabolights` profiles
 (and FAIRDOM-SEEK, #33), this one writer serves all of them.
 
+### One tab-delimited dialect for reading and writing
+
+Every ISA-Tab file metaseed writes or reads, the investigation, study, assay and metabolite assignment (MAF) files, goes through `metaseed.isatab.dialect`: `write_table(rows)` and `read_table(text)`, Python's `csv` with a tab delimiter, `"` as the quote character and minimal quoting. A value holding a tab, a line break or a double quote is written in double quotes with each inner quote doubled, as ISA-Tab allows; any other value is written bare. Reading undoes it, so a multi-line description or protocol, or a value with a tab, comes back as it was written. Before this, each writer joined cells with a tab and each reader split lines and then tabs, so a line break in a description started a new row and a tab added a cell (#764). Blank lines are skipped and cells are stripped of surrounding whitespace, as before.
+
+PRIDE's `submission.px` is not ISA-Tab: its format defines no quoting, so its writer and reader keep their own.
+
 ### Every label a section defines is written
 
 ISA-Tab states that each investigation-file section "MUST contain the following

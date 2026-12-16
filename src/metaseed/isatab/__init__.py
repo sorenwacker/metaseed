@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from metaseed.isatab.dialect import read_table, write_table
 from metaseed.isatab.reader import (
     read_data_files,
     read_metabolites,
@@ -33,21 +34,21 @@ __all__ = [
     "read_metabolites",
     "read_rows",
     "read_samples",
+    "read_table",
     "study_filename",
     "to_isatab",
+    "write_table",
 ]
-
-TAB = "\t"
 
 
 def _flatten(value: Any) -> str:
-    """Render a scalar or list field as a single tab-safe cell value."""
+    """Render a scalar or list field as one cell; the dialect quotes it."""
     if isinstance(value, list):
         return "; ".join(str(v) for v in value if v not in (None, ""))
     return str(value)
 
 
-def _line(label: str, values: list[Any]) -> str:
+def _row(label: str, values: list[Any]) -> list[str]:
     """Build one ``Label<TAB>value...`` row, dropping trailing empty cells.
 
     Args:
@@ -56,12 +57,12 @@ def _line(label: str, values: list[Any]) -> str:
             columns stay aligned across rows of the same section.
 
     Returns:
-        A single tab-delimited line.
+        The row's cells, written by :func:`write_table`.
     """
     cells = [label] + ["" if v in (None, "") else _flatten(v) for v in values]
     while len(cells) > 1 and cells[-1] == "":
         cells.pop()
-    return TAB.join(cells)
+    return cells
 
 
 def _slug(value: str) -> str:
@@ -105,7 +106,7 @@ def _term_source(accession: Any) -> str:
     return ""
 
 
-def _ontology_source_section(sources: list[str]) -> list[str]:
+def _ontology_source_section(sources: list[str]) -> list[list[str]]:
     """Emit ONTOLOGY SOURCE REFERENCE, declaring the sources the export uses.
 
     A ``Term Source REF`` elsewhere in the archive SHOULD match a name declared
@@ -114,15 +115,15 @@ def _ontology_source_section(sources: list[str]) -> list[str]:
     accession, not the ontology's release.
     """
     return [
-        "ONTOLOGY SOURCE REFERENCE",
-        _line("Term Source Name", list(sources)),
-        _line("Term Source File", ["" for _ in sources]),
-        _line("Term Source Version", ["" for _ in sources]),
-        _line("Term Source Description", ["" for _ in sources]),
+        ["ONTOLOGY SOURCE REFERENCE"],
+        _row("Term Source Name", list(sources)),
+        _row("Term Source File", ["" for _ in sources]),
+        _row("Term Source Version", ["" for _ in sources]),
+        _row("Term Source Description", ["" for _ in sources]),
     ]
 
 
-def _annotated(label: str, values: list[Any], accessions: list[Any]) -> list[str]:
+def _annotated(label: str, values: list[Any], accessions: list[Any]) -> list[list[str]]:
     """A term row followed by its ``Term Accession Number``/``Term Source REF``.
 
     ISA-Tab represents an ontology annotation as three rows, and the
@@ -133,11 +134,11 @@ def _annotated(label: str, values: list[Any], accessions: list[Any]) -> list[str
     an un-annotated value from a missing one.
     """
     return [
-        _line(label, values),
-        _line(
+        _row(label, values),
+        _row(
             f"{label} Term Accession Number", [_term_source_free(a) for a in accessions]
         ),
-        _line(f"{label} Term Source REF", [_term_source(a) for a in accessions]),
+        _row(f"{label} Term Source REF", [_term_source(a) for a in accessions]),
     ]
 
 
@@ -148,14 +149,14 @@ def _term_source_free(accession: Any) -> str:
 
 def _publication_section(
     header: str, prefix: str, pubs: list[dict[str, Any]]
-) -> list[str]:
+) -> list[list[str]]:
     """Emit a publications section, one column per Publication entity."""
     return [
-        header,
-        _line(f"{prefix} PubMed ID", [p.get("pubmed_id") for p in pubs]),
-        _line(f"{prefix} Publication DOI", [p.get("doi") for p in pubs]),
-        _line(f"{prefix} Publication Author List", [p.get("authors") for p in pubs]),
-        _line(f"{prefix} Publication Title", [p.get("title") for p in pubs]),
+        [header],
+        _row(f"{prefix} PubMed ID", [p.get("pubmed_id") for p in pubs]),
+        _row(f"{prefix} Publication DOI", [p.get("doi") for p in pubs]),
+        _row(f"{prefix} Publication Author List", [p.get("authors") for p in pubs]),
+        _row(f"{prefix} Publication Title", [p.get("title") for p in pubs]),
         *_annotated(
             f"{prefix} Publication Status",
             [p.get("status") for p in pubs],
@@ -166,18 +167,18 @@ def _publication_section(
 
 def _contacts_section(
     header: str, prefix: str, people: list[dict[str, Any]]
-) -> list[str]:
+) -> list[list[str]]:
     """Emit a contacts section, one column per Person entity."""
     return [
-        header,
-        _line(f"{prefix} Person Last Name", [p.get("last_name") for p in people]),
-        _line(f"{prefix} Person First Name", [p.get("first_name") for p in people]),
-        _line(f"{prefix} Person Mid Initials", [p.get("mid_initials") for p in people]),
-        _line(f"{prefix} Person Email", [p.get("email") for p in people]),
-        _line(f"{prefix} Person Phone", [p.get("phone") for p in people]),
-        _line(f"{prefix} Person Fax", [p.get("fax") for p in people]),
-        _line(f"{prefix} Person Address", [p.get("address") for p in people]),
-        _line(f"{prefix} Person Affiliation", [p.get("affiliation") for p in people]),
+        [header],
+        _row(f"{prefix} Person Last Name", [p.get("last_name") for p in people]),
+        _row(f"{prefix} Person First Name", [p.get("first_name") for p in people]),
+        _row(f"{prefix} Person Mid Initials", [p.get("mid_initials") for p in people]),
+        _row(f"{prefix} Person Email", [p.get("email") for p in people]),
+        _row(f"{prefix} Person Phone", [p.get("phone") for p in people]),
+        _row(f"{prefix} Person Fax", [p.get("fax") for p in people]),
+        _row(f"{prefix} Person Address", [p.get("address") for p in people]),
+        _row(f"{prefix} Person Affiliation", [p.get("affiliation") for p in people]),
         *_annotated(
             f"{prefix} Person Roles",
             [p.get("roles") for p in people],
@@ -186,15 +187,15 @@ def _contacts_section(
     ]
 
 
-def _investigation_section(investigation: dict[str, Any]) -> list[str]:
+def _investigation_section(investigation: dict[str, Any]) -> list[list[str]]:
     """Emit the INVESTIGATION section for the root Investigation entity."""
     return [
-        "INVESTIGATION",
-        _line("Investigation Identifier", [investigation.get("identifier")]),
-        _line("Investigation Title", [investigation.get("title")]),
-        _line("Investigation Description", [investigation.get("description")]),
-        _line("Investigation Submission Date", [investigation.get("submission_date")]),
-        _line(
+        ["INVESTIGATION"],
+        _row("Investigation Identifier", [investigation.get("identifier")]),
+        _row("Investigation Title", [investigation.get("title")]),
+        _row("Investigation Description", [investigation.get("description")]),
+        _row("Investigation Submission Date", [investigation.get("submission_date")]),
+        _row(
             "Investigation Public Release Date",
             [investigation.get("public_release_date")],
         ),
@@ -209,33 +210,33 @@ def _study_sections(
     publications: list[dict[str, Any]],
     people: list[dict[str, Any]],
     parameters_by_protocol: dict[str, list[dict[str, Any]]],
-) -> list[str]:
+) -> list[list[str]]:
     """Emit the per-study labeled sections of the investigation file."""
     descriptors = study.get("study_design_descriptors") or []
     lines = [
-        "STUDY",
-        _line("Study Identifier", [study.get("identifier")]),
-        _line("Study Title", [study.get("title")]),
-        _line("Study Description", [study.get("description")]),
-        _line("Study Submission Date", [study.get("submission_date")]),
-        _line("Study Public Release Date", [study.get("public_release_date")]),
+        ["STUDY"],
+        _row("Study Identifier", [study.get("identifier")]),
+        _row("Study Title", [study.get("title")]),
+        _row("Study Description", [study.get("description")]),
+        _row("Study Submission Date", [study.get("submission_date")]),
+        _row("Study Public Release Date", [study.get("public_release_date")]),
         # Consumers locate the study table through this field; without it the
         # emitted s_*.txt files are orphans and the archive is incomplete.
-        _line("Study File Name", [study_filename(study)]),
-        "STUDY DESIGN DESCRIPTORS",
+        _row("Study File Name", [study_filename(study)]),
+        ["STUDY DESIGN DESCRIPTORS"],
         *_annotated("Study Design Type", descriptors, ["" for _ in descriptors]),
     ]
     lines += _publication_section("STUDY PUBLICATIONS", "Study", publications)
     lines += [
-        "STUDY FACTORS",
-        _line("Study Factor Name", [f.get("name") for f in factors]),
+        ["STUDY FACTORS"],
+        _row("Study Factor Name", [f.get("name") for f in factors]),
         *_annotated(
             "Study Factor Type",
             [f.get("factor_type") for f in factors],
             [f.get("factor_type_term_accession") for f in factors],
         ),
-        "STUDY ASSAYS",
-        _line("Study Assay File Name", [assay_filename(a) for a in assays]),
+        ["STUDY ASSAYS"],
+        _row("Study Assay File Name", [assay_filename(a) for a in assays]),
         *_annotated(
             "Study Assay Measurement Type",
             [a.get("measurement_type") for a in assays],
@@ -246,20 +247,20 @@ def _study_sections(
             [a.get("technology_type") for a in assays],
             [a.get("technology_type_term_accession") for a in assays],
         ),
-        _line(
+        _row(
             "Study Assay Technology Platform",
             [a.get("technology_platform") for a in assays],
         ),
-        "STUDY PROTOCOLS",
-        _line("Study Protocol Name", [p.get("name") for p in protocols]),
+        ["STUDY PROTOCOLS"],
+        _row("Study Protocol Name", [p.get("name") for p in protocols]),
         *_annotated(
             "Study Protocol Type",
             [p.get("protocol_type") for p in protocols],
             [p.get("protocol_type_term_accession") for p in protocols],
         ),
-        _line("Study Protocol Description", [p.get("description") for p in protocols]),
-        _line("Study Protocol URI", [p.get("uri") for p in protocols]),
-        _line("Study Protocol Version", [p.get("version") for p in protocols]),
+        _row("Study Protocol Description", [p.get("description") for p in protocols]),
+        _row("Study Protocol URI", [p.get("uri") for p in protocols]),
+        _row("Study Protocol Version", [p.get("version") for p in protocols]),
         # A protocol's parameters are its own entities; ISA-Tab packs each
         # protocol's into one semicolon-separated cell. Dropping them lost the
         # only record of what the protocol was run with.
@@ -271,7 +272,7 @@ def _study_sections(
             ],
             ["" for _ in protocols],
         ),
-        _line("Study Protocol Components Name", ["" for _ in protocols]),
+        _row("Study Protocol Components Name", ["" for _ in protocols]),
         *_annotated(
             "Study Protocol Components Type",
             ["" for _ in protocols],
@@ -301,18 +302,16 @@ def _sources_referenced(documents: dict[str, str]) -> list[str]:
             seen.append(cell)
 
     for name, text in documents.items():
-        lines = text.splitlines()
+        rows = read_table(text)
         if name.startswith("i_"):
-            for line in lines:
-                label, *cells = line.split(TAB)
+            for label, *cells in rows:
                 if label.endswith("Term Source REF"):
                     for cell in cells:
                         note(cell)
-        elif lines:
-            header = lines[0].split(TAB)
+        elif rows:
+            header = rows[0]
             columns = [i for i, h in enumerate(header) if h == "Term Source REF"]
-            for row in lines[1:]:
-                cells = row.split(TAB)
+            for cells in rows[1:]:
                 for i in columns:
                     if i < len(cells):
                         note(cells[i])
@@ -439,7 +438,7 @@ def _study_file(
         if has_accession[(kind, category)]:
             header += ["Term Source REF", "Term Accession Number"]
 
-    rows = [TAB.join(header)]
+    rows = [header]
     for sample, mapping in zip(samples, per_sample, strict=True):
         name = sample.get("name") or ""
         cells = [str(name), protocol_ref, str(name)]
@@ -451,8 +450,8 @@ def _study_file(
                 # always written empty, so a reader had an accession it could
                 # not resolve to an ontology.
                 cells += [_term_source(accession), accession]
-        rows.append(TAB.join(cells))
-    return "\n".join(rows) + "\n"
+        rows.append(cells)
+    return write_table(rows)
 
 
 def _assay_file(assay: dict[str, Any], data_files: list[dict[str, Any]]) -> str:
@@ -477,7 +476,7 @@ def _assay_file(assay: dict[str, Any], data_files: list[dict[str, Any]]) -> str:
 
     sample_names = [str(s) for s in assay.get("samples") or []]
     assay_name = str(assay.get("filename") or assay.get("identifier") or "")
-    rows = [TAB.join(header)]
+    rows = [header]
     for index, data_file in enumerate(data_files):
         sample = ""
         if sample_names:
@@ -487,8 +486,8 @@ def _assay_file(assay: dict[str, Any], data_files: list[dict[str, Any]]) -> str:
         cells = [sample, assay_name, str(data_file.get("filename") or "")]
         if maf:
             cells.append(str(maf))
-        rows.append(TAB.join(cells))
-    return "\n".join(rows) + "\n"
+        rows.append(cells)
+    return write_table(rows)
 
 
 def _direct_parent_map(client: MetaseedClient) -> dict[str, str]:
@@ -571,7 +570,7 @@ def to_isatab(client: MetaseedClient) -> dict[str, str]:
             parameters_by_protocol,
         )
 
-    documents: dict[str, str] = {"i_Investigation.txt": "\n".join(lines) + "\n"}
+    documents: dict[str, str] = {"i_Investigation.txt": write_table(lines)}
     direct_parent = _direct_parent_map(client)
 
     # A qualifier authored as a child node belongs to the sample it hangs from;
@@ -602,7 +601,7 @@ def to_isatab(client: MetaseedClient) -> dict[str, str]:
     # specification orders the investigation file.
     section = _ontology_source_section(_sources_referenced(documents))
     documents["i_Investigation.txt"] = (
-        "\n".join(section) + "\n" + documents["i_Investigation.txt"]
+        write_table(section) + documents["i_Investigation.txt"]
     )
     return documents
 
