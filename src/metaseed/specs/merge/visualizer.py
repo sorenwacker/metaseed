@@ -6,7 +6,7 @@ differences between profile specifications.
 
 from typing import Any, ClassVar, Self
 
-from metaseed.specs.schema import FieldSpec, ValidationRuleSpec
+from metaseed.specs.schema import FieldSpec, ValidationRuleSpec, applies_to_entity
 
 from .models import ComparisonResult, DiffType, EntityDiff
 
@@ -493,20 +493,25 @@ def _rule_edges(
 
     A rule such as ``reference: Study.identifier`` on ``Sample`` is a relation
     between two entities, so the graph draws it, from each entity the rule
-    applies to toward the entity it references. Rules without a reference, or
-    whose entities are not on the graph, draw nothing.
+    applies to toward the entity it references. Rules without a reference, rules
+    for ``all`` entities, and rules whose entities are not on the graph draw
+    nothing.
     """
     edges: list[dict[str, Any]] = []
     seen: set[tuple[int, int, str]] = set()
     for spec in comparison.profile_specs.values():
         for rule in spec.validation_rules:
-            if not rule.reference or "." not in rule.reference:
+            if (
+                not rule.reference
+                or "." not in rule.reference
+                or rule.applies_to == "all"
+            ):
                 continue
             target, _, target_field = rule.reference.partition(".")
             to_id = entity_node_ids.get(target.lower())
-            applies = rule.applies_to
-            sources = [applies] if isinstance(applies, str) else list(applies or [])
-            for source in sources:
+            for source in spec.entities:
+                if not applies_to_entity(rule.applies_to, source):
+                    continue
                 from_id = entity_node_ids.get(source.lower())
                 if (
                     from_id is None
@@ -553,9 +558,10 @@ def _rules_for(comparison: ComparisonResult, entity_name: str) -> list[dict[str,
     seen: set[str] = set()
     for spec in comparison.profile_specs.values():
         for rule in spec.validation_rules:
-            applies = rule.applies_to
-            targets = [applies] if isinstance(applies, str) else list(applies or [])
-            if ("all" in targets or entity_name in targets) and rule.name not in seen:
+            if (
+                applies_to_entity(rule.applies_to, entity_name)
+                and rule.name not in seen
+            ):
                 seen.add(rule.name)
                 details = _rule_details(rule)
                 if rule.name in comparison.validation_rule_diffs:

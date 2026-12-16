@@ -50,7 +50,10 @@ def test_a_uniqueness_rule_naming_the_entity_another_way_is_checked() -> None:
     from metaseed import MetaseedClient
 
     client = MetaseedClient.from_spec(
-        _spec(["stu-dy"], {"type": "uniqueness", "field": "a"})
+        _spec(
+            ["stu-dy"],
+            {"type": "uniqueness", "field": "a", "unique_within": "global"},
+        )
     )
     for code in ("S1", "S2"):
         client.create_entity("Study", {"code": code, "a": "same"}, skip_validation=True)
@@ -77,9 +80,11 @@ def test_renaming_an_entity_renames_a_rule_naming_it_another_way() -> None:
 
 
 def test_no_reader_decides_coverage_itself() -> None:
-    """A line reading ``.applies_to`` passes it to ``applies_to_entity``.
+    """A line reading ``.applies_to`` passes it to schema.py's helpers.
 
-    Allowed: the ``"all"`` test, ``adapters.py`` (an action's own method of
+    ``applies_to_entity`` answers whether a rule covers an entity;
+    ``rename_in_applies_to`` follows a rename or delete. Allowed besides: the
+    ``"all"`` test, an assignment or a copy into a keyword argument, ``adapters.py`` (an action's own method of
     that name), the spec builder's form (it parses the field) and
     ``documentation.py`` (it prints the names).
     """
@@ -89,7 +94,7 @@ def test_no_reader_decides_coverage_itself() -> None:
         "ui/spec_builder/routes_rules.py",
         "specs/documentation.py",
     }
-    helper = re.compile(r"(?<!\w)applies_to_entity\(")
+    helper = re.compile(r"(?<!\w)(applies_to_entity|rename_in_applies_to)\(")
     offenders = [
         f"{path.relative_to(src)}:{number}"
         for path in sorted(src.rglob("*.py"))
@@ -97,7 +102,9 @@ def test_no_reader_decides_coverage_itself() -> None:
         for number, line in enumerate(path.read_text().splitlines(), 1)
         if re.search(r"\.applies_to\b", line)
         and not helper.search(line)
-        and not re.search(r'\.applies_to == "all"', line)
+        and not re.search(
+            r'\.applies_to == "all"|\.applies_to = |applies_to=\w+\.applies_to,', line
+        )
     ]
 
     assert offenders == []

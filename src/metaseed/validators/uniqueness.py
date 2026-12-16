@@ -17,8 +17,7 @@ from collections.abc import Callable
 from typing import Any, NamedTuple, Self
 
 from metaseed.specs.predicates import Predicate, render_predicate
-from metaseed.specs.schema import ProfileSpec
-from metaseed.utils import to_snake_case
+from metaseed.specs.schema import ProfileSpec, applies_to_entity
 from metaseed.validators.base import ValidationError
 from metaseed.validators.predicates import PredicateError, evaluate
 
@@ -35,7 +34,7 @@ class UniquenessRule(NamedTuple):
     name: str
     field: str
     scope: str  # "parent" or "global"
-    applies_to: set[str]  # snake_case entity types, or {"all"}
+    applies_to: list[str] | str  # as declared; read with applies_to_entity
     message: str | None
     where: Predicate | None = None  # which records are counted at all
 
@@ -60,17 +59,12 @@ def rules_from_profile(profile_spec: ProfileSpec | None) -> list[UniquenessRule]
         )
         if not is_uniqueness or not rule.field:
             continue
-        applies = rule.applies_to
-        if applies == "all" or isinstance(applies, str):
-            applies_snake = {"all"} if applies == "all" else {to_snake_case(applies)}
-        else:
-            applies_snake = {to_snake_case(e) for e in applies}
         rules.append(
             UniquenessRule(
                 name=rule.name,
                 field=rule.field,
                 scope=rule.unique_within or "parent",
-                applies_to=applies_snake,
+                applies_to=rule.applies_to,
                 message=rule.message,
                 where=rule.where,
             )
@@ -131,7 +125,7 @@ class UniquenessChecker:
 
         def check_unique(d: dict[str, Any], etype: str, p: str) -> None:
             for rule in self.rules:
-                if "all" not in rule.applies_to and etype not in rule.applies_to:
+                if not applies_to_entity(rule.applies_to, etype):
                     continue
                 value = d.get(rule.field)
                 if value is None:

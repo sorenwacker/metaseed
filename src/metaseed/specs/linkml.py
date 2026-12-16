@@ -459,10 +459,13 @@ def _add_native_rules(spec: ProfileSpec, classes: dict[str, Any]) -> None:
         if tree is None:
             continue
         fields = set(condition_fields(rule.condition) or [])
-        targets = spec.entities if rule.applies_to == "all" else rule.applies_to
-        for name in targets:
+        for name in spec.entities:
             cls = classes.get(name)
-            if cls is None or not fields <= set(cls.get("attributes") or {}):
+            if (
+                cls is None
+                or not applies_to_entity(rule.applies_to, name)
+                or not fields <= set(cls.get("attributes") or {})
+            ):
                 continue
             cls.setdefault("all_of", []).append(_class_expression(tree))
 
