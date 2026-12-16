@@ -721,6 +721,53 @@ def fetch_record(profile: str, value: str) -> Any:
     return client
 
 
+class EmptyExportError(ValueError):
+    """An export ran and produced no file: nothing to write or download."""
+
+
+def run_export(
+    action: Action,
+    client: Any,
+    *,
+    catalog_metadata: Any = None,
+    identifier: str | None = None,
+) -> dict[str, str | bytes]:
+    """Run one ``export`` action as every host runs it (#762).
+
+    An export that names ``catalog_metadata`` or ``identifier`` receives them,
+    so a DCAT card carries the dataset's stored title and publisher wherever it
+    is exported; every other export is called with the client alone.
+
+    Args:
+        action: An action of kind ``export``.
+        client: The ``MetaseedClient`` holding the dataset.
+        catalog_metadata: The dataset's stored ``CatalogMetadata``, if any.
+        identifier: The dataset's name.
+
+    Returns:
+        File name to content.
+
+    Raises:
+        EmptyExportError: If the export produced no file.
+        ModuleNotFoundError: If the adapter's extra is not installed.
+    """
+    import inspect
+
+    export_fn = action.resolve()
+    context = {"catalog_metadata": catalog_metadata, "identifier": identifier}
+    accepted = inspect.signature(export_fn).parameters
+    files = cast(
+        "dict[str, str | bytes]",
+        export_fn(client, **{k: v for k, v in context.items() if k in accepted}),
+    )
+    if not files:
+        raise EmptyExportError(
+            f"Nothing to export as {action.key}: the dataset is empty or does "
+            "not have the structure this format needs."
+        )
+    return files
+
+
 def find_action(key: str) -> Action | None:
     """Return the :class:`Action` with ``key`` across all adapters, or None."""
     for adapter in all_adapters():

@@ -10,7 +10,7 @@ import json
 import zipfile
 from io import BytesIO
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from fastapi import Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -170,8 +170,15 @@ def register_export_routes(
         # constructor and would silently break with it.
         client = MetaseedClient.from_facade(state.get_or_create_facade())
 
+        from metaseed.adapters import EmptyExportError, run_export
+
         try:
-            export_fn = action.resolve()
+            files = run_export(
+                action,
+                client,
+                catalog_metadata=state.catalog_metadata,
+                identifier=get_current_dataset_name(state),
+            )
         except ModuleNotFoundError as exc:  # extra not installed
             raise HTTPException(
                 status_code=400,
@@ -183,37 +190,12 @@ def register_export_routes(
             raise HTTPException(
                 status_code=500, detail=f"{fmt} export is misconfigured."
             ) from exc
-
-        # An export that names these parameters receives the host's context;
-        # the shared call shape stays fn(client) for everything else. This is
-        # how the DCAT card gets the user's explicit metadata and the dataset
-        # name — without it the downloaded card differed from the page card.
-        import inspect
-
-        host_context: dict[str, Any] = {
-            "catalog_metadata": state.catalog_metadata,
-            "identifier": get_current_dataset_name(state),
-        }
-        accepted = {
-            name: value
-            for name, value in host_context.items()
-            if name in inspect.signature(export_fn).parameters
-        }
-
-        try:
-            files: dict[str, str] = export_fn(client, **accepted)
+        except EmptyExportError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:  # any plugin failure degrades to an error page
             raise HTTPException(
                 status_code=500, detail=f"{fmt} export failed: {exc}"
             ) from exc
-        if not files:
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"Nothing to export for {fmt}: the dataset is empty or does "
-                    f"not match this format's expected structure."
-                ),
-            )
 
         stem = generate_filename(state).rsplit(".", 1)[0] or "dataset"
         if len(files) == 1:
@@ -222,7 +204,7 @@ def register_export_routes(
             ((name, content),) = files.items()
             name = PurePosixPath(name).name
             return StreamingResponse(
-                BytesIO(content.encode()),
+                BytesIO(content if isinstance(content, bytes) else content.encode()),
                 media_type=_media_type(name),
                 headers={
                     "Content-Disposition": f'attachment; filename="{stem}-{name}"'

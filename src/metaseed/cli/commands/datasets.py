@@ -326,7 +326,12 @@ def export_dataset(
     """
     import yaml
 
-    from metaseed.adapters import actions_for_profile, find_action
+    from metaseed.adapters import (
+        EmptyExportError,
+        actions_for_profile,
+        find_action,
+        run_export,
+    )
 
     if fmt == "xlsx" and output is None:
         echo_error("An Excel workbook is written to a file: give --output.")
@@ -364,7 +369,15 @@ def export_dataset(
             )
             raise typer.Exit(ExitCode.INPUT_ERROR)
         try:
-            files = action.resolve()(client)
+            files = run_export(
+                action,
+                client,
+                catalog_metadata=data.catalog_metadata,
+                identifier=name,
+            )
+        except EmptyExportError as exc:
+            echo_error(str(exc))
+            raise typer.Exit(ExitCode.INPUT_ERROR) from exc
         except Exception as exc:
             echo_error(f"{action.label} failed: {exc}")
             raise typer.Exit(ExitCode.INPUT_ERROR) from exc

@@ -8,22 +8,19 @@ an export that produced no file was reported as written, exit 0.
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
 import pytest
-
-pytest.importorskip("rdflib")
-
 from typer.testing import CliRunner
 
 from metaseed.cli import app as cli
 from metaseed.cli.output import ExitCode
 from metaseed.repositories.dataset_repository import DatasetData
-from metaseed.repositories.filesystem_dataset import (
-    FilesystemDatasetRepository,
-)
+from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+
+rdflib = pytest.importorskip("rdflib")
+rdflib_compare = pytest.importorskip("rdflib.compare")
 
 runner = CliRunner()
 NAME = "test-cli-dcat-export"
@@ -50,7 +47,11 @@ def test_the_exported_card_carries_the_stored_catalogue_metadata() -> None:
     assert "Stored title" in result.stdout
     assert "Example Lab" in result.stdout
     shown = runner.invoke(cli, ["dcat", "show", NAME])
-    assert json.loads(result.stdout) == json.loads(shown.stdout)
+    # Blank-node labels are minted per run; the graphs are what must agree.
+    assert rdflib_compare.isomorphic(
+        rdflib.Graph().parse(data=result.stdout, format="json-ld"),
+        rdflib.Graph().parse(data=shown.stdout, format="json-ld"),
+    )
 
 
 def test_an_export_that_produces_nothing_writes_nothing_and_says_so(
