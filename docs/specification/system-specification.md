@@ -87,7 +87,9 @@ Validation has two layers, and both run before a dataset is considered valid.
    profile's enum is read as `constraints.enum` (#776).
 2. **Validation rules (engine layer).** Cross-field and cross-entity rules
    (uniqueness, coordinate pairs, conditional requirements, reference integrity)
-   run over the assembled dataset. A rule's `applies_to` is `all`, one entity
+   run over the assembled dataset. A rule's `condition` has one meaning whatever
+   its `type`: a comparison (`a >= b`) is a range check, anything else a
+   presence expression (#781). A rule's `applies_to` is `all`, one entity
    name or a list of names, and every reader compares the names ignoring case,
    underscores and hyphens through `applies_to_entity`: the engine, the
    uniqueness check, the LinkML export, the web interface and the Spec Builder's

@@ -198,11 +198,7 @@ def _create_rule_by_type(
             )
         if not rule_spec.condition:
             return None
-        return ConditionalRule(
-            condition=rule_spec.condition,
-            rule_name=rule_spec.name,
-            message=rule_spec.message,
-        )
+        return _condition_rule(rule_spec, rule_spec.condition, field_types)
 
     if rule_type == "date_range":
         # Named fields if the rule gives them, else the condition's operands.
@@ -428,22 +424,43 @@ def _infer_rule_type(
                 message=rule_spec.message,
             )
 
-        # Handle range comparisons, routed by what they compare. Darwin Core
-        # declares `maximumDepthInMeters >= minimumDepthInMeters`; read as a
-        # date range it reported two floats as "not a valid date" and made both
-        # fields unfillable (#246).
-        operands = _parse_comparison(rule_spec.condition)
-        if operands:
-            return _range_rule(*operands, rule_spec.message, field_types)
-
-        # General conditional rule
-        return ConditionalRule(
-            condition=rule_spec.condition,
-            rule_name=rule_spec.name,
-            message=rule_spec.message,
-        )
+        return _condition_rule(rule_spec, rule_spec.condition, field_types)
 
     return None
+
+
+def _condition_rule(
+    rule_spec: ValidationRuleSpec,
+    condition: str,
+    field_types: dict[str, FieldType] | None,
+) -> ValidationRule:
+    """The rule a ``condition`` describes, whatever the rule's declared type.
+
+    A comparison (``end_date >= start_date``) is a range check, routed by what
+    it compares: Darwin Core declares ``maximumDepthInMeters >=
+    minimumDepthInMeters``, which read as a date range reported two floats as
+    "not a valid date" (#246). Anything else is presence logic. Written once:
+    a ``type: conditional`` rule once handed a comparison to the presence
+    reading, which took ``>=`` for a field and failed every record (#781).
+
+    Args:
+        rule_spec: The rule, for its name and message.
+        condition: Its condition.
+        field_types: Declared types for the entity, or ``None``.
+
+    Returns:
+        A range rule for a comparison, otherwise a :class:`ConditionalRule`.
+    """
+    operands = _parse_comparison(condition)
+    if operands:
+        return _range_rule(
+            *operands, rule_spec.message, field_types, rule_name=rule_spec.name
+        )
+    return ConditionalRule(
+        condition=condition,
+        rule_name=rule_spec.name,
+        message=rule_spec.message,
+    )
 
 
 def _create_rule_from_spec(

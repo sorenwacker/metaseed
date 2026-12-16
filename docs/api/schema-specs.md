@@ -904,7 +904,7 @@ validation_rules:
 
 | Type | Description | Required Fields |
 |------|-------------|-----------------|
-| `conditional` | Boolean condition (A OR B, A AND B) | `condition` |
+| `conditional` | Boolean condition over which fields hold a value (A OR B, A AND B); a comparison (`end_date >= start_date`) is a range check, as it is without a type (#781) | `condition` |
 | `date_range` | Date comparison | `start_field`, `end_field` (or `condition`) |
 | `coordinate_pair` | Lat/lon pair validation | `lat_field`, `lon_field` (optional, defaults to latitude/longitude) |
 | `cardinality` | List min/max items | `field`, `min_items` and/or `max_items` |
@@ -1038,7 +1038,7 @@ A field an entity does not define is always absent, so a presence condition nami
 
 Rules without a `type` field continue to work. The engine infers the type from other fields:
 
-- `condition` with comparison operators -> `date_range`
+- `condition` with `>=` or `<=` -> a range check: numeric when both fields are declared numbers, otherwise `date_range`. A `conditional` rule reads a comparison the same way (#781).
 - `condition` with lat/lon fields -> `coordinate_pair`
 - `condition` with AND/OR -> `conditional`
 - `min_items`/`max_items` with `field` -> `cardinality`

@@ -269,7 +269,7 @@ Rules check more than one field or record at a time. Open the **Rules** tab in t
 
 **Rule Type** is one of:
 
-- **Conditional**: fields that must have a value together, written over field names (`A OR B`, `A AND B`), or fields required when other fields hold given values (**Require these fields** ... **when**).
+- **Conditional**: fields that must have a value together, written over field names (`A OR B`, `A AND B`), or fields required when other fields hold given values (**Require these fields** ... **when**). A comparison such as `end_date >= start_date` checks that the right-hand field is not after the left-hand one, the same as under **Date Range** or **Auto-detect**.
 - **Date Range**: a start field that may not come after an end field.
 - **Coordinate Pair**: a latitude and a longitude field that are given together.
 - **List Cardinality**: the fewest and most items a list field may hold.
