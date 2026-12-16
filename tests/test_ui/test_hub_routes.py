@@ -247,6 +247,26 @@ def test_a_pull_lands_beside_a_differing_local_dataset(client, hub) -> None:
     assert manager.repository.load("test-drought-hub").hub["direction"] == "pull"
 
 
+def test_a_hub_name_the_store_refuses_is_pulled_under_one_it_holds(client, hub) -> None:
+    """Saving under the hub's own name raised, and the page got a 500."""
+    web, manager = client
+    hub.datasets.append(
+        {
+            "id": "d1",
+            "tenant_id": "t1",
+            "name": "Test drought 2026",
+            "profile": "isa",
+            "version": "1.0",
+            "data": {"entities": ENTITIES},
+        }
+    )
+    assert "test-drought-2026" in web.get("/hub/datasets/pull").text
+    pulled = web.post("/hub/datasets/pull/d1")
+    assert pulled.status_code == 200
+    assert 'data-testid="hub-status-ok"' in pulled.text
+    assert manager.repository.load("test-drought-2026").entities == ENTITIES
+
+
 def test_a_pushed_profile_is_a_private_draft_and_publishing_is_a_separate_click(
     client, hub, tmp_path: Path
 ) -> None:

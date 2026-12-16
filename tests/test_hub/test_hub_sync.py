@@ -15,6 +15,7 @@ import pytest
 
 from metaseed.hub.sync import (
     HubRecord,
+    PullTarget,
     dataset_pull_target,
     plan_dataset_push,
     provenance,
@@ -179,24 +180,53 @@ class TestPushing:
         assert hub.updated == [("d1", {"entities": ENTITIES})]
 
 
+@pytest.fixture
+def store(tmp_path):
+    """The local dataset store a pull is decided against."""
+    from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+
+    return FilesystemDatasetRepository(tmp_path / "datasets")
+
+
 class TestPulling:
-    def test_a_name_the_instance_lacks_is_saved_under_it(self) -> None:
-        target = dataset_pull_target(HubRecord.from_row(_remote(ENTITIES)), local=None)
+    def test_a_name_the_instance_lacks_is_saved_under_it(self, store) -> None:
+        target = dataset_pull_target(HubRecord.from_row(_remote(ENTITIES)), store)
         assert target.name == "test-drought"
         assert target.kind == "new"
 
-    def test_an_identical_local_dataset_is_left_alone(self) -> None:
-        target = dataset_pull_target(
-            HubRecord.from_row(_remote(ENTITIES)), local=_local()
-        )
+    def test_an_identical_local_dataset_is_left_alone(self, store) -> None:
+        store.save("test-drought", _local())
+        target = dataset_pull_target(HubRecord.from_row(_remote(ENTITIES)), store)
         assert target.kind == "identical"
 
-    def test_a_differing_local_dataset_is_never_overwritten(self) -> None:
-        target = dataset_pull_target(
-            HubRecord.from_row(_remote([ENTITIES[0]])), local=_local()
-        )
+    def test_a_differing_local_dataset_is_never_overwritten(self, store) -> None:
+        store.save("test-drought", _local())
+        target = dataset_pull_target(HubRecord.from_row(_remote([ENTITIES[0]])), store)
         assert target.kind == "beside"
         assert target.name == "test-drought-hub"
+
+    def test_an_earlier_pulled_copy_is_never_overwritten(self, store) -> None:
+        """The ``-hub`` name was taken as it came, so a second pull replaced the first."""
+        store.save("test-drought", _local())
+        store.save("test-drought-hub", _local([ENTITIES[0]], name="test-drought-hub"))
+        changed = [{**ENTITIES[0], "title": "changed on the hub"}]
+        target = dataset_pull_target(HubRecord.from_row(_remote(changed)), store)
+        assert target == PullTarget("beside", "test-drought-hub-2")
+
+    def test_an_identical_pulled_copy_is_found_and_left_alone(self, store) -> None:
+        store.save("test-drought", _local())
+        store.save("test-drought-hub", _local([ENTITIES[0]], name="test-drought-hub"))
+        target = dataset_pull_target(HubRecord.from_row(_remote([ENTITIES[0]])), store)
+        assert target == PullTarget("identical", "test-drought-hub")
+
+    def test_a_hub_name_the_store_refuses_is_saved_under_one_it_holds(
+        self, store
+    ) -> None:
+        """A hub name may carry a space or a slash; the store refused it with a 500."""
+        record = HubRecord.from_row(_remote(ENTITIES, name="Test drought 2026/1"))
+        target = dataset_pull_target(record, store)
+        assert target == PullTarget("new", "test-drought-2026-1")
+        store.save(target.name, record.as_dataset(target.name))
 
     def test_the_pulled_record_keeps_profile_and_version(self) -> None:
         record = HubRecord.from_row(_remote(ENTITIES))
