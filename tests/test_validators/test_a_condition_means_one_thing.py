@@ -77,6 +77,6 @@ def test_the_engine_turns_a_condition_into_a_rule_in_one_place() -> None:
     assert len(re.findall(r"\bConditionalRule\(", code)) == 1, (
         "build presence-logic rules only in the one condition helper (#781)"
     )
-    assert len(re.findall(r"_range_rule\(\*", code)) == 1, (
+    assert len(re.findall(r"_range_rule\(\s*\*", code)) == 1, (
         "route a comparison condition to a range only in that helper (#781)"
     )
