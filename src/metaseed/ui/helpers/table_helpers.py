@@ -234,6 +234,33 @@ def get_items_store(
     return items_store, items_store[field_name]
 
 
+def nested_row(state: AppState, depth: int) -> dict[str, Any] | None:
+    """The row the nested form at ``depth`` of the editing stack edits.
+
+    The nested forms stack: a Study row of the open record, then one of that
+    Study's ObservationUnit rows, and so on. The row a form at depth k edits is
+    in the rows of the form at depth k-1; at depth 0, in the open record's
+    rows (``current_nested_items``). Reading every level from the open
+    record's rows left a row added two levels down without its parent
+    reference (#744).
+
+    Args:
+        state: The session, with its nested editing stack.
+        depth: The form's position in ``state.nested_edit_stack``.
+
+    Returns:
+        The row, or ``None`` when its index is out of range or it is not a row.
+    """
+    stack = state.nested_edit_stack
+    context = stack[depth]
+    rows_of = stack[depth - 1].nested_items if depth else state.current_nested_items
+    rows = rows_of.get(context.field_name, [])
+    if context.row_idx < len(rows) and isinstance(rows[context.row_idx], dict):
+        row: dict[str, Any] = rows[context.row_idx]
+        return row
+    return None
+
+
 def format_table_rows(items: list[Any]) -> list[dict[str, Any]]:
     """Format items for table row rendering."""
     rows: list[dict[str, Any]] = []

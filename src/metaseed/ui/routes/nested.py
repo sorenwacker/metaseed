@@ -26,6 +26,7 @@ from ..helpers import (
     get_parent_id_fields,
     get_reference_fields,
     get_table_columns,
+    nested_row,
     store_children_and_save,
 )
 from ..state import NestedEditContext
@@ -57,13 +58,11 @@ def _save_through_the_open_record(
         return "no record is open"
     stack = state.nested_edit_stack
     for depth in range(len(stack) - 1, -1, -1):
-        ctx = stack[depth]
-        store = stack[depth - 1].nested_items if depth else state.current_nested_items
-        rows = store.get(ctx.field_name, [])
-        if ctx.row_idx < len(rows) and isinstance(rows[ctx.row_idx], dict):
-            for nested_field, nested_values in ctx.nested_items.items():
+        row = nested_row(state, depth)
+        if row is not None:
+            for nested_field, nested_values in stack[depth].nested_items.items():
                 if nested_values:
-                    rows[ctx.row_idx][nested_field] = nested_values
+                    row[nested_field] = nested_values
     _, save_error = store_children_and_save(
         resolve_dataset_manager(request.app, state), facade, state.editing_node_id
     )

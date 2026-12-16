@@ -59,3 +59,27 @@ def test_a_row_one_level_down_still_names_its_parent() -> None:
 
     (unit,) = state.nested_edit_stack[-1].nested_items["observation_units"]
     assert unit["study_id"] == "test-STU"
+
+
+def test_the_row_a_nested_form_edits_is_read_in_one_place() -> None:
+    """``nested_row`` is where a context's ``row_idx`` picks a row.
+
+    Three readers resolved it themselves and one got it wrong. The reload
+    reconciliation is the exception: it reads the rows from before a reload,
+    which is the point of it.
+    """
+    import ast
+    from pathlib import Path
+
+    ui = Path(__file__).resolve().parents[2] / "src" / "metaseed" / "ui"
+    allowed = {"helpers/table_helpers.py", "helpers/entity_helpers.py"}
+    offenders = [
+        f"{path.relative_to(ui).as_posix()}:{node.lineno}"
+        for path in sorted(ui.rglob("*.py"))
+        if path.relative_to(ui).as_posix() not in allowed
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Subscript)
+        and isinstance(node.slice, ast.Attribute)
+        and node.slice.attr == "row_idx"
+    ]
+    assert not offenders, f"rows indexed by row_idx outside nested_row: {offenders}"

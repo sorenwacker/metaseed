@@ -15,6 +15,8 @@ from starlette.requests import Request
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.schema import identifying_field
 
+from .table_helpers import nested_row
+
 if TYPE_CHECKING:
     from metaseed.ui.state import AppState
 
@@ -198,24 +200,15 @@ def build_breadcrumb(state: AppState) -> list[dict[str, Any]]:
 
         # Get label from the nested item data
         item_label = f"{ctx.entity_type} {ctx.row_idx + 1}"
-        if i == 0:
-            # First level - items are in current_nested_items
-            items = state.current_nested_items.get(ctx.field_name, [])
-        else:
-            # Deeper levels - items are in parent context's nested_items
-            parent_ctx = state.nested_edit_stack[i - 1]
-            items = parent_ctx.nested_items.get(ctx.field_name, [])
-
-        if ctx.row_idx < len(items):
-            item = items[ctx.row_idx]
-            if isinstance(item, dict):
-                # Use the first field from spec as label (convention)
-                facade = state.get_or_create_facade()
-                helper = facade.get_helper(ctx.entity_type)
-                if helper and helper.identifier_field:
-                    value = item.get(helper.identifier_field)
-                    if value:
-                        item_label = str(value)
+        item = nested_row(state, i)
+        if item is not None:
+            # Use the first field from spec as label (convention)
+            facade = state.get_or_create_facade()
+            helper = facade.get_helper(ctx.entity_type)
+            if helper and helper.identifier_field:
+                value = item.get(helper.identifier_field)
+                if value:
+                    item_label = str(value)
 
         # Build URL for navigating to this nested item
         if is_last:
