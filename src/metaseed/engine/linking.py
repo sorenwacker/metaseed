@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "NO_CHANGE",
+    "ParentFieldChoiceError",
+    "UnknownParentError",
     "choose_parent_field",
     "field_naming_child",
     "holds_exactly_one",
@@ -36,6 +38,28 @@ __all__ = [
     "unlink_child",
     "unlinked_reference_value",
 ]
+
+
+class UnknownParentError(ValueError):
+    """The parent named for a new child is not in the tree.
+
+    A child under a parent the tree does not hold is neither a root nor
+    anyone's child, so validation and every save, which start at the roots,
+    never reach it.
+    """
+
+    def __init__(self, parent_id: str) -> None:
+        """Name the missing parent.
+
+        Args:
+            parent_id: The node id no node has.
+        """
+        self.parent_id = parent_id
+        super().__init__(f"No entity with id {parent_id!r} to be the parent")
+
+
+class ParentFieldChoiceError(ValueError):
+    """No single field of the parent can take the child (ADR 006)."""
 
 
 class _NoChange:
@@ -69,8 +93,8 @@ def choose_parent_field(
     guess that used to stand in for one filed every publisher as a creator.
 
     Raises:
-        ValueError: If ``requested`` does not hold the child's type, or no
-            field is requested and several do.
+        ParentFieldChoiceError: If ``requested`` does not hold the child's
+            type, or no field is requested and several do.
     """
     parent_type = getattr(parent_helper, "name", "the parent")
     candidates = [
@@ -80,13 +104,13 @@ def choose_parent_field(
     ]
     if requested is not None:
         if requested not in candidates:
-            raise ValueError(
+            raise ParentFieldChoiceError(
                 f"{parent_type}.{requested} does not hold {child_type}; "
                 f"fields that do: {', '.join(candidates) or 'none'}"
             )
         return requested
     if len(candidates) > 1:
-        raise ValueError(
+        raise ParentFieldChoiceError(
             f"{parent_type} holds {child_type} in several fields "
             f"({', '.join(candidates)}); name one as parent_field"
         )

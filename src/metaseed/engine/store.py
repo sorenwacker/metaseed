@@ -109,7 +109,9 @@ class EntityStore(FlatFormatReader):
 
         Raises:
             AttributeError: If entity_type is not found in this profile.
-            ValueError: If ``parent_field`` is ambiguous or does not hold the type.
+            UnknownParentError: If no node has ``parent_id``; nothing is stored.
+            ParentFieldChoiceError: If ``parent_field`` is ambiguous or does
+                not hold the type.
 
         Example:
             >>> store.add_entity("Study", {"alias": "s1", "title": "My Study"})
@@ -145,7 +147,8 @@ class EntityStore(FlatFormatReader):
 
         self._instances[node.id] = node
 
-        # Link to parent's children list if parent exists
+        # A parent resolved from reference fields is one the store holds; an
+        # explicit one was checked above.
         if resolved_parent_id and resolved_parent_id in self._instances:
             link_child(self._instances[resolved_parent_id], node, chosen_field)
 
@@ -160,12 +163,17 @@ class EntityStore(FlatFormatReader):
     def _choose_parent_field(
         self: Self, parent_id: str, child_type: str, requested: str | None
     ) -> str | None:
-        """The field of ``parent_id`` a new ``child_type`` goes into (ADR 006)."""
-        from metaseed.engine.linking import choose_parent_field
+        """The field of ``parent_id`` a new ``child_type`` goes into (ADR 006).
+
+        Raises:
+            UnknownParentError: If no node has ``parent_id``.
+            ParentFieldChoiceError: If no single field of the parent takes it.
+        """
+        from metaseed.engine.linking import UnknownParentError, choose_parent_field
 
         parent = self._instances.get(parent_id)
         if parent is None:
-            return None
+            raise UnknownParentError(parent_id)
         try:
             helper = self._get_helper(parent.entity_type)
         except (KeyError, AttributeError):
