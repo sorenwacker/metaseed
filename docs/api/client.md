@@ -504,6 +504,8 @@ field.description   # Human-readable description
 field.ontology_term # Optional ontology reference
 field.items         # Item type for lists
 field.constraints   # Validation constraints dict
+field.allowed_values # The values a valid record may hold (constraints.enum), or None
+field.options       # Suggested values, offered and not enforced, or None
 ```
 
 ### EntitySchema
