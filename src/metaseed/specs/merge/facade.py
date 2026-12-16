@@ -59,7 +59,8 @@ def merge(
             - "last_wins": Use last profile's values
             - "most_restrictive": required=True wins, tighter constraints
             - "least_restrictive": required=False wins, looser constraints
-            - "prefer_<profile>": Always use specific profile's values
+            - "prefer_<profile>": Always use specific profile's values; the
+              profile, written ``name/version``, must be one of those merged
         output_name: Name for the merged profile.
         output_version: Version for the merged profile.
         manual_resolutions: Optional manual conflict resolutions.

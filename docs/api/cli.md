@@ -245,7 +245,7 @@ Available merge strategies:
 | `last_wins` | Use the last profile's value for conflicts |
 | `most_restrictive` | required=True wins, tighter constraints |
 | `least_restrictive` | required=False wins, looser constraints |
-| `prefer_<profile>` | Always prefer a specific profile (e.g., `prefer_miappe/1.1`) |
+| `prefer_<profile>` | Always prefer a specific profile (e.g., `prefer_miappe/1.1`). It must name one of the merged profiles as `name/version`; `prefer_miappe` or a misspelled profile exits with code 2 and lists them, where it once merged as `first_wins` and reported success (#779). |
 
 ### check
 

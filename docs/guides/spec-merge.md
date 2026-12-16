@@ -297,7 +297,7 @@ for warning in result.warnings:
 | `last_wins` | Use last profile's value for conflicts |
 | `most_restrictive` | `required=True` wins, tighter constraints |
 | `least_restrictive` | `required=False` wins, looser constraints |
-| `prefer_<profile>` | Always prefer specific profile (e.g., `prefer_miappe/1.1`) |
+| `prefer_<profile>` | Always prefer specific profile (e.g., `prefer_miappe/1.1`). The profile is written `name/version` and must be one of the profiles merged; otherwise the merge is refused and the message names them (#779). |
 
 The strategy chooses the definition of every field present in more than one profile, including a field absent from the base (added) or from some later profile (removed). A field present in one profile only is taken from that profile.
 
