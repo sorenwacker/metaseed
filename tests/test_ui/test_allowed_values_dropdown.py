@@ -1,8 +1,10 @@
 """A field with allowed values is a dropdown in the entity form (#535).
 
 The form rendered every string field as a text box, so a field whose
-specification lists its values (``options`` or ``constraints.enum``) could be
-filled with anything, while the hub's form and the workbook offered a list.
+specification lists its values (``constraints.enum``) could be filled with
+anything, while the hub's form and the workbook offered a list. A field's
+``options`` are suggestions (#776): a text box that lists them and accepts any
+value.
 """
 
 from __future__ import annotations
@@ -42,15 +44,15 @@ entities:
 """
 
 
-def test_options_come_before_the_enum() -> None:
+def test_the_enum_is_the_allowed_values() -> None:
     both = FieldSpec(
         name="f", type="string", options=["a"], constraints={"enum": ["b"]}
     )
-    enum_only = FieldSpec(name="f", type="string", constraints={"enum": ["b"]})
+    options_only = FieldSpec(name="f", type="string", options=["a"])
     neither = FieldSpec(name="f", type="string")
 
-    assert both.allowed_values() == ["a"]
-    assert enum_only.allowed_values() == ["b"]
+    assert both.allowed_values() == ["b"]
+    assert options_only.allowed_values() is None
     assert neither.allowed_values() is None
 
 
@@ -88,10 +90,18 @@ def test_a_required_enum_field_is_a_dropdown_that_must_be_chosen(
     assert "selected" not in select
 
 
-def test_a_field_with_options_is_a_dropdown_with_an_empty_first_choice(
+def test_a_field_with_suggestions_is_a_text_box_that_lists_them(
     form_html: str,
 ) -> None:
-    assert _choices(_select(form_html, "access")) == ["", "Yes", "No", "It depends"]
+    box = re.search(r'<input[^>]*name="access"[^>]*>', form_html)
+    assert box is not None, "no text box for access"
+    listed = re.search(r'list="([^"]+)"', box.group(0))
+    assert listed is not None, "the text box lists no suggestions"
+    datalist = re.search(
+        rf'<datalist id="{listed.group(1)}">(.*?)</datalist>', form_html, re.DOTALL
+    )
+    assert datalist is not None
+    assert _choices(datalist.group(1)) == ["Yes", "No", "It depends"]
 
 
 def _render(value: str) -> str:
@@ -100,7 +110,7 @@ def _render(value: str) -> str:
         "name": "layout",
         "type": "string",
         "required": False,
-        "options": ["SINGLE", "PAIRED"],
+        "allowed_values": ["SINGLE", "PAIRED"],
     }
     return env.get_template("partials/field.html").render(
         field=field, values={"layout": value}, auto_fields=[]
