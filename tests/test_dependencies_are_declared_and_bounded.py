@@ -22,6 +22,8 @@ import re
 import tomllib
 from pathlib import Path
 
+import pytest
+
 PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
 #: Extras that exist for developing metaseed, not for running it.
 DEV_ONLY_EXTRAS = frozenset({"dev", "docs"})
@@ -36,9 +38,20 @@ def _config() -> dict:
     return tomllib.loads(PYPROJECT.read_text())
 
 
-def _shipped_requirements() -> dict[str, list[str]]:
-    project = _config()["project"]
+def _shipped_requirements(pyproject: Path = PYPROJECT) -> dict[str, list[str]]:
+    config = tomllib.loads(pyproject.read_text())
+    project = config["project"]
     groups = {"dependencies": list(project.get("dependencies", []))}
+    built = (
+        config.get("tool", {})
+        .get("hatch", {})
+        .get("metadata", {})
+        .get("hooks", {})
+        .get("custom", {})
+        .get("dependencies", [])
+    )
+    if built:
+        groups["dependencies"] += built
     for extra, requirements in project.get("optional-dependencies", {}).items():
         if extra not in DEV_ONLY_EXTRAS:
             groups[extra] = list(requirements)
@@ -55,14 +68,19 @@ def _names_this_package(requirement: str) -> bool:
     return _requirement_name(requirement) == _config()["project"]["name"]
 
 
-def test_every_shipped_requirement_is_bounded_below_the_next_major() -> None:
+@pytest.mark.parametrize(
+    "pyproject",
+    [PYPROJECT, *sorted(PYPROJECT.parent.glob("packages/*/pyproject.toml"))],
+    ids=lambda path: path.parent.name or "metaseed",
+)
+def test_every_shipped_requirement_is_bounded_below_the_next_major(pyproject) -> None:
     unbounded = {
         group: [
             r
             for r in requirements
             if not _UPPER_BOUND.search(r) and not _names_this_package(r)
         ]
-        for group, requirements in _shipped_requirements().items()
+        for group, requirements in _shipped_requirements(pyproject).items()
     }
     offenders = {group: rs for group, rs in unbounded.items() if rs}
 
@@ -73,17 +91,87 @@ def test_every_shipped_requirement_is_bounded_below_the_next_major() -> None:
     )
 
 
-def test_httpx_is_declared_where_it_is_imported() -> None:
-    """It is imported at module level by code the MCP server imports."""
-    names = {
-        re.split(r"[<>=!\[]", requirement)[0].strip()
-        for requirement in _config()["project"]["dependencies"]
+def _distributions() -> list[Path]:
+    """The ``pyproject.toml`` of the core and of every plugin distribution."""
+    return [PYPROJECT, *sorted(PYPROJECT.parent.glob("packages/*/pyproject.toml"))]
+
+
+def _declared(pyproject: Path) -> set[str]:
+    """The distributions ``pyproject`` names in what it ships, normalised.
+
+    A plugin declares its own in ``[tool.hatch.metadata.hooks.custom]``, beside
+    the metaseed pin ``hatch_build.py`` adds (ADR 007).
+    """
+    config = tomllib.loads(pyproject.read_text())
+    project = config["project"]
+    requirements = list(project.get("dependencies", []))
+    requirements += (
+        config.get("tool", {})
+        .get("hatch", {})
+        .get("metadata", {})
+        .get("hooks", {})
+        .get("custom", {})
+        .get("dependencies", [])
+    )
+    for extra, listed in project.get("optional-dependencies", {}).items():
+        if extra not in DEV_ONLY_EXTRAS:
+            requirements += listed
+    return {_normalised(_requirement_name(r)) for r in requirements}
+
+
+def _normalised(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _first_party() -> set[str]:
+    """The top-level modules this repository's distributions provide."""
+    root = PYPROJECT.parent
+    return {"metaseed", "tests"} | {
+        path.name for path in root.glob("packages/*/src/*") if path.is_dir()
     }
 
-    assert "httpx" in names, (
-        "httpx is imported by agent/mcp/tools/ontology.py at module level but "
-        "reaches the environment only through mcp's own pin"
-    )
+
+def _undeclared_imports(pyproject: Path) -> dict[str, list[str]]:
+    """Third-party modules the distribution's source imports but does not declare."""
+    import ast
+    import sys
+    from importlib.metadata import packages_distributions
+
+    installs = packages_distributions()
+    declared = _declared(pyproject)
+    first_party = _first_party()
+    found: dict[str, list[str]] = {}
+    for path in sorted((pyproject.parent / "src").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
+                modules = [node.module]
+            else:
+                continue
+            for module in modules:
+                top = module.split(".")[0]
+                if top in sys.stdlib_module_names or top in first_party:
+                    continue
+                providers = {_normalised(d) for d in installs.get(top, [top])}
+                if not providers & declared:
+                    found.setdefault(top, []).append(
+                        str(path.relative_to(PYPROJECT.parent))
+                    )
+    return found
+
+
+@pytest.mark.parametrize(
+    "pyproject", _distributions(), ids=lambda path: path.parent.name or "metaseed"
+)
+def test_every_imported_package_is_declared_by_its_distribution(pyproject) -> None:
+    """A package that arrives through another one is gone the day that one drops it.
+
+    ``httpx`` reached the MCP server only through ``mcp``'s pin, ``starlette``
+    the web interface only through FastAPI's. A check of one name at a time
+    caught the first and not the second.
+    """
+    assert _undeclared_imports(pyproject) == {}
 
 
 def test_the_all_extra_installs_every_adapter() -> None:
