@@ -24,6 +24,7 @@ from ..helpers import (
     get_reference_fields,
     get_table_column_info,
     infer_entity_type_from_field,
+    nested_row,
 )
 
 if TYPE_CHECKING:
@@ -176,13 +177,10 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                     if hasattr(node.instance, "model_dump"):
                         parent_data = node.instance.model_dump(exclude_none=True)
                 elif state.nested_edit_stack:
-                    for ctx in reversed(state.nested_edit_stack):
-                        if ctx.entity_type == parent_entity_type:
-                            parent_items = state.current_nested_items.get(
-                                ctx.field_name, []
-                            )
-                            if ctx.row_idx < len(parent_items):
-                                parent_data = parent_items[ctx.row_idx]
+                    stack = state.nested_edit_stack
+                    for depth in range(len(stack) - 1, -1, -1):
+                        if stack[depth].entity_type == parent_entity_type:
+                            parent_data = nested_row(state, depth)
                             break
 
                 if parent_data:
