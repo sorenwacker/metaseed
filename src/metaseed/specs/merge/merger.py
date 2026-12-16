@@ -15,6 +15,7 @@ from metaseed.specs.schema import (
     ProfileSpec,
     ValidationRuleSpec,
 )
+from metaseed.specs.versioning import version_sort_key
 
 from .comparator import SpecComparator
 from .models import (
@@ -33,7 +34,8 @@ logger = logging.getLogger(__name__)
 
 
 #: Warning text for a field kept although some profiles lack it.
-_PRESENCE_NOTES = {
+_RESOLUTION_NOTES = {
+    DiffType.CONFLICT: "Conflict resolved",
     DiffType.ADDED: "Field absent from the base profile kept",
     DiffType.REMOVED: "Field absent from later profiles kept",
 }
@@ -129,7 +131,6 @@ class SpecMerger:
                     profile_order,
                     merge_strategy,
                     resolution_map,
-                    comparison.profile_specs,
                 )
             )
 
@@ -188,7 +189,8 @@ class SpecMerger:
             # "0.1" whatever its sources declared, and dropping `ontologies`
             # lost every prefix definition a 0.2 profile carries.
             spec_version=max(
-                comparison.profile_specs[p].spec_version for p in profile_order
+                (comparison.profile_specs[p].spec_version for p in profile_order),
+                key=version_sort_key,
             ),
             ontologies=merged_ontologies or None,
             version=output_version,
@@ -254,16 +256,13 @@ class SpecMerger:
             profile_order: Profiles in precedence order.
 
         Returns:
-            The chosen :class:`FieldSpec`, or ``None`` if no profile has one.
+            The chosen :class:`FieldSpec`, or ``None`` if the strategy refused
+            the field by raising ``ValueError``.
         """
         try:
             return strategy.resolve_field(field_diff, profile_order)
         except ValueError:
-            for profile_id in profile_order:
-                spec = field_diff.profiles.get(profile_id)
-                if spec is not None:
-                    return spec
-        return None
+            return None
 
     def _keep_one_marked_field(
         self: Self,
@@ -312,7 +311,6 @@ class SpecMerger:
         profile_order: list[str],
         strategy: MergeStrategy,
         resolution_map: dict[tuple[str, str, str], ConflictResolution],
-        _profile_specs: dict[str, ProfileSpec],
     ) -> tuple[
         list[FieldSpec],
         list[MergeWarning],
@@ -327,7 +325,6 @@ class SpecMerger:
             profile_order: Ordered list of profile IDs.
             strategy: Merge strategy to use.
             resolution_map: Manual resolution lookup.
-            profile_specs: Profile specifications.
 
         Returns:
             Tuple of (merged_fields, warnings, resolutions_applied, unresolved).
@@ -342,16 +339,21 @@ class SpecMerger:
             if not any(s is not None for s in field_diff.profiles.values()):
                 continue
 
+            chosen = self._strategy_choice(field_diff, strategy, profile_order)
+            if chosen is None:
+                # Refused, whatever the difference: a refusal once left a
+                # conflicting field unresolved but took an identical or
+                # one-sided field from the first profile without a word (#783).
+                unresolved.append(field_diff)
+                continue
+
             manual = self._find_manual_resolution(
                 entity_name, field_diff.field_name, resolution_map
             )
             if manual:
                 # The strategy answers first; each manual resolution then
                 # replaces only the attribute it names.
-                base = self._strategy_choice(field_diff, strategy, profile_order)
-                if base is None:
-                    continue
-                merged_fields.append(self._apply_manual_resolution(base, manual))
+                merged_fields.append(self._apply_manual_resolution(chosen, manual))
                 resolutions_applied.extend(manual)
                 warnings.append(
                     MergeWarning(
@@ -361,35 +363,19 @@ class SpecMerger:
                         resolution_applied=str([m.attribute for m in manual]),
                     )
                 )
-            elif field_diff.diff_type == DiffType.CONFLICT:
-                try:
-                    resolved_spec = strategy.resolve_field(field_diff, profile_order)
-                    merged_fields.append(resolved_spec)
-                    warnings.append(
-                        MergeWarning(
-                            entity_name=entity_name,
-                            field_name=field_diff.field_name,
-                            message=f"Conflict resolved via {strategy.name}",
-                            resolution_applied=strategy.name,
-                        )
+                continue
+
+            merged_fields.append(chosen)
+            note = _RESOLUTION_NOTES.get(field_diff.diff_type)
+            if note:
+                warnings.append(
+                    MergeWarning(
+                        entity_name=entity_name,
+                        field_name=field_diff.field_name,
+                        message=f"{note} via {strategy.name}",
+                        resolution_applied=strategy.name,
                     )
-                except ValueError:
-                    unresolved.append(field_diff)
-            else:
-                chosen = self._strategy_choice(field_diff, strategy, profile_order)
-                if chosen is None:
-                    continue
-                merged_fields.append(chosen)
-                note = _PRESENCE_NOTES.get(field_diff.diff_type)
-                if note:
-                    warnings.append(
-                        MergeWarning(
-                            entity_name=entity_name,
-                            field_name=field_diff.field_name,
-                            message=f"{note} via {strategy.name}",
-                            resolution_applied=strategy.name,
-                        )
-                    )
+                )
 
         return merged_fields, warnings, resolutions_applied, unresolved
 
@@ -491,32 +477,3 @@ class SpecMerger:
             if name.lower() == target_lower:
                 return name
         return None
-
-
-def merge(
-    profiles: list[tuple[str, str]],
-    strategy: str = "first_wins",
-    output_name: str = "merged",
-    output_version: str = "1.0",
-    manual_resolutions: list[ConflictResolution] | None = None,
-) -> MergeResult:
-    """Convenience function to merge profiles.
-
-    Args:
-        profiles: List of (profile_name, version) tuples.
-        strategy: Merge strategy name.
-        output_name: Name for merged profile.
-        output_version: Version for merged profile.
-        manual_resolutions: Optional manual resolutions.
-
-    Returns:
-        MergeResult with merged profile.
-    """
-    merger = SpecMerger()
-    return merger.merge(
-        profiles=profiles,
-        strategy=strategy,
-        output_name=output_name,
-        output_version=output_version,
-        manual_resolutions=manual_resolutions,
-    )

@@ -41,7 +41,7 @@ from metaseed.specs.schema import (
     applies_to_entity,
 )
 from metaseed.specs.spec_yaml import load_spec_yaml
-from metaseed.specs.versioning import SUPPORTED_SPEC_VERSION
+from metaseed.specs.versioning import SUPPORTED_SPEC_VERSION, version_sort_key
 
 if TYPE_CHECKING:
     from metaseed.specs.schema import EntityDefSpec, FieldSpec, ValidationRuleSpec
@@ -708,8 +708,6 @@ class SpecLoader:
 
         # Numeric order, not text: "1.10" outranks "1.9". versions[-1] is what
         # every caller means by latest.
-        from metaseed.specs.versioning import version_sort_key
-
         return sorted(versions, key=version_sort_key)
 
     def list_profiles(self: Self) -> list[str]:
@@ -778,15 +776,9 @@ def _version_hint(data: dict[str, Any], error: Mapping[str, Any]) -> str:
     if error.get("type") != "extra_forbidden":
         return ""
     declared = str(data.get("spec_version", "0.1"))
-    if _as_version(declared) <= _as_version(SUPPORTED_SPEC_VERSION):
+    if version_sort_key(declared) <= version_sort_key(SUPPORTED_SPEC_VERSION):
         return ""
     return (
         f" (the profile declares spec_version {declared}; "
         f"this metaseed supports up to {SUPPORTED_SPEC_VERSION})"
     )
-
-
-def _as_version(value: str) -> tuple[int, ...]:
-    """A dotted version as comparable integers, unparseable parts as zero."""
-    parts = [(int(part) if part.isdigit() else 0) for part in value.split(".")]
-    return tuple(parts)
