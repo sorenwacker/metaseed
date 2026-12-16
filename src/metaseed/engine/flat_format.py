@@ -55,6 +55,30 @@ def generate_node_id() -> str:
     return uuid4().hex[:8]
 
 
+def reference_value(helper: Any, data: dict[str, Any]) -> str | None:
+    """The value a saved child names its parent by: the parent's identifier.
+
+    The value of the declared identifier field (``helper.identifier_field``),
+    when it is a scalar: an identifier field may itself be entity-typed (isa
+    ``ProtocolParameter.parameter_name``), and a dict is no reference. The
+    writer once preferred ``unique_id`` and ``alias``, which the reader did
+    not index when another field was the identifier, so the children of such
+    an entity became roots on every reload (#738).
+
+    Args:
+        helper: The parent type's helper, or ``None`` when unknown.
+        data: The parent's field values.
+
+    Returns:
+        The value, or ``None`` when the parent has none (a draft).
+    """
+    field = getattr(helper, "identifier_field", None)
+    value = data.get(field) if field else None
+    if isinstance(value, (str, int, float, bool)) and value != "":
+        return str(value)
+    return None
+
+
 class FlatFormatReader:
     """The flat-format reader :class:`EntityStore` inherits.
 
@@ -116,9 +140,9 @@ class FlatFormatReader:
         for entity_data in entities:
             result = self._create_node_from_dict(entity_data, on_skip or _log_unplaced)
             if result:
-                node, id_to_node_entry, old_id_entry, parent_entry = result
-                if id_to_node_entry:
-                    id_to_node.setdefault(id_to_node_entry, []).append(node)
+                node, ids_for_index, old_id_entry, parent_entry = result
+                for value in ids_for_index:
+                    id_to_node.setdefault(value, []).append(node)
                 if old_id_entry:
                     old_id_to_node[old_id_entry] = node
                 if parent_entry:
@@ -145,7 +169,7 @@ class FlatFormatReader:
     def _create_node_from_dict(
         self: Self, entity_data: dict[str, Any], on_skip: UnplacedSink
     ) -> (
-        tuple[EntityNode, str | None, str | None, tuple[EntityNode, str, bool] | None]
+        tuple[EntityNode, list[str], str | None, tuple[EntityNode, str, bool] | None]
         | None
     ):
         """Create a single node from serialized data.
@@ -160,7 +184,7 @@ class FlatFormatReader:
             on_skip: Receives an entity that cannot be placed and why.
 
         Returns:
-            Tuple of (node, id_for_index, old_node_id, parent_tuple), or None
+            Tuple of (node, ids_for_index, old_node_id, parent_tuple), or None
             if the entity has no type, an unknown type, or is malformed.
         """
         entity_type = entity_data.get("_type")
@@ -250,15 +274,17 @@ class FlatFormatReader:
             )
             self._instances[node.id] = node
 
-            # Build return values
-            id_for_index = str(entity_id) if entity_id else None
             # Index by every identifier field, matching add_entity, so that
-            # references resolve after a reload regardless of which id field
-            # they target.
+            # references -- and a stored parent reference, which an earlier
+            # writer took from ``unique_id`` or ``alias`` -- resolve after a
+            # reload whichever identifier field they name (#738).
+            ids_for_index: list[str] = []
             for id_field in self._get_identifier_fields(entity_type):
                 id_value = fields.get(id_field)
                 if id_value:
                     self._index_identifier(entity_type, str(id_value), node.id)
+                    if str(id_value) not in ids_for_index:
+                        ids_for_index.append(str(id_value))
 
             parent_entry = None
             if parent_unique_id:
@@ -270,7 +296,7 @@ class FlatFormatReader:
             on_skip(entity_data, f"it could not be created: {exc}")
             return None
         else:
-            return (node, id_for_index, old_node_id, parent_entry)
+            return (node, ids_for_index, old_node_id, parent_entry)
 
     def _container_of(
         self: Self, child: EntityNode, candidates: list[EntityNode]
