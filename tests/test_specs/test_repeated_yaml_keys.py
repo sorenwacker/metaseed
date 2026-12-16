@@ -135,7 +135,8 @@ class TestTheSpecLoader:
         path = tmp_path / "profile.yaml"
         path.write_text(PROFILE, encoding="utf-8")
 
-        with pytest.raises(yaml.YAMLError, match=r"repeated key 'description'"):
+        # Read as the loader reads a profile (#748), so refused as it refuses.
+        with pytest.raises(SpecLoadError, match=r"repeated key 'description'"):
             EntityGraph.from_yaml(path)
 
     def test_the_hub_hash_of_a_local_profile_refuses_a_repeated_key(

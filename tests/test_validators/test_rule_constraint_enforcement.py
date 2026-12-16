@@ -178,3 +178,18 @@ validation_rules:
             if pattern.search(line) and line.strip() != self.THE_NORMALISER
         ]
         assert not offenders, f"entity names normalised outside schema.py: {offenders}"
+
+    def test_from_yaml_opens_a_linkml_profile(self, tmp_path):
+        """``from_yaml`` read only metaseed's format: no shipped profile opened."""
+        from metaseed import MetaseedClient
+        from metaseed.specs.linkml import to_linkml_yaml
+        from metaseed.specs.schema import ProfileSpec
+        from metaseed.specs.spec_yaml import load_spec_yaml
+
+        spec = ProfileSpec.model_validate(load_spec_yaml(self.PROFILE))
+        path = tmp_path / "profile.linkml.yaml"
+        path.write_text(to_linkml_yaml(spec))
+
+        client = MetaseedClient.from_yaml(path)
+
+        assert client.profile == "test-hyphenated-applies-to"
