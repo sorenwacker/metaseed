@@ -268,6 +268,8 @@ FilesystemDatasetRepository stores datasets as JSON. A save writes to a temporar
 }
 ```
 
+`_parent_unique_id` is the value of the parent's identifier field: the field marked `is_identifier`, else the one the profile's identifier rules pick (`EntityHelper.identifier_field`). A parent with no value there, a draft saved before its identifier was filled in, is named by its node id in `_parent_id` instead. Reading resolves `_parent_unique_id` against every identifier field of the entities in the file, the declared one and `unique_id`, `alias` and `identifier`: the same fields `add_entity` indexes. A file written by an earlier version, which named a parent by its `unique_id` or `alias` when its identifier field was another, therefore still loads with its hierarchy.
+
 `_parent_field` names the parent field that holds the entity. A parent can hold one entity type in several fields — a DCAT catalogue's `creator` and `publisher` are both Agents — so the type alone does not say which ([ADR 006](decisions/006-relationships-are-recorded-edges.md)). A file written before `_parent_field` existed is read by taking the parent field whose value names the entity; when no field names it and the parent has exactly one field of that type, that field is used. An entity that matches neither stays under its parent without a field, and loading logs a warning naming the candidate fields.
 
 ## Design Principles
