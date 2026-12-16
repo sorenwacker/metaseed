@@ -29,10 +29,12 @@ A push needs the dataset's profile to exist on the hub: a built-in profile alway
 
 ### Pull
 
-**Pull from hub** on the datasets overview lists your hub datasets (name, profile, version, entity count, last change). Pulling one saves it locally under the same name. If a local dataset of that name exists:
+**Pull from hub** on the datasets overview lists your hub datasets (name, profile, version, entity count, last change) and the name each would be saved under. Pulling one saves it locally under the same name. If a local dataset of that name exists:
 
 - identical content: nothing is written;
 - different content: the pulled copy is saved as `<name>-hub` beside the local one, and the page says so. Merging is a manual step on your side.
+
+A pull never writes over a dataset it did not come from. A hub name a local dataset cannot have, such as one with a space or a slash (`My trial 2026`), is saved under a name made from it (`my-trial-2026`). That name, and `<name>-hub`, get a number (`<name>-hub-2`) when a dataset already has them, so a second pull of a changed dataset does not replace the first copy.
 
 ### Provenance
 
