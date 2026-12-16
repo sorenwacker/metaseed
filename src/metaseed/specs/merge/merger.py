@@ -28,7 +28,9 @@ from .models import (
 from .strategies import MergeStrategy, get_strategy
 
 MIN_PROFILES = 2
-"""A comparison or merge needs at least this many profiles."""
+"""A merge needs at least this many profiles, as does the CLI's ``compare``,
+which reports differences. ``compare()`` itself takes one profile, which the
+explorer draws on its own."""
 
 logger = logging.getLogger(__name__)
 

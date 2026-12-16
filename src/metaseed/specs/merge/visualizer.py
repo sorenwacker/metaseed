@@ -8,7 +8,7 @@ from typing import Any, ClassVar, Self
 
 from metaseed.specs.schema import FieldSpec, ValidationRuleSpec, applies_to_entity
 
-from .models import ComparisonResult, DiffType, EntityDiff
+from .models import ComparisonResult, DiffType, EntityDiff, FieldDiff
 
 RULE_EDGE_COLOR = "#b26a00"
 
@@ -589,7 +589,7 @@ def _seek_for(comparison: ComparisonResult, entity_name: str) -> dict[str, Any]:
 _SIDE_ATTRIBUTES = frozenset({"type", "required", "items"})
 
 
-def _attribute_changes(fd: Any, profiles: list[str]) -> list[dict[str, Any]]:
+def _attribute_changes(fd: FieldDiff, profiles: list[str]) -> list[dict[str, Any]]:
     """Each changed attribute outside ``sides``, with every profile's value.
 
     Without these a field modified only in its example or description arrived

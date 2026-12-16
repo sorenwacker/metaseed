@@ -30,14 +30,16 @@ class FieldDiff:
         diff_type: Type of difference (added, removed, modified, etc.).
         profiles: Mapping of profile identifier to field spec or None.
         attributes_changed: List of attribute names that differ.
-        values: Mapping of profile identifier to attribute values that differ.
+        values: For each attribute that differs, each profile's value:
+            ``{"required": {"a/1.0": True, "b/1.0": False}}``. A constraint
+            is keyed ``constraints.<name>``.
     """
 
     field_name: str
     diff_type: DiffType
     profiles: dict[str, FieldSpec | None] = field(default_factory=dict)
     attributes_changed: list[str] = field(default_factory=list)
-    values: dict[str, Any] = field(default_factory=dict)
+    values: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def is_conflict(self) -> bool:
