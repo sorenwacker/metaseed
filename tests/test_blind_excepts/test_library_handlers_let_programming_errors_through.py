@@ -21,22 +21,34 @@ def _ontology_service() -> Any:
     return OntologyService()
 
 
+def _ols_answers_with(monkeypatch: pytest.MonkeyPatch, handler: Any) -> None:
+    """Every request the ontology service makes is answered by ``handler``."""
+    from metaseed.services import ontology as ontology_module
+
+    real_client = httpx.Client
+    monkeypatch.setattr(
+        ontology_module.httpx,
+        "Client",
+        lambda *a, **k: real_client(*a, transport=httpx.MockTransport(handler), **k),
+    )
+
+
 def test_an_ontology_service_that_does_not_answer_could_not_be_asked(
     monkeypatch,
 ) -> None:
-    def down(*_args: Any, **_kwargs: Any) -> Any:
-        raise httpx.ConnectError("refused")
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
 
-    monkeypatch.setattr(httpx, "get", down)
+    _ols_answers_with(monkeypatch, down)
 
     assert _ontology_service().has_ontology_sync("test-onto-down") is None
 
 
 def test_a_bug_in_asking_the_ontology_service_is_raised(monkeypatch) -> None:
-    def broken(*_args: Any, **_kwargs: Any) -> Any:
+    def broken(_request: httpx.Request) -> httpx.Response:
         raise TypeError("a bug")
 
-    monkeypatch.setattr(httpx, "get", broken)
+    _ols_answers_with(monkeypatch, broken)
 
     with pytest.raises(TypeError):
         _ontology_service().has_ontology_sync("test-onto-bug")

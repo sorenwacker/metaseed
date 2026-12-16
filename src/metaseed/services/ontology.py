@@ -37,6 +37,7 @@ from urllib.parse import quote
 
 import httpx
 
+from metaseed.availability import service_did_not_answer, status_did_not_answer
 from metaseed.services.term_check import (
     Materialisation,
     SourceCapabilities,
@@ -67,6 +68,11 @@ _ANCESTOR_PAGE_SIZE = 500
 # us about load rather than block an anonymous client.
 USER_AGENT = f"metaseed/{_metaseed_version} (+https://github.com/sorenwacker/metaseed)"
 DEFAULT_HEADERS = {"User-Agent": USER_AGENT}
+
+#: Seconds the service stops asking after a request got no answer (#773): a
+#: lookup in that window raises at once, without a request and without a place
+#: in the rate limit, and the caller reports it as not checked.
+OUTAGE_SECONDS = 60
 
 
 class _MissingSentinel:
@@ -266,6 +272,8 @@ class OntologyService:
 
         self._cache: dict[str, CacheEntry] = {}
         self._rate_limiter = RateLimiter(self.rate_limit)
+        # time.monotonic() until which OLS counts as not answering (#773).
+        self._down_until = 0.0
 
         logger.debug(
             "OntologyService initialized: cache_ttl=%d, rate_limit=%d/min",
@@ -305,6 +313,47 @@ class OntologyService:
             value=value,
             expires_at=time.time() + self.cache_ttl,
         )
+
+    def _get(
+        self: Self, url: str, params: dict[str, Any] | None = None
+    ) -> httpx.Response:
+        """One GET to OLS, the only way this service makes a request.
+
+        The outage window, the rate limit and the request live here, so no
+        lookup can skip them (#773). After a request that got no answer, as
+        :mod:`metaseed.availability` decides it (a transport error, a ``429``
+        or a ``5xx``), every call for
+        :data:`OUTAGE_SECONDS` raises at once, without a request and without
+        taking a place in the rate limit.
+
+        Args:
+            url: The full request URL.
+            params: Query parameters.
+
+        Returns:
+            The response, its status not yet checked.
+
+        Raises:
+            httpx.RequestError: If OLS is in an outage window or did not answer.
+        """
+        if time.monotonic() < self._down_until:
+            raise httpx.ConnectError(
+                f"{self.base_url} did not answer a moment ago; not asked again "
+                f"for {OUTAGE_SECONDS} seconds"
+            )
+        self._rate_limiter.acquire_sync()
+        try:
+            with httpx.Client(
+                timeout=DEFAULT_TIMEOUT, headers=DEFAULT_HEADERS
+            ) as client:
+                response = client.get(url, params=params)
+        except httpx.RequestError as exc:
+            if service_did_not_answer(exc):
+                self._down_until = time.monotonic() + OUTAGE_SECONDS
+            raise
+        if status_did_not_answer(response.status_code):
+            self._down_until = time.monotonic() + OUTAGE_SECONDS
+        return response
 
     def clear_cache(self: Self) -> None:
         """Clear all cached entries."""
@@ -417,14 +466,10 @@ class OntologyService:
         Raises:
             TermSourceUnavailableError: If OLS does not answer.
         """
-        self._rate_limiter.acquire_sync()
         try:
-            with httpx.Client(
-                timeout=DEFAULT_TIMEOUT, headers=DEFAULT_HEADERS
-            ) as client:
-                response = client.get(f"{self.base_url}/search", params=params)
-                response.raise_for_status()
-                data = response.json()
+            response = self._get(f"{self.base_url}/search", params)
+            response.raise_for_status()
+            data = response.json()
         except (httpx.HTTPStatusError, httpx.RequestError) as e:
             # Not ``[]``: an empty list means "nothing matches", and a picker or
             # agent shown that cannot tell it from OLS being down.
@@ -483,22 +528,17 @@ class OntologyService:
             logger.warning("Could not determine ontology from term ID: %s", term_id)
             return None
 
-        # Rate limit
-        self._rate_limiter.acquire_sync()
-
         # Construct the OLS4 term path. The endpoint expects the full IRI
         # double-URL-encoded as a single path segment.
         iri = obo_iri(term_id)
         encoded_iri = quote(quote(iri, safe=""), safe="") if iri else ""
 
         try:
-            with httpx.Client(
-                timeout=DEFAULT_TIMEOUT, headers=DEFAULT_HEADERS
-            ) as client:
-                url = f"{self.base_url}/ontologies/{ontology}/terms/{encoded_iri}"
-                response = client.get(url)
-                response.raise_for_status()
-                data = response.json()
+            response = self._get(
+                f"{self.base_url}/ontologies/{ontology}/terms/{encoded_iri}"
+            )
+            response.raise_for_status()
+            data = response.json()
         except httpx.HTTPStatusError as e:
             if e.response.status_code == HTTPStatus.NOT_FOUND:
                 logger.debug("Term not found: %s", term_id)
@@ -555,17 +595,12 @@ class OntologyService:
         """
         from metaseed.services.term_check import TermSourceUnavailableError
 
-        self._rate_limiter.acquire_sync()
         try:
-            with httpx.Client(
-                timeout=DEFAULT_TIMEOUT, headers=DEFAULT_HEADERS
-            ) as client:
-                response = client.get(
-                    f"{self.base_url}/ontologies",
-                    params={"size": min(max(1, limit), 500)},
-                )
-                response.raise_for_status()
-                payload = response.json()
+            response = self._get(
+                f"{self.base_url}/ontologies", {"size": min(max(1, limit), 500)}
+            )
+            response.raise_for_status()
+            payload = response.json()
         except (httpx.HTTPStatusError, httpx.RequestError) as exc:
             raise TermSourceUnavailableError(
                 f"{self.base_url} did not answer: {exc}"
@@ -639,19 +674,15 @@ class OntologyService:
         if cached is not _MISSING:
             return cast("bool | None", cached)
 
-        self._rate_limiter.acquire_sync()
         encoded_iri = quote(quote(iri, safe=""), safe="")
         url = (
             f"{self.base_url}/ontologies/{ontology}/terms/{encoded_iri}"
             f"/hierarchicalAncestors"
         )
         try:
-            with httpx.Client(
-                timeout=DEFAULT_TIMEOUT, headers=DEFAULT_HEADERS
-            ) as client:
-                response = client.get(url, params={"size": _ANCESTOR_PAGE_SIZE})
-                response.raise_for_status()
-                data = response.json()
+            response = self._get(url, {"size": _ANCESTOR_PAGE_SIZE})
+            response.raise_for_status()
+            data = response.json()
         except httpx.HTTPStatusError as e:
             # A 404 here means OLS does not carry this term or its ontology --
             # not that the term has no ancestors, which it answers with an
@@ -709,12 +740,7 @@ class OntologyService:
             return bool(cached) if cached is not None else None
 
         try:
-            self._rate_limiter.acquire_sync()
-            response = httpx.get(
-                f"{self.base_url}/ontologies/{ontology_id.lower()}",
-                timeout=DEFAULT_TIMEOUT,
-                headers={"User-Agent": USER_AGENT},
-            )
+            response = self._get(f"{self.base_url}/ontologies/{ontology_id.lower()}")
         except httpx.HTTPError:
             return None
 

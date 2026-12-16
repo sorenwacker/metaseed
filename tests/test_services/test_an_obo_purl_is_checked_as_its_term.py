@@ -55,12 +55,7 @@ def asked(monkeypatch) -> list[str]:
     def _client(*args, **kwargs) -> httpx.Client:
         return real_client(*args, transport=transport, **kwargs)
 
-    def _get(url: str, **kwargs) -> httpx.Response:
-        with _client(**kwargs) as client:
-            return client.get(url)
-
     monkeypatch.setattr(ontology_module.httpx, "Client", _client)
-    monkeypatch.setattr(ontology_module.httpx, "get", _get)
     return paths
 
 
