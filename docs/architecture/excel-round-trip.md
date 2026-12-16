@@ -30,9 +30,14 @@ Some columns are structural rather than data:
 
     The identifier stands alone so that the column is a join key: in pandas, `persons.merge(studies, left_on="Belongs to", right_on="unique_id")` matches a person to the study that holds it without first removing a prefix. The type is a column of its own, and not dropped, because on some sheets a row can belong to records of several types: a MIAPPE Person belongs to an Investigation or to a Study, and an identifier does not say which. Where that is so, a join filters on `Belongs to type` first. The type is written on sheets with one possible holder too, so that every sheet reads the same way.
 - **A containment column per nested field** (`studies` on Investigation,
-  `observation_units` on Study) holds *how many* children of that type hang from
+  `observation_units` on Study) holds *how many* children that field holds for
   the row. The children themselves are rows on their own sheet, so the column is
-  a summary for a human reading the workbook.
+  a summary for a human reading the workbook. A record that holds one type in
+  several fields counts each field on its own: a Health-RI Dataset with one
+  `publisher` and two `creator` Agents shows 1 and 2, where both columns once
+  showed 3, the Agents of either field (#769). A child is counted under the
+  record that holds it, by type and identifier, so a Study and an Investigation
+  that share an identifier do not count each other's children.
 - **The first sheet, `How to add data`**, explains filling in the workbook: extending a sheet's table, choosing **Belongs to**, reading a heading's note, and importing.
 - **Sheets prefixed `metaseed `** belong to the export (controlled terms, field
   documentation) rather than to any entity type.
