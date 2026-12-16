@@ -84,6 +84,11 @@ def _format_cell_value(value: object, is_nested_field: bool) -> str:
     return str(value)
 
 
+#: Where a stored row sits, carried beside its values: the holder's identifier
+#: and type, the holder's field that holds it, and the Belongs to type cell.
+_PLACEMENT_KEYS = ("_parent", "_parent_type", "_parent_field", "_belongs_to_type")
+
+
 def _stated_values(data: dict[str, Any]) -> dict[str, str]:
     """The scalar values a row actually states, as strings.
 
@@ -94,7 +99,7 @@ def _stated_values(data: dict[str, Any]) -> dict[str, str]:
     return {
         key: str(value)
         for key, value in data.items()
-        if key not in ("_parent", "_belongs_to_type")
+        if key not in _PLACEMENT_KEYS
         and not isinstance(value, list | dict)
         and value not in (None, "")
     }
@@ -118,8 +123,10 @@ def _is_contained_in(candidate: dict[str, Any], rows: list[dict[str, Any]]) -> b
 def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
     """Every stored entity as ``(type, data)``, carrying where it sits.
 
-    ``_parent`` is the holding record's identifier, which the counts, the copy
-    check and the **Belongs to** cell use; ``_belongs_to_type`` is the
+    ``_parent`` is the holding record's identifier, which the copy check and
+    the **Belongs to** cell use; ``_parent_type`` and ``_parent_field`` say
+    which record and which of its fields hold the row, which the containment
+    counts use (#769); ``_belongs_to_type`` is the
     **Belongs to type** cell, because an identifier alone cannot tell an
     investigation's contact from a study's person.
     """
@@ -148,6 +155,8 @@ def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
         if node is not None and parent is not None:
             identifier = _identifier_of(facade, parent.entity_type, parent.data)
             data["_parent"] = identifier
+            data["_parent_type"] = parent.entity_type
+            data["_parent_field"] = node.parent_field
             if identifier and node.parent_field:
                 data["_belongs_to_type"] = type_for(
                     facade,
@@ -232,14 +241,20 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
 
     # Children live on their own sheet, linked by ``_parent``; a parent's own
     # copy of its nested list is emptied by the flat serialization. So count the
-    # children that name each parent, keyed by (child type, parent identifier) --
-    # reading the emptied list instead reported 0 for every parent.
-    child_counts: dict[tuple[str, str], int] = {}
-    for child_type, child_rows in entities_by_type.items():
+    # children each record holds in each field, keyed by (holder type, holder
+    # identifier, field) -- reading the emptied list reported 0 for every
+    # parent, and a key without the field gave every field of one child type
+    # the total of all of them (#769).
+    child_counts: dict[tuple[str, str, str], int] = {}
+    for child_rows in entities_by_type.values():
         for child_row in child_rows:
-            parent_id = child_row.get("_parent")
-            if parent_id:
-                key = (child_type, str(parent_id))
+            holder = child_row.get("_parent")
+            if holder and child_row.get("_parent_field"):
+                key = (
+                    str(child_row.get("_parent_type")),
+                    str(holder),
+                    str(child_row["_parent_field"]),
+                )
                 child_counts[key] = child_counts.get(key, 0) + 1
 
     spec = _load_spec(facade)
@@ -287,9 +302,9 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
                         else ""
                     )
                 elif col in nested_types:
-                    # How many children of this type hang from this row.
+                    # How many children this field holds for this row.
                     text = _format_cell_value(
-                        child_counts.get((nested_types[col], parent_id), 0), False
+                        child_counts.get((entity_type, parent_id, col), 0), False
                     )
                 else:
                     text = _format_cell_value(entity_data.get(col, ""), False)
