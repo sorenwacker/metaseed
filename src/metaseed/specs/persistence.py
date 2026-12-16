@@ -79,18 +79,38 @@ class BreakingChangeToUsedVersionError(ValueError):
     """
 
 
+class StoredVersionUnreadableError(ValueError):
+    """The stored version a save would replace does not load (#758).
+
+    There is nothing to compare the edit with, so the save is refused, as a
+    ``ValueError`` like every other refusal; the stored version is repaired
+    through the Spec Builder's Repair, or the draft saved as another version.
+    """
+
+
 def _refuse_breaking_change_to_used_version(
     spec: ProfileSpec, name: str, version_dir: Path
 ) -> None:
     """Raise when ``spec`` breaks the stored version and a dataset uses it."""
     from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
     from metaseed.specs.compare import compare_specs
-    from metaseed.specs.loader import _parse_profile_file, profile_file_in
+    from metaseed.specs.loader import (
+        SpecLoadError,
+        _parse_profile_file,
+        profile_file_in,
+    )
 
-    stored_path = profile_file_in(version_dir)
-    if stored_path is None:
-        return
-    stored = _parse_profile_file(stored_path, f"{name}:{spec.version}")
+    try:
+        stored_path = profile_file_in(version_dir)
+        if stored_path is None:
+            return
+        stored = _parse_profile_file(stored_path, f"{name}:{spec.version}")
+    except SpecLoadError as exc:
+        raise StoredVersionUnreadableError(
+            f"{name} {spec.version} is stored, and the stored file does not "
+            f"load: {exc}. Repair it in the Spec Builder (Repair), or save "
+            "this as another version."
+        ) from exc
     if stored is None:
         return
     breaking = compare_specs(stored, spec).breaking
@@ -158,6 +178,8 @@ def save_spec(spec: ProfileSpec, name: str | None = None) -> Path:
             load again.
         BreakingChangeToUsedVersionError: If the edit breaks a stored version
             that a saved dataset uses.
+        StoredVersionUnreadableError: If the stored version it would replace
+            does not load.
     """
     from metaseed.specs.loader import SpecLoader, has_profile_file
     from metaseed.specs.versioning import other_spelling, require_profile_version

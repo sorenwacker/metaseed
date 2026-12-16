@@ -30,7 +30,7 @@ Modules below the API raise their own exceptions and the API layer translates th
 
 | Exception | Module | When raised |
 |-----------|--------|-------------|
-| `SpecLoadError` | `specs/loader.py` | A profile cannot be loaded. Its subclass `ProfileNotFound` means the profile, or that version of it, is not there; any other `SpecLoadError` means it is there and cannot be read (not valid YAML or LinkML, refused by the profile schema or its rules, or stored in both formats). `MetaseedClient` raises `ProfileNotFoundError` for the first and `InvalidSpecError` for the second, so an invalid profile is not reported as a missing one |
+| `SpecLoadError` | `specs/loader.py` | A profile cannot be loaded. Its subclass `ProfileMissingError` means the profile, or that version of it, is not there; any other `SpecLoadError` means it is there and cannot be read (not valid YAML or LinkML, refused by the profile schema or its rules, or stored in both formats). `MetaseedClient` raises `ProfileNotFoundError` for the first and `InvalidSpecError` for the second, so an invalid profile is not reported as a missing one |
 | `SeekApiError` | `seek/client.py` | A SEEK instance answers with an error status. Carries `status_code`, `detail` (what SEEK said was wrong: the JSON:API `errors`, or for a refused form such as `/isa_assays` the messages of the page's `error_explanation` list) and `request_body` (what was sent, at most 4000 characters) |
 | `OntologyServiceError` | `services/ontology.py` | An ontology lookup fails |
 
