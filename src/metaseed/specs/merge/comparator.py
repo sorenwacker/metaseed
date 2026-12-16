@@ -260,16 +260,14 @@ class SpecComparator:
                 v for pid, v in entity_presence.items() if pid != base_profile
             )
 
+            # Every entity comes from some profile, so it is in the base, in
+            # another profile, or in both.
             if in_base and in_others:
                 diff_type = DiffType.UNCHANGED
-            elif in_base and not in_others:
-                # Only in base - removed in compare profile
+            elif in_base:
                 diff_type = DiffType.REMOVED
-            elif not in_base and in_others:
-                # Not in base - added in compare profile
-                diff_type = DiffType.ADDED
             else:
-                diff_type = DiffType.REMOVED
+                diff_type = DiffType.ADDED
 
             # Compare entity attributes
             ontology_diff = self._values_differ(
@@ -282,13 +280,17 @@ class SpecComparator:
             # Compare fields within entity
             field_diffs = self._compare_fields(entity_specs, list(profile_specs.keys()))
 
-            # If entity exists in all profiles but fields differ, it's modified
-            if diff_type == DiffType.UNCHANGED and (
-                ontology_diff
-                or description_diff
-                or any(fd.diff_type != DiffType.UNCHANGED for fd in field_diffs)
-            ):
-                diff_type = DiffType.MODIFIED
+            # An entity in more than one profile conflicts when a field does
+            # (#785), and is modified when anything else about it differs.
+            if diff_type == DiffType.UNCHANGED:
+                if any(fd.diff_type == DiffType.CONFLICT for fd in field_diffs):
+                    diff_type = DiffType.CONFLICT
+                elif (
+                    ontology_diff
+                    or description_diff
+                    or any(fd.diff_type != DiffType.UNCHANGED for fd in field_diffs)
+                ):
+                    diff_type = DiffType.MODIFIED
 
             entity_diffs.append(
                 EntityDiff(
