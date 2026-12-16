@@ -835,6 +835,8 @@ validation_rules:
 
 Validation rules run after model creation via the validation engine. They can check relationships between fields and entities.
 
+`applies_to` names entities however they are spelled: case, underscores and hyphens are ignored, so `sample-type`, `sample_type` and `SampleType` name the same entity. Every reader of an entity name compares it this way (`comparable_entity_name`): the engine choosing which rules run, the loader copying a rule's `pattern`, `enum`, `minimum` or `maximum` onto its field, and `ProfileSpec.get_entity`. The engine leaves those four constraints to the field, so a loader that matched the name differently left such a rule unenforced everywhere.
+
 ### When to Use Which
 
 | Scenario | Use |
