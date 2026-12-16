@@ -24,6 +24,14 @@ class MergeStrategy(ABC):
     def name(self: Self) -> str:
         """Return the strategy name."""
 
+    @property
+    def named_profiles(self: Self) -> tuple[str, ...]:
+        """The profiles (``name/version``) the strategy names.
+
+        The merger refuses a merge that does not include each of them (#779).
+        """
+        return ()
+
     @abstractmethod
     def resolve_field(
         self: Self,
@@ -299,7 +307,9 @@ class PreferProfileStrategy(MergeStrategy):
     """Always prefer values from a specific profile.
 
     Falls back to other profiles if the preferred profile
-    doesn't have the field.
+    doesn't have the field. The preferred profile must be one of those merged
+    (#779): one that is not would have no field, and every field would fall
+    back, merging as ``first_wins`` under this strategy's name.
     """
 
     def __init__(self: Self, preferred_profile: str) -> None:
@@ -313,6 +323,11 @@ class PreferProfileStrategy(MergeStrategy):
     @property
     def name(self: Self) -> str:
         return f"prefer_{self._preferred}"
+
+    @property
+    def named_profiles(self: Self) -> tuple[str, ...]:
+        """The preferred profile."""
+        return (self._preferred,)
 
     def resolve_field(
         self: Self,

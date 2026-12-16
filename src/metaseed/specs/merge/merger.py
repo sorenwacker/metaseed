@@ -101,6 +101,12 @@ class SpecMerger:
         # Compare profiles
         comparison = self._comparator.compare(profiles)
         profile_order = comparison.profiles
+        unmerged = [p for p in merge_strategy.named_profiles if p not in profile_order]
+        if unmerged:
+            raise ValueError(
+                f"Strategy {merge_strategy.name} names {', '.join(unmerged)}, which "
+                f"is not merged; name one of: {', '.join(profile_order)} (name/version)"
+            )
 
         # Build resolution lookup
         resolution_map = self._build_resolution_map(manual_resolutions or [])
