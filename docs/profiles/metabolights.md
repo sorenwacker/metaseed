@@ -1,4 +1,4 @@
-# MetaboLights v1.0
+# MetaboLights v1.1
 
 The `metabolights` profile models a metabolomics study for submission to
 [MetaboLights](https://www.ebi.ac.uk/metabolights/). It follows the ISA
@@ -21,7 +21,7 @@ subtype.
 | `FactorValue` | A factor's value on a sample |
 | `Characteristic` | A sample characteristic (category + value) |
 | `Metabolite` | An identified metabolite (assignment) |
-| `DataFile` | A raw/derived data file |
+| `DataFile` | A data file of an assay, its type and the sample it was measured from |
 | `Person` | An investigation/study contact |
 | `Publication` | An associated publication |
 
@@ -71,6 +71,7 @@ erDiagram
     DataFile {
         string filename
         string file_type
+        string sample
     }
     Person {
         string first_name
@@ -94,6 +95,17 @@ erDiagram
     Assay ||--o{ DataFile : data_files
     Assay ||--o{ Metabolite : metabolites
 ```
+
+## Data files and their samples
+
+An assay file (`a_*.txt`) links each data file to the sample it was measured from: the file appears in the row of that `Sample Name`, under a column naming its type (`Raw Spectral Data File`, `Derived Spectral Data File`, `Free Induction Decay Data File`, `Acquisition Parameter Data File`). `DataFile.sample` holds that sample's name and `DataFile.file_type` the type (`Raw Data File`, `Derived Data File`, `Free Induction Decay Data File`, `Acquisition Parameter Data File`). An import fills both from the assay file; an export writes each file in a row of its sample and under the column of its type, so the assay file round-trips (#766). A file without a sample, as every file of a 1.0 dataset is, is written with an empty `Sample Name`: no sample is chosen for it.
+
+## Versions
+
+| Version | Change |
+|---------|--------|
+| 1.1 | `DataFile.sample`, the sample a data file was measured from (optional). A MetaboLights import creates a 1.1 dataset. |
+| 1.0 | First version. A data file has no sample. |
 
 ## Metabolite identifiers
 
