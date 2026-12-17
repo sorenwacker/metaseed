@@ -29,6 +29,16 @@ directory. This requires a **public** study; for an embargoed one the files are
 absent and only the ISA-JSON metadata (Investigation/Study/Assay backbone)
 imports.
 
+Only a `404` on the study's download directory means the study is not public:
+the import then logs that the ISA-Tab files are not published and goes on with
+the backbone. Every request for the directory and its files is retried like the
+importer's other requests (a transport failure, `429` or `5xx`, three tries in
+all); a failure that persists, or any other error answer, fails the import with
+that error. The import used to treat every failure as "not public", so a
+timeout or a `503` from the download server returned a dataset without its
+Samples, DataFiles and Metabolites, with nothing to say they were missing
+(#808).
+
 ## The seam
 
 `accession → fetch metadata → map (spec-driven) → validate → dataset`, in three
@@ -132,9 +142,9 @@ the ontology service did not answer, is reported too, as kind `not_checked`
 - **Public studies only for sample/metabolite data.** The Sample, DataFile and
   Metabolite tables come from the study's ISA-Tab files on the public FTP
   download root. An embargoed or otherwise non-public study exposes no such
-  files, so it imports the ISA-JSON backbone (Investigation/Study/Assay,
-  Contacts, Publications, Factors, Protocols) but no Samples, DataFiles, or
-  Metabolites.
+  files (its directory answers `404`), so it imports the ISA-JSON backbone
+  (Investigation/Study/Assay, Contacts, Publications, Factors, Protocols) but
+  no Samples, DataFiles, or Metabolites.
 - **Free-text vs. enum values.** MetaboLights annotation values (e.g.
   `technology_type`, `measurement_type`) are recorded verbatim and may fall
   outside the profile's enumerations; `validate()` surfaces these.
