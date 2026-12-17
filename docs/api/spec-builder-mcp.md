@@ -41,7 +41,7 @@ agent can edit without tracking positions. The single exception is
 | `spec_import_yaml` | `yaml_text` | Start a draft from YAML. |
 | `spec_status` | — | Summary of the draft: name, version, display name, root entity, each entity's field names, and rule names. |
 | `spec_preview_yaml` | — | Current draft serialized to YAML. |
-| `spec_export` | `format`, `profile?`, `version?`, `output_path?` | The specification as documentation: `markdown` or `xlsx`. Without `profile` it exports the active draft; with `profile` and `version`, a built-in or saved profile. See [Exporting a specification](#exporting-a-specification). |
+| `spec_export` | `format`, `profile?`, `version?`, `output_path?` | The specification as documentation: `markdown`, `xlsx` or `csv`. Without `profile` it exports the active draft; with `profile` and `version`, a built-in or saved profile. See [Exporting a specification](#exporting-a-specification). |
 | `spec_validate` | — | Full model build; returns `{"valid": bool, "issues": [...], "warnings": [...]}` (empty issues = valid; warnings never affect `valid`). |
 | `spec_compare` | `profile`, `version` | Compare the draft against a released version of `profile`; returns the classified changes and the required version bump. |
 | `spec_save` | `name?` | Persist the draft to the user specs directory. |
@@ -277,13 +277,16 @@ would never fire. See [Rule Predicates](schema-specs.md#rule-predicates).
 
 - **`markdown`**: one section per entity in containment order (root first), each a table of its fields with type, requirement, description, constraints and the example the specification gives, then the validation rules.
 - **`xlsx`**: a workbook with the sheets *Entities*, *Fields* and *Rules*.
+- **`csv`**: the *Fields* sheet as comma-separated text, one row per field.
+
+The three formats, their media types and the file name, `<profile>-<version>` with `/` replaced by `-` and the format's suffix, are decided in one place, `metaseed.specs.documentation.documentation_file`, which this tool, `metaseed spec export` and the web interface's downloads all use.
 
 Where the result goes:
 
-- With `output_path`, the file is written there and the tool returns `{"path": ..., "format": ..., "bytes": ...}`. The path is on the machine the MCP server runs on. It must end in the format's suffix, `.md` for `markdown` and `.xlsx` for `xlsx`, and an existing file is not overwritten: the file holds text from the draft, which an agent writes, so the tool cannot create a file another program would run, such as a `.pth` file or a shell profile (#572).
-- Without it, `markdown` returns the Markdown text, and `xlsx` returns `{"filename": "<profile>-<version>.xlsx", "media_type": ..., "encoding": "base64", "content": ...}`, since a tool result is text.
+- With `output_path`, the file is written there and the tool returns `{"path": ..., "format": ..., "bytes": ...}`. The path is on the machine the MCP server runs on. It must end in the format's suffix, `.md` for `markdown`, `.xlsx` for `xlsx` and `.csv` for `csv`, and an existing file is not overwritten: the file holds text from the draft, which an agent writes, so the tool cannot create a file another program would run, such as a `.pth` file or a shell profile (#572).
+- Without it, `markdown` and `csv` return the text, and `xlsx` returns `{"filename": "<profile>-<version>.xlsx", "media_type": ..., "encoding": "base64", "content": ...}`, since a tool result is text.
 
-From the command line, `metaseed spec export` writes the same documentation: `metaseed spec export draft.yaml --format markdown` prints it, `metaseed spec export --profile miappe --version 1.2 --format xlsx --output miappe.xlsx` writes a workbook. A workbook needs `--output`; the output file must end in `.md` or `.xlsx` to match the format, and an existing file is not overwritten.
+From the command line, `metaseed spec export` writes the same documentation: `metaseed spec export draft.yaml --format markdown` prints it, `metaseed spec export --profile miappe --version 1.2 --format xlsx --output miappe.xlsx` writes a workbook. A workbook needs `--output`; Markdown and CSV are printed without it. The output file must end in `.md`, `.xlsx` or `.csv` to match the format, and an existing file is not overwritten.
 
 ## Return values and errors
 
