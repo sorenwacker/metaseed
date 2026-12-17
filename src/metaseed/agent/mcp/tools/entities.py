@@ -192,12 +192,20 @@ def _auto_fill_reference_fields(
     entity_data: dict[str, Any],
     service: Any,
 ) -> dict[str, Any]:
-    """Auto-fill missing reference fields when there's exactly one candidate parent.
+    """Fill a left-out single-valued reference when exactly one candidate exists.
 
     For example, if creating a Sample without study_ref, and there's exactly one
     Study in the dataset, automatically set study_ref to that Study's alias.
 
+    Only a single-valued reference to another entity type is filled, and only
+    when the caller did not send the field (#814). A list-valued reference
+    names a selection of records the source has to state; given the one
+    candidate's scalar identifier it also failed validation. A reference to the
+    entity's own type has as its one candidate an unrelated record. A field the
+    caller sent, ``[]`` and ``null`` included, is the caller's.
+
     Args:
+        state: The session whose dataset holds the candidates.
         entity_type: Type of entity being created.
         entity_data: The entity data dict (will be modified in place).
         service: EntityService instance.
@@ -219,8 +227,11 @@ def _auto_fill_reference_fields(
             target_entity_type,
             target_field,
         ) in helper.reference_fields.items():
-            # Skip if already set
-            if entity_data.get(field_name):
+            if (
+                field_name in entity_data
+                or target_entity_type == entity_type
+                or helper.field_info(field_name)["type"] == "list"
+            ):
                 continue
 
             # Get all entities of target type
