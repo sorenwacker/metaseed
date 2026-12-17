@@ -17,7 +17,9 @@ rather than this module's: the columns ENA publishes only under
 ``result=sample`` belong to the Sample, an enumerated set of library and
 sequencing descriptors belongs to the Experiment, and the row's own subject --
 the Run for a run row, the Analysis for an analysis row -- is the catch-all, so
-a column ENA adds after this release is carried rather than dropped. A fact is
+a column ENA adds after this release is carried rather than dropped. The
+record columns every result carries about its own record (``first_public``,
+``status``, ``submission_accession``, ...) belong to that subject too. A fact is
 recorded once: a study-level column is written as one study attribute however
 many rows repeat it.
 
@@ -41,9 +43,26 @@ if TYPE_CHECKING:
 
     from metaseed.api.client import MetaseedClient
 
+# Columns ENA publishes on every result, each about the record it is on: on a
+# run row they describe the run, on an analysis row the analysis. They are in
+# the `result=sample` list too, but there they describe the sample record, so
+# they belong to the row's own subject before that list is asked (#804).
+RECORD_COLUMNS: frozenset[str] = frozenset(
+    (
+        "description",
+        "first_created",
+        "first_public",
+        "last_updated",
+        "status",
+        "submission_accession",
+        "submission_tool",
+        "tag",
+    )
+)
+
 # Columns ENA publishes under `result=sample`; recorded from the Portal's
-# `returnFields` endpoint. A column here describes the sample, so one without a
-# declared profile field becomes a SampleAttribute.
+# `returnFields` endpoint. A column here other than a record column describes
+# the sample, so one without a declared profile field becomes a SampleAttribute.
 SAMPLE_COLUMNS: frozenset[str] = frozenset(
     (
         "age",
@@ -480,10 +499,12 @@ def _owner(column: str, subject: str) -> str:
     """The entity ENA's schema says a column describes.
 
     ``subject`` is the row's own entity (``Run`` for a run row, ``Analysis``
-    for an analysis row) and takes whatever no other entity claims. The
-    library descriptors describe the Experiment only on a run row; an analysis
-    row has no experiment of its own to describe.
+    for an analysis row) and takes the record columns and whatever no other
+    entity claims. The library descriptors describe the Experiment only on a
+    run row; an analysis row has no experiment of its own to describe.
     """
+    if column in RECORD_COLUMNS:
+        return subject
     if column in STUDY_COLUMNS:
         return "Study"
     if column in SAMPLE_COLUMNS:
