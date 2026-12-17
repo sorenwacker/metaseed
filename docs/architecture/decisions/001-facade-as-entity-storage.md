@@ -120,4 +120,4 @@ state.nodes_by_id["abc"].children          # Still works, via TreeNode cache
 - `src/metaseed/facade.py` - ProfileFacade with EntityNode storage
 - `src/metaseed/ui/state.py` - AppState with delegation to facade
 - `src/metaseed/ui/dataset_manager.py` - Simplified loading via facade
-- `src/metaseed/ui/services/graph.py` - Delegates to facade.to_graph()
+- `src/metaseed/ui/services/graph.py` - Delegated to facade.to_graph(); removed in #791, the graph route reads the facade and `to_graph` carries the legend types

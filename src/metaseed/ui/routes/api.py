@@ -124,10 +124,8 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
         then builds nodes and edges for vis.js network graph.
 
         Returns:
-            JSON with 'nodes' and 'edges' lists.
+            JSON with 'nodes', 'edges' and 'entity_types' lists.
         """
-        from metaseed.ui.services.graph import build_graph
-
         state = get_state()
         manager = resolve_dataset_manager(app, state)
 
@@ -137,7 +135,7 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
             with contextlib.suppress(FileNotFoundError):
                 manager.load_dataset(current_dataset)
 
-        return JSONResponse(content=build_graph(state))
+        return JSONResponse(content=state.get_or_create_facade().to_graph())
 
     @app.get("/api/validate")
     async def validate_dataset_api() -> JSONResponse:

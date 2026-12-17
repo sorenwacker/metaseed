@@ -609,7 +609,8 @@ class EntityGraph:
         - Reference edges (entity references, dashed lines)
 
         Returns:
-            Dictionary with 'nodes' and 'edges' lists for vis.js.
+            Dictionary with 'nodes' and 'edges' lists for vis.js, and
+            'entity_types', the profile's entity types in specification order.
         """
         return to_graph(self._store, self._entities)
 
