@@ -191,7 +191,7 @@ auto-save (#674).
 
 A failed request either says something about what was asked (an accession that does not exist, credentials that were refused) or says only that the service did not answer. The second must never be reported as the first: someone else's downtime is not a verdict on the user's identifier or credentials. `metaseed.availability.service_did_not_answer(exc)` is the one rule for telling them apart: a transport failure (a name that did not resolve, a refused connection, a timeout), `429` (rate limited) or any `5xx`. It is used by:
 
-- `metaseed._http.request_json`, which retries exactly those failures;
+- `metaseed._http.request_json` and `request_text`, which retry exactly those failures. Every GET an importer client makes goes through one of them; `tests/test_http.py` fails when an importer client calls `httpx` or its injected client directly. The MetaboLights client fetched the ISA-Tab files around the helper, so one dropped connection discarded every table of the study (#808);
 - importing a list of identifiers into new datasets, which reports *not checked* for them and *failed* for the rest;
 - the connection checks of the hub, SEEK and ENA adapters, which say the service is not answering right now and that the token, key or credentials were not judged.
 
