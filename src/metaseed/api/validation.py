@@ -12,8 +12,47 @@ from metaseed.api.errors import EntityNotFoundError
 from metaseed.api.schema import ValidationIssue, ValidationResult
 
 if TYPE_CHECKING:
+    from metaseed.adapters import AdapterSwitch
     from metaseed.engine import EntityGraph
     from metaseed.services.term_check import TermSource
+    from metaseed.validators.base import ValidationError
+
+
+def profile_check_findings(
+    client: Any,
+    *,
+    enabled: AdapterSwitch | None,
+    service: TermSource | None,
+) -> list[ValidationError]:
+    """What the checks plugins add for the client's profile report.
+
+    A plugin declares them as ``validate`` actions, such as PRIDE's
+    ProteomeXchange submission rules and the PRIDE and MetaboLights CV-term
+    lookups. ``MetaseedClient.validate()`` and ``metaseed validate <file>`` run
+    them through this function and nothing else looks them up, so every host
+    reports the same findings (#825). Each runs through
+    :func:`metaseed.adapters.run_check`.
+
+    Args:
+        client: The ``MetaseedClient`` holding the records to check.
+        enabled: The host's adapter switch; ``None`` runs the checks of every
+            installed plugin.
+        service: Where a CV-term check looks its accessions up; ``None`` uses
+            the configured term sources.
+
+    Returns:
+        The findings of every check; a term no source could be asked about is
+        one of kind ``not_checked``.
+    """
+    from metaseed.adapters import actions_for_profile, run_check
+
+    return [
+        finding
+        for action in actions_for_profile(
+            client.profile, kind="validate", enabled=enabled
+        )
+        for finding in run_check(action, client, service=service)
+    ]
 
 
 class ValidationMixin(InstanceDataMixin):
@@ -94,18 +133,26 @@ class ValidationMixin(InstanceDataMixin):
             return {}
         return {"entity_spec": entity_spec, "profile_spec": profile_spec}
 
-    def validate(self: Self, term_source: TermSource | None = None) -> ValidationResult:
+    def validate(
+        self: Self,
+        term_source: TermSource | None = None,
+        *,
+        enabled: AdapterSwitch | None = None,
+    ) -> ValidationResult:
         """Validate all entities.
 
         Runs the checks ``metaseed check`` runs on every entity in the store:
         constraints, the profile's rules, ontology terms, then references,
-        declared uniqueness and reference cycles.
+        declared uniqueness and reference cycles; then the checks the
+        profile's plugins add (:func:`profile_check_findings`).
 
         Args:
             term_source: Where to look up ontology terms. ``None`` uses the
                 process's configured sources (``get_term_source()``), which
                 for OLS means a network request per term not yet cached; an
                 application passes the sources it was composed with.
+            enabled: The host's adapter switch, so a disabled plugin's checks
+                do not run; ``None`` runs those of every installed plugin.
 
         Returns:
             ValidationResult with any issues found, and the terms no source
@@ -198,6 +245,19 @@ class ValidationMixin(InstanceDataMixin):
                     )
                     for err in found
                 )
+
+        # The checks the profile's plugins add, with the same term sources.
+        for finding in profile_check_findings(
+            self, enabled=enabled, service=term_source
+        ):
+            issue = ValidationIssue(
+                field=finding.field,
+                message=finding.message,
+                rule=finding.rule,
+                entity_id=finding.entity_id,
+                kind=finding.kind.value,
+            )
+            (warnings if finding.kind is Kind.NOT_CHECKED else all_issues).append(issue)
 
         if all_issues:
             return ValidationResult.failure(all_issues, warnings)

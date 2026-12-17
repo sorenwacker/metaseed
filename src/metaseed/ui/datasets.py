@@ -336,7 +336,9 @@ def set_current_dataset_name(state: AppState, name: str | None) -> None:
     state._current_dataset = name
 
 
-def validate_open_dataset(state: AppState, term_source: TermSource) -> ValidationResult:
+def validate_open_dataset(
+    state: AppState, term_source: TermSource, enabled: AdapterSwitch
+) -> ValidationResult:
     """What the one validator reports on the dataset open in ``state``.
 
     ``MetaseedClient.validate()``: the per-entity checks against the facade's
@@ -349,6 +351,8 @@ def validate_open_dataset(state: AppState, term_source: TermSource) -> Validatio
         state: The session whose open dataset is validated.
         term_source: The term sources the host was composed with, which the
             ontology-term check asks.
+        enabled: The host's adapter switch, so a disabled plugin's checks do
+            not run.
 
     Returns:
         The issues, and what could not be checked as warnings.
@@ -356,5 +360,5 @@ def validate_open_dataset(state: AppState, term_source: TermSource) -> Validatio
     from metaseed.api.client import MetaseedClient
 
     return MetaseedClient.from_facade(state.get_or_create_facade()).validate(
-        term_source
+        term_source, enabled=enabled
     )

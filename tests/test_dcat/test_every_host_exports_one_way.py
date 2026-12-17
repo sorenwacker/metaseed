@@ -72,10 +72,11 @@ def test_an_export_that_produces_nothing_writes_nothing_and_says_so(
 def test_only_the_adapter_registry_calls_an_action() -> None:
     """A host that calls ``action.resolve()`` itself skips the shared runner.
 
-    ``cli/app.py`` runs ``validate`` actions, which take the client alone.
+    ``validate`` actions run through ``run_check`` as exports run through
+    ``run_export`` (#825); ``cli/app.py`` once resolved them itself.
     """
     src = Path(__file__).parents[2] / "src" / "metaseed"
-    allowed = {src / "adapters.py", src / "cli" / "app.py"}
+    allowed = {src / "adapters.py"}
     callers = sorted(
         str(path.relative_to(src))
         for path in src.rglob("*.py")

@@ -115,7 +115,9 @@ def register_validation_tools(mcp: FastMCP, resolve_context: ResolveContext) -> 
             # names does not exist (#710).
             errors = _issues_by_record(
                 ui_datasets.validate_open_dataset(
-                    state, resolve_context().term_source
+                    state,
+                    resolve_context().term_source,
+                    resolve_context().adapter_enabled,
                 ).issues
             ).get(node.id, [])
 
@@ -145,7 +147,9 @@ def register_validation_tools(mcp: FastMCP, resolve_context: ResolveContext) -> 
 
         try:
             checked = ui_datasets.validate_open_dataset(
-                state, resolve_context().term_source
+                state,
+                resolve_context().term_source,
+                resolve_context().adapter_enabled,
             )
             by_record = _issues_by_record(checked.issues)
             results = [
