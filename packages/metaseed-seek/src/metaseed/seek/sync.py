@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from metaseed.seek.client import SeekApiError
-from metaseed.seek.context import SyncContext, SyncResult
+from metaseed.seek.context import CreationLedger, SyncContext, SyncResult
 from metaseed.seek.model_export import matching_type_ids
 from metaseed.seek.placement import (
     place_node,
@@ -362,6 +362,7 @@ def sync_dataset_to_seek(
     if refusals:
         result.errors.extend(refusals)
         return result
+    client = CreationLedger.around(client, result)
 
     # Fields whose declared ``reference`` names an Assay-role entity are the
     # only way a material links to its Assay.

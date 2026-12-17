@@ -227,6 +227,10 @@ def _sync_result(created=8, skipped=0, errored=0):
     r = SyncResult()
     r.investigations = {f"i{n}": str(n) for n in range(min(created, 1))}
     r.samples = {f"s{n}": str(n) for n in range(max(created - 1, 0))}
+    # A first push: every record it holds, it created (#820).
+    r.created = [("investigation", i) for i in r.investigations.values()] + [
+        ("sample", i) for i in r.samples.values()
+    ]
     r.skipped = [(f"k{n}", "no SEEK role") for n in range(skipped)]
     r.errors = [(f"e{n}", "boom") for n in range(errored)]
     return r
@@ -526,6 +530,7 @@ def test_sync_runs_in_the_background_and_the_page_polls_for_the_result(
         on_progress(3, 3)
         result = SyncResult()
         result.investigations = {"n": "9"}
+        result.created = [("investigation", "9")]
         return result
 
     monkeypatch.setattr(sync_module, "sync_dataset_to_seek", fake_sync)
@@ -569,6 +574,7 @@ def test_the_summary_counts_what_was_already_on_seek_apart(make_client):
     )
     result = _sync_result(created=5, skipped=0, errored=0)
     result.reused = {"s1": "1", "s2": "2", "s3": "3"}
+    result.created = [c for c in result.created if c[1] not in result.reused.values()]
     html = env.get_template("seek/index.html").render(
         base_url="",
         profile="p",

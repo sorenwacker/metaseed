@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from dataclasses import field as dc_field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -46,34 +46,56 @@ class SyncResult:
     # Collection, per new Study). SEEK does not delete them with their Study —
     # they stay behind as orphans — so a caller cleaning up needs their ids.
     sample_types: list[str] = dc_field(default_factory=list)
-    # Node id -> the SEEK id a previous push had already created. Pushing twice
+    # What a previous push had already created -> its SEEK id. Pushing twice
     # used to make a second copy of everything; these were found and reused
-    # instead, and are counted apart from what this push created.
+    # instead. Keyed by node id, or where a node is not one SEEK record by
+    # ``study:<title>``, ``assay:<title>``, ``<node id>:data files`` (a
+    # Study's files) or ``<node id>:<column>`` (a Registered Data file value).
     reused: dict[str, str] = dc_field(default_factory=dict)
-
-    @property
-    def synced_count(self) -> int:
-        """Total SEEK resources this push touched — created OR reused.
-
-        The per-kind dicts deliberately include reused records (a re-push
-        reports the full picture), so this is not a creation count.
-        """
-        return sum(
-            len(d)
-            for d in (
-                self.investigations,
-                self.studies,
-                self.assays,
-                self.samples,
-                self.data_files,
-                self.sops,
-            )
-        )
+    # (kind, SEEK id) of every record this push created, in order: the kind is
+    # the client method's name without ``create_`` (``investigation``,
+    # ``isa_study``, ``isa_assay``, ``sample``, ``sample_type``,
+    # ``data_file``, ``sop``). Filled by :class:`CreationLedger`.
+    created: list[tuple[str, str]] = dc_field(default_factory=list)
 
     @property
     def created_count(self) -> int:
-        """SEEK resources this push actually created (reused ones excluded)."""
-        return max(0, self.synced_count - len(self.reused))
+        """How many SEEK records this push created, assay streams included."""
+        return len(self.created)
+
+
+class CreationLedger:
+    """A SEEK writer that records every record it creates in a :class:`SyncResult`.
+
+    Counted where records are created, the client boundary, so no create site
+    of the walk can be left out of ``created_count``; deriving it from the
+    reuse ledger miscounted every reuse no per-kind dict holds (#820).
+    """
+
+    def __init__(self, client: IsaWriter, result: SyncResult) -> None:
+        """Wrap ``client``, recording its creates into ``result.created``."""
+        self._client = client
+        self._result = result
+
+    def __getattr__(self, name: str) -> Any:
+        """The wrapped client's attribute; a ``create_*`` method records its result."""
+        attribute = getattr(self._client, name)
+        if not name.startswith("create_"):
+            return attribute
+
+        def create(*args: Any, **kwargs: Any) -> Any:
+            seek_id = attribute(*args, **kwargs)
+            self._result.created.append((name.removeprefix("create_"), str(seek_id)))
+            return seek_id
+
+        return create
+
+    @classmethod
+    def around(cls, client: IsaWriter, result: SyncResult) -> IsaWriter:
+        """``client`` wrapped, typed as the port it forwards every call to."""
+        # Forwarded through __getattr__, which mypy cannot check against the
+        # protocol; every attribute is the wrapped writer's own.
+        return cast("IsaWriter", cls(client, result))
 
 
 @dataclass
