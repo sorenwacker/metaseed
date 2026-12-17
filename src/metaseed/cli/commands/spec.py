@@ -147,7 +147,7 @@ def export(
         Path | None, typer.Argument(help="The draft YAML file; or give --profile")
     ] = None,
     format: Annotated[
-        str, typer.Option("--format", "-f", help="markdown or xlsx")
+        str, typer.Option("--format", "-f", help="markdown, xlsx or csv")
     ] = "markdown",
     profile: Annotated[
         str | None, typer.Option("--profile", "-p", help="A built-in or saved profile")
@@ -160,15 +160,12 @@ def export(
         typer.Option("--output", "-o", help="File to write; never overwritten"),
     ] = None,
 ) -> None:
-    """Write the specification as documentation: Markdown or an Excel workbook.
+    """Write the specification as documentation: Markdown, an Excel workbook or a fields CSV.
 
     The documentation the web interface downloads and the ``spec_export`` MCP
-    tool returns. Markdown is printed without ``--output``.
+    tool returns. Markdown and CSV are printed without ``--output``.
     """
-    from metaseed.specs.documentation import (
-        profile_documentation,
-        write_documentation,
-    )
+    from metaseed.specs.documentation import documentation_file, write_documentation
 
     if (draft is None) == (profile is None):
         echo_error("Give either a draft file or --profile with --version.")
@@ -184,7 +181,7 @@ def export(
     )
     try:
         if output is None:
-            typer.echo(profile_documentation(spec, format).decode())
+            typer.echo(documentation_file(spec, format).content.decode(), nl=False)
             return
         size = write_documentation(spec, format, output)
     except ValueError as exc:

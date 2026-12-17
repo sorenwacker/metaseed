@@ -1,4 +1,4 @@
-"""A profile's model as documentation: Markdown and an Excel workbook.
+"""A profile's model as documentation: Markdown, an Excel workbook and a fields CSV.
 
 Both walk the entities in containment order (root first) and describe every
 field: type, requirement, description, constraints and the example value the
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import csv
 import io
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -286,33 +287,71 @@ def profile_workbook(spec: ProfileSpec) -> bytes:
 
 
 #: The formats :func:`profile_documentation` writes.
-DOCUMENTATION_FORMATS = ("markdown", "xlsx")
+DOCUMENTATION_FORMATS = ("markdown", "xlsx", "csv")
 
 #: The suffix a written file of each format must have. The content holds the
 #: specification's own text, so a file of any other suffix could be one another
 #: program runs, such as a ``.pth`` file (#572).
-DOCUMENTATION_SUFFIXES = {"markdown": ".md", "xlsx": ".xlsx"}
+DOCUMENTATION_SUFFIXES = {"markdown": ".md", "xlsx": ".xlsx", "csv": ".csv"}
+
+#: The media type a download of each format is served as.
+DOCUMENTATION_MEDIA_TYPES = {
+    "markdown": "text/markdown",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "csv": "text/csv",
+}
 
 
-def profile_documentation(spec: ProfileSpec, format: str) -> bytes:
-    """The specification's documentation in ``format``, as file content.
+@dataclass(frozen=True)
+class DocumentationFile:
+    """One format of a specification's documentation, ready to serve or return.
+
+    Attributes:
+        content: The file's bytes: UTF-8 text for ``markdown`` and ``csv``.
+        media_type: What it is served as.
+        filename: ``<profile>-<version>`` with ``/`` replaced, and the suffix.
+        is_text: Whether ``content`` is text a tool can return as it is.
+    """
+
+    content: bytes
+    media_type: str
+    filename: str
+    is_text: bool
+
+
+def documentation_file(spec: ProfileSpec, format: str) -> DocumentationFile:
+    """The specification's documentation in ``format``, with its media type and name.
+
+    The one place a format's content, media type and file name are decided:
+    the web interface's downloads, ``metaseed spec export`` and the
+    ``spec_export`` MCP tool all serve what this returns (#791).
 
     Args:
         spec: The specification.
-        format: ``markdown`` or ``xlsx``.
+        format: ``markdown``, ``xlsx`` or ``csv``.
 
     Returns:
-        UTF-8 Markdown, or the workbook.
+        The file.
 
     Raises:
         ValueError: For any other format.
     """
     if format == "markdown":
-        return profile_markdown(spec).encode()
-    if format == "xlsx":
-        return profile_workbook(spec)
-    raise ValueError(
-        f"Unknown format {format!r}; use one of {', '.join(DOCUMENTATION_FORMATS)}."
+        content = profile_markdown(spec).encode()
+    elif format == "xlsx":
+        content = profile_workbook(spec)
+    elif format == "csv":
+        content = profile_fields_csv(spec).encode()
+    else:
+        raise ValueError(
+            f"Unknown format {format!r}; use one of {', '.join(DOCUMENTATION_FORMATS)}."
+        )
+    stem = f"{spec.name}-{spec.version}".replace("/", "-")
+    return DocumentationFile(
+        content=content,
+        media_type=DOCUMENTATION_MEDIA_TYPES[format],
+        filename=f"{stem}{DOCUMENTATION_SUFFIXES[format]}",
+        is_text=format != "xlsx",
     )
 
 
@@ -324,7 +363,7 @@ def write_documentation(spec: ProfileSpec, format: str, path: Path) -> int:
             format's (``.md``, ``.xlsx``), when ``path`` exists (a file is never
             overwritten), or when it cannot be written.
     """
-    content = profile_documentation(spec, format)
+    content = documentation_file(spec, format).content
     suffix = DOCUMENTATION_SUFFIXES[format]
     if path.suffix.lower() != suffix:
         raise ValueError(f"{path} must end in {suffix} for {format}.")
