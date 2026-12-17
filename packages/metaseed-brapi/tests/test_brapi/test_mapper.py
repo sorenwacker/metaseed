@@ -315,3 +315,49 @@ def test_numeric_dbids_build_the_same_dataset_as_their_text() -> None:
 
     assert {e["_type"] for e in as_text} >= {"Factor", "FactorValue"}
     assert _build_with_ids(int) == as_text
+
+
+_TWO_STUDIES = [
+    {"studyDbId": "A", "trialDbId": "T"},
+    {"studyDbId": "B", "trialDbId": "T"},
+]
+
+
+def _observed_variables(client) -> list[tuple[str, str]]:
+    return sorted(
+        (e["unique_id"], e["study_id"]) for e in _by_type(client, "ObservedVariable")
+    )
+
+
+def test_a_variable_observed_in_two_studies_is_in_both() -> None:
+    """Observations deduplicated their variable by id alone, so the second
+    study that measured it had no ObservedVariable (#801)."""
+    observations = [
+        {"observationVariableDbId": "v1", "studyDbId": "A"},
+        {"observationVariableDbId": "v1", "studyDbId": "B"},
+        {"observationVariableDbId": "v1", "studyDbId": "B"},
+    ]
+
+    client = build_dataset(_TWO_STUDIES, [], observations, [])
+
+    assert _observed_variables(client) == [("v1", "A"), ("v1", "B")]
+
+
+def test_a_variable_defined_for_one_study_is_created_for_the_other() -> None:
+    """``/variables`` defines v1 for A; B's observation of v1 still gives B
+    its ObservedVariable, and A keeps the defined one only (#801)."""
+    variables = [
+        {
+            "observationVariableDbId": "v1",
+            "observationVariableName": "height",
+            "studyDbIds": ["A"],
+        }
+    ]
+    observations = [
+        {"observationVariableDbId": "v1", "studyDbId": "A"},
+        {"observationVariableDbId": "v1", "studyDbId": "B"},
+    ]
+
+    client = build_dataset(_TWO_STUDIES, [], observations, [], variables=variables)
+
+    assert _observed_variables(client) == [("v1", "A"), ("v1", "B")]
