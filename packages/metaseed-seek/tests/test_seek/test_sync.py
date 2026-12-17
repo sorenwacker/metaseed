@@ -746,6 +746,42 @@ class TestTemplates:
         assert "administrator" in message and "Templates" in message
 
 
+class TestNothingIsWrittenWhenACheckFails:
+    """Every check that can refuse a push runs before its first write (#789).
+
+    A vocabulary the instance lacked was reported, and the push went on to
+    create the placeholder Sample Type and the Investigation: the partial
+    record #518 removed for missing Templates (review R020).
+    """
+
+    @staticmethod
+    def _missing_template(monkeypatch: pytest.MonkeyPatch) -> _FakeSeek:
+        return _FakeSeek(templates_installed=False)
+
+    @staticmethod
+    def _missing_vocabulary(monkeypatch: pytest.MonkeyPatch) -> _FakeSeek:
+        spec = SpecLoader(profile="seek-ready-template").load_profile(
+            "3.0", "seek-ready-template"
+        )
+        organism = next(
+            f for f in spec.get_entity("Source").fields if f.name == "organism"
+        )
+        monkeypatch.setattr(organism, "seek_controlled_vocab", "test-absent-vocabulary")
+        return _FakeSeek()
+
+    @pytest.mark.parametrize("failing", ["_missing_template", "_missing_vocabulary"])
+    def test_a_refused_push_creates_nothing(
+        self, failing: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seek = getattr(self, failing)(monkeypatch)
+        dataset = _dataset()
+
+        result = sync_dataset_to_seek(seek, dataset, project_id="1")
+
+        assert result.errors
+        assert seek.calls == []
+
+
 class TestSharing:
     def test_nothing_is_shared_unless_asked(self) -> None:
         # SEEK's own default is private to the contributor, and widening that is
