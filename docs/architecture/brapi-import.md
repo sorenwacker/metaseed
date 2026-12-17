@@ -75,7 +75,7 @@ returned under more than one unit is imported once, keyed by `observationDbId`.
 | `observationunits[]` | ObservationUnit | Position and level fields flattened from `observationUnitPosition` and `observationLevel`. |
 | `observationunits[].treatments[]` | Factor, FactorValue | One Factor per study and treatment `factor` (`water_regime`); one FactorValue on the unit holding the `modality`. |
 | `variables[]` (`/variables?studyDbId=`) | ObservedVariable | `trait`, `method` and `scale` with their names, descriptions and ontology accessions, so the variable meets MIAPPE's method and scale rules. |
-| `observations[]` | ObservedVariable | Only for a variable `/variables` did not list: its name, deduplicated by `observationVariableDbId` (see limitation below). |
+| `observations[]` | ObservedVariable | Only for a variable `/variables` did not list for the observation's study: its name, one per study and `observationVariableDbId` (see limitation below). A variable observed in two studies is an ObservedVariable in each, as one from `/variables` is; it was created in the first study only (#801). |
 | `studies[].dataLinks[]` | DataFile | URL referenced via the `link` field. |
 
 ## Design choices
