@@ -113,26 +113,22 @@ def place_node(
                 title, project_id=ctx.project_id
             )
             if existing is not None:
+                # Not returned from here: the node is counted towards the
+                # progress total like every other (#820).
                 r.reused[node.id] = existing
                 next_investigation = r.investigations[node.id] = existing
-                return (
-                    next_investigation,
-                    next_study,
-                    next_assay,
-                    next_sample,
-                    next_depth,
+            else:
+                next_investigation = r.investigations[node.id] = (
+                    ctx.client.create_investigation(
+                        title=title,
+                        project_id=ctx.project_id,
+                        description=description,
+                        # Without this SEEK refuses to export the Investigation
+                        # as ISA-JSON, whatever its Studies and Assays look like.
+                        isa_json_compliant=True,
+                        sharing=ctx.sharing,
+                    )
                 )
-            next_investigation = r.investigations[node.id] = (
-                ctx.client.create_investigation(
-                    title=title,
-                    project_id=ctx.project_id,
-                    description=description,
-                    # Without this SEEK refuses to export the Investigation as
-                    # ISA-JSON, whatever its Studies and Assays look like.
-                    isa_json_compliant=True,
-                    sharing=ctx.sharing,
-                )
-            )
         elif jerm_class == "Study":
             if investigation_id is None:
                 r.skipped.append((node.id, "study has no investigation parent"))
@@ -313,8 +309,8 @@ def place_study(
         title, investigation_id=investigation_id
     )
     if existing is not None:
-        # Recorded like every other reuse, so synced_count minus the ledger
-        # says what this push actually created.
+        # Recorded like every other reuse, so the result says what this push
+        # found already on SEEK.
         ctx.result.reused[f"study:{title}"] = existing
         # Its Sample Types and stream already exist too; remember them so the
         # Assays and Samples below attach to what is there.
