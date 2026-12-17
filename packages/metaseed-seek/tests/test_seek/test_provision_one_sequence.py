@@ -22,6 +22,24 @@ from metaseed.cli import app
 from .test_provision import _FakeSeek, _profile, _StubOntology
 
 
+class _ConfiguredSource:
+    """A configured term source that knows every label, under an id of its own.
+
+    The router keeps only hits that carry a term id.
+    """
+
+    def search_sync(
+        self, query: str, ontology: str | None = None, limit: int = 20
+    ) -> list[Any]:
+        return [
+            type(
+                "R",
+                (),
+                {"id": f"X:{query}", "label": query, "iri": f"http://x/{query}"},
+            )()
+        ]
+
+
 def _created_terms(seek: _FakeSeek) -> list[dict[str, Any]]:
     (cv,) = [kwargs for kind, kwargs in seek.calls if kind == "create_cv"]
     return list(cv["terms"])
@@ -43,7 +61,7 @@ def test_the_function_enriches_terms_from_the_given_source() -> None:
 def test_the_cli_enriches_terms_from_the_configured_sources(
     monkeypatch: pytest.MonkeyPatch, term_sources: Any
 ) -> None:
-    term_sources(_StubOntology())
+    term_sources(_ConfiguredSource())
     seek = _FakeSeek(existing_cvs={}, existing_sample_types={})
     monkeypatch.setattr(seek_cli, "_client", lambda: seek)
     monkeypatch.setattr(seek_cli, "load_profile_spec", lambda *_: _profile())
