@@ -196,6 +196,69 @@ def test_attributes_are_written_once_per_entity_not_once_per_run():
     assert len(lineages) == 1
 
 
+# ENA publishes these on every result, each about the record it is on.
+RECORD_COLUMNS = (
+    "first_public",
+    "first_created",
+    "last_updated",
+    "status",
+    "submission_accession",
+    "submission_tool",
+    "tag",
+    "description",
+)
+
+
+def _attributes_by_parent(client, entity_type: str) -> dict[str, dict[str, str]]:
+    found: dict[str, dict[str, str]] = {}
+    for attribute in _by_type(client, entity_type):
+        found.setdefault(attribute["_parent_unique_id"], {})[attribute["tag"]] = (
+            attribute["value"]
+        )
+    return found
+
+
+def _record_values(accession: str) -> dict[str, str]:
+    return {column: f"{column}-of-{accession}" for column in RECORD_COLUMNS}
+
+
+def test_two_runs_of_one_sample_keep_their_own_record_columns():
+    """A run's publication date, submission and status are the run's. They
+    were routed to the Sample, written from the first run only, and lost for
+    every further run of the sample (#804)."""
+    rows = [
+        _row(**_record_values("ERR001")),
+        _row(
+            run_accession="ERR002",
+            fastq_ftp="ftp.x/b.fastq.gz",
+            **_record_values("ERR002"),
+        ),
+    ]
+    client = build_dataset(rows)
+
+    runs = _attributes_by_parent(client, "RunAttribute")
+    for run in ("ERR001", "ERR002"):
+        recorded = {c: runs[run].get(c) for c in RECORD_COLUMNS}
+        assert recorded == _record_values(run)
+    assert not set(_attributes(client, "SampleAttribute")) & set(RECORD_COLUMNS)
+
+
+def test_an_analysis_row_s_record_columns_are_the_analysis_s():
+    """An analysis of a sample a run already brought keeps its own record
+    columns (#804)."""
+    analysis = {
+        "study_accession": "PRJEB10000",
+        "sample_accession": "SAMEA001",
+        "analysis_accession": "ERZ001",
+        **_record_values("ERZ001"),
+    }
+    client = build_dataset([_row(**_record_values("ERR001"))], analyses=[analysis])
+
+    analyses = _attributes_by_parent(client, "AnalysisAttribute")
+    recorded = {c: analyses["ERZ001"].get(c) for c in RECORD_COLUMNS}
+    assert recorded == _record_values("ERZ001")
+
+
 def test_every_published_file_set_becomes_file_entities():
     """A run submitted as BAM is not reduced to its derived FASTQ."""
     client = build_dataset(
