@@ -781,6 +781,18 @@ class TestNothingIsWrittenWhenACheckFails:
         assert result.errors
         assert seek.calls == []
 
+    def test_the_push_refuses_in_one_place(self) -> None:
+        import inspect
+
+        from metaseed.seek import sync
+
+        setup = inspect.getsource(sync.sync_dataset_to_seek).split("SyncContext(", 1)[0]
+
+        assert setup.count("result.errors.") == 1, (
+            "add a check that can refuse a push to _checks_before_writing (#789)"
+        )
+        assert setup.count("return result") == 1
+
 
 class TestSharing:
     def test_nothing_is_shared_unless_asked(self) -> None:
