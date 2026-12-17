@@ -18,14 +18,10 @@ graph TB
 
     subgraph Repositories["Repository Implementations"]
         MER[MemoryEntityRepository]
-        FER[FileEntityRepository]
-        DBR[DatabaseRepository - Future]
     end
 
     subgraph Storage["Storage Backends"]
         MEM[In-Memory - AppState]
-        FILE[JSON Files]
-        DB[Database - Future]
     end
 
     UI --> ES
@@ -33,12 +29,8 @@ graph TB
     Hub --> ES
 
     ES --> MER
-    ES --> FER
-    ES --> DBR
 
     MER --> MEM
-    FER --> FILE
-    DBR --> DB
 ```
 
 ## Components
@@ -47,7 +39,6 @@ graph TB
 |-----------|----------|----------------|
 | **EntityRepository** | `metaseed.repositories.base` | Abstract interface for entity storage |
 | **EntityData** | `metaseed.repositories.base` | Transfer object with hierarchy info |
-| **FileEntityRepository** | `metaseed.repositories.file` | JSON file-based persistence |
 | **MemoryEntityRepository** | `metaseed.repositories.memory` | Wraps in-memory AppState as a repository |
 | **EntityService** | `metaseed.ui.services.entities` | Business logic layer |
 
@@ -104,70 +95,9 @@ service = EntityService(repo)
 result = service.create_entity("Investigation", {"title": "My Study"})
 ```
 
-### MCP with File Repository
+### Where the entities are stored
 
-The MCP server can use `FileEntityRepository` for file-based state sharing:
-
-```python
-from metaseed.repositories import FileEntityRepository
-from metaseed.ui.services.entities import EntityService
-
-repo = FileEntityRepository.from_dataset_name("my-dataset")
-service = EntityService(repo)
-
-# Both MCP and UI can read/write to the same file
-entity = service.get_entity("abc123")
-```
-
-### External Integration
-
-For metaseed-hub or other integrations:
-
-```python
-from metaseed.repositories import FileEntityRepository
-
-# Point to shared dataset location
-repo = FileEntityRepository(
-    dataset_path=Path("/shared/data/project.json"),
-    profile="miappe",
-    version="1.2",
-)
-
-# Direct repository access
-entities = repo.list_entities("Investigation")
-tree = repo.get_tree()
-```
-
-## File Format
-
-`FileEntityRepository` uses JSON with hierarchy metadata:
-
-```json
-{
-  "profile": "miappe",
-  "version": "1.2",
-  "modified": "2024-01-15T10:30:00",
-  "entities": [
-    {
-      "id": "abc123",
-      "entity_type": "Investigation",
-      "label": "My Investigation",
-      "parent_id": null,
-      "unique_id": "INV-001",
-      "title": "My Investigation"
-    },
-    {
-      "id": "def456",
-      "entity_type": "Study",
-      "label": "Study One",
-      "parent_id": "abc123",
-      "unique_id": "STU-001",
-      "title": "Study One",
-      "investigation_id": "INV-001"
-    }
-  ]
-}
-```
+`MemoryEntityRepository` is the one implementation: the web interface and the MCP server both edit the open dataset in memory, and the MCP server shares the web interface's session (`agent/mcp/ui_session.py`) rather than a file. Saving the dataset to disk is the dataset repository's job ([Dataset Repository](dataset-repository.md)), which writes atomically. A file-backed entity repository existed until #813 and was removed because no application used it.
 
 ## Tree Hierarchy
 
@@ -193,37 +123,11 @@ The engine's `EntityStore` makes the parent decisions, for every caller: the cli
 
 The memory repository, behind the MCP tools and the web interface, adds one rule for interactive creation: a parent with no field for the child's type is refused. The store itself accepts one, because importers and the SEEK sync place entities under ancestors that do not contain them, such as a Sample under the Assay it was measured in.
 
-## State Synchronization
-
-For multi-process scenarios (UI + MCP):
-
-1. Both processes use `FileEntityRepository` pointing to the same dataset file
-2. Call `repo.reload()` to sync with external changes
-3. WebSocket notifications signal when changes occur
-
-```python
-# In MCP after making changes
-repo._save()  # Write to file
-
-# In UI to pick up changes
-repo.reload()  # Read from file
-```
+## Loading a stored dataset
 
 ### A node keeps its id across reloads
 
 The web interface's graph reloads the dataset from disk on every poll, every two seconds, and matches nodes by id; a node whose id changes is removed and drawn again, so the graph jumps. Each entity therefore keeps the `_node_id` stored with it. Two entities stored with the same `_node_id` (a record copied into a second parent keeps the copy's id) must still become two nodes, so the second takes the stored id with a suffix counting the repeat, `<id>-2`, then `<id>-3`. The suffix depends only on the order of the file, so it is the same on every load; a random id here gave the duplicates a new identity on every poll.
-
-## When the file cannot be read
-
-`FileEntityRepository` reads the dataset file when it is constructed. A read that fails — a truncated file, a permission error, a half-written save — leaves the repository with no entities, which is indistinguishable from a dataset that is genuinely empty. Writing that state back would replace the user's records with nothing, so the repository does not:
-
-- A failed load is recorded. Every subsequent save refuses and raises `DatasetLoadFailedError`, naming the file and the original error.
-- `reload()` clears the condition once a read succeeds, so a transient failure (a concurrent writer, a busy filesystem) is recoverable without constructing a new repository.
-- Reads still work and return what was loaded, which is nothing. The refusal is on the write path, where the damage would be permanent.
-
-An unreadable file is therefore reported, never silently treated as an empty dataset.
-
-Saves are atomic: the repository writes a temporary file beside the target and renames it into place. An interrupted save leaves the previous file intact rather than a truncated one — which matters here in particular, because a truncated file is exactly what makes the next load fail.
 
 ## Service Operations
 

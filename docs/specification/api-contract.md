@@ -75,7 +75,7 @@ from metaseed import (
 
 ### Not public
 
-- Any submodule path (`metaseed.facade.store`, `metaseed.repositories.file`, …).
+- Any submodule path (`metaseed.facade.store`, `metaseed.repositories.memory`, …).
   These move and change without notice; import from the top-level package.
 - Underscore-prefixed names and members.
 - The adapter internals. The supported entry point for each adapter is its
