@@ -33,6 +33,7 @@ from metaseed.seek.payloads import (
 from metaseed.seek.provision import (
     build_provisioning_plan,
     execute_provisioning_plan,
+    provision_profile,
 )
 from metaseed.seek.sync import sync_dataset_to_seek
 
@@ -52,6 +53,7 @@ __all__ = [
     "execute_provisioning_plan",
     "import_from_seek",
     "investigation_payload",
+    "provision_profile",
     "sample_attribute",
     "sample_payload",
     "sample_type_payload",

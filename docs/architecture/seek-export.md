@@ -103,15 +103,14 @@ JSON:API using the **URL + API key** configured on the Plugins page:
    Types), threading the ids SEEK returns.
 
 ```python
-from metaseed.seek import (
-    client_from_settings, build_provisioning_plan,
-    execute_provisioning_plan, sync_dataset_to_seek,
-)
+from metaseed.seek import client_from_settings, provision_profile, sync_dataset_to_seek
+from metaseed.services.terms import get_term_source
+
 seek = client_from_settings({"url": "http://localhost:3001", "api_key": "<token>"})
-plan = build_provisioning_plan(profile)                       # pure projection
-provisioned = execute_provisioning_plan(seek, plan, project_id=pid)   # idempotent
-sync_dataset_to_seek(seek, client, project_id=pid,
-                     sample_type_ids=provisioned.sample_type_ids)
+# The sequence the CLI and the SEEK page run: plan with the configured term
+# sources (CV term IRIs), then create idempotently.
+provisioned = provision_profile(seek, profile, project_id=pid, term_source=get_term_source())
+sync_dataset_to_seek(seek, client, project_id=pid, cv_ids=provisioned.cv_ids)
 ```
 
 **Extended Metadata Types** cannot be created over the API (admin-UI only), so

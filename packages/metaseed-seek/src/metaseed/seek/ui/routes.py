@@ -271,23 +271,20 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             )
 
         def work() -> Any:
-            from metaseed.seek.provision import (
-                build_provisioning_plan,
-                execute_provisioning_plan,
-            )
+            from metaseed.seek.provision import provision_profile
 
             pid = (
                 project_id or _stored_project_id(request) or client.default_project_id()
             )
-            # Enrichment wired here, at the one place a SEEK instance is
-            # actually provisioned: CV terms carry their ontology IRIs when a
-            # configured source can name them. The preview stays label-only —
-            # it must render without a network round trip per term.
-            plan = build_provisioning_plan(
+            # CV terms carry their ontology IRIs when a configured source can
+            # name them, as from the CLI. The preview stays label-only: it
+            # must render without a network round trip per term.
+            return provision_profile(
+                client,
                 _load_profile_named(profile, version),
+                project_id=pid,
                 term_source=request.app.state.term_source,
             )
-            return execute_provisioning_plan(client, plan, project_id=pid)
 
         chosen = {"profile": profile, "version": version}
         try:
