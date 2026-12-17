@@ -106,7 +106,7 @@ metaseed validate <file> --entity investigation --version 1.1
 ```
 
 When the profile's adapter registers `validate` actions, they run after the
-entity validation: `--profile pride` also applies the ProteomeXchange
+entity validation, here as in `metaseed dataset validate`, the web interface's **Validate** and MCP `validate_dataset`; a plugin disabled with `metaseed plugin disable` runs none: `--profile pride` also applies the ProteomeXchange
 submission rules (mandatory MTD fields, RAW/RESULT/SEARCH file mapping) and
 resolves CV terms; `--profile metabolights` resolves its CV terms. Their
 findings count toward the exit code like any other validation error, except a
