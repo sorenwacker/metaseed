@@ -171,6 +171,10 @@ repositories) cover single-user and file-based use; a consumer such as
 metaseed-hub injects its own database-backed adapters without forking the core.
 The storage contract is documented in [Storage](../api/storage.md).
 
+## Comparing a dataset with its hub copy
+
+A push plan and a pull compare a local dataset with a hub dataset as multisets of entities. Both sides MUST be in the form the library writes a saved dataset in: a hub dataset stored as a tree is read with `MetaseedClient.load` and written with `MetaseedClient.serialize`, so a parent link has one encoding on both sides. A parent is named by its identifier where that value is unique within its type and by record id otherwise; reading the tree with a second flattener named every parent by record id, and an unchanged dataset planned as changed (#824). Reading a tree needs the dataset's profile; counting its entities for the pull list does not.
+
 ## Supported standards
 
 Standards ship as installed profiles; repository adapters that import from or
