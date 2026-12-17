@@ -424,7 +424,8 @@ client.choose_parent_field("Investigation", "Study")  # "studies"
 client.load_nested(document)                      # root values with children embedded
 data = client.get_entity_data(entity_id)          # one entity's values
 full = client.get_entity_data(entity_id, with_children=True)  # and its children's, one level
-graph = client.to_graph()                         # {"nodes": [...], "edges": [...]}
+graph = client.to_graph()                         # {"nodes": [...], "edges": [...], "entity_types": [...]}
+name = client.export_filename("xlsx")             # "261217-miappe-1-2-INV-1.xlsx"
 spec = client.profile_spec                        # a copy of the profile it validates against
 ```
 
