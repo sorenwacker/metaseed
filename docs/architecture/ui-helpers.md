@@ -124,6 +124,11 @@ Handles inline table building for nested entity display.
 | `build_inline_tables(state, facade, entity_type)` | Build table data for all nested fields of an entity |
 | `get_items_store(state, parent_type, field_name)` | Get correct items store based on nested edit context |
 | `format_table_rows(items)` | Format items list for table row rendering |
+| `table_context(state, facade, parent_type, field_name, items)` | The whole context `partials/table.html` renders with: columns without the parent's identifier, their metadata, rows, breadcrumb and the nested-edit context |
+
+### One table context
+
+The nested-list table (`partials/table.html`) is rendered by three routes: opening it (`GET /table/...`), a bulk edit (`POST /table/.../bulk`) and **Save & Back** from a nested form (`POST /nested/...` with `_action=back`). All three take their context from `table_context`, so the table looks the same however it was reached: allowed-value columns are dropdowns, ontology and reference columns have their lookup, required columns are marked, and **Back** returns to the nested form one level up. Save & Back once built a context of its own without the column metadata and the nested-edit context, so the table it showed had plain text cells, no required markers and a Back button to the root form (#822). `tests/test_ui/test_one_table_context.py` fails when a route renders the table with a context of its own.
 
 ### Table Column Info
 
