@@ -272,6 +272,35 @@ def test_a_hub_name_the_store_refuses_is_pulled_under_one_it_holds(client, hub) 
     assert manager.repository.load("test-drought-2026").entities == ENTITIES
 
 
+def test_a_pull_of_a_dataset_whose_profile_is_not_here_names_the_profile(
+    client, hub
+) -> None:
+    web, manager = client
+    hub.datasets.append(
+        {
+            "id": "d1",
+            "tenant_id": "t1",
+            "name": "test-drought",
+            "profile": "test-not-installed",
+            "version": "3.1",
+            "data": {
+                "tree": [
+                    {"id": "a", "entity_type": "Thing", "data": {}, "children": []}
+                ]
+            },
+        }
+    )
+
+    assert web.get("/hub/datasets/pull").status_code == 200
+    pulled = web.post("/hub/datasets/pull/d1")
+
+    assert pulled.status_code == 200
+    assert 'data-testid="hub-status-ok"' not in pulled.text
+    assert "test-not-installed 3.1" in pulled.text
+    assert "Push / pull profiles" in pulled.text
+    assert not manager.dataset_exists("test-drought-hub")
+
+
 def test_a_pushed_profile_is_a_private_draft_and_publishing_is_a_separate_click(
     client, hub, tmp_path: Path
 ) -> None:
