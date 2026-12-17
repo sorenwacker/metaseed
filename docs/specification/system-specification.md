@@ -142,6 +142,8 @@ A parent–child edge is carried by the tree, not by the child's reference field
 Whether a child must also name its parent is the profile's decision, expressed
 as `required` on that reference and reported by validation like any other.
 
+A surface that fills a reference the caller left out (the MCP tools fill one when the dataset holds exactly one candidate) MUST fill only a single-valued reference to another entity type, and MUST leave a field the caller sent, including `[]` and `null`, as sent. A list-valued reference names a selection of records, which only the source can state.
+
 ## Serialization
 
 A dataset serializes to a hierarchical (tree) structure suitable for JSON, and to

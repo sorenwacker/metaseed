@@ -187,7 +187,7 @@ Exposes agent capabilities via Model Context Protocol:
 | `list_entities` | List all entities in the current dataset |
 | `get_entity_tree` | Get hierarchical tree showing parent-child relationships |
 | `get_entity` | Get a specific entity by node ID |
-| `create_entity` | Create entity with optional `parent_id` and `parent_field` (auto-fills parent references). On success returns `linked_via_field` and `hints` (`expected_children`, `typical_next`, `cross_ref_consumers`); on validation errors returns `identifier_field`, `field_types`, `valid_fields`, `required_fields`, and a `hint` |
+| `create_entity` | Create entity with optional `parent_id` and `parent_field` (auto-fills a single-valued reference the data leaves out when the dataset holds exactly one candidate; see below). On success returns `linked_via_field` and `hints` (`expected_children`, `typical_next`, `cross_ref_consumers`); on validation errors returns `identifier_field`, `field_types`, `valid_fields`, `required_fields`, and a `hint` |
 | `batch_create` | Create multiple entities in one operation with `[{entity_type, data, parent_id?, parent_field?}, ...]`. Each created result carries the same relational `hints` as `create_entity`. An element that is not a JSON object gets its own error row; the other elements are still created and saved |
 | `link_entity` | Link existing entity as child of another |
 | `update_entity` | Update an existing entity (auto-saves) |
@@ -526,6 +526,7 @@ create_entity("Study", {"unique_id": "study-001", "title": "Trial 1"}, parent_id
 
 The MCP server automatically:
 - Fills the child's reference field (e.g., `Study.investigation_id`) from the parent's identifier
+- Fills a single-valued reference field the data leaves out (e.g., `Sample.study_ref`) when the dataset holds exactly one entity of the referenced type. It never fills a list-valued reference (e.g., `Event.observation_unit_ids`), which names a selection of records the source has to state, nor a reference to the entity's own type, whose one candidate is an unrelated record. A field the data sends, even as `[]` or `null`, is left as sent (#814). `create_entity` and `batch_create` share this rule.
 - Updates the parent's list field (e.g., `Investigation.studies`) to include the child
 - Saves the dataset after each entity creation
 
