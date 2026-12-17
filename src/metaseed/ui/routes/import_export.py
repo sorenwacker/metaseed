@@ -317,7 +317,7 @@ def register_import_routes(
         raw = await file.read()
         try:
             if raw[:2] == b"PK":
-                from metaseed.ui.services.import_excel import workbook_to_payload
+                from metaseed.workbook.reader import workbook_to_payload
 
                 facade = state.get_or_create_facade()
                 payload = workbook_to_payload(

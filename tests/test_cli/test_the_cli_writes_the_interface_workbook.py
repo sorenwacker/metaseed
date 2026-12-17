@@ -19,7 +19,7 @@ from metaseed.api.client import MetaseedClient
 from metaseed.cli import app
 from metaseed.examples import example_file, read_example
 from metaseed.facade import ProfileFacade
-from metaseed.ui.services.import_excel import workbook_to_payload
+from metaseed.workbook.reader import workbook_to_payload
 from tests.builtin_specs import shipped_example_files
 
 runner = CliRunner()

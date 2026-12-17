@@ -20,8 +20,8 @@ from typing import Any
 import pytest
 
 from metaseed import MetaseedClient
-from metaseed.ui.services.import_excel import workbook_to_payload
 from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.reader import workbook_to_payload
 
 PROFILE, VERSION = "miappe", "1.2"
 BELONGS_TO = "Belongs to"
