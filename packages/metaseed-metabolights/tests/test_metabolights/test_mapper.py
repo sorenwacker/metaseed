@@ -164,6 +164,90 @@ class TestMafSelectionHonorsTheDeclaredFile:
         assert len(assays) == 2
 
 
+_ONE_MAF = "database_identifier\tmetabolite_identification\nCHEBI:17234\tglucose\n"
+_ONE_ASSAY_FILE = "Sample Name\tRaw Spectral Data File\nS1\tpos-1.mzML\n"
+
+
+def _assay(filename: str, maf: str | None) -> dict:
+    comments = [{"name": "Metabolite Assignment File", "value": maf}] if maf else []
+    return {"filename": filename, "comments": comments}
+
+
+def _study_of(*assays: dict) -> dict:
+    return {
+        "isaInvestigation": {
+            "identifier": "MTBLS0",
+            "studies": [{"identifier": "MTBLS0", "assays": list(assays)}],
+        }
+    }
+
+
+def _metabolites_by_assay(client) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {
+        a["identifier"]: [] for a in _by_type(client, "Assay")
+    }
+    for metabolite in _by_type(client, "Metabolite"):
+        found[metabolite["_parent_unique_id"]].append(
+            metabolite["metabolite_identification"]
+        )
+    return found
+
+
+def _data_files_by_assay(client) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {
+        a["identifier"]: [] for a in _by_type(client, "Assay")
+    }
+    for data_file in _by_type(client, "DataFile"):
+        found[data_file["_parent_unique_id"]].append(data_file["filename"])
+    return found
+
+
+class TestTheStudysOnlyFileIsNotAnotherAssays:
+    """The only m_* or a_* file of a study stood in for any assay whose own
+    was not named or not held, so in a two-assay study one assay received
+    the other's metabolites and data files (#809)."""
+
+    def test_an_assay_naming_no_maf_gets_none_of_another_s(self) -> None:
+        study = _study_of(_assay("a_pos.txt", "m_pos.tsv"), _assay("a_neg.txt", None))
+
+        client = build_dataset(study, isatab_files={"m_pos.tsv": _ONE_MAF})
+
+        assert _metabolites_by_assay(client) == {"a_pos": ["glucose"], "a_neg": []}
+
+    def test_an_assay_naming_a_maf_the_study_lacks_gets_none(self) -> None:
+        study = _study_of(
+            _assay("a_pos.txt", "m_pos.tsv"), _assay("a_neg.txt", "m_neg.tsv")
+        )
+
+        client = build_dataset(study, isatab_files={"m_pos.tsv": _ONE_MAF})
+
+        assert _metabolites_by_assay(client) == {"a_pos": ["glucose"], "a_neg": []}
+
+    def test_two_assays_naming_no_maf_share_none(self) -> None:
+        study = _study_of(_assay("a_pos.txt", None), _assay("a_neg.txt", None))
+
+        client = build_dataset(study, isatab_files={"m_only.tsv": _ONE_MAF})
+
+        assert _metabolites_by_assay(client) == {"a_pos": [], "a_neg": []}
+
+    def test_an_assay_file_the_study_lacks_is_not_another_s(self) -> None:
+        study = _study_of(_assay("a_pos.txt", None), _assay("a_neg.txt", None))
+
+        client = build_dataset(study, isatab_files={"a_pos.txt": _ONE_ASSAY_FILE})
+
+        assert _data_files_by_assay(client) == {"a_pos": ["pos-1.mzML"], "a_neg": []}
+
+    def test_a_single_assay_takes_the_study_s_only_files(self) -> None:
+        """One assay: the only file of each kind cannot be another's."""
+        study = _study_of(_assay("a_listed.txt", None))
+        files = {"a_held.txt": _ONE_ASSAY_FILE, "m_held.tsv": _ONE_MAF}
+
+        client = build_dataset(study, isatab_files=files)
+
+        assert _metabolites_by_assay(client) == {"a_listed": ["glucose"]}
+        assert _data_files_by_assay(client) == {"a_listed": ["pos-1.mzML"]}
+
+
 def test_an_exported_assay_file_names_its_data_files() -> None:
     """The ISA-JSON path stored a download URL as the filename, which the
     exporter then wrote into the a_*.txt data-file column."""
