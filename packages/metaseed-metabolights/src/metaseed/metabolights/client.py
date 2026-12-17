@@ -8,6 +8,7 @@ hermetic testing.
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -21,10 +22,12 @@ except (
         "Install with: pip install 'metaseed[metabolights]'"
     ) from exc
 
-from metaseed._http import request_json
+from metaseed._http import request_json, request_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+logger = logging.getLogger(__name__)
 
 WS_BASE_URL = "https://www.ebi.ac.uk/metabolights/ws"
 USER_AGENT = "metaseed (+https://github.com/sorenwacker/metaseed)"
@@ -92,19 +95,14 @@ class MetaboLightsClient:
         return data
 
     def _get_text(self, url: str) -> str:
-        """GET ``url`` and return the response body as text."""
-        headers = {"User-Agent": USER_AGENT}
-        if self._client is not None:
-            response = self._client.get(url, headers=headers, follow_redirects=True)
-        else:
-            response = httpx.get(
-                url,
-                headers=headers,
-                timeout=self._timeout,
-                follow_redirects=True,
-            )
-        response.raise_for_status()
-        return response.text
+        """GET ``url`` and return the response body as text, retrying transient
+        failures."""
+        return request_text(
+            url,
+            headers={"User-Agent": USER_AGENT},
+            timeout=self._timeout,
+            http_client=self._client,
+        )
 
     def study_files(self, accession: str) -> dict[str, str]:
         """Return the text of a study's ISA-Tab metadata files.
@@ -120,9 +118,24 @@ class MetaboLightsClient:
 
         Returns:
             ``{filename: text}`` for every ``i_``/``s_``/``a_``/``m_`` file found. Empty
-            if the study is not public (embargoed studies are not on the FTP root).
+            if the study is not public: its directory answers 404 (embargoed
+            studies are not on the FTP root).
+
+        Raises:
+            httpx.HTTPError: When the directory or a file it lists cannot be
+                fetched for any other reason, once the retries are exhausted.
         """
         root = f"{FTP_PUBLIC_BASE}/{accession}"
-        index = self._get_text(f"{root}/")
+        try:
+            index = self._get_text(f"{root}/")
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != httpx.codes.NOT_FOUND:
+                raise
+            logger.info(
+                "MetaboLights %s: no download directory (404), so its ISA-Tab "
+                "files are not public; importing the ISA-JSON metadata only.",
+                accession,
+            )
+            return {}
         names = sorted(set(_ISATAB_HREF.findall(index)))
         return {name: self._get_text(f"{root}/{name}") for name in names}
