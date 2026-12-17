@@ -126,3 +126,72 @@ def test_a_hub_tree_reads_as_the_library_saves_it(key: str) -> None:
     record = HubRecord.from_row(_row(client, client.serialize("tree")))
 
     assert record.entities == client.serialize()["entities"]
+
+
+ELSEWHERE_ROW = {
+    "id": "d9",
+    "name": "test-hub-tree",
+    "profile": "test-not-installed",
+    "version": "1.0",
+    "data": {"tree": [{"id": "a", "entity_type": "Thing", "data": {}, "children": []}]},
+}
+
+
+class _Hub:
+    url = "https://hub.test"
+
+    def me(self) -> dict[str, str]:
+        return {"email": "me@example.org", "tenant_id": "t1"}
+
+
+def test_a_pull_refuses_a_tree_whose_profile_is_not_installed(tmp_path: Path) -> None:
+    from metaseed.api.errors import ProfileNotFoundError
+    from metaseed.hub.sync import pull_dataset
+
+    store = FilesystemDatasetRepository(datasets_dir=tmp_path)
+
+    with pytest.raises(ProfileNotFoundError, match="test-not-installed"):
+        pull_dataset(_Hub(), HubRecord.from_row(ELSEWHERE_ROW), store)
+
+    assert not store.exists("test-hub-tree")
+
+
+def test_a_pull_saves_the_tree_as_the_library_saves_it(tmp_path: Path) -> None:
+    from metaseed.hub.sync import pull_dataset
+
+    client, _ = _trial()
+    store = FilesystemDatasetRepository(datasets_dir=tmp_path)
+
+    target = pull_dataset(
+        _Hub(), HubRecord.from_row(_row(client, client.serialize("tree"))), store
+    )
+
+    saved = store.load(target.name)
+    assert saved.entities == client.serialize()["entities"]
+    assert saved.hub is not None and saved.hub["direction"] == "pull"
+
+
+def test_the_pull_list_reads_past_a_record_whose_profile_is_not_installed(
+    tmp_path: Path,
+) -> None:
+    # A local dataset of the same name under another profile: no need to read
+    # the record to know it is not the same dataset.
+    client, _ = _trial()
+    store = FilesystemDatasetRepository(datasets_dir=tmp_path)
+    store.save("test-hub-tree", _saved(client))
+
+    target = dataset_pull_target(HubRecord.from_row(ELSEWHERE_ROW), store)
+
+    assert target.kind == "beside"
+
+
+def test_only_the_library_stamps_a_pull() -> None:
+    """One pull: the web route and the CLI command each built and saved their own."""
+    src = Path(__file__).resolve().parents[2] / "src" / "metaseed"
+    stamping = sorted(
+        str(path.relative_to(src))
+        for path in src.rglob("*.py")
+        if 'direction="pull"' in path.read_text(encoding="utf-8")
+    )
+
+    assert stamping == ["hub/sync.py"]

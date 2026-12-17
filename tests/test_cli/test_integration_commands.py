@@ -197,6 +197,30 @@ class TestHubCommands:
         assert result.exit_code == 0, result.output
         assert json.loads(result.stdout)[0]["name"] == "not a local name"
 
+    def test_pull_refuses_a_dataset_whose_profile_is_not_here(
+        self, hub: _FakeHub, saved: str
+    ) -> None:
+        hub.datasets.append(
+            {
+                "id": "d1",
+                "tenant_id": "t1",
+                "name": "test-cli-elsewhere",
+                "profile": "test-not-installed",
+                "version": "3.1",
+                "data": {
+                    "tree": [
+                        {"id": "a", "entity_type": "Thing", "data": {}, "children": []}
+                    ]
+                },
+            }
+        )
+
+        result = runner.invoke(app, ["hub", "pull-dataset", "d1"])
+
+        assert result.exit_code != 0
+        assert "test-not-installed 3.1" in result.output
+        assert not FilesystemDatasetRepository().exists("test-cli-elsewhere")
+
     def test_pull_lands_beside_a_differing_local_dataset(
         self, hub: _FakeHub, saved: str
     ) -> None:
