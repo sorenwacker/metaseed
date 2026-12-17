@@ -12,6 +12,9 @@ Two steps, deliberately split:
   :class:`~metaseed.seek.client.SeekClient`, **idempotently** (reuse a same-named
   CV/Sample Type instead of duplicating it).
 
+:func:`provision_profile` runs both with the caller's term source; it is the
+one function that provisions an instance, for the CLI and the SEEK page alike.
+
 Extended Metadata Types are NOT provisioned here — SEEK only allows those through
 the admin web UI (no JSON:API); the hybrid flow generates a downloadable
 definition for an admin separately.
@@ -418,3 +421,33 @@ def execute_provisioning_plan(
             result.errors.append(f"Sample Type {st.title}: {exc}")
 
     return result
+
+
+def provision_profile(
+    client: Provisioner,
+    profile: ProfileSpec,
+    *,
+    project_id: str,
+    term_source: TermSource | None,
+) -> ProvisionResult:
+    """Provision ``profile`` into a SEEK project: the one sequence every surface runs.
+
+    The CLI's ``seek provision`` and the SEEK page's *Provision* both call this,
+    so a run from either creates the same vocabularies. ``term_source`` has no
+    default: a caller states which sources name the CV terms' IRIs, or ``None``
+    for label-only terms. An instance keeps the first vocabulary of a title it
+    gets (``execute_provisioning_plan`` reuses by title), so a surface that
+    forgot the source would fix label-only terms for every later run (#805).
+
+    Args:
+        client: The SEEK instance to write to.
+        profile: The metaseed profile to provision.
+        project_id: The SEEK project the Sample Types go in.
+        term_source: Where CV terms' ontology IRIs are looked up: the
+            application's configured sources, or None for labels only.
+
+    Returns:
+        What was created, reused or refused.
+    """
+    plan = build_provisioning_plan(profile, term_source=term_source)
+    return execute_provisioning_plan(client, plan, project_id=project_id)

@@ -83,10 +83,8 @@ def provision(
     ] = None,
 ) -> None:
     """Create the Sample Types and controlled vocabularies a profile needs."""
-    from metaseed.seek.provision import (
-        build_provisioning_plan,
-        execute_provisioning_plan,
-    )
+    from metaseed.seek.provision import provision_profile
+    from metaseed.services.terms import get_term_source
 
     spec = load_profile_spec(profile, version)
     client = _client()
@@ -95,9 +93,10 @@ def provision(
         or Settings().get_adapter_config("seek").get("project_id")
         or client.default_project_id()
     )
-    plan = build_provisioning_plan(spec)
     try:
-        result = execute_provisioning_plan(client, plan, project_id=str(target))
+        result = provision_profile(
+            client, spec, project_id=str(target), term_source=get_term_source()
+        )
     except Exception as exc:
         echo_error(f"Provisioning failed: {exc}")
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc

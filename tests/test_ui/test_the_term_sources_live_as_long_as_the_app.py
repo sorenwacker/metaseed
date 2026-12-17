@@ -69,6 +69,7 @@ _COMPOSERS = {
     "src/metaseed/ui/app.py",
     "src/metaseed/agent/mcp/context.py",
     "src/metaseed/cli/commands/ontology.py",
+    "packages/metaseed-seek/src/metaseed/seek/cli.py",  # seek provision (#805)
     "src/metaseed/validators/dataset.py",
     "src/metaseed/api/validation.py",  # MetaseedClient.validate()
     "src/metaseed/validators/cv.py",
