@@ -653,15 +653,15 @@ Print the draft as the profile YAML it would become.
 
 ### `metaseed spec export`
 
-Write the specification as documentation: Markdown or an Excel workbook.
+Write the specification as documentation: Markdown, an Excel workbook or a fields CSV.
 
 The documentation the web interface downloads and the ``spec_export`` MCP
-tool returns. Markdown is printed without ``--output``.
+tool returns. Markdown and CSV are printed without ``--output``.
 
 | Argument or option | Description |
 |---|---|
 | `DRAFT` | The draft YAML file; or give --profile |
-| `--format`, `-f` | markdown or xlsx (default `markdown`) |
+| `--format`, `-f` | markdown, xlsx or csv (default `markdown`) |
 | `--profile`, `-p` | A built-in or saved profile |
 | `--version`, `-v` | The profile's version |
 | `--output`, `-o` | File to write; never overwritten |

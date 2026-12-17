@@ -17,7 +17,11 @@ from openpyxl import load_workbook
 
 from metaseed.agent.mcp.server import create_server, reset_mcp_state
 from metaseed.specs.builder import SpecBuilder
-from metaseed.specs.documentation import profile_markdown, profile_workbook
+from metaseed.specs.documentation import (
+    documentation_file,
+    profile_markdown,
+    profile_workbook,
+)
 from metaseed.specs.loader import SpecLoader
 from tests.test_agent.helpers import get_tool
 
@@ -134,8 +138,7 @@ def test_the_web_routes_use_the_library_exporter() -> None:
     # One exporter: the UI must not keep a copy that drifts from the MCP's.
     from metaseed.ui.routes import explore
 
-    assert explore.profile_markdown is profile_markdown
-    assert explore.profile_workbook is profile_workbook
+    assert explore.documentation_file is documentation_file
 
 
 def test_a_folder_that_does_not_exist_is_reported(server, tmp_path: Path) -> None:

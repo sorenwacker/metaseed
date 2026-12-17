@@ -83,10 +83,8 @@ def test_the_cli_prints_the_fields_csv(spec) -> None:
     )
 
     assert result.exit_code == 0, result.output
-    assert (
-        result.output.strip()
-        == documentation_file(spec, "csv").content.decode().strip()
-    )
+    expected = documentation_file(spec, "csv").content.decode()
+    assert result.output.splitlines() == expected.splitlines()
 
 
 def test_only_the_library_calls_the_format_builders() -> None:

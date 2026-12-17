@@ -83,9 +83,6 @@ def _load_released(profile: str, version: str) -> ProfileSpec:
         raise ValueError(f"Cannot load profile {profile} v{version}: {exc}") from exc
 
 
-_XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-
-
 def _export(spec: ProfileSpec, format: str, output_path: str | None) -> str:
     """Render ``spec`` as documentation and return the tool's result.
 
@@ -95,10 +92,7 @@ def _export(spec: ProfileSpec, format: str, output_path: str | None) -> str:
     import base64
     from pathlib import Path
 
-    from metaseed.specs.documentation import (
-        profile_documentation,
-        write_documentation,
-    )
+    from metaseed.specs.documentation import documentation_file, write_documentation
 
     if output_path is not None:
         target = Path(output_path).expanduser()
@@ -106,15 +100,15 @@ def _export(spec: ProfileSpec, format: str, output_path: str | None) -> str:
         return json.dumps(
             {"path": str(target), "format": format, "bytes": size}, indent=2
         )
-    content = profile_documentation(spec, format)
-    if format == "markdown":
-        return content.decode()
+    file = documentation_file(spec, format)
+    if file.is_text:
+        return file.content.decode()
     return json.dumps(
         {
-            "filename": f"{spec.name}-{spec.version}.xlsx",
-            "media_type": _XLSX_MEDIA_TYPE,
+            "filename": file.filename,
+            "media_type": file.media_type,
             "encoding": "base64",
-            "content": base64.b64encode(content).decode("ascii"),
+            "content": base64.b64encode(file.content).decode("ascii"),
         }
     )
 
@@ -330,13 +324,13 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         version: str | None = None,
         output_path: str | None = None,
     ) -> str:
-        """Export a specification as documentation: ``markdown`` or ``xlsx``.
+        """Export a specification as documentation: ``markdown``, ``xlsx`` or ``csv``.
 
         The same documentation the web spec builder and profile explorer
         download. Without ``profile`` it exports the active draft; with
         ``profile`` and ``version``, a built-in or saved profile. With
         ``output_path`` the file is written there (never over an existing
-        file); without it, Markdown comes back as text and a workbook as base64.
+        file); without it, Markdown and CSV come back as text and a workbook as base64.
         """
         try:
             spec = _export_source(profile, version)

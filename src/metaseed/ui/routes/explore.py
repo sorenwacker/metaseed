@@ -6,11 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from metaseed.specs.documentation import (
-    profile_fields_csv,
-    profile_markdown,
-    profile_workbook,
-)
+from metaseed.specs.documentation import documentation_file
 from metaseed.specs.loader import SpecLoadError
 from metaseed.specs.merge import (
     CSVReportGenerator,
@@ -216,23 +212,13 @@ def register_explore_routes(  # noqa: C901 - a registrar: its count is the sum o
 def documentation_download(spec: ProfileSpec, format_type: str) -> Response:
     """A profile's documentation as a download named ``<profile>-<version>``.
 
-    ``xlsx`` is the workbook, ``csv`` its *Fields* sheet, anything else Markdown.
+    ``xlsx`` is the workbook, ``csv`` its *Fields* sheet, anything else Markdown;
+    the file itself is :func:`metaseed.specs.documentation.documentation_file`.
     """
-    stem = f"{spec.name}-{spec.version}".replace("/", "-")
-    if format_type == "xlsx":
-        return Response(
-            content=profile_workbook(spec),
-            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            headers={"Content-Disposition": f'attachment; filename="{stem}.xlsx"'},
-        )
-    if format_type == "csv":
-        return Response(
-            content=profile_fields_csv(spec),
-            media_type="text/csv",
-            headers={"Content-Disposition": f'attachment; filename="{stem}.csv"'},
-        )
+    fmt = format_type if format_type in ("xlsx", "csv") else "markdown"
+    file = documentation_file(spec, fmt)
     return Response(
-        content=profile_markdown(spec),
-        media_type="text/markdown",
-        headers={"Content-Disposition": f'attachment; filename="{stem}.md"'},
+        content=file.content,
+        media_type=file.media_type,
+        headers={"Content-Disposition": f'attachment; filename="{file.filename}"'},
     )
