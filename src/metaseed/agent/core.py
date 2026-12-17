@@ -278,6 +278,12 @@ class ExtractionContext:
 
         Returns:
             ExtractionResult with instances and any errors.
+
+        Raises:
+            IndexError: If the source or table index is out of range.
+            ValueError: If no mapping is given or stored, or the mapping names
+                a column the table does not have or a field the entity does
+                not have (#807).
         """
         if source_index >= len(self.sources):
             raise IndexError(f"Source index {source_index} out of range")
@@ -293,14 +299,13 @@ class ExtractionContext:
 
         table = source.tables[table_index]
         entity_spec = self.get_entity_spec(entity_name)
+        resolved = _resolve_mapping(mapping, table.headers, entity_spec)
         instances: list[dict[str, Any]] = []
         errors: list[ValidationIssue] = []
 
         for row_idx, row in enumerate(table.rows):
             row_dict = dict(zip(table.headers, row, strict=False))
-            instance = self._extract_row(
-                row_dict, entity_spec, mapping, row_idx, errors
-            )
+            instance = self._extract_row(row_dict, resolved, row_idx, errors)
             if instance:
                 instances.append(instance)
 
@@ -318,8 +323,7 @@ class ExtractionContext:
     def _extract_row(
         self: Self,
         row: dict[str, Any],
-        entity_spec: EntitySpec,
-        mapping: ColumnMapping,
+        resolved: list[tuple[FieldMapping, FieldSpec]],
         row_idx: int,
         errors: list[ValidationIssue],
     ) -> dict[str, Any] | None:
@@ -327,8 +331,8 @@ class ExtractionContext:
 
         Args:
             row: Row data as column->value dict.
-            entity_spec: Entity specification.
-            mapping: Column mapping.
+            resolved: Each field mapping with the field it fills, from
+                :func:`_resolve_mapping`.
             row_idx: Row index for error reporting.
             errors: List to append errors to.
 
@@ -337,13 +341,9 @@ class ExtractionContext:
         """
         instance: dict[str, Any] = {}
 
-        for field_mapping in mapping.fields:
-            field_spec = self._find_field(entity_spec, field_mapping.field_name)
-            if field_spec is None:
-                continue
-
+        for field_mapping, field_spec in resolved:
             if field_mapping.source_column:
-                value = row.get(field_mapping.source_column, "")
+                value = row.get(field_mapping.source_column)
             elif field_mapping.default_value is not None:
                 value = field_mapping.default_value
             else:
@@ -366,15 +366,6 @@ class ExtractionContext:
                 )
 
         return instance or None
-
-    def _find_field(
-        self: Self, entity_spec: EntitySpec, field_name: str
-    ) -> FieldSpec | None:
-        """Find field spec by name."""
-        for field in entity_spec.fields:
-            if field.name == field_name:
-                return field
-        return None
 
     def _convert_value(self: Self, value: Any, field_spec: FieldSpec) -> Any:
         """Convert value to appropriate type based on field spec."""
@@ -519,6 +510,53 @@ class ExtractionContext:
 
 
 # Convenience functions for stateless usage
+
+
+def _resolve_mapping(
+    mapping: ColumnMapping, headers: list[str], entity_spec: EntitySpec
+) -> list[tuple[FieldMapping, FieldSpec]]:
+    """Pair each field mapping with its field, refusing names that do not exist.
+
+    Read as an empty cell, a column the table does not have dropped its field
+    from every record while the extraction reported no error (#807); a field
+    the entity does not have was skipped the same way.
+
+    Args:
+        mapping: The column mapping to apply.
+        headers: The table's column headers.
+        entity_spec: The entity the records are extracted for.
+
+    Returns:
+        Each field mapping with the field spec it fills, in mapping order.
+
+    Raises:
+        ValueError: Naming every unknown column, with the table's headers, and
+            every unknown field, with the entity.
+    """
+    fields = {field.name: field for field in entity_spec.fields}
+    unknown_fields = [
+        m.field_name for m in mapping.fields if m.field_name not in fields
+    ]
+    unknown_columns = [
+        m.source_column
+        for m in mapping.fields
+        if m.source_column and m.source_column not in headers
+    ]
+    problems = []
+    if unknown_columns:
+        problems.append(
+            f"the table has no column {', '.join(map(repr, unknown_columns))} "
+            f"(its columns: {', '.join(headers)})"
+        )
+    if unknown_fields:
+        problems.append(
+            f"no field {', '.join(map(repr, unknown_fields))} in {entity_spec.name}"
+        )
+    if problems:
+        raise ValueError(
+            f"The mapping names what does not exist: {'; '.join(problems)}."
+        )
+    return [(m, fields[m.field_name]) for m in mapping.fields]
 
 
 def parse_file(path: Path, registry: ParserRegistry | None = None) -> ParsedContent:
