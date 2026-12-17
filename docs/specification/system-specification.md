@@ -169,3 +169,5 @@ export to an upstream system are optional extras (`metaseed[ena]`,
 `metaseed[dcat]`). An adapter is a pure mapper/writer and MUST import without
 pulling in the web framework. Per-adapter scope and caveats are documented under
 [Architecture › Integration Adapters](../architecture/integration-adapters.md).
+
+An installed adapter can be disabled for one instance (`metaseed plugin disable`, or the toggle on the Plugins page). A disabled adapter MUST contribute nothing in any host: its imports, exports and checks are neither offered nor run by the web interface, the MCP server or the command line, and its pages and command groups are hidden. Every host asks the adapter lookup (`metaseed.adapters.actions_for_profile`, `import_action_for_profile`, `importable_profiles`, `fetch_record`) with its enable switch; `tests/test_a_disabled_adapter_offers_nothing.py` fails when a host calls the lookup without it.
