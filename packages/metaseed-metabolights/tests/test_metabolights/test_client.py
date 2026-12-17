@@ -65,6 +65,78 @@ def test_study_raises_on_http_error():
         client.study("MTBLS0")
 
 
+_INDEX = '<a href="s_MTBLS0.txt">s_MTBLS0.txt</a> <a href="m_MTBLS0.tsv">m</a>'
+
+
+def _download_server(
+    answers: list, missing: set[str] = frozenset()
+) -> tuple[MetaboLightsClient, list[str]]:
+    """A client whose download server gives ``answers`` in turn, then the files.
+
+    An answer is a status code or an exception class to raise; a file in
+    ``missing`` is listed in the directory but answers 404.
+    """
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path.rsplit("/", 1)[-1])
+        if answers:
+            answer = answers.pop(0)
+            if isinstance(answer, int):
+                return httpx.Response(answer)
+            raise answer("boom", request=request)
+        if asked[-1] in missing:
+            return httpx.Response(404)
+        if request.url.path.endswith("/"):
+            return httpx.Response(200, text=_INDEX)
+        return httpx.Response(200, text=f"text of {asked[-1]}")
+
+    transport = httpx.MockTransport(handler)
+    return MetaboLightsClient(http_client=httpx.Client(transport=transport)), asked
+
+
+def test_a_dropped_connection_to_the_download_server_is_retried() -> None:
+    """One failed request discarded every ISA-Tab file of the study (#808)."""
+    client, asked = _download_server([httpx.ConnectError, 503])
+
+    files = client.study_files("MTBLS0")
+
+    assert files == {
+        "m_MTBLS0.tsv": "text of m_MTBLS0.tsv",
+        "s_MTBLS0.txt": "text of s_MTBLS0.txt",
+    }
+    assert asked[:3] == ["", "", ""]
+
+
+def test_a_study_whose_directory_is_not_found_has_no_files() -> None:
+    """A 404 on the download directory is the one answer meaning 'not public'."""
+    client, asked = _download_server([404])
+
+    assert client.study_files("MTBLS0") == {}
+    assert asked == [""]
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [[503, 503, 503], [httpx.ReadTimeout] * 3, [403]],
+    ids=["503", "timeout", "403"],
+)
+def test_a_download_server_that_keeps_failing_raises(answers: list) -> None:
+    """Anything but a 404 on the directory is an error, not an embargo (#808)."""
+    client, _asked = _download_server(answers)
+
+    with pytest.raises(httpx.HTTPError):
+        client.study_files("MTBLS0")
+
+
+def test_a_listed_file_that_cannot_be_fetched_raises() -> None:
+    """A file the directory lists but does not serve is not an embargo."""
+    client, _asked = _download_server([], missing={"m_MTBLS0.tsv"})
+
+    with pytest.raises(httpx.HTTPStatusError):
+        client.study_files("MTBLS0")
+
+
 @pytest.mark.network
 def test_study_live_smoke():
     """Hit the real MetaboLights API (opt-in: ``-m network``)."""
