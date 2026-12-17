@@ -73,9 +73,7 @@ def get_table_column_info(facade: ProfileFacade, entity_type: str) -> dict[str, 
             "has_nested_children": False,
         }
 
-    cols = list(helper.required_fields) + list(helper.optional_fields)
-    nested = set(helper.nested_fields.keys())
-    columns = [c for c in cols if c not in nested]
+    columns = get_table_columns(facade, entity_type)
 
     column_types = {}
     column_constraints = {}
@@ -278,10 +276,71 @@ def format_table_rows(items: list[Any]) -> list[dict[str, Any]]:
     return rows
 
 
+def table_context(
+    state: AppState,
+    facade: ProfileFacade,
+    parent_entity_type: str,
+    field_name: str,
+    nested_entity_type: str,
+    items: list[Any],
+) -> dict[str, Any]:
+    """The context ``partials/table.html`` renders the nested-list table with.
+
+    The one builder for every route that shows the table (opening it, a bulk
+    edit, Save & Back from a nested form), so it looks the same however it was
+    reached. Save & Back once built a context of its own without the column
+    metadata and the nested-edit context: plain text cells, no required
+    markers, and a Back button to the root form (#822).
+
+    Args:
+        state: The session, for the open record, breadcrumb and nested context.
+        facade: Profile facade for the column metadata.
+        parent_entity_type: The entity type holding the list field.
+        field_name: The list field the table shows.
+        nested_entity_type: The entity type of the field's rows.
+        items: The rows.
+
+    Returns:
+        The template context; a route adds only what is its own, such as a
+        notification.
+    """
+    from .navigation_helpers import (
+        build_breadcrumb,
+        get_parent_id_fields,
+        reference_targets,
+    )
+
+    col_info = get_table_column_info(facade, nested_entity_type)
+    reference_fields = reference_targets(facade, nested_entity_type)
+    parent_id_fields = get_parent_id_fields(reference_fields, parent_entity_type)
+    return {
+        "field_name": field_name,
+        "entity_type": nested_entity_type,
+        # The parent's identifier is implied by the nesting.
+        "columns": [c for c in col_info["columns"] if c not in parent_id_fields],
+        "column_types": col_info["column_types"],
+        "column_constraints": col_info["column_constraints"],
+        "column_ontologies": col_info["column_ontologies"],
+        "column_allowed": col_info["column_allowed"],
+        "column_suggestions": col_info["column_suggestions"],
+        "required_columns": col_info["required_columns"],
+        "has_nested_children": col_info["has_nested_children"],
+        "reference_fields": reference_fields,
+        "rows": format_table_rows(items),
+        "parent_entity_type": parent_entity_type,
+        "editing_node_id": state.editing_node_id,
+        "breadcrumb": build_breadcrumb(state),
+        "nested_context": state.nested_edit_stack[-1]
+        if state.nested_edit_stack
+        else None,
+    }
+
+
 __all__ = [
     "build_inline_tables",
     "format_table_rows",
     "get_items_store",
     "get_table_column_info",
     "get_table_columns",
+    "table_context",
 ]

@@ -20,14 +20,11 @@ from ..helpers import (
     build_breadcrumb,
     build_inline_tables,
     form_field_groups,
-    format_table_rows,
     get_field_data,
     get_items_store,
-    get_parent_id_fields,
-    get_table_columns,
     nested_row,
-    reference_targets,
     store_children_and_save,
+    table_context,
 )
 from ..state import NestedEditContext
 
@@ -262,22 +259,17 @@ def register_nested_routes(  # noqa: C901 - a registrar: its count is the sum of
             if state.nested_edit_stack:
                 state.nested_edit_stack.pop()
 
-            all_columns = get_table_columns(facade, nested_entity_type or "")
-            reference_fields = reference_targets(facade, nested_entity_type or "")
-            parent_id_fields = get_parent_id_fields(reference_fields, parent_type)
-            display_columns = [c for c in all_columns if c not in parent_id_fields]
-
             return templates.TemplateResponse(
                 request,
                 "partials/table.html",
-                {
-                    "field_name": field_name,
-                    "entity_type": nested_entity_type,
-                    "columns": display_columns,
-                    "rows": format_table_rows(items),
-                    "parent_entity_type": parent_type,
-                    "editing_node_id": state.editing_node_id,
-                },
+                table_context(
+                    state,
+                    facade,
+                    parent_type,
+                    field_name,
+                    nested_entity_type or "",
+                    items,
+                ),
             )
 
         fields = get_field_data(nested_helper) if nested_helper else []
