@@ -153,6 +153,10 @@ Reads MUST NOT expose mutable internal state: accessors return copies, so a
 caller cannot corrupt the store by mutating a returned object
 ([ADR 002](../architecture/decisions/002-edge-case-behavior.md)).
 
+## Extraction from source files
+
+Extraction turns the rows of a table (CSV, Excel and the other parsed formats) into records of one entity through a column mapping: each entry names an entity field and the column it is read from, or a default value. A mapping that names a column the table does not have, or a field the entity does not have, MUST be refused before any row is read, with a message naming each unknown column (and the table's headers) or field: read as an empty cell, a misspelt column would drop its field from every record while the extraction reported success. The MCP tool `extract_entities` returns the refusal as its `error`; `metaseed extract run` exits with an input error. A cell whose value cannot be converted to the field's type is reported per row ([Metadata agent](../architecture/metadata-agent.md#3-extract-entities)).
+
 ## Storage and ports
 
 The core is pure and depends on injectable ports rather than a fixed backend. The
