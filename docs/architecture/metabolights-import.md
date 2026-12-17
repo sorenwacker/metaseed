@@ -32,8 +32,8 @@ imports.
 Only a `404` on the study's download directory means the study is not public:
 the import then logs that the ISA-Tab files are not published and goes on with
 the backbone. Every request for the directory and its files is retried like the
-importer's other requests (a transport failure, `429` or `5xx`, three tries in
-all); a failure that persists, or any other error answer, fails the import with
+importer's other requests (a transport failure, `429` or `5xx`, tried again up
+to three times); a failure that persists, or any other error answer, fails the import with
 that error. The import used to treat every failure as "not public", so a
 timeout or a `503` from the download server returned a dataset without its
 Samples, DataFiles and Metabolites, with nothing to say they were missing
