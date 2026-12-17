@@ -143,7 +143,11 @@ def run(
     profile: ProfileOption = None,
     version: VersionOption = None,
 ) -> None:
-    """Extract entity records from a file, through a suggested or given mapping."""
+    """Extract entity records from a file, through a suggested or given mapping.
+
+    A mapping that names a column the table does not have, or a field the
+    entity does not have, is refused before any row is read.
+    """
     from metaseed.agent.core import ExtractionContext
     from metaseed.agent.mapping import create_mapping, suggest_mapping
 

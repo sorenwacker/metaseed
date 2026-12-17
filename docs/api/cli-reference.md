@@ -566,6 +566,9 @@ Suggest which column feeds which field, with a confidence for each.
 
 Extract entity records from a file, through a suggested or given mapping.
 
+A mapping that names a column the table does not have, or a field the
+entity does not have, is refused before any row is read.
+
 | Argument or option | Description |
 |---|---|
 | `SOURCE` | The file to read (required) |

@@ -323,6 +323,14 @@ Mapping + Source table
        │
        ▼
 ┌──────────────────┐
+│ Check mapping:   │
+│ every column in  │
+│ the table, every │
+│ field in entity  │
+└────────┬─────────┘
+         │
+         ▼
+┌──────────────────┐
 │ For each row:    │
 │ - Apply mapping  │
 │ - Convert types  │
@@ -334,6 +342,8 @@ Mapping + Source table
 │ and any errors   │
 └──────────────────┘
 ```
+
+`ExtractionContext.extract_entities` raises `ValueError` before the first row when the mapping names a column the table does not have (the message lists the table's headers) or a field the entity does not have. Read as an empty cell, a misspelt column dropped its field from every record while the result reported no error (#807). The MCP tool returns the message as its `error`; `metaseed extract run` prints it and exits with an input error. A value that cannot be converted to its field's type is reported per row in `errors`.
 
 ## CLI Usage
 
