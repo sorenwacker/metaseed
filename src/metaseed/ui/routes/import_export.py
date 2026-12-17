@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from starlette.requests import Request
 
 from metaseed import adapters
+from metaseed.api.client import MetaseedClient
 from metaseed.ui.dataset_manager import resolve_dataset_manager
 
 from ..datasets import (
@@ -29,7 +30,7 @@ from ..datasets import (
     import_from_source,
     read_dataset_file,
 )
-from ..services.export import export_to_bytes, generate_filename
+from ..services.export import export_to_bytes
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -162,7 +163,9 @@ def register_export_routes(
         state = get_state()
 
         output = export_to_bytes(state)
-        filename = generate_filename(state)
+        filename = MetaseedClient.from_facade(
+            state.get_or_create_facade()
+        ).export_filename("xlsx")
 
         return StreamingResponse(
             output,
@@ -191,8 +194,6 @@ def register_export_routes(
                 status_code=404,
                 detail=f"{fmt} export is not available for the {state.profile} profile.",
             )
-
-        from metaseed.api.client import MetaseedClient
 
         # from_facade exists for exactly this: wrapping a facade the app
         # already composed. __new__ plus a private attribute skipped the
@@ -226,7 +227,7 @@ def register_export_routes(
                 status_code=500, detail=f"{fmt} export failed: {exc}"
             ) from exc
 
-        stem = generate_filename(state).rsplit(".", 1)[0] or "dataset"
+        stem = client.export_filename("xlsx").rsplit(".", 1)[0]
         if len(files) == 1:
             # One file downloads as itself: a zip of one made the person
             # unpack it for nothing (#480).

@@ -4,17 +4,16 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from metaseed.ui.app import create_app
-from metaseed.ui.services.graph import build_graph
 from metaseed.ui.state import AppState
 
 
 class TestBuildGraph:
-    """Tests for build_graph function."""
+    """Tests for the graph the web interface draws, from the facade."""
 
     def test_empty_state_returns_empty_graph(self) -> None:
         """Empty state should return empty nodes and edges with entity types."""
         state = AppState(profile="miappe")
-        result = build_graph(state)
+        result = state.get_or_create_facade().to_graph()
         assert result["nodes"] == []
         assert result["edges"] == []
         assert "entity_types" in result
@@ -31,7 +30,7 @@ class TestBuildGraph:
         )
         state.add_node("Investigation", instance)
 
-        result = build_graph(state)
+        result = state.get_or_create_facade().to_graph()
         assert len(result["nodes"]) == 1
         assert len(result["edges"]) == 0
         assert result["nodes"][0]["group"] == "Investigation"
@@ -58,7 +57,7 @@ class TestBuildGraph:
         )
         state.add_node("Study", study_instance, parent_id=inv_node.id)
 
-        result = build_graph(state)
+        result = state.get_or_create_facade().to_graph()
         # Should have Investigation and Study nodes
         assert len(result["nodes"]) == 2
         # Should have edges: 1 parent-child + 1 investigation_id reference
@@ -77,7 +76,7 @@ class TestBuildGraph:
         )
         state.add_node("Investigation", instance)
 
-        result = build_graph(state)
+        result = state.get_or_create_facade().to_graph()
         assert len(result["nodes"]) == 1
         # Label should be shorter than original
         assert len(result["nodes"][0]["label"]) < len(long_id)
@@ -176,7 +175,7 @@ class TestGraphWithNestedData:
         )
         state.add_node("ObservationUnit", ou_instance, parent_id=study_node.id)
 
-        result = build_graph(state)
+        result = state.get_or_create_facade().to_graph()
         # Should have Investigation, Study, and ObservationUnit
         assert len(result["nodes"]) == 3
         # Should have edges: 2 parent-child + 1 investigation_id ref + 1 study_id ref
@@ -199,7 +198,7 @@ class TestGraphWithNestedData:
         )
         state.add_node("Investigation", instance)
 
-        result = build_graph(state)
+        result = state.get_or_create_facade().to_graph()
         for node in result["nodes"]:
             assert "id" in node
             assert "label" in node
@@ -228,7 +227,7 @@ class TestGraphWithNestedData:
         )
         state.add_node("Study", study_instance, parent_id=inv_node.id)
 
-        result = build_graph(state)
+        result = state.get_or_create_facade().to_graph()
         for edge in result["edges"]:
             assert "from" in edge
             assert "to" in edge

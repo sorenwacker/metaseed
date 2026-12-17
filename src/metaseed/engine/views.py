@@ -86,7 +86,9 @@ def to_graph(  # noqa: C901 - complexity 41, split in #629
         entities: Dictionary mapping entity type names to EntityHelpers.
 
     Returns:
-        Dictionary with 'nodes' and 'edges' lists for vis.js.
+        Dictionary with 'nodes' and 'edges' lists for vis.js, and
+        'entity_types', every entity type of the profile in specification
+        order, so a legend shows a type that has no record yet.
     """
     nodes: list[dict[str, Any]] = []
     edges: list[dict[str, Any]] = []
@@ -261,4 +263,4 @@ def to_graph(  # noqa: C901 - complexity 41, split in #629
                         }
                     )
 
-    return {"nodes": nodes, "edges": edges}
+    return {"nodes": nodes, "edges": edges, "entity_types": list(entities)}

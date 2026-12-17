@@ -20,6 +20,7 @@ Example:
 from __future__ import annotations
 
 import copy
+from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Self
 
@@ -551,9 +552,35 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         """The dataset as nodes and edges: containment and references.
 
         Returns:
-            ``{"nodes": [...], "edges": [...]}``, as a host draws them.
+            ``{"nodes": [...], "edges": [...], "entity_types": [...]}``, as a
+            host draws them; ``entity_types`` is every entity type of the
+            profile in specification order, for the legend.
         """
         return self._graph.to_graph()
+
+    def export_filename(self: Self, extension: str) -> str:
+        """The name a download of this dataset is given.
+
+        ``YYMMDD-<profile>-<version>-<root>.<extension>``: today's date (UTC),
+        the profile, its version with dots as hyphens, and the first root
+        record's ``unique_id`` with ``/`` and ``:`` replaced and cut to 30
+        characters, or ``export`` when there is none.
+
+        Args:
+            extension: The file extension, without the dot.
+
+        Returns:
+            The file name.
+        """
+        root = "export"
+        roots = self.get_roots()
+        if roots:
+            unique_id = self.get_entity(roots[0].id).data.get("unique_id")
+            if unique_id:
+                root = str(unique_id).replace("/", "-").replace(":", "-")[:30]
+        date = datetime.now(UTC).strftime("%y%m%d")
+        version = self.version.replace(".", "-")
+        return f"{date}-{self.profile}-{version}-{root}.{extension}"
 
     # ========================================================================
     # Properties
