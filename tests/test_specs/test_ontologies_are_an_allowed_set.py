@@ -70,4 +70,4 @@ def test_widening_a_fields_ontologies_is_compatible(
 
 def test_ontology_ids_differing_only_in_case_are_no_change() -> None:
     """The term check lowers the ids, so ``PO`` and ``po`` name one ontology."""
-    assert compare_specs(_spec(["PO", "UBERON"]), _spec(["uberon", "po"])).changes == []
+    assert not compare_specs(_spec(["PO", "UBERON"]), _spec(["uberon", "po"])).changes

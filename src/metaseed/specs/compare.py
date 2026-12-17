@@ -82,6 +82,8 @@ class ChangeKind(StrEnum):
 
     ENUM_NARROWED = "enum_narrowed"
     ENUM_WIDENED = "enum_widened"
+    ONTOLOGIES_NARROWED = "ontologies_narrowed"
+    ONTOLOGIES_WIDENED = "ontologies_widened"
     CONSTRAINT_TIGHTENED = "constraint_tightened"
     CONSTRAINT_LOOSENED = "constraint_loosened"
     PATTERN_TIGHTENED = "pattern_tightened"
@@ -118,6 +120,8 @@ COMPATIBILITY_BY_KIND: dict[ChangeKind, Compatibility] = {
     ChangeKind.FIELD_CHANGED: Compatibility.BREAKING,
     ChangeKind.ENUM_NARROWED: Compatibility.BREAKING,
     ChangeKind.ENUM_WIDENED: Compatibility.COMPATIBLE,
+    ChangeKind.ONTOLOGIES_NARROWED: Compatibility.BREAKING,
+    ChangeKind.ONTOLOGIES_WIDENED: Compatibility.COMPATIBLE,
     ChangeKind.CONSTRAINT_TIGHTENED: Compatibility.BREAKING,
     ChangeKind.CONSTRAINT_LOOSENED: Compatibility.COMPATIBLE,
     ChangeKind.PATTERN_TIGHTENED: Compatibility.BREAKING,
@@ -134,13 +138,15 @@ COMPATIBILITY_BY_KIND: dict[ChangeKind, Compatibility] = {
 
 
 _HANDLED_FIELD_ATTRIBUTES = frozenset(
-    {"name", "type", "required", "items", "constraints", "is_identifier"}
+    {"name", "type", "required", "items", "constraints", "is_identifier", "ontologies"}
 )
 """Field attributes compared by dedicated rules below.
 
 ``is_identifier`` is compared per *entity* (:func:`_identifier_changes`): what a
 consumer observes is which field the entity is keyed by, and comparing the marker
 field-by-field made recording an existing inference a breaking change.
+``ontologies`` is an allowed set like an enum (:func:`_ontologies_change`): the
+term check accepts a value only from the ontologies its field names (#778).
 """
 
 COSMETIC_FIELD_ATTRIBUTES = frozenset(
@@ -148,7 +154,6 @@ COSMETIC_FIELD_ATTRIBUTES = frozenset(
         "codename",
         "description",
         "ontology_term",
-        "ontologies",
         "dcat",
         "example",
         "is_label",
@@ -329,45 +334,93 @@ def _change(
 # ----------------------------------------------------------------------
 # Constraints
 # ----------------------------------------------------------------------
-def _enum_change(
-    target: str, old: list[str] | None, new: list[str] | None
+def _allowed_set_change(
+    target: str,
+    old: list[str] | None,
+    new: list[str] | None,
+    *,
+    narrowed: ChangeKind,
+    widened: ChangeKind,
+    noun: str,
 ) -> SpecChange | None:
-    """Classify a change to a field's allowed-value set."""
-    if (old or None) == (new or None) or set(old or ()) == set(new or ()):
+    """Classify a change to a set of allowed values, where no set allows anything.
+
+    Introducing the set or removing a member can only reject values that
+    passed, so it is ``narrowed``; dropping the set or adding a member can only
+    accept more, so it is ``widened``. Order is not a change.
+
+    Args:
+        target: ``Entity.field`` the set belongs to.
+        old: The set before; ``None`` or empty means unrestricted.
+        new: The set after.
+        narrowed: The kind reported when ``new`` rejects something ``old`` allowed.
+        widened: The kind reported otherwise.
+        noun: What the set is called in the change's description.
+
+    Returns:
+        The change, or ``None`` when both name the same set.
+    """
+    if set(old or ()) == set(new or ()):
         return None
     if not new:
-        return _change(
-            ChangeKind.ENUM_WIDENED,
-            target,
-            f"{target} enum constraint removed",
-            old,
-            new,
-        )
+        return _change(widened, target, f"{target} {noun} constraint removed", old, new)
     if not old:
         listed = ", ".join(sorted(new))
         return _change(
-            ChangeKind.ENUM_NARROWED,
+            narrowed,
             target,
-            f"{target} restricted to an enum of {len(new)} value(s): {listed}",
+            f"{target} restricted to an {noun} of {len(new)} value(s): {listed}",
             old,
             new,
         )
     removed = sorted(set(old) - set(new))
     if removed:
         return _change(
-            ChangeKind.ENUM_NARROWED,
+            narrowed,
             target,
-            f"{target} enum no longer accepts: {', '.join(removed)}",
+            f"{target} {noun} no longer accepts: {', '.join(removed)}",
             old,
             new,
         )
     added = ", ".join(sorted(set(new) - set(old)))
     return _change(
-        ChangeKind.ENUM_WIDENED,
+        widened, target, f"{target} {noun} now also accepts: {added}", old, new
+    )
+
+
+def _enum_change(
+    target: str, old: list[str] | None, new: list[str] | None
+) -> SpecChange | None:
+    """Classify a change to a field's allowed-value set."""
+    return _allowed_set_change(
         target,
-        f"{target} enum now also accepts: {added}",
         old,
         new,
+        narrowed=ChangeKind.ENUM_NARROWED,
+        widened=ChangeKind.ENUM_WIDENED,
+        noun="enum",
+    )
+
+
+def _ontologies_change(
+    target: str, old: FieldSpec, new: FieldSpec
+) -> SpecChange | None:
+    """Classify a change to the ontologies a field's terms may come from (#778).
+
+    Ids are compared lower-cased, as :func:`metaseed.services.term_check.check_term`
+    reads them, so ``PO`` and ``po`` are one ontology.
+    """
+
+    def lowered(ontologies: list[str] | None) -> list[str] | None:
+        return [o.lower() for o in ontologies] if ontologies else None
+
+    return _allowed_set_change(
+        target,
+        lowered(old.ontologies),
+        lowered(new.ontologies),
+        narrowed=ChangeKind.ONTOLOGIES_NARROWED,
+        widened=ChangeKind.ONTOLOGIES_WIDENED,
+        noun="ontologies",
     )
 
 
@@ -534,6 +587,7 @@ def _field_changes(target: str, old: FieldSpec, new: FieldSpec) -> list[SpecChan
             _requirement_change(target, old, new),
             _type_change(target, old, new),
             _items_change(target, old, new),
+            _ontologies_change(target, old, new),
         )
         if change is not None
     ]

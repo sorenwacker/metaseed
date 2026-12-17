@@ -90,7 +90,15 @@ class TestTheClassificationTableIsTotal:
         assert set(COMPATIBILITY_BY_KIND) == set(ChangeKind)
 
     def test_every_field_attribute_is_either_handled_or_bucketed(self) -> None:
-        handled = {"name", "type", "required", "items", "constraints", "is_identifier"}
+        handled = {
+            "name",
+            "type",
+            "required",
+            "items",
+            "constraints",
+            "is_identifier",
+            "ontologies",
+        }
 
         assert (handled | COSMETIC_FIELD_ATTRIBUTES | SEMANTIC_FIELD_ATTRIBUTES) == set(
             FieldSpec.model_fields
