@@ -172,7 +172,11 @@ def run(
     else:
         field_mappings = suggest_mapping(headers, spec)
     mapping = create_mapping(entity, field_mappings)
-    result = context.extract_entities(0, entity, mapping=mapping, table_index=table)
+    try:
+        result = context.extract_entities(0, entity, mapping=mapping, table_index=table)
+    except ValueError as exc:
+        echo_error(str(exc))
+        raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     payload = {
         "entity": entity,
         "extracted": result.instances,
