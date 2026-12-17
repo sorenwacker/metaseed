@@ -59,9 +59,14 @@ def import_accession(
         available only for public studies; an embargoed study imports the
         ISA-JSON backbone only. Call
         :meth:`~metaseed.api.client.MetaseedClient.validate` to report gaps.
+
+    Raises:
+        httpx.HTTPError: When the study's document or its ISA-Tab files cannot
+            be fetched, once the retries are exhausted. A study that is not
+            public is not an error: its ISA-Tab files are empty.
     """
     # Import the client first so a missing extra surfaces its friendly
-    # "install metaseed[metabolights]" error (httpx is imported below, by the try).
+    # "install metaseed[metabolights]" error.
     from metaseed.metabolights.client import MetaboLightsClient
 
     if client is not None and http_client is not None:
@@ -69,14 +74,8 @@ def import_accession(
     client = client or MetaboLightsClient(http_client=http_client)
     document = client.study(accession)
     # The ISA-JSON document leaves samples/dataFiles empty; recover them from the
-    # study's ISA-Tab files. Only public studies expose these on the FTP root, so
-    # degrade to the (metadata-only) ISA-JSON import if they are unavailable.
-    import httpx
-
-    try:
-        isatab_files = client.study_files(accession)
-    except (httpx.HTTPError, OSError):
-        isatab_files = {}
+    # study's ISA-Tab files, which only a public study has (#808).
+    isatab_files = client.study_files(accession)
     dataset = build_dataset(document, version=version, isatab_files=isatab_files)
     study = document.get("mtblsStudy") or {}
     isa_studies = (document.get("isaInvestigation") or {}).get("studies") or [{}]
