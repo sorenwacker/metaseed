@@ -20,6 +20,35 @@ from metaseed.seek.metadata import extended_metadata_for
 from metaseed.seek.payloads import ASSAY_CLASS_IDS
 
 
+def create_stream(
+    ctx: SyncContext,
+    title: str,
+    study_id: str,
+    extended_metadata: tuple[str, dict[str, Any]] | None = None,
+) -> str:
+    """Create an assay stream in a Study with the push's sharing level.
+
+    The one place a stream is created: a stream left at SEEK's default sharing
+    hides the Assays it holds from everyone the push shares them with (#799).
+
+    Args:
+        ctx: The sync's state.
+        title: The stream's title.
+        study_id: The SEEK Study the stream belongs to.
+        extended_metadata: A profile-declared stream's (type id, values).
+
+    Returns:
+        The SEEK id of the new stream.
+    """
+    return ctx.client.create_isa_assay(
+        title=title,
+        study_id=study_id,
+        assay_class_id=ASSAY_CLASS_IDS["STREAM"],
+        sharing=ctx.sharing,
+        extended_metadata=extended_metadata,
+    )
+
+
 def place_profile_stream(
     ctx: SyncContext, node: Any, title: str, study_id: str, values: Mapping[str, Any]
 ) -> str:
@@ -39,11 +68,8 @@ def place_profile_stream(
     if stream_id is not None:
         ctx.result.reused[node.id] = stream_id
     else:
-        stream_id = ctx.client.create_isa_assay(
-            title=title,
-            study_id=study_id,
-            assay_class_id=ASSAY_CLASS_IDS["STREAM"],
-            extended_metadata=extended_metadata_for(ctx, node, values),
+        stream_id = create_stream(
+            ctx, title, study_id, extended_metadata_for(ctx, node, values)
         )
     ctx.profile_streams.add(stream_id)
     ctx.result.assay_streams[f"{study_id}/{title}"] = stream_id
@@ -102,7 +128,7 @@ def chain_stream(
     k: int,
     chain: list[str],
     parent_stream: str | None,
-) -> str | None:
+) -> str:
     """The stream the ``k``-th chain of a profile Assay goes in.
 
     SEEK splices an assay whose input type another assay in the stream already
@@ -115,15 +141,54 @@ def chain_stream(
     if k == 0 and (parent_stream is not None or _study_stream_free(ctx, study_id)):
         stream_id = parent_stream or study_stream(ctx, study_id)
     else:
-        stream_title = f"{title} - {chain[0]} stream" if k > 0 else f"{title} - stream"
-        stream_id = ctx.client.create_isa_assay(
-            title=stream_title,
-            study_id=study_id,
-            assay_class_id=ASSAY_CLASS_IDS["STREAM"],
-        )
-        ctx.result.assay_streams[f"{study_id}/{title}/{chain[0]}"] = stream_id
+        stream_id = _new_chain_stream(ctx, title, study_id, k, chain)
     if parent_stream is None:
         ctx.study_stream_taken.add(study_id)
+    return stream_id
+
+
+def reused_chain_stream(
+    ctx: SyncContext,
+    title: str,
+    study_id: str,
+    k: int,
+    chain: list[str],
+    parent_stream: str | None,
+) -> str:
+    """The stream an earlier push placed the ``k``-th chain of a profile Assay in.
+
+    Asked on a re-push for a member of the chain the earlier push did not
+    create. ``chain_stream`` put the first chain in the enclosing stream or in
+    one titled ``<title> - stream``, and every later chain in one titled
+    ``<title> - <first entity> stream``; each is found by that title. A later
+    chain's stream missing on the instance is created again (#799).
+    """
+    if k == 0:
+        if parent_stream is not None:
+            return parent_stream
+        own = ctx.client.find_assay_id_by_title(
+            _chain_stream_title(title, 0, chain), study_id=study_id
+        )
+        return own if own is not None else study_stream(ctx, study_id)
+    held = ctx.client.find_assay_id_by_title(
+        _chain_stream_title(title, k, chain), study_id=study_id
+    )
+    return (
+        held if held is not None else _new_chain_stream(ctx, title, study_id, k, chain)
+    )
+
+
+def _chain_stream_title(title: str, k: int, chain: list[str]) -> str:
+    """The title of the stream of its own the ``k``-th chain of ``title`` gets."""
+    return f"{title} - {chain[0]} stream" if k > 0 else f"{title} - stream"
+
+
+def _new_chain_stream(
+    ctx: SyncContext, title: str, study_id: str, k: int, chain: list[str]
+) -> str:
+    """Create the stream of its own the ``k``-th chain of ``title`` goes in."""
+    stream_id = create_stream(ctx, _chain_stream_title(title, k, chain), study_id)
+    ctx.result.assay_streams[f"{study_id}/{title}/{chain[0]}"] = stream_id
     return stream_id
 
 
@@ -148,11 +213,7 @@ def study_stream(ctx: SyncContext, study_id: str) -> str:
     stream_id = _held_study_stream(ctx, study_id)
     title = _study_stream_title(ctx, study_id)
     if stream_id is None:
-        stream_id = ctx.client.create_isa_assay(
-            title=title,
-            study_id=study_id,
-            assay_class_id=ASSAY_CLASS_IDS["STREAM"],
-        )
+        stream_id = create_stream(ctx, title, study_id)
     ctx.study_stream[study_id] = stream_id
     ctx.result.assay_streams[study_id] = stream_id
     return stream_id

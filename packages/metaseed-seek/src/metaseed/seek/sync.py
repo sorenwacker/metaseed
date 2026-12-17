@@ -310,7 +310,8 @@ def sync_dataset_to_seek(
         on_progress: Called after each node is placed with ``(placed, total)``
             — every node of the dataset tree counts once, whatever became of
             it — so a caller can show progress on a push that takes minutes.
-        sharing: The SEEK sharing level to apply -- one of
+        sharing: The SEEK sharing level to apply to every Investigation,
+            Study, Assay and assay stream the push creates -- one of
             :data:`~metaseed.seek.payloads.SHARING_LEVELS`. ``None`` leaves
             SEEK's own default, which is private to the contributor. Note that
             ISA-JSON export needs at least ``download``, because ``export_isa``
