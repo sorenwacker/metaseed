@@ -111,9 +111,14 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         not care; a given version is loaded as asked, so a profile with several
         versions can be provisioned at the one a dataset was built on rather than
         only its newest.
+
+        Raises:
+            ValueError: The one error the routes handle, for a name or version
+                this server does not have; a version the loader cannot find
+                escaped as a 500 before (#823).
         """
         from metaseed.profiles import ProfileFactory
-        from metaseed.specs.loader import SpecLoader
+        from metaseed.specs.loader import SpecLoader, SpecLoadError
 
         name = (name or "").strip()
         if not name:
@@ -121,7 +126,10 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         resolved = (version or "").strip() or ProfileFactory().get_latest_version(name)
         if resolved is None:
             raise ValueError(f"Unknown profile: {name}")
-        return SpecLoader(profile=name).load_profile(resolved, name)
+        try:
+            return SpecLoader(profile=name).load_profile(resolved, name)
+        except SpecLoadError as exc:
+            raise ValueError(f"Unknown profile: {name} {resolved}") from exc
 
     def _model_preview(name: str, version: str = "") -> Any:
         """The browsable Sample-Type/Extended-Metadata projection, or None.
