@@ -128,25 +128,30 @@ def _isatab_for_prefix(files: dict[str, str], prefix: str) -> str | None:
     return matches[0] if len(matches) == 1 else None
 
 
-def _isatab_for_assay(files: dict[str, str], assay_filename: str | None) -> str | None:
-    """The assay's ``a_*.txt`` text: exact name match, else the sole assay file."""
-    if assay_filename and assay_filename in files:
-        return files[assay_filename]
-    return _isatab_for_prefix(files, "a_")
+def _file_of_assay(
+    files: dict[str, str], named: str | None, prefix: str, *, sole_assay: bool
+) -> str | None:
+    """The text of an assay's ``a_*`` or ``m_*`` file.
 
+    The file the assay names, which is the key the download directory uses.
+    When it names none or the study does not hold it, the study's only file
+    with ``prefix`` stands in, but only for the study's only assay: with two
+    or more, that file may be another assay's, and taking it gave one assay
+    the other's metabolites and data files (#809). Selecting by "the only
+    m_* file" alone also left a multi-MAF study with no metabolites at all.
 
-def _maf_for_assay(files: dict[str, str], maf_filename: str | None) -> str | None:
-    """The assay's MAF text: its declared name first, else the sole ``m_*``.
+    Args:
+        files: The study's ISA-Tab files, by name.
+        named: The file name the assay gives, if any.
+        prefix: ``"a_"`` for the assay file, ``"m_"`` for the MAF.
+        sole_assay: Whether the assay is the study's only one.
 
-    Selecting only "the sole m_* file" meant a multi-MAF study — the normal
-    MetaboLights layout for multi-assay studies — imported no metabolites at
-    all, while a single-MAF multi-assay study attached the same metabolites
-    to every assay. The declared name is parsed from the assay's comments and
-    is the same key the FTP listing uses.
+    Returns:
+        The file's text, or None when no file is the assay's.
     """
-    if maf_filename and maf_filename in files:
-        return files[maf_filename]
-    return _isatab_for_prefix(files, "m_")
+    if named and named in files:
+        return files[named]
+    return _isatab_for_prefix(files, prefix) if sole_assay else None
 
 
 def _isatab_characteristic(
@@ -438,6 +443,7 @@ def _add_study(
             assay,
             parent_id=study_entity.id,
             isatab_files=isatab_files,
+            sole_assay=len(assays) == 1,
         )
 
 
@@ -564,11 +570,16 @@ def _add_assay(
     *,
     parent_id: str,
     isatab_files: dict[str, str] | None = None,
+    sole_assay: bool,
 ) -> None:
-    """Create an Assay entity and its referenced data files and metabolites."""
+    """Create an Assay entity and its referenced data files and metabolites.
+
+    ``sole_assay`` says whether it is its study's only assay, the one case in
+    which the study's only ``a_*`` or ``m_*`` file is its own unnamed.
+    """
     isatab_files = isatab_files or {}
     filename = assay.get("filename")
-    assay_file = _isatab_for_assay(isatab_files, filename)
+    assay_file = _file_of_assay(isatab_files, filename, "a_", sole_assay=sole_assay)
     sample_names = [
         s.get("name")
         for s in assay.get("samples") or []
@@ -637,8 +648,11 @@ def _add_assay(
     # assay's ``a_*.txt`` file and Metabolites from its MAF (``m_*.tsv``) (#146).
     if not json_data_files and assay_file:
         _add_data_files_from_isatab(client, assay_file, parent_id=assay_entity.id)
-    maf_file = _maf_for_assay(
-        isatab_files, _maf_from_comments(assay.get("comments") or [])
+    maf_file = _file_of_assay(
+        isatab_files,
+        _maf_from_comments(assay.get("comments") or []),
+        "m_",
+        sole_assay=sole_assay,
     )
     if maf_file:
         _add_metabolites_from_isatab(client, maf_file, parent_id=assay_entity.id)
