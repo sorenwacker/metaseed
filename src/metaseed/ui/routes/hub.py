@@ -182,10 +182,11 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
     @app.post("/hub/datasets/pull/{dataset_id}", response_class=HTMLResponse)
     async def pull_dataset_now(request: Request, dataset_id: str) -> HTMLResponse:
         """Pull one hub dataset; a differing local one is kept and the copy lands beside it."""
+        from metaseed.api.errors import ProfileNotFoundError
         from metaseed.hub.sync import (
             HubRecord,
-            dataset_pull_target,
-            provenance,
+            profile_missing_message,
+            pull_dataset,
         )
 
         hub, error = _hub(request)
@@ -198,14 +199,21 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
             )
         except Exception as exc:
             return _status(request, error=_failure(exc, hub))
-        target = dataset_pull_target(record, manager.repository)
+        try:
+            target = await run_in_threadpool(
+                pull_dataset, hub, record, manager.repository
+            )
+        except ProfileNotFoundError:
+            return _status(
+                request,
+                error=profile_missing_message(
+                    record, where="Settings > Plugins, Push / pull profiles"
+                ),
+            )
         if target.kind == "identical":
             return _status(
                 request, ok=True, message=f"{record.name!r} is already here, unchanged."
             )
-        data = record.as_dataset(target.name)
-        data.hub = await run_in_threadpool(provenance, hub, direction="pull")
-        manager.repository.save(target.name, data)
         note = (
             f" A local {record.name!r} differs, so the copy is saved beside it."
             if target.kind == "beside"
