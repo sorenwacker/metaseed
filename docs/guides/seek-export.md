@@ -59,6 +59,8 @@ Plugins page is preselected. If the project list is empty, the page shows the
 same diagnosis as **Check connection** on the Plugins page. Re-running is safe: it
 reuses what already exists rather than duplicating it.
 
+Each vocabulary term carries the ontology IRI the configured term sources (OLS and any local vocabularies) give its label in the field's ontology; a term no source names is created with its label only. `metaseed seek provision` runs the same step through the same function, so a terminal run creates the same vocabularies as the button. A vocabulary of that title already on the instance is reused as it is, so the first run fixes its terms (#805).
+
 This step needs no loaded dataset — it describes a *profile*, so you can
 provision before you have built anything. The page keeps the profile and
 version you chose after the action, so the preview and the Extended Metadata
