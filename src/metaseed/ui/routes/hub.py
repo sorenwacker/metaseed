@@ -3,6 +3,10 @@
 Every route renders a partial into the page's hub panel. A push is shown as a
 plan first and sent only on the second request; a pull never writes over a
 differing local dataset or profile (see ``docs/guides/hub-sync.md``).
+
+The hub client blocks (``httpx.Client``, 30 s timeout), so every call to the
+hub runs through ``run_in_threadpool``: on the event loop, one slow hub stalled
+every other request of the interface (#817).
 """
 
 from __future__ import annotations
@@ -12,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Form, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
@@ -95,7 +100,8 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         manager = resolve_dataset_manager(app, get_state())
         try:
             local = manager.repository.load(name)
-            plan = plan_dataset_push(local, find_remote_by_name(hub, name))
+            remote = await run_in_threadpool(find_remote_by_name, hub, name)
+            plan = plan_dataset_push(local, remote)
         except FileNotFoundError:
             return _status(request, error=f"No saved dataset named {name!r}.")
         except Exception as exc:
@@ -119,7 +125,9 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         manager = resolve_dataset_manager(app, get_state())
         try:
             local = manager.repository.load(name)
-            outcome = push_dataset(hub, local, replace=replace == "1")
+            outcome = await run_in_threadpool(
+                push_dataset, hub, local, replace=replace == "1"
+            )
         except FileNotFoundError:
             return _status(request, error=f"No saved dataset named {name!r}.")
         except Exception as exc:
@@ -155,7 +163,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
             return _status(request, error=error)
         manager = resolve_dataset_manager(app, get_state())
         try:
-            records = list_hub_datasets(hub)
+            records = await run_in_threadpool(list_hub_datasets, hub)
         except Exception as exc:
             return _status(request, error=_failure(exc, hub))
         rows = [
@@ -185,7 +193,9 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
             return _status(request, error=error)
         manager = resolve_dataset_manager(app, get_state())
         try:
-            record = HubRecord.from_row(hub.get_dataset(dataset_id))
+            record = HubRecord.from_row(
+                await run_in_threadpool(hub.get_dataset, dataset_id)
+            )
         except Exception as exc:
             return _status(request, error=_failure(exc, hub))
         target = dataset_pull_target(record, manager.repository)
@@ -194,7 +204,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
                 request, ok=True, message=f"{record.name!r} is already here, unchanged."
             )
         data = record.as_dataset(target.name)
-        data.hub = provenance(hub, direction="pull")
+        data.hub = await run_in_threadpool(provenance, hub, direction="pull")
         manager.repository.save(target.name, data)
         note = (
             f" A local {record.name!r} differs, so the copy is saved beside it."
@@ -223,7 +233,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         if hub is None:
             return _status(request, error=error)
         try:
-            published = hub.list_specs()
+            published = await run_in_threadpool(hub.list_specs)
         except Exception as exc:
             return _status(request, error=_failure(exc, hub))
         specs_dir = user_specs_dir()
@@ -269,7 +279,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         # A failure to ask is said, not read as "none" (#620).
         collaborations_error = None
         try:
-            collaborations = hub.collaborations()
+            collaborations = await run_in_threadpool(hub.collaborations)
         except Exception as exc:
             collaborations = []
             collaborations_error = _failure(exc, hub)
@@ -302,7 +312,8 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         if hub is None:
             return _status(request, error=error)
         try:
-            outcome = push_profile(
+            outcome = await run_in_threadpool(
+                push_profile,
                 hub,
                 user_specs_dir(),
                 ProfileRef(name, version),
@@ -345,7 +356,9 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         if hub is None:
             return _status(request, error=error)
         try:
-            withdrawn = unpublish_profile(hub, ProfileRef(name, version))
+            withdrawn = await run_in_threadpool(
+                unpublish_profile, hub, ProfileRef(name, version)
+            )
         except HubApiError as exc:
             return _status(request, error=f"The hub refused: {exc.detail}")
         except Exception as exc:
@@ -373,7 +386,9 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         if hub is None:
             return _status(request, error=error)
         try:
-            deleted = delete_draft(hub, ProfileRef(name, version))
+            deleted = await run_in_threadpool(
+                delete_draft, hub, ProfileRef(name, version)
+            )
         except HubApiError as exc:
             return _status(request, error=f"The hub refused: {exc.detail}")
         except Exception as exc:
@@ -399,7 +414,9 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         if hub is None:
             return _status(request, error=error)
         try:
-            target = pull_profile(hub, user_specs_dir(), ProfileRef(name, version))
+            target = await run_in_threadpool(
+                pull_profile, hub, user_specs_dir(), ProfileRef(name, version)
+            )
         except Exception as exc:
             return _status(request, error=_failure(exc, hub))
         if target.kind == "new":
