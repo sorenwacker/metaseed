@@ -10,9 +10,13 @@ first*).
 
 from __future__ import annotations
 
+import ast
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
+import metaseed.seek.ui.routes as seek_routes
 from metaseed.ui.app import create_app
 from metaseed.ui.state import AppState
 
@@ -52,3 +56,22 @@ def test_the_requested_version_is_not_echoed(client: TestClient, path: str) -> N
 
     assert response.status_code != 500, response.text
     assert payload not in response.text
+
+
+def test_the_page_loads_a_named_profile_in_one_place() -> None:
+    # A route loading a profile itself would bypass the conversion to the
+    # error every route handles, and answer 500 again.
+    tree = ast.parse(Path(seek_routes.__file__).read_text(encoding="utf-8"))
+    loaders = sorted(
+        func.name
+        for func in ast.walk(tree)
+        if isinstance(func, ast.FunctionDef | ast.AsyncFunctionDef)
+        and any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "load_profile"
+            for node in ast.walk(func)
+        )
+        and func.name != "register_seek_routes"
+    )
+    assert loaders == ["_load_profile", "_load_profile_named"]
