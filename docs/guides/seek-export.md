@@ -85,6 +85,8 @@ The panel refreshes when you change the profile or version, and never writes to
 SEEK — it is there to check a profile maps the way you expect before you
 provision or sync.
 
+A profile or version this server does not have, such as a version removed while the page was open, is answered with *Unknown profile requested.* by every download and **Check SEEK** on the page: the ISA Templates, the model .ttl and the Extended Metadata files. Reload the page to choose from the versions it has (#823).
+
 #### Install the ISA Templates (one admin step per profile)
 
 SEEK's ISA-JSON exporter reads each Sample Type's ISA **Template**, and
