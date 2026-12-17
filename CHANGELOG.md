@@ -79,6 +79,10 @@
 - **The model TTL carries the fields of every entity of an ISA level** (#521). SEEK builds one Assay type from every Assay node in the file, and the skeleton held only the first Assay entity's fields, so a second one's (`cropxr-data-analysis`'s `AnalysisStep`) had no attribute to land in.
 - **The ISA Templates download refuses two columns of one name with different terms** (#521). SEEK's *Add default Templates* links a column to the vocabulary titled like the column, so CropXR's metabolomics `file_type` column was installed with the sequencing `file_type` terms. The download, `metaseed seek isa-templates` and the SEEK page name both columns and their terms, and `spec validate` warns; the sync is not refused. `cropxr-combined` 2.0.0 and 3.0.0 have this clash; no shipped profile has it. A **Check SEEK** button beside the download lists the columns whose title names a vocabulary on the connected instance with other terms.
 
+### Removed
+
+- **`FileEntityRepository`, `AsyncSpecDraftStore`, `MemorySpecDraftStore`, `SpecDraftData`, `SpecDraftInfo`, `find_parent_ref_field` and `get_identifier_from_instance`** are removed from `metaseed.repositories` (#813). No application, plugin or metaseed-hub used them: the web interface and the MCP server keep entities in `MemoryEntityRepository`, datasets are stored by `FilesystemDatasetRepository`, and the spec builder's drafts never went through the draft port its docstring described. A gate now fails when the package exports a name no production code uses.
+
 ## v0.82.0 (261211)
 
 ### Fixed
