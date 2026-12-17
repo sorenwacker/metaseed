@@ -97,6 +97,13 @@ returned under more than one unit is imported once, keyed by `observationDbId`.
 - **Identifiers as the server spells them.** A `DbId` is the server's own key,
   and the `miappe` profiles admit any identifier without whitespace, so it is
   stored unchanged and a round trip through the BrAPI exporter keeps it.
+- **A `DbId` is text.** The specification types every `DbId` as a string, but
+  a server may send one as a number (`"observationUnitDbId": 42`). The mapper
+  reads every `DbId` and `DbIds` entry as text once, when the records enter
+  it, so a unit's treatments, a germplasm's studies and an observation's
+  variable resolve the same whether the server sent `42` or `"42"`. A numeric
+  unit id once dropped every Factor and FactorValue of the import without
+  notice (#797).
 - **Configurable client.** Because BrAPI is a standard, the base URL is required
   and a bearer token is optional, rather than targeting a fixed server.
 - **Optional extra.** The network dependency installs only with
