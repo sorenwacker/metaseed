@@ -4,7 +4,7 @@ A dataset can be exported as an Excel workbook, filled in or extended in Excel o
 
 ## Export
 
-Open the dataset and choose **Export Excel** in the toolbar, or at the command line run `metaseed dataset export <name> -f xlsx -o <name>.xlsx`; both write the same workbook. It contains:
+Open the dataset and choose **Export Excel** in the toolbar, or at the command line run `metaseed dataset export <name> -f xlsx -o <name>.xlsx`; both write the same workbook. The web interface names the download `YYMMDD-<profile>-<version>-<root identifier>.xlsx`, for example `261217-miappe-1-2-INV-1.xlsx`: the date of the export, the profile, its version with dots as hyphens, and the root record's `unique_id` with `/` and `:` replaced, cut to 30 characters (`export` when the root has none). It contains:
 
 - **How to add data**: the first sheet, a short version of this page.
 - **One sheet per entity type** (Investigation, Study, Sample, ...), one record per row. The first row holds the field names.

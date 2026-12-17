@@ -19,7 +19,7 @@ The script looks up these elements by id. Only `graph-view` is required; the res
 
 ## Supplying the data
 
-The graph expects the shape `metaseed.facade.graph.to_graph` produces: `{"nodes": [...], "edges": [...], "entity_types": [...]}`. There are two ways to get it there; pick whichever suits the host.
+The graph expects the shape `MetaseedClient.to_graph()` returns: `{"nodes": [...], "edges": [...], "entity_types": [...]}`. `entity_types` lists every entity type of the profile in specification order, so the legend shows a type that has no record yet. There are two ways to get it there; pick whichever suits the host.
 
 ### Hand it the data (no transport involved)
 
