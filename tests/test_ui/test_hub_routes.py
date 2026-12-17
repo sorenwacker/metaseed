@@ -151,6 +151,11 @@ def hub(monkeypatch, tmp_path: Path) -> _FakeHub:
 
 @pytest.fixture
 def client(tmp_path: Path):
+    return hub_app(tmp_path)
+
+
+def hub_app(tmp_path: Path):
+    """The web app with the hub adapter set up and the dataset ``test-drought``."""
     state = AppState(profile="isa", version="1.0")
     app = create_app(state)
     settings = Settings(tmp_path / "settings.json")
