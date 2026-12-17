@@ -57,6 +57,7 @@ HEADLESS_MODULES = [
     "metaseed.forms",
     "metaseed.cli.migrate",
     "metaseed.workbook",
+    "metaseed.workbook.reader",
     "metaseed.examples",
 ]
 
@@ -233,3 +234,76 @@ def test_the_default_session_saves_through_its_own_factory() -> None:
         assert context.dataset_factory.sync_repo.exists("test-saved")
     finally:
         context_module.clear_context()
+
+
+def _runtime_openpyxl_imports_in(source: str, label: str) -> list[str]:
+    """Collect openpyxl imports that run when ``source`` is imported or called.
+
+    An import under ``if TYPE_CHECKING:`` names a type and runs nothing, so it
+    is not a use of the workbook format; every other import is, wherever it is
+    written.
+
+    Args:
+        source: Python source to scan.
+        label: Name to prefix each hit with (the module's path).
+
+    Returns:
+        ``"<label>:<line>"`` for each hit.
+    """
+    tree = ast.parse(source)
+    type_only = {
+        id(inner)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If) and ast.unparse(node.test).endswith("TYPE_CHECKING")
+        for statement in node.body
+        for inner in ast.walk(statement)
+    }
+    hits = []
+    for node in ast.walk(tree):
+        if id(node) in type_only:
+            continue
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            names = [node.module or ""]
+        else:
+            continue
+        if any(name == "openpyxl" or name.startswith("openpyxl.") for name in names):
+            hits.append(f"{label}:{node.lineno}")
+    return hits
+
+
+def test_the_openpyxl_gate_tells_a_use_from_a_type() -> None:
+    """A run-time import is a use of the format; a type-checking one is not."""
+    source = """
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from openpyxl import Workbook
+
+def read(raw):
+    from openpyxl import load_workbook
+
+    return load_workbook(raw)
+"""
+
+    assert _runtime_openpyxl_imports_in(source, "probe.py") == ["probe.py:8"]
+
+
+def test_the_web_interface_leaves_the_workbook_format_to_the_core() -> None:
+    """The workbook format is read and written in ``metaseed.workbook`` only (#791).
+
+    The writer moved to the core so the command line writes the web interface's
+    file; the reader stayed in ``metaseed.ui``, where the hub had to reach
+    across the web package to import it. A web module importing openpyxl at
+    run time is the format growing a second home.
+    """
+    hits = [
+        hit
+        for path in sorted((SRC_ROOT / "ui").rglob("*.py"))
+        for hit in _runtime_openpyxl_imports_in(
+            path.read_text(encoding="utf-8"), path.relative_to(SRC_ROOT).as_posix()
+        )
+    ]
+
+    assert hits == [], f"web modules read or write workbooks themselves: {hits}"
