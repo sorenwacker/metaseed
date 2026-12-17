@@ -354,59 +354,13 @@ def sync_dataset_to_seek(
     }
     result = SyncResult()
 
-    # Checked before any write: a record without a title would be sent under a
-    # placeholder, and every dataset doing so would share one SEEK record.
     roots = list(metaseed_client.get_tree())
-    result.errors.extend(untitled_records(profile, roles, roots, values_by_node))
-    if result.errors:
-        return result
-
-    # Also before any write: a Template title several installed Templates carry
-    # cannot be resolved, and choosing one picked the oldest (#499).
-    result.errors.extend(
-        (f"template:{problem.entity or problem.template}", str(problem))
-        for problem in template_problems(profile)
+    refusals, template_ids, resolved_cv_ids = _checks_before_writing(
+        client, profile, roles, roots, values_by_node, cv_ids
     )
-    if result.errors:
+    if refusals:
+        result.errors.extend(refusals)
         return result
-    template_ids = client.template_ids_per_title()
-    result.errors.extend(
-        (f"template:{problem.title}", str(problem))
-        for problem in ambiguous_templates(profile, template_ids)
-    )
-    if result.errors:
-        return result
-    # And every Template the records need is installed: found only on reaching
-    # the Study, a missing one left the Investigation and a placeholder Sample
-    # Type behind (#518).
-    result.errors.extend(
-        missing_templates(profile, roles, roots, values_by_node, template_ids)
-    )
-    if result.errors:
-        return result
-
-    # A column bound to the instance's own vocabulary (``seek_controlled_vocab``)
-    # resolves that vocabulary by title here, beside the provisioned ones; a
-    # vocabulary the instance lacks is an error, since the column cannot be
-    # created without it.
-    resolved_cv_ids = dict(cv_ids or {})
-    for entity_name, entity in profile.entities.items():
-        for f in entity.fields:
-            if f.is_nested() or not f.seek_controlled_vocab:
-                continue
-            found = client.find_controlled_vocab_id_by_title(f.seek_controlled_vocab)
-            if found is None:
-                result.errors.append(
-                    (
-                        f"vocabulary:{entity_name}.{f.name}",
-                        f"no Controlled Vocabulary titled "
-                        f"{f.seek_controlled_vocab!r} on this SEEK — it is created "
-                        "when the template is populated; install the templates, "
-                        "then re-run",
-                    )
-                )
-                continue
-            resolved_cv_ids[f"{entity_name}.{f.name}"] = found
 
     # Fields whose declared ``reference`` names an Assay-role entity are the
     # only way a material links to its Assay.
@@ -481,3 +435,82 @@ def sync_dataset_to_seek(
         )
 
     return result
+
+
+def _checks_before_writing(
+    client: IsaWriter,
+    profile: ProfileSpec,
+    roles: Mapping[str, str],
+    roots: list[Any],
+    values_by_node: Mapping[str, Mapping[str, Any]],
+    cv_ids: Mapping[str, str] | None,
+) -> tuple[list[tuple[str, str]], dict[str, list[str]], dict[str, str]]:
+    """Every check that can refuse a push, run before its first write (#789).
+
+    A check found after the first write leaves part of the dataset on SEEK: a
+    missing Template left the Investigation and a placeholder Sample Type
+    (#518), and a missing instance vocabulary did the same until it moved here.
+    The checks run in order and stop at the first that refuses, since later
+    ones read what earlier ones vouched for.
+
+    Args:
+        client: The SEEK writer, read only here.
+        profile: The dataset's profile.
+        roles: Entity name -> SEEK role.
+        roots: The dataset tree's roots.
+        values_by_node: Node id -> the record's values.
+        cv_ids: Provisioned ``"Entity.field" -> vocabulary id``.
+
+    Returns:
+        The refusals (empty when the push may write), the installed Template
+        ids per title, and the vocabulary ids with the instance's own
+        vocabularies resolved.
+    """
+    # A record without a title would be sent under a placeholder, and every
+    # dataset doing so would share one SEEK record.
+    refusals = untitled_records(profile, roles, roots, values_by_node)
+    if refusals:
+        return refusals, {}, {}
+    # A Template title several installed Templates carry cannot be resolved,
+    # and choosing one picked the oldest (#499).
+    refusals = [
+        (f"template:{problem.entity or problem.template}", str(problem))
+        for problem in template_problems(profile)
+    ]
+    if refusals:
+        return refusals, {}, {}
+    template_ids = client.template_ids_per_title()
+    refusals = [
+        (f"template:{problem.title}", str(problem))
+        for problem in ambiguous_templates(profile, template_ids)
+    ]
+    # Every Template the records need is installed: found only on reaching the
+    # Study, a missing one left the Investigation and a placeholder Sample
+    # Type behind (#518).
+    refusals = refusals or list(
+        missing_templates(profile, roles, roots, values_by_node, template_ids)
+    )
+    if refusals:
+        return refusals, template_ids, {}
+    # A column bound to the instance's own vocabulary (``seek_controlled_vocab``)
+    # resolves that vocabulary by title, beside the provisioned ones; the
+    # column cannot be created without it.
+    resolved_cv_ids = dict(cv_ids or {})
+    for entity_name, entity in profile.entities.items():
+        for f in entity.fields:
+            if f.is_nested() or not f.seek_controlled_vocab:
+                continue
+            found = client.find_controlled_vocab_id_by_title(f.seek_controlled_vocab)
+            if found is None:
+                refusals.append(
+                    (
+                        f"vocabulary:{entity_name}.{f.name}",
+                        f"no Controlled Vocabulary titled "
+                        f"{f.seek_controlled_vocab!r} on this SEEK — it is created "
+                        "when the template is populated; install the templates, "
+                        "then re-run",
+                    )
+                )
+                continue
+            resolved_cv_ids[f"{entity_name}.{f.name}"] = found
+    return refusals, template_ids, resolved_cv_ids
