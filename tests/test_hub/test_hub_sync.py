@@ -19,6 +19,7 @@ from metaseed.hub.sync import (
     dataset_pull_target,
     plan_dataset_push,
     provenance,
+    pull_dataset,
     push_dataset,
 )
 from metaseed.repositories.dataset_repository import DatasetData
@@ -224,9 +225,9 @@ class TestPulling:
     ) -> None:
         """A hub name may carry a space or a slash; the store refused it with a 500."""
         record = HubRecord.from_row(_remote(ENTITIES, name="Test drought 2026/1"))
-        target = dataset_pull_target(record, store)
+        target = pull_dataset(_FakeHub(), record, store)
         assert target == PullTarget("new", "test-drought-2026-1")
-        store.save(target.name, record.as_dataset(target.name))
+        assert store.load(target.name).entities == ENTITIES
 
     def test_the_pulled_record_keeps_profile_and_version(self) -> None:
         record = HubRecord.from_row(_remote(ENTITIES))

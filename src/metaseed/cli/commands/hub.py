@@ -155,11 +155,8 @@ def pull_dataset(
     A local dataset of the same name that differs is never overwritten: the
     copy lands beside it as ``<name>-hub``.
     """
-    from metaseed.hub.sync import (
-        HubRecord,
-        dataset_pull_target,
-        provenance,
-    )
+    from metaseed.api.errors import ProfileNotFoundError
+    from metaseed.hub.sync import HubRecord, profile_missing_message, pull_dataset
 
     hub = client()
     try:
@@ -167,14 +164,14 @@ def pull_dataset(
     except Exception as exc:
         _fail(exc, hub)
         return
-    store = repository()
-    target = dataset_pull_target(record, store)
+    try:
+        target = pull_dataset(hub, record, repository())
+    except ProfileNotFoundError:
+        echo_error(profile_missing_message(record, where="metaseed hub pull-profile"))
+        raise typer.Exit(ExitCode.INPUT_ERROR) from None
     if target.kind == "identical":
         echo_success(f"'{record.name}' is already here, unchanged.")
         return
-    data = record.as_dataset(target.name)
-    data.hub = provenance(hub, direction="pull")
-    store.save(target.name, data)
     beside = " (the differing local one was kept)" if target.kind == "beside" else ""
     echo_success(f"Pulled '{record.name}' as '{target.name}'{beside}.")
 

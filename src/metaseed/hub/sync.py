@@ -12,9 +12,11 @@ import json
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import cached_property
 from itertools import chain, count
 from typing import Any, Protocol
 
+from metaseed.api.client import MetaseedClient
 from metaseed.repositories.dataset_repository import DatasetData, dataset_name_from
 
 # Suffix a pulled dataset gets when a differing local one holds its name.
@@ -49,36 +51,35 @@ class HubApi(Protocol):
     ) -> dict[str, Any]: ...
 
 
-def _entities_of(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """The entities a stored hub payload holds, in the flat form metaseed works with.
+def _entities_of(
+    data: dict[str, Any], profile: str, version: str
+) -> list[dict[str, Any]]:
+    """The entities a stored hub payload holds, as a saved dataset holds them.
 
-    The hub stores a dataset saved in its web interface as a tree; one pushed
-    from here may still hold the flat list. Reading only the list made every
-    tree-form dataset look empty: listed with 0 entities, pulled down empty,
-    and a push plan against it saw nothing to keep.
+    The hub stores a dataset saved in its web interface as the tree
+    ``MetaseedClient.serialize("tree")`` writes; one pushed from here may still
+    hold the flat list. A tree is read with the loader that reads a saved
+    dataset and written out as one is saved, so a parent link has the encoding
+    a local dataset has and the two compare in one form (#824).
+
+    Raises:
+        ProfileNotFoundError: If the payload is a tree and its profile is not
+            installed here.
     """
     if data.get("entities"):
         return list(data["entities"])
-    return _flatten_tree(list(data.get("tree") or []))
+    tree = list(data.get("tree") or [])
+    if not tree:
+        return []
+    client = MetaseedClient(profile, version)
+    client.load({"tree": tree})
+    entities: list[dict[str, Any]] = client.serialize()["entities"]
+    return entities
 
 
-def _flatten_tree(
-    nodes: list[dict[str, Any]], parent_id: str | None = None
-) -> list[dict[str, Any]]:
-    """Tree nodes as flat entities, parent links by node id, the way the loader reads them."""
-    flat: list[dict[str, Any]] = []
-    for node in nodes:
-        entity = dict(node.get("data") or {})
-        entity["_type"] = node.get("entity_type")
-        if node.get("id"):
-            entity["_node_id"] = node["id"]
-        if parent_id:
-            entity["_parent_id"] = parent_id
-        if node.get("parent_field"):
-            entity["_parent_field"] = node["parent_field"]
-        flat.append(entity)
-        flat.extend(_flatten_tree(list(node.get("children") or []), node.get("id")))
-    return flat
+def _tree_size(nodes: list[dict[str, Any]]) -> int:
+    """How many entities a stored tree holds, read without its profile."""
+    return sum(1 + _tree_size(list(n.get("children") or [])) for n in nodes)
 
 
 @dataclass(frozen=True)
@@ -89,7 +90,8 @@ class HubRecord:
     name: str
     profile: str
     version: str
-    entities: list[dict[str, Any]]
+    data: dict[str, Any]
+    """The stored payload: ``{"entities": [...]}`` or ``{"tree": [...]}``."""
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> HubRecord:
@@ -99,21 +101,20 @@ class HubRecord:
             name=row["name"],
             profile=row["profile"],
             version=row["version"],
-            entities=_entities_of(row.get("data") or {}),
+            data=row.get("data") or {},
         )
+
+    @cached_property
+    def entities(self) -> list[dict[str, Any]]:
+        """The entities as a saved dataset holds them; needs the profile for a tree."""
+        return _entities_of(self.data, self.profile, self.version)
 
     @property
     def entity_count(self) -> int:
-        return len(self.entities)
-
-    def as_dataset(self, name: str) -> DatasetData:
-        """The record as a local dataset under ``name``."""
-        return DatasetData(
-            name=name,
-            profile=self.profile,
-            version=self.version,
-            entities=list(self.entities),
-        )
+        """How many entities the record holds, counted without its profile."""
+        if self.data.get("entities"):
+            return len(self.data["entities"])
+        return _tree_size(list(self.data.get("tree") or []))
 
 
 def _key(entity: dict[str, Any]) -> str:
@@ -316,11 +317,57 @@ def dataset_pull_target(record: HubRecord, store: Any) -> PullTarget:
 
 def _holds(local: DatasetData, record: HubRecord) -> bool:
     """Whether ``local`` is ``record``: the same entities, profile and version."""
+    # Profile and version first: reading a tree needs its profile installed,
+    # and a dataset under another profile is not this one either way.
+    if (local.profile, local.version) != (record.profile, record.version):
+        return False
     mine = sorted(_canonical(e) for e in local.entities)
     theirs = sorted(_canonical(e) for e in record.entities)
-    return mine == theirs and (local.profile, local.version) == (
-        record.profile,
-        record.version,
+    return mine == theirs
+
+
+def pull_dataset(hub: HubApi, record: HubRecord, store: Any) -> PullTarget:
+    """Save ``record`` locally where :func:`dataset_pull_target` puts it.
+
+    Nothing is written when a local dataset already holds the record. The saved
+    dataset is stamped with where it came from.
+
+    Args:
+        hub: The hub the record was read from.
+        record: The hub dataset to pull.
+        store: The local dataset repository.
+
+    Returns:
+        Where the record landed.
+
+    Raises:
+        ProfileNotFoundError: If the record is a tree and its profile is not
+            installed here; nothing is saved.
+    """
+    target = dataset_pull_target(record, store)
+    if target.kind == "identical":
+        return target
+    data = DatasetData(
+        name=target.name,
+        profile=record.profile,
+        version=record.version,
+        entities=list(record.entities),
+    )
+    data.hub = provenance(hub, direction="pull")
+    store.save(target.name, data)
+    return target
+
+
+def profile_missing_message(record: HubRecord, *, where: str) -> str:
+    """Why ``record`` cannot be pulled, and where to get its profile.
+
+    Args:
+        record: The hub dataset whose profile is not installed here.
+        where: The control or command that pulls a hub profile.
+    """
+    return (
+        f"{record.name!r} uses the profile {record.profile} {record.version}, "
+        f"which is not installed here. Pull it first under {where}."
     )
 
 
