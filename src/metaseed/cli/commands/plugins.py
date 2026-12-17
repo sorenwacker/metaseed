@@ -77,7 +77,10 @@ def enable(key: Annotated[str, typer.Argument(help="Adapter key")]) -> None:
 
 @app.command("disable")
 def disable(key: Annotated[str, typer.Argument(help="Adapter key")]) -> None:
-    """Disable an adapter in this instance."""
+    """Disable an adapter in this instance.
+
+    Its command group, pages, imports, exports and checks are no longer offered.
+    """
     info = _known(key)
     Settings().set_adapter_enabled(key, False)
     echo_success(f"Disabled {info.name}.")

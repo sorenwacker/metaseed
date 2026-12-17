@@ -103,6 +103,16 @@ there is one code path rather than a built-in one and a plugin one.
 search path and the example lookup are all derived from it. Discovery runs once
 per process and is cached; `reload()` discards the cache.
 
+The action lookup (`actions_for_profile()`, `import_action_for_profile()`,
+`importable_profiles()`, `fetch_record()`) takes the host's enable switch as
+`enabled`, a callable from adapter key to bool. The web interface passes its
+`Settings.adapter_enabled`, the command line and the MCP server theirs, so an
+adapter disabled with `metaseed plugin disable` or on the Plugins page offers
+no import, export or check anywhere. Left out, every installed adapter counts
+as enabled; that is for a host with no per-instance switch, such as
+metaseed-hub. `tests/test_a_disabled_adapter_offers_nothing.py` fails when code in
+`metaseed` calls the lookup without `enabled`.
+
 A plugin that cannot be loaded is reported, never silently absent: an entry
 point whose module fails to import, whose object is not a `Plugin`, or whose
 adapter reuses a key already registered is listed by `broken_plugins()` with
