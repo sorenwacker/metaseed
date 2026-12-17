@@ -110,7 +110,7 @@ enforces the constraint, not a parallel copy that can silently diverge.
 ## References
 
 - `docs/REVIEW.md` — the review findings these decisions resolve
-- `src/metaseed/repositories/file.py`
+- `src/metaseed/repositories/file.py` (removed in #813: no application used the file-backed entity repository)
 - `src/metaseed/agent/core.py`
 - `src/metaseed/specs/persistence.py`
 - `src/metaseed/specs/schema.py`
