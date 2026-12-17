@@ -229,3 +229,18 @@ def test_only_the_one_validator_looks_the_checks_up() -> None:
         for hit in _validate_action_lookups(path)
     ]
     assert offenders == [], "\n".join(offenders)
+
+
+@pytest.mark.parametrize(("profile", "version"), [("pride", "1.0"), ("pride", "2.0")])
+def test_a_shipped_example_passes_its_plugin_checks(profile, version) -> None:
+    """Validate now runs them, so an example failing them would load invalid."""
+    from metaseed.api.validation import profile_check_findings
+
+    example = read_example(profile, version)
+    client = MetaseedClient(profile, version)
+    client.load_nested(example.document, example.root_entity)
+
+    findings = profile_check_findings(
+        client, enabled=None, service=TermRouter([_Down()])
+    )
+    assert [f for f in findings if f.blocks] == []
