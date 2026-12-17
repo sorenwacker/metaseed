@@ -64,7 +64,9 @@ def check_stored_dataset(
             f"{skip.entity_type or 'an entity'}: {skip.reason}"
         ),
     )
-    result = client.validate()
+    from metaseed.settings import Settings
+
+    result = client.validate(enabled=Settings().adapter_enabled)
     # Validation sees only what loaded; an entity the profile cannot place is
     # an error of the file, or the check passed a file it never fully read.
     valid = result.valid and not unplaced

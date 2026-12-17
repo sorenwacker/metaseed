@@ -165,7 +165,10 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
             # In a worker thread: the ontology-term check may ask a source over
             # the network, which must not stall every other request.
             checked = await run_in_threadpool(
-                validate_open_dataset, state, app.state.term_source
+                validate_open_dataset,
+                state,
+                app.state.term_source,
+                app.state.settings.adapter_enabled,
             )
             by_entity: dict[str | None, list[dict[str, str]]] = {}
             for issue in checked.issues:

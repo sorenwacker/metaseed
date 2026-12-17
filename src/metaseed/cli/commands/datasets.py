@@ -248,8 +248,10 @@ def import_record(
 @app.command("validate")
 def validate_dataset(name: Annotated[str, typer.Argument(help="Dataset name")]) -> None:
     """Validate every entity of a dataset against its profile."""
+    from metaseed.settings import Settings
+
     client, _data = open_dataset(name)
-    result = client.validate()
+    result = client.validate(enabled=Settings().adapter_enabled)
     emit(
         {
             "dataset": name,

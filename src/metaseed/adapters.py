@@ -801,6 +801,31 @@ def run_export(
     return files
 
 
+def run_check(action: Action, client: Any, *, service: Any = None) -> list[Any]:
+    """Run one ``validate`` action as every host runs it (#825).
+
+    A check that names ``service`` receives the term sources to look its
+    accessions up in; every other check is called with the client alone.
+
+    Args:
+        action: An action of kind ``validate``.
+        client: The ``MetaseedClient`` holding the records to check.
+        service: The term sources, or ``None`` for the configured ones.
+
+    Returns:
+        The check's ``ValidationError`` findings.
+
+    Raises:
+        ModuleNotFoundError: If the adapter's extra is not installed.
+    """
+    import inspect
+
+    check = action.resolve()
+    if "service" in inspect.signature(check).parameters:
+        return list(check(client, service=service))
+    return list(check(client))
+
+
 def find_action(key: str) -> Action | None:
     """Return the :class:`Action` with ``key`` across all adapters, or None."""
     for adapter in all_adapters():

@@ -135,29 +135,22 @@ def validate(
 
     errors = validate_data(data, entity, version, profile=profile)
 
-    # Profile-specific structural checks (e.g. PRIDE's submission.px rules)
-    # declare themselves as `validate` actions; running them here makes them
-    # reachable from a shell instead of only as library calls.
-    from metaseed.adapters import actions_for_profile
+    # The checks the profile's plugins add (e.g. PRIDE's submission.px rules),
+    # through the function ``MetaseedClient.validate()`` runs them with (#825).
+    from metaseed.api.client import MetaseedClient
+    from metaseed.api.errors import MetaseedError
+    from metaseed.api.validation import profile_check_findings
     from metaseed.settings import Settings
 
-    profile_checks = list(
-        actions_for_profile(
-            profile, kind="validate", enabled=Settings().adapter_enabled
-        )
+    client = MetaseedClient(profile, version)
+    try:
+        client.create_entity(entity, data, skip_validation=True)
+    except MetaseedError as e:
+        echo_error(str(e))
+        raise typer.Exit(ExitCode.INPUT_ERROR) from None
+    errors.extend(
+        profile_check_findings(client, enabled=Settings().adapter_enabled, service=None)
     )
-    if profile_checks:
-        from metaseed.api.client import MetaseedClient
-        from metaseed.api.errors import MetaseedError
-
-        client = MetaseedClient(profile, version)
-        try:
-            client.create_entity(entity, data, skip_validation=True)
-        except MetaseedError as e:
-            echo_error(str(e))
-            raise typer.Exit(ExitCode.INPUT_ERROR) from None
-        for action in profile_checks:
-            errors.extend(action.resolve()(client))
 
     # A value nobody could check is listed, not counted against the file: the
     # service that would know did not answer, which says nothing about it.
