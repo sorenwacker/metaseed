@@ -53,6 +53,12 @@ def build_dataset(
 
     client = MetaseedClient("miappe", version)
 
+    studies = _text_ids(studies)
+    observation_units = _text_ids(observation_units)
+    observations = _text_ids(observations)
+    germplasm = _text_ids(germplasm)
+    variables = _text_ids(variables or [])
+
     default_study_id = studies[0].get("studyDbId") if studies else None
 
     study_ids = [s["studyDbId"] for s in studies if s.get("studyDbId")]
@@ -61,11 +67,39 @@ def build_dataset(
     _add_germplasm(client, germplasm, default_study_id, study_ids)
     unit_nodes = _add_observation_units(client, observation_units)
     _add_treatments(client, observation_units, unit_nodes)
-    defined = _add_variables(client, variables or [], default_study_id)
+    defined = _add_variables(client, variables, default_study_id)
     _add_observed_variables(client, observations, default_study_id, defined)
     _add_data_files(client, studies)
 
     return client
+
+
+def _text_ids(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``records`` with every ``DbId`` and ``DbIds`` entry as text, at any depth.
+
+    BrAPI types a ``DbId`` as a string, but a server may send one as a number.
+    The mapper compares ids from different records (a unit and its
+    treatments, germplasm and its studies), so they are read as text once,
+    here, rather than at each comparison.
+
+    Args:
+        records: BrAPI objects as the server returned them.
+
+    Returns:
+        Copies of the objects with numeric ids replaced by their text.
+    """
+    return [_with_text_ids(record) for record in records]
+
+
+def _with_text_ids(value: Any, key: str = "") -> Any:
+    """``value`` with its ``DbId`` values as text; ``key`` is the field it is under."""
+    if isinstance(value, dict):
+        return {k: _with_text_ids(v, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_with_text_ids(item, key) for item in value]
+    if key.endswith(("DbId", "DbIds")) and isinstance(value, int | float):
+        return str(value)
+    return value
 
 
 #: MIAPPE's entry types and growth facility types, as the profile's
@@ -298,9 +332,9 @@ def _add_treatments(
     """
     factors: set[tuple[str, str]] = set()
     for unit in observation_units:
-        unit_id = unit.get("observationUnitDbId")
+        unit_id = unit.get("observationUnitDbId") or ""
         study_id = unit.get("studyDbId")
-        node_id = unit_nodes.get(str(unit_id))
+        node_id = unit_nodes.get(unit_id)
         for treatment in unit.get("treatments") or []:
             factor = treatment.get("factor") if isinstance(treatment, dict) else None
             if not factor or not study_id or node_id is None:
@@ -317,7 +351,7 @@ def _add_treatments(
                 "FactorValue",
                 _clean(
                     {
-                        "unique_id": f"{_token(str(unit_id))}-{factor_id}",
+                        "unique_id": f"{_token(unit_id)}-{factor_id}",
                         "factor_id": factor_id,
                         "value": treatment.get("modality"),
                     }
