@@ -21,6 +21,11 @@ from metaseed.ui.routes.import_export import import_options_for_profile
 from metaseed.ui.state import AppState
 
 
+def _every_adapter(_key: str) -> bool:
+    """An enable switch with every installed adapter on."""
+    return True
+
+
 def _pride_client(accession: str = "PXD000000", **_kwargs: object) -> MetaseedClient:
     """Stand in for ``metaseed.pride.import_accession`` without the network."""
     client = MetaseedClient("pride", "1.0")
@@ -56,21 +61,23 @@ class TestImportOptions:
 
     def test_options_are_profile_specific(self) -> None:
         """A profile is offered its own importer and never another's."""
-        assert [o["key"] for o in import_options_for_profile("pride")] == [
-            "pride-import"
-        ]
-        assert [o["key"] for o in import_options_for_profile("ena")] == ["ena-import"]
-        assert import_options_for_profile("darwin-core") == []
+        assert [
+            o["key"] for o in import_options_for_profile("pride", _every_adapter)
+        ] == ["pride-import"]
+        assert [
+            o["key"] for o in import_options_for_profile("ena", _every_adapter)
+        ] == ["ena-import"]
+        assert import_options_for_profile("darwin-core", _every_adapter) == []
 
     def test_options_carry_the_prompt_wording(self) -> None:
         """The label must say what to type: an accession and a server URL are
         not interchangeable, and the template must not hard-code either."""
-        (option,) = import_options_for_profile("miappe")
+        (option,) = import_options_for_profile("miappe", _every_adapter)
         assert option["key"] == "brapi-import"
         assert "URL" in option["input_label"]
         assert option["input_placeholder"]
 
-        (pride,) = import_options_for_profile("pride")
+        (pride,) = import_options_for_profile("pride", _every_adapter)
         assert "accession" in pride["input_label"].lower()
         assert pride["input_placeholder"] == "PXD000001"
 
@@ -87,7 +94,7 @@ class TestImportFromSourceHelper:
         state = AppState(profile="miappe", version="1.2")
 
         with patch("metaseed.pride.import_accession", _pride_client):
-            info = import_from_source(state, "pride", "PXD000001")
+            info = import_from_source(state, "pride", "PXD000001", _every_adapter)
 
         assert info["profile"] == "pride"
         assert info["version"] == "1.0"
@@ -103,7 +110,7 @@ class TestImportFromSourceHelper:
         state = AppState(profile="darwin-core", version="1.0")
 
         with pytest.raises(NoImporterError) as excinfo:
-            import_from_source(state, "darwin-core", "anything")
+            import_from_source(state, "darwin-core", "anything", _every_adapter)
 
         assert "pride" in str(excinfo.value)
 
@@ -124,7 +131,7 @@ class TestImportFromSourceHelper:
             patch("metaseed.pride.import_accession", _empty_client),
             pytest.raises(EmptyImportError),
         ):
-            import_from_source(state, "pride", "PXD999999")
+            import_from_source(state, "pride", "PXD999999", _every_adapter)
 
         assert state.profile == "miappe"
         assert [n.entity_type for n in state.nodes_by_id.values()] == ["Investigation"]

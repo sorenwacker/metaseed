@@ -55,21 +55,41 @@ def _media_type(name: str) -> str:
     return _MEDIA_TYPES.get(PurePosixPath(name).suffix, "text/plain")
 
 
-def export_options_for_profile(profile: str) -> list[dict[str, str]]:
+def adapter_switch(request: Request) -> adapters.AdapterSwitch:
+    """The enable switch of the app serving ``request``.
+
+    Every adapter lookup of the web interface passes it, so an adapter turned
+    off on the Plugins page offers nothing here (#798).
+    """
+    switch: adapters.AdapterSwitch = request.app.state.settings.adapter_enabled
+    return switch
+
+
+def export_options_for_profile(
+    profile: str, enabled: adapters.AdapterSwitch
+) -> list[dict[str, str]]:
     """Return ``[{key, label, surface}]`` adapter-export options for a profile.
 
     Derived from the adapter registry (:mod:`metaseed.adapters`) — the
     ``export``-kind actions — so a new exporter is offered in the UI by declaring
     it there, not by editing this route. ``surface`` lets the template group the
     buttons.
+
+    Args:
+        profile: The open dataset's profile.
+        enabled: The app's enable switch (:func:`adapter_switch`).
     """
     return [
         {"key": action.key, "label": action.label, "surface": action.surface}
-        for action in adapters.actions_for_profile(profile, kind="export")
+        for action in adapters.actions_for_profile(
+            profile, kind="export", enabled=enabled
+        )
     ]
 
 
-def import_options_for_profile(profile: str) -> list[dict[str, str]]:
+def import_options_for_profile(
+    profile: str, enabled: adapters.AdapterSwitch
+) -> list[dict[str, str]]:
     """Return ``[{key, label, input_label, input_placeholder}]`` for a profile.
 
     The counterpart of :func:`export_options_for_profile`: the ``import``-kind
@@ -77,6 +97,10 @@ def import_options_for_profile(profile: str) -> list[dict[str, str]]:
     by declaring itself in :mod:`metaseed.adapters`. The wording travels with the
     action because what the field wants differs — an accession for the archives,
     a server URL for BrAPI — and the template must not hard-code either.
+
+    Args:
+        profile: The open dataset's profile.
+        enabled: The app's enable switch (:func:`adapter_switch`).
     """
     return [
         {
@@ -86,21 +110,24 @@ def import_options_for_profile(profile: str) -> list[dict[str, str]]:
             "input_placeholder": action.input_placeholder,
         }
         for action in adapters.actions_for_profile(
-            profile, kind="import", surface="import-menu"
+            profile, kind="import", surface="import-menu", enabled=enabled
         )
     ]
 
 
-def import_options() -> list[dict[str, str]]:
-    """Every installed importer, for the New Dataset screen.
+def import_options(enabled: adapters.AdapterSwitch) -> list[dict[str, str]]:
+    """Every installed and enabled importer, for the New Dataset screen.
 
     One entry per profile an installed adapter imports into, so a plugin that
     declares an ``import`` action on the ``import-menu`` surface gets its
     button there without a template change.
+
+    Args:
+        enabled: The app's enable switch (:func:`adapter_switch`).
     """
     options = []
-    for profile in adapters.importable_profiles():
-        action = adapters.import_action_for_profile(profile)
+    for profile in adapters.importable_profiles(enabled=enabled):
+        action = adapters.import_action_for_profile(profile, enabled=enabled)
         if action is not None:
             options.append(
                 {
@@ -144,7 +171,7 @@ def register_export_routes(
         )
 
     @app.get("/export/adapter/{fmt}")
-    async def export_adapter(fmt: str, _request: Request) -> StreamingResponse:
+    async def export_adapter(fmt: str, request: Request) -> StreamingResponse:
         """Export the current dataset via an adapter: one file as itself, several as a zip."""
         action = adapters.find_action(fmt)
         if action is None or action.kind != "export":
@@ -156,7 +183,9 @@ def register_export_routes(
         # Without this a hand-typed format runs an exporter against a profile it
         # was never meant for and returns a successful download of header-only
         # files (e.g. a darwin-core dataset exported as MetaboLights ISA-Tab).
-        offered = adapters.actions_for_profile(state.profile, kind="export")
+        offered = adapters.actions_for_profile(
+            state.profile, kind="export", enabled=adapter_switch(request)
+        )
         if action not in offered:
             raise HTTPException(
                 status_code=404,
@@ -332,7 +361,10 @@ def register_import_routes(
         # hand-posted key would import a PRIDE project into a darwin-core
         # dataset and replace it with a foreign profile.
         offered = adapters.actions_for_profile(
-            state.profile, kind="import", surface="import-menu"
+            state.profile,
+            kind="import",
+            surface="import-menu",
+            enabled=adapter_switch(request),
         )
         if action not in offered:
             raise HTTPException(
@@ -353,7 +385,11 @@ def register_import_routes(
             # The importer makes blocking HTTP calls; on the loop, one slow
             # repository stalled every other request.
             info = await run_in_threadpool(
-                import_from_source, state, state.profile, value.strip()
+                import_from_source,
+                state,
+                state.profile,
+                value.strip(),
+                adapter_switch(request),
             )
         except adapters.ImportSourceError as exc:
             return _import_notification(request, templates, "error", str(exc))
@@ -398,8 +434,9 @@ def _new_dataset_import_route(
     far the list has got.
     """
 
-    def _option(key: str) -> dict[str, str]:
-        option = next((o for o in import_options() if o["key"] == key), None)
+    def _option(request: Request, key: str) -> dict[str, str]:
+        options = import_options(adapter_switch(request))
+        option = next((o for o in options if o["key"] == key), None)
         if option is None:
             raise HTTPException(status_code=404, detail=f"Unknown importer: {key}")
         return option
@@ -409,7 +446,7 @@ def _new_dataset_import_route(
         request: Request, key: str = Form(...), values: str = Form("")
     ) -> HTMLResponse:
         """One pending row per identifier; each row then asks for its import."""
-        _option(key)
+        _option(request, key)
         identifiers = list(
             dict.fromkeys(line.strip() for line in values.splitlines() if line.strip())
         )
@@ -432,7 +469,7 @@ def _new_dataset_import_route(
         request: Request, key: str = Form(...), value: str = Form(...)
     ) -> HTMLResponse:
         """Import one identifier as a saved dataset named by its record."""
-        option = _option(key)
+        option = _option(request, key)
         try:
             # Off the event loop: the importer is blocking HTTP against a
             # repository, and on the loop one slow import stalled every page.
@@ -441,6 +478,7 @@ def _new_dataset_import_route(
                 resolve_dataset_manager(app, get_state()),
                 option["profile"],
                 value.strip(),
+                adapter_switch(request),
             )
         except adapters.NoImporterError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc

@@ -601,11 +601,25 @@ def is_available(info: AdapterInfo) -> bool:
     return all(_module_present(module) for module in info.requires)
 
 
+AdapterSwitch = Callable[[str], bool]
+"""A host's enable switch: adapter key to whether this instance uses it.
+
+The web interface, the command line and the MCP server pass
+``Settings.adapter_enabled``; a host with no per-instance switch passes nothing.
+"""
+
+
+def _offered(adapter: AdapterInfo, enabled: AdapterSwitch | None) -> bool:
+    """Whether ``adapter`` is installed and, where a switch is given, enabled."""
+    return is_available(adapter) and (enabled is None or enabled(adapter.key))
+
+
 def actions_for_profile(
     profile: str,
     *,
     kind: ActionKind | None = None,
     surface: str | None = None,
+    enabled: AdapterSwitch | None = None,
 ) -> tuple[Action, ...]:
     """Actions a host should offer for ``profile``, from installed adapters.
 
@@ -617,11 +631,15 @@ def actions_for_profile(
     search to ``_BY_KEY[profile]`` would mean an action could only ever narrow to
     nothing, never be offered for another profile. Optionally filter by ``kind``
     (import/export/push) and ``surface`` so a host can populate one UI area.
+
+    ``enabled`` is the host's enable switch (``Settings.adapter_enabled``): an
+    adapter it reports disabled offers nothing (#798). ``None`` counts every
+    installed adapter as enabled, for a host with no per-instance switch.
     """
     return tuple(
         action
         for adapter in all_adapters()
-        if is_available(adapter)
+        if _offered(adapter, enabled)
         for action in adapter.actions
         if action.applies_to(profile, adapter_key=adapter.key)
         and (kind is None or action.kind == kind)
@@ -629,7 +647,9 @@ def actions_for_profile(
     )
 
 
-def import_action_for_profile(profile: str) -> Action | None:
+def import_action_for_profile(
+    profile: str, *, enabled: AdapterSwitch | None = None
+) -> Action | None:
     """The importer a host should offer for ``profile``, or None.
 
     Every host that offers "fill this dataset from an archive" needs the same
@@ -639,29 +659,38 @@ def import_action_for_profile(profile: str) -> Action | None:
 
     Args:
         profile: Profile name the dataset uses (e.g. ``"pride"``).
+        enabled: The host's enable switch, as for :func:`actions_for_profile`.
 
     Returns:
-        The action to run, or None when the profile has no installed importer.
+        The action to run, or None when the profile has no installed and
+        enabled importer.
     """
     return next(
-        iter(actions_for_profile(profile, kind="import", surface="import-menu")),
+        iter(
+            actions_for_profile(
+                profile, kind="import", surface="import-menu", enabled=enabled
+            )
+        ),
         None,
     )
 
 
-def importable_profiles() -> tuple[str, ...]:
-    """Profiles an installed adapter can import into, sorted.
+def importable_profiles(*, enabled: AdapterSwitch | None = None) -> tuple[str, ...]:
+    """Profiles an installed and enabled adapter can import into, sorted.
 
     Names profiles rather than adapter keys, because that is what a caller was
     asked for and what it would retry with: BrAPI's adapter key is ``brapi`` but
     it imports into ``miappe``.
+
+    Args:
+        enabled: The host's enable switch, as for :func:`actions_for_profile`.
 
     Returns:
         Sorted, de-duplicated profile names.
     """
     profiles: set[str] = set()
     for adapter in all_adapters():
-        if not is_available(adapter):
+        if not _offered(adapter, enabled):
             continue
         for action in adapter.actions:
             if action.kind != "import" or action.surface != "import-menu":
@@ -686,7 +715,9 @@ class EmptyImportError(ImportSourceError):
     """
 
 
-def fetch_record(profile: str, value: str) -> Any:
+def fetch_record(
+    profile: str, value: str, *, enabled: AdapterSwitch | None = None
+) -> Any:
     """Fetch one public record through ``profile``'s importer.
 
     The one fetch every host runs (web UI, MCP tool, CLI), so an import cannot
@@ -697,19 +728,21 @@ def fetch_record(profile: str, value: str) -> Any:
         profile: Profile to import into (e.g. ``"pride"``, ``"miappe"``).
         value: The single string the importer takes: an accession for the
             archives, a server URL for BrAPI.
+        enabled: The host's enable switch, as for :func:`actions_for_profile`.
 
     Returns:
         The ``MetaseedClient`` the importer built, holding at least one root.
 
     Raises:
-        NoImporterError: If no installed adapter imports into ``profile``.
+        NoImporterError: If no installed and enabled adapter imports into
+            ``profile``.
         EmptyImportError: If the importer returned no entities.
         ModuleNotFoundError: If the adapter's extra is not installed. Left to
             propagate: no host can install a package on the user's behalf.
     """
-    action = import_action_for_profile(profile)
+    action = import_action_for_profile(profile, enabled=enabled)
     if action is None:
-        importable = ", ".join(importable_profiles()) or "none"
+        importable = ", ".join(importable_profiles(enabled=enabled)) or "none"
         raise NoImporterError(
             f"No importer for profile '{profile}'. Importable profiles: {importable}."
         )

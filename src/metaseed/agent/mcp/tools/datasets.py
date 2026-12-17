@@ -248,12 +248,18 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             previous = ui_datasets.get_current_dataset_name(state)
 
             try:
-                info = ui_datasets.import_from_source(state, profile, accession)
+                info = ui_datasets.import_from_source(
+                    state, profile, accession, context.adapter_enabled
+                )
             except adapters.ImportSourceError as exc:
                 return json.dumps(
                     {
                         "error": str(exc),
-                        "available": list(adapters.importable_profiles()),
+                        "available": list(
+                            adapters.importable_profiles(
+                                enabled=context.adapter_enabled
+                            )
+                        ),
                     }
                 )
 

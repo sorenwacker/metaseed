@@ -407,10 +407,12 @@ def render_entity_form(
 
     child_entity_fields = list(helper.child_fields.items())
 
-    from .import_export import export_options_for_profile
+    from .import_export import adapter_switch, export_options_for_profile
 
     export_options = (
-        export_options_for_profile(state.profile) if state is not None else []
+        export_options_for_profile(state.profile, adapter_switch(request))
+        if state is not None
+        else []
     )
 
     response = templates.TemplateResponse(
