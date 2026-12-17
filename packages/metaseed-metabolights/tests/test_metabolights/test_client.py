@@ -118,7 +118,7 @@ def test_a_study_whose_directory_is_not_found_has_no_files() -> None:
 
 @pytest.mark.parametrize(
     "answers",
-    [[503, 503, 503], [httpx.ReadTimeout] * 3, [403]],
+    [[503] * 4, [httpx.ReadTimeout] * 4, [403]],
     ids=["503", "timeout", "403"],
 )
 def test_a_download_server_that_keeps_failing_raises(answers: list) -> None:
