@@ -57,6 +57,7 @@ from metaseed.ui.helpers.table_helpers import (
     get_table_columns,
     infer_entity_type_from_field,
     nested_row,
+    table_context,
 )
 
 # Re-export from validation helpers
@@ -97,6 +98,7 @@ __all__ = [
     "rebuild_nested_items_with_failures",
     "reference_targets",
     "store_children_and_save",
+    "table_context",
     "to_dict",
     "walk_nested_entities",
 ]

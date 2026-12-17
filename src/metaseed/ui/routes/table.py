@@ -16,15 +16,14 @@ from starlette.requests import Request
 from metaseed.engine.linking import holds_exactly_one
 
 from ..helpers import (
-    build_breadcrumb,
     error_response,
-    format_table_rows,
     get_items_store,
     get_parent_id_fields,
     get_table_column_info,
     infer_entity_type_from_field,
     nested_row,
     reference_targets,
+    table_context,
 )
 
 if TYPE_CHECKING:
@@ -95,38 +94,14 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
             )
 
         nested_entity_type = nested_fields[field_name]
-        col_info = get_table_column_info(facade, nested_entity_type)
         _, items = get_items_store(state, entity_type, field_name)
-
-        reference_fields = reference_targets(facade, nested_entity_type)
-        parent_id_fields = get_parent_id_fields(reference_fields, entity_type)
-        display_columns = [c for c in col_info["columns"] if c not in parent_id_fields]
-
-        rows = format_table_rows(items)
 
         return templates.TemplateResponse(
             request,
             "partials/table.html",
-            {
-                "field_name": field_name,
-                "entity_type": nested_entity_type,
-                "columns": display_columns,
-                "column_types": col_info["column_types"],
-                "column_constraints": col_info["column_constraints"],
-                "column_ontologies": col_info["column_ontologies"],
-                "column_allowed": col_info["column_allowed"],
-                "column_suggestions": col_info["column_suggestions"],
-                "required_columns": col_info["required_columns"],
-                "has_nested_children": col_info["has_nested_children"],
-                "reference_fields": reference_fields,
-                "rows": rows,
-                "parent_entity_type": entity_type,
-                "editing_node_id": state.editing_node_id,
-                "breadcrumb": build_breadcrumb(state),
-                "nested_context": state.nested_edit_stack[-1]
-                if state.nested_edit_stack
-                else None,
-            },
+            table_context(
+                state, facade, entity_type, field_name, nested_entity_type, items
+            ),
         )
 
     @app.post(
@@ -334,35 +309,18 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                     item[field] = value
                     updated_count += 1
 
-        col_info = get_table_column_info(facade, nested_entity_type)
-
-        reference_fields = reference_targets(facade, nested_entity_type)
-        parent_id_fields = get_parent_id_fields(reference_fields, parent_entity_type)
-        display_columns = [c for c in col_info["columns"] if c not in parent_id_fields]
-
-        rows = format_table_rows(items)
-
         return templates.TemplateResponse(
             request,
             "partials/table.html",
             {
-                "field_name": field_name,
-                "entity_type": nested_entity_type,
-                "columns": display_columns,
-                "column_types": col_info["column_types"],
-                "column_constraints": col_info["column_constraints"],
-                "column_ontologies": col_info["column_ontologies"],
-                "column_allowed": col_info["column_allowed"],
-                "column_suggestions": col_info["column_suggestions"],
-                "required_columns": col_info["required_columns"],
-                "has_nested_children": col_info["has_nested_children"],
-                "rows": rows,
-                "parent_entity_type": parent_entity_type,
-                "editing_node_id": state.editing_node_id,
-                "breadcrumb": build_breadcrumb(state),
-                "nested_context": state.nested_edit_stack[-1]
-                if state.nested_edit_stack
-                else None,
+                **table_context(
+                    state,
+                    facade,
+                    parent_entity_type,
+                    field_name,
+                    nested_entity_type,
+                    items,
+                ),
                 "notification": {
                     "type": "success",
                     "message": f"Updated {updated_count} rows",
