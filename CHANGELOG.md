@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- **A MetaboLights assay no longer receives another assay's metabolites or data files** (#809). When an assay named no MAF or `a_*` file, or one the study does not hold, the study's only file of that kind stood in, so in a two-assay study with one MAF both assays got its metabolites and the export wrote them into both MAFs. The stand-in now applies only to a study's only assay; one function picks both kinds of file.
 - **A BrAPI unit sent with a numeric `observationUnitDbId` keeps its treatments** (#797). The mapper stored units under the number and looked them up by its text, so every Factor and FactorValue was dropped without notice. Every `DbId` is now read as text once, when the records enter the mapper; a test builds the same records with numeric and text ids and requires the same dataset.
 - **A SEEK push missing an instance vocabulary writes nothing** (#789). The check for a column's `seek_controlled_vocab` reported the missing vocabulary and the push went on to create the placeholder Sample Type, the Investigation and the rest. Every check that can refuse a push now runs in one function before the first write, and the push has one exit before it.
 - **The merge package describes `FieldDiff.values`, `MIN_PROFILES` and `_attribute_changes` as they work** (#787). `values` maps each differing attribute to each profile's value and is typed so; `MIN_PROFILES` is the minimum for a merge and the CLI's `compare`, while `compare()` takes one profile; `_attribute_changes` takes a `FieldDiff`.
