@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- **A BrAPI variable observed in several studies is an ObservedVariable in each** (#801). Observations deduplicated their variable by id alone, so every study after the first that measured it had none, and a variable `/variables` defined for one study was never created for another. Variables from `/variables` and from observations now share one set of (study, variable) pairs.
 - **A BrAPI unit sent with a numeric `observationUnitDbId` keeps its treatments** (#797). The mapper stored units under the number and looked them up by its text, so every Factor and FactorValue was dropped without notice. Every `DbId` is now read as text once, when the records enter the mapper; a test builds the same records with numeric and text ids and requires the same dataset.
 - **A SEEK push missing an instance vocabulary writes nothing** (#789). The check for a column's `seek_controlled_vocab` reported the missing vocabulary and the push went on to create the placeholder Sample Type, the Investigation and the rest. Every check that can refuse a push now runs in one function before the first write, and the push has one exit before it.
 - **The merge package describes `FieldDiff.values`, `MIN_PROFILES` and `_attribute_changes` as they work** (#787). `values` maps each differing attribute to each profile's value and is typed so; `MIN_PROFILES` is the minimum for a merge and the CLI's `compare`, while `compare()` takes one profile; `_attribute_changes` takes a `FieldDiff`.
