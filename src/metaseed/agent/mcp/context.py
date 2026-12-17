@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
+from metaseed.adapters import AdapterSwitch
 from metaseed.agent.mcp.ui_session import (
     AppState,
     DatasetManagerFactory,
@@ -18,6 +19,13 @@ from metaseed.agent.mcp.ui_session import (
 )
 from metaseed.repositories.memory import MemoryEntityRepository
 from metaseed.services.terms import TermRouter, get_term_source
+from metaseed.settings import Settings
+
+
+def _instance_switch() -> AdapterSwitch:
+    """The enable switch of this instance's settings file."""
+    switch: AdapterSwitch = Settings().adapter_enabled
+    return switch
 
 
 @dataclass
@@ -36,12 +44,16 @@ class MCPContext:
         term_source: The term sources the ontology tools ask. Defaults to the
             process's configured ones; a host with sources of its own passes
             its router.
+        adapter_enabled: The adapter enable switch the import tool honours.
+            Defaults to this instance's settings (``metaseed plugin disable``);
+            the web interface passes the switch its Plugins page sets.
     """
 
     state: AppState
     get_entity_service: Callable[[], EntityService]
     dataset_factory: DatasetManagerFactory
     term_source: TermRouter = field(default_factory=get_term_source)
+    adapter_enabled: AdapterSwitch = field(default_factory=_instance_switch)
 
 
 class ContextUnavailableError(RuntimeError):

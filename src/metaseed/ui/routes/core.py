@@ -95,17 +95,18 @@ def get_profile_display_info(factory: ProfileFactory) -> list[dict[str, Any]]:
     return profiles
 
 
-def profile_select_context(base_url: str) -> dict[str, Any]:
+def profile_select_context(request: Request, base_url: str) -> dict[str, Any]:
     """What the new-dataset profile picker renders with, wherever it is shown.
 
     Args:
+        request: The request being answered, for the app's adapter switch.
         base_url: The prefix the app is mounted under, for the picker's links.
     """
-    from .import_export import import_options
+    from .import_export import adapter_switch, import_options
 
     return {
         "profiles": get_profile_display_info(ProfileFactory()),
-        "import_options": import_options(),
+        "import_options": import_options(adapter_switch(request)),
         "base_url": base_url,
     }
 
@@ -337,7 +338,7 @@ def register_core_routes(
             )
         load_warning = None if already_open else _open_dataset(manager, state, name)
 
-        from .import_export import import_options_for_profile
+        from .import_export import adapter_switch, import_options_for_profile
 
         profile_factory = ProfileFactory()
 
@@ -349,7 +350,7 @@ def register_core_routes(
             request,
             "base.html",
             {
-                **dataset_bar_context(state, name, base_url),
+                **dataset_bar_context(request, state, name, base_url),
                 "profiles": profile_factory.list_profiles(),
                 "dataset_load_warning": load_warning,
                 "root_types": state.get_root_entity_types()[:3],
@@ -357,7 +358,9 @@ def register_core_routes(
                 "editing_node_type": (
                     editing_node.entity_type if editing_node else None
                 ),
-                "import_options": import_options_for_profile(state.profile),
+                "import_options": import_options_for_profile(
+                    state.profile, adapter_switch(request)
+                ),
             },
         )
 
@@ -376,7 +379,9 @@ def register_core_routes(
     async def new_dataset(request: Request) -> HTMLResponse:
         """Show the new dataset / profile selection screen."""
         return templates.TemplateResponse(
-            request, "partials/profile_select.html", profile_select_context(base_url)
+            request,
+            "partials/profile_select.html",
+            profile_select_context(request, base_url),
         )
 
     @app.get("/new-dataset/name", response_class=HTMLResponse)
@@ -404,10 +409,13 @@ def register_core_routes(
         return HTMLResponse(content="OK")
 
 
-def dataset_bar_context(state: AppState, name: str, base_url: str) -> dict[str, Any]:
+def dataset_bar_context(
+    request: Request, state: AppState, name: str, base_url: str
+) -> dict[str, Any]:
     """What partials/dataset_toolbar.html draws for the open dataset.
 
     Args:
+        request: The request being answered, for the app's adapter switch.
         state: The application state with the dataset open.
         name: The open dataset's name.
         base_url: Base URL prefix for the application.
@@ -415,14 +423,16 @@ def dataset_bar_context(state: AppState, name: str, base_url: str) -> dict[str, 
     Returns:
         The template context of the toolbar.
     """
-    from .import_export import export_options_for_profile
+    from .import_export import adapter_switch, export_options_for_profile
 
     return {
         "current_dataset": name,
         "current_profile": state.profile,
         "version": state.get_or_create_facade().version,
         "tree_nodes": state.get_tree_data(),
-        "export_options": export_options_for_profile(state.profile),
+        "export_options": export_options_for_profile(
+            state.profile, adapter_switch(request)
+        ),
         "base_url": base_url,
     }
 
@@ -452,5 +462,5 @@ def _register_dataset_bar(
         return templates.TemplateResponse(
             request,
             "partials/dataset_toolbar.html",
-            dataset_bar_context(state, name, base_url),
+            dataset_bar_context(request, state, name, base_url),
         )

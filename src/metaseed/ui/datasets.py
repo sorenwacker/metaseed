@@ -23,6 +23,7 @@ from metaseed.repositories.dataset_repository import (
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from metaseed.adapters import AdapterSwitch
     from metaseed.api.schema import ValidationResult
     from metaseed.services.term_check import TermSource
 
@@ -177,7 +178,9 @@ def import_payload(manager: DatasetManager, payload: dict[str, Any]) -> dict[str
     return asdict(manager.import_data(data))
 
 
-def import_from_source(state: AppState, profile: str, value: str) -> dict[str, Any]:
+def import_from_source(
+    state: AppState, profile: str, value: str, enabled: AdapterSwitch
+) -> dict[str, Any]:
     """Import a public record into ``state`` through the adapter registry.
 
     Fetches through :func:`metaseed.adapters.fetch_record`, the step every
@@ -191,18 +194,21 @@ def import_from_source(state: AppState, profile: str, value: str) -> dict[str, A
         profile: Profile to import into (e.g. ``"pride"``, ``"miappe"``).
         value: The single string the importer takes — an accession for the
             archives, a server URL for BrAPI.
+        enabled: The host's adapter enable switch; a disabled importer is
+            not run.
 
     Returns:
         Dict with the imported ``profile``, ``version``, ``root_count`` and
         ``entity_count``.
 
     Raises:
-        NoImporterError: If no installed adapter imports into ``profile``.
+        NoImporterError: If no installed and enabled adapter imports into
+            ``profile``.
         EmptyImportError: If the importer returned no entities.
         ModuleNotFoundError: If the adapter's extra is not installed. Left to
             propagate: no host can install a package on the user's behalf.
     """
-    client = fetch_record(profile, value)
+    client = fetch_record(profile, value, enabled=enabled)
 
     # Opened as a dataset of its own: what the session held before (its
     # catalogue card, unsaved rows) is not the record's (#693). The name stays,
@@ -262,7 +268,7 @@ def imported_dataset_name(
 
 
 def import_as_new_dataset(
-    manager: DatasetManager, profile: str, value: str
+    manager: DatasetManager, profile: str, value: str, enabled: AdapterSwitch
 ) -> dict[str, Any]:
     """Import one record and save it as a dataset named by the record.
 
@@ -273,6 +279,8 @@ def import_as_new_dataset(
         manager: The manager of the session the record is installed in before saving.
         profile: Profile whose registered importer fetches the record.
         value: The accession or server URL.
+        enabled: The host's adapter enable switch; a disabled importer is
+            not run.
 
     Returns:
         Dict with ``identifier``, ``status`` (``imported``, ``empty``,
@@ -280,12 +288,13 @@ def import_as_new_dataset(
         ``detail`` where the status has one.
 
     Raises:
-        NoImporterError: If no installed adapter imports into ``profile``.
+        NoImporterError: If no installed and enabled adapter imports into
+            ``profile``.
     """
     state = manager.state
     previous = manager.current_dataset
     try:
-        import_from_source(state, profile, value)
+        import_from_source(state, profile, value, enabled)
     except NoImporterError:
         raise
     except EmptyImportError:

@@ -22,6 +22,11 @@ SRC = ROOT / "src" / "metaseed"
 PACKAGES = ROOT / "packages"
 
 
+def _every_adapter(_key: str) -> bool:
+    """An enable switch with every installed adapter on."""
+    return True
+
+
 def _record(accession: str, **_kwargs: object) -> MetaseedClient:
     client = MetaseedClient("pride", "1.0")
     client.create_entity(
@@ -55,7 +60,7 @@ def test_an_import_leaves_nothing_of_the_dataset_before() -> None:
     state = _a_dataset_left_open()
 
     with patch("metaseed.pride.import_accession", _record):
-        import_from_source(state, "pride", "PXD000001")
+        import_from_source(state, "pride", "PXD000001", _every_adapter)
 
     assert (
         state.profile,

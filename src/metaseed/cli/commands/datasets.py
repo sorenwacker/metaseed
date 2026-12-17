@@ -215,10 +215,13 @@ def import_record(
     """
     from metaseed.adapters import ImportSourceError, NoImporterError, fetch_record
     from metaseed.cli.workspace import resolve_profile_version
+    from metaseed.settings import Settings
 
     profile_name, _version = resolve_profile_version(profile, version)
     try:
-        client = fetch_record(profile_name, accession)
+        client = fetch_record(
+            profile_name, accession, enabled=Settings().adapter_enabled
+        )
     except NoImporterError as exc:
         echo_error(str(exc))
         raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
@@ -361,7 +364,14 @@ def export_dataset(
         files = {f"{name}.{fmt}": text}
     else:
         action = find_action(fmt)
-        offered = [a.key for a in actions_for_profile(data.profile, kind="export")]
+        from metaseed.settings import Settings
+
+        offered = [
+            a.key
+            for a in actions_for_profile(
+                data.profile, kind="export", enabled=Settings().adapter_enabled
+            )
+        ]
         if action is None or fmt not in offered:
             echo_error(
                 f"'{fmt}' is not an export this profile offers. "

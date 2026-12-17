@@ -112,11 +112,17 @@ def create_app(
     term_source = term_source or get_term_source()
     app.state.term_source = term_source
 
+    def adapter_enabled(key: str) -> bool:
+        # Looked up per call, not bound once: the settings the Plugins page
+        # writes are whatever app.state.settings holds when the agent asks.
+        return bool(app.state.settings.adapter_enabled(key))
+
     context = MCPContext(
         state=state,
         get_entity_service=get_entity_service,
         dataset_factory=dataset_factory,
         term_source=term_source,
+        adapter_enabled=adapter_enabled,
     )
     # Every route reads the factory from here (resolve_dataset_manager); a
     # ContextVar set in the lifespan is not visible to request handlers.

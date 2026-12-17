@@ -14,22 +14,34 @@ from metaseed.ui.state import AppState
 _DCAT = {"dcat-turtle", "dcat-jsonld"}
 
 
+def _every_adapter(_key: str) -> bool:
+    """An enable switch with every installed adapter on."""
+    return True
+
+
 def test_export_options_are_profile_specific():
     """Each profile is offered its own repository format, plus the DCAT
     catalogue record, which describes a dataset under any profile, once per
     serialization (#480)."""
-    assert {o["key"] for o in export_options_for_profile("ena")} == {"ena", *_DCAT}
-    assert {o["key"] for o in export_options_for_profile("pride")} == {
+    assert {o["key"] for o in export_options_for_profile("ena", _every_adapter)} == {
+        "ena",
+        *_DCAT,
+    }
+    assert {o["key"] for o in export_options_for_profile("pride", _every_adapter)} == {
         "pride",
         *_DCAT,
     }
-    assert {o["key"] for o in export_options_for_profile("metabolights")} == {
+    assert {
+        o["key"] for o in export_options_for_profile("metabolights", _every_adapter)
+    } == {
         "metabolights",
         *_DCAT,
     }
     # A profile with no repository adapter is offered no repository format —
     # only the universal record, never another profile's exporter.
-    assert {o["key"] for o in export_options_for_profile("darwin-core")} == _DCAT
+    assert {
+        o["key"] for o in export_options_for_profile("darwin-core", _every_adapter)
+    } == _DCAT
 
 
 def test_adapter_export_returns_zip_of_files():
