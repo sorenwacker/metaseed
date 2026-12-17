@@ -67,8 +67,8 @@ def build_dataset(
     _add_germplasm(client, germplasm, default_study_id, study_ids)
     unit_nodes = _add_observation_units(client, observation_units)
     _add_treatments(client, observation_units, unit_nodes)
-    defined = _add_variables(client, variables, default_study_id)
-    _add_observed_variables(client, observations, default_study_id, defined)
+    created = _add_variables(client, variables, default_study_id)
+    _add_observed_variables(client, observations, default_study_id, created)
     _add_data_files(client, studies)
 
     return client
@@ -469,29 +469,29 @@ def _add_observed_variables(
     client: MetaseedClient,
     observations: list[dict[str, Any]],
     default_study_id: str | None,
-    defined: set[tuple[str | None, str]],
+    created: set[tuple[str | None, str]],
 ) -> None:
-    """Create one ObservedVariable per distinct variable referenced, unless
-    the server's ``variables`` already defined it for that study.
+    """Create one ObservedVariable per study and variable the observations
+    reference, unless one was already created for that pair.
 
     BrAPI ``observations`` carry measured values, for which MIAPPE 1.2 has no
     dedicated entity; they are reduced to the distinct ObservedVariable
-    definitions they reference.
+    definitions they reference. ``created`` holds the (study, variable id)
+    pairs ``_add_variables`` created and gains the pairs created here, so one
+    key decides for both whether a study has the variable.
     """
-    seen: set[str] = set()
     for obs in observations:
         variable_id = obs.get("observationVariableDbId")
-        if not variable_id or variable_id in seen:
+        study_id = obs.get("studyDbId") or default_study_id
+        if not variable_id or (study_id, variable_id) in created:
             continue
-        seen.add(variable_id)
-        if (obs.get("studyDbId") or default_study_id, variable_id) in defined:
-            continue
+        created.add((study_id, variable_id))
         client.create_entity(
             "ObservedVariable",
             _clean(
                 {
                     "unique_id": variable_id,
-                    "study_id": obs.get("studyDbId") or default_study_id,
+                    "study_id": study_id,
                     "name": obs.get("observationVariableName"),
                     "trait": obs.get("observationVariableName"),
                 }
