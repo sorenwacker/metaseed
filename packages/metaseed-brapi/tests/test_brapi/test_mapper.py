@@ -239,3 +239,79 @@ def test_the_documented_example_reloads_whole() -> None:
     assert all(
         e.get("_parent_unique_id") for e in after if e["_type"] != "Investigation"
     )
+
+
+def _records_with_ids(make_id) -> tuple[list[dict], ...]:
+    """Two studies of one trial, with a unit, its treatment, germplasm listed
+    under both studies, a defined variable and an observation of another, every
+    ``DbId`` written by ``make_id``."""
+    studies = [
+        {"studyDbId": make_id(11), "trialDbId": make_id(1)},
+        {"studyDbId": make_id(12), "trialDbId": make_id(1)},
+    ]
+    units = [
+        {
+            "observationUnitDbId": make_id(42),
+            "studyDbId": make_id(11),
+            "germplasmDbId": make_id(7),
+            "treatments": [{"factor": "water", "modality": "low"}],
+        }
+    ]
+    observations = [
+        {
+            "observationDbId": make_id(500),
+            "observationUnitDbId": make_id(42),
+            "observationVariableDbId": make_id(300),
+            "studyDbId": make_id(11),
+        },
+        {
+            "observationDbId": make_id(501),
+            "observationUnitDbId": make_id(42),
+            "observationVariableDbId": make_id(301),
+            "studyDbId": make_id(11),
+        },
+    ]
+    germplasm = [
+        {"germplasmDbId": make_id(7), "studyDbIds": [make_id(11), make_id(12)]}
+    ]
+    variables = [
+        {
+            "observationVariableDbId": make_id(300),
+            "observationVariableName": "height",
+            "studyDbIds": [make_id(11)],
+        }
+    ]
+    return studies, units, observations, germplasm, variables
+
+
+def _build_with_ids(make_id) -> list[dict]:
+    """The built entities, without the random node ids two builds never share."""
+    studies, units, observations, germplasm, variables = _records_with_ids(make_id)
+    client = build_dataset(studies, units, observations, germplasm, variables=variables)
+    return [
+        {key: value for key, value in entity.items() if key != "_node_id"}
+        for entity in _entities(client)
+    ]
+
+
+def test_a_numeric_unit_id_keeps_its_treatments() -> None:
+    """A server sending ``observationUnitDbId`` as a number lost every Factor
+    and FactorValue: the units were stored under the number and looked up by
+    its text (#797)."""
+    entities = _build_with_ids(int)
+
+    (factor,) = [e for e in entities if e["_type"] == "Factor"]
+    assert factor["study_id"] == "11"
+    (value,) = [e for e in entities if e["_type"] == "FactorValue"]
+    assert value["value"] == "low"
+    assert value["_parent_unique_id"] == "42"
+
+
+def test_numeric_dbids_build_the_same_dataset_as_their_text() -> None:
+    """Every comparison the mapper makes between two records' ids (a unit and
+    its treatments, germplasm and its studies, an observation and the defined
+    variables) must agree whether the server sent ``42`` or ``"42"`` (#797)."""
+    as_text = _build_with_ids(str)
+
+    assert {e["_type"] for e in as_text} >= {"Factor", "FactorValue"}
+    assert _build_with_ids(int) == as_text
