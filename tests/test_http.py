@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import ast
+from pathlib import Path
+
 import httpx
 import pytest
 
@@ -85,3 +88,52 @@ def test_a_retry_in_a_unit_test_does_not_wait():
 
     assert calls["n"] == 3
     assert time.monotonic() - started < 5
+
+
+# The clients that fetch records for an import. SEEK writes as well as reads
+# and has its own request method; it is not an importer client.
+IMPORTER_CLIENTS = sorted(
+    path
+    for path in (Path(__file__).parents[1] / "packages").glob(
+        "metaseed-*/src/metaseed/*/client.py"
+    )
+    if path.parent.name != "seek"
+)
+HTTP_METHODS = {"get", "post", "head", "request", "stream", "send"}
+
+
+def _direct_requests(path: Path) -> list[str]:
+    """``httpx.<method>(...)`` and ``<...client>.<method>(...)`` calls in ``path``."""
+    found = []
+    for node in ast.walk(ast.parse(path.read_text())):
+        if not (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in HTTP_METHODS
+        ):
+            continue
+        owner = node.func.value
+        name = owner.id if isinstance(owner, ast.Name) else ""
+        name = owner.attr if isinstance(owner, ast.Attribute) else name
+        if name == "httpx" or "client" in name.lower():
+            found.append(f"{path.name}:{node.lineno} {name}.{node.func.attr}")
+    return found
+
+
+def test_the_importer_clients_are_found() -> None:
+    assert {p.parent.name for p in IMPORTER_CLIENTS} >= {
+        "brapi",
+        "ena",
+        "metabolights",
+        "pride",
+    }
+
+
+@pytest.mark.parametrize("path", IMPORTER_CLIENTS, ids=lambda p: p.parent.name)
+def test_an_importer_client_requests_only_through_the_retrying_helper(
+    path: Path,
+) -> None:
+    """A request made around ``metaseed._http`` is not retried: the
+    MetaboLights client fetched its ISA-Tab files that way, and one dropped
+    connection discarded every table of the study (#808)."""
+    assert _direct_requests(path) == []

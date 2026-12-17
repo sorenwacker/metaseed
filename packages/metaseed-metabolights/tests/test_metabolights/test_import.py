@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import httpx
+import pytest
 
 from metaseed.metabolights import import_accession
 from metaseed.metabolights.client import MetaboLightsClient
@@ -66,3 +68,34 @@ def test_the_import_makes_every_request_through_the_caller_s_http_client():
     assert {"Investigation", "Study", "Sample", "Assay"} <= {
         e["_type"] for e in client.serialize()["entities"]
     }
+
+
+def _with_download_server(status: int) -> httpx.Client:
+    """The web service answers the document; the download server ``status``."""
+    answer = _handler()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "ftp.ebi.ac.uk":
+            return httpx.Response(status)
+        return answer(request)
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_a_download_server_that_does_not_answer_fails_the_import() -> None:
+    """A 503 from the download server returned a dataset without its ISA-Tab
+    tables and with nothing to say so (#808)."""
+    with pytest.raises(httpx.HTTPStatusError, match="503"):
+        import_accession("MTBLS1", http_client=_with_download_server(503))
+
+
+def test_an_embargoed_study_imports_its_backbone_and_says_so(caplog) -> None:
+    """A 404 on the study's download directory: not public, not an error."""
+    with caplog.at_level(logging.INFO, logger="metaseed.metabolights"):
+        client = import_accession("MTBLS1", http_client=_with_download_server(404))
+
+    assert "Investigation" in {e["_type"] for e in client.serialize()["entities"]}
+    assert any(
+        "MTBLS1" in r.getMessage() and "not public" in r.getMessage()
+        for r in caplog.records
+    )
