@@ -72,8 +72,9 @@ column and are filled when ENA publishes them. Measured against **PRJNA273563**
 (1001 Genomes, 1,135 samples), `Sample` field completeness rises from 16% to 30%
 — `ecotype`, `geographic_location_country`, `tissue_type`, `center_name` and
 `description` all arrive in the same response that carries the run — and the
-import additionally records 11,350 sample attributes, 12,485 run attributes and
-1,135 experiment attributes for the columns the profile declares no field for.
+import additionally records 5,681 sample attributes, 14,755 run attributes and
+1,135 experiment attributes for the columns the profile declares no field for
+(measured 2026-12-17, with the record columns on the runs).
 
 Four file sets are published per run — `fastq`, `submitted`, `sra` and `bam` —
 and each becomes `File` entities, so a run whose data was submitted as BAM or
