@@ -127,7 +127,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 return templates.TemplateResponse(
                     request,
                     "partials/profile_select.html",
-                    profile_select_context(base_url),
+                    profile_select_context(request, base_url),
                 )
         return render_new_form(request, entity_type)
 

@@ -139,8 +139,13 @@ def validate(
     # declare themselves as `validate` actions; running them here makes them
     # reachable from a shell instead of only as library calls.
     from metaseed.adapters import actions_for_profile
+    from metaseed.settings import Settings
 
-    profile_checks = list(actions_for_profile(profile, kind="validate"))
+    profile_checks = list(
+        actions_for_profile(
+            profile, kind="validate", enabled=Settings().adapter_enabled
+        )
+    )
     if profile_checks:
         from metaseed.api.client import MetaseedClient
         from metaseed.api.errors import MetaseedError
