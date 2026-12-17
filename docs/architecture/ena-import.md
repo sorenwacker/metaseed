@@ -57,6 +57,16 @@ the row's own subject — the Run for a run row, the Analysis for an analysis ro
 That subject is the catch-all, so a column ENA adds after this release is carried
 as an attribute rather than dropped.
 
+One exception precedes the `result=sample` list: the record columns. ENA
+publishes `first_public`, `first_created`, `last_updated`, `status`,
+`submission_accession`, `submission_tool`, `tag` and `description` on every
+result, each about the record it is on, so on a run row they describe the run
+and on an analysis row the analysis. They belong to the row's subject: two runs
+of one sample keep their own publication dates and submissions as
+`RunAttribute`s. They were once routed to the Sample by the `result=sample`
+list, written only from the first row of the sample and dropped for every
+further run or analysis of it (#804).
+
 Of the 37 fields the `ena` profile declares on `Sample`, 34 have a `read_run`
 column and are filled when ENA publishes them. Measured against **PRJNA273563**
 (1001 Genomes, 1,135 samples), `Sample` field completeness rises from 16% to 30%
