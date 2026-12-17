@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from metaseed.agent.mcp.server import create_server, set_mcp_state
+from metaseed.agent.mcp.server import create_server, reset_mcp_state, set_mcp_state
 from metaseed.ui.state import AppState
 from tests.test_agent.helpers import get_tool
 
@@ -43,6 +43,13 @@ class Session:
     def stored(self, node_id: str) -> dict[str, Any]:
         entity = self.state.get_or_create_facade().get_entity(node_id)
         return entity.instance.model_dump()
+
+
+@pytest.fixture(autouse=True)
+def _session_is_forgotten():
+    """The bound session points at this test's datasets directory."""
+    yield
+    reset_mcp_state()
 
 
 @pytest.fixture
@@ -84,11 +91,16 @@ def test_an_empty_list_sent_stays_empty(miappe) -> None:
 
 
 def test_a_null_sent_is_not_filled(miappe) -> None:
-    session, study_id = miappe
+    """Placed under no parent, nothing but auto-fill could set ``study_id``."""
+    session, _study_id = miappe
     event = session.create(
         "Event",
-        {"unique_id": "EV-3", "event_type": "watering", "study_id": None},
-        study_id,
+        {
+            "unique_id": "EV-3",
+            "event_type": "watering",
+            "study_id": None,
+            "observation_unit_ids": [],
+        },
     )
     assert "error" not in event, event
     assert session.stored(event["id"]).get("study_id") is None
