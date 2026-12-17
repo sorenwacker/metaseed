@@ -7,6 +7,8 @@ needs at that level, and records the ids the levels below it will need.
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
+from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
 from metaseed.seek.client import SeekApiError
@@ -35,7 +37,7 @@ from metaseed.seek.streams import (
     chain_stream,
     place_profile_stream,
     profile_stream_of,
-    study_stream,
+    reused_chain_stream,
 )
 from metaseed.seek.templates import (
     AmbiguousTemplateError,
@@ -420,40 +422,72 @@ def _assay_chains(ctx: SyncContext, entity_names: list[str]) -> list[list[str]]:
     return chains
 
 
+@dataclass
+class AssayPlan:
+    """How every SEEK Assay one profile Assay record becomes is created.
+
+    Planned once by ``place_assay``, so a member a re-push creates in
+    ``_reuse_assay`` gets the class, type, Extended Metadata and stream the
+    first push gave its siblings (#799).
+
+    Attributes:
+        ctx: The sync's state.
+        node: The profile Assay record's node.
+        title: The record's title, which names its SEEK Assays.
+        study_id: The SEEK Study the Assays belong to.
+        values: The record's values.
+        kind: SEEK's assay class id and assay type URI (``assay_kind``).
+        parent_stream: The profile-declared stream the record is nested in,
+            else None (the Study's stream or a stream of its own).
+    """
+
+    ctx: SyncContext
+    node: Any
+    title: str
+    study_id: str
+    values: Mapping[str, Any]
+    kind: tuple[int, str | None]
+    parent_stream: str | None
+
+    @cached_property
+    def metadata(self) -> tuple[str, dict[str, Any]] | None:
+        """The record's Extended Metadata, read when its first Assay is created.
+
+        Not before: it registers a Registered Data file value as a SEEK
+        DataFile, which a re-push that creates nothing must not do.
+        """
+        return extended_metadata_for(self.ctx, self.node, self.values)
+
+
 def _create_assay(
-    ctx: SyncContext,
+    plan: AssayPlan,
     title: str,
-    study_id: str,
     entity: EntityDefSpec | None,
     entity_name: str,
     level: str,
     input_type_id: str | None,
-    extended_metadata: tuple[str, dict[str, Any]] | None = None,
-    stream_id: str | None = None,
-    assay_kind: tuple[int, str | None] = (ASSAY_CLASS_IDS["EXP"], None),
-    record: Mapping[str, Any] | None = None,
+    stream_id: str,
 ) -> tuple[str, str | None]:
-    """Create one SEEK Assay in a stream (the Study's by default) with its type.
+    """Create one SEEK Assay of ``plan`` in ``stream_id`` with its Sample Type.
 
-    ``assay_kind`` is SEEK's assay class id and assay type URI; an Assay record
-    that names neither is experimental, of SEEK's default type. ``record`` holds
-    the profile Assay's values, whose ``description`` and ``tags`` go on the
-    SEEK Assay itself (#525).
+    ``title`` is this SEEK Assay's: the record's, or the record's with its
+    entity's template when the record becomes several. The record's
+    ``description`` and ``tags`` go on the SEEK Assay itself (#525).
     """
-    record = record or {}
+    ctx = plan.ctx
     sample_type_title = f"{title} - Sample Type"
     template = template_id_for(ctx, level, entity)
     assay_id = ctx.client.create_isa_assay(
         title=title,
-        study_id=study_id,
-        assay_class_id=assay_kind[0],
-        assay_type_uri=assay_kind[1],
-        assay_stream_id=stream_id or study_stream(ctx, study_id),
+        study_id=plan.study_id,
+        assay_class_id=plan.kind[0],
+        assay_type_uri=plan.kind[1],
+        assay_stream_id=stream_id,
         input_sample_type_id=input_type_id,
         sample_type_title=sample_type_title,
         sharing=ctx.sharing,
-        extended_metadata=extended_metadata,
-        description=_record_text(record.get("description")),
+        extended_metadata=plan.metadata,
+        description=_record_text(plan.values.get("description")),
         sample_type_template_id=template,
         sample_type_attributes=sample_type_attributes(
             entity,
@@ -471,7 +505,7 @@ def _create_assay(
         ctx.assay_sample_type[assay_id] = owned
         _register_type(ctx, owned, entity, input_type_id)
     ctx.assay_protocol[assay_id] = title
-    tags = record.get("tags")
+    tags = plan.values.get("tags")
     if tags:
         # SEEK's ISA Assay form takes no tags; the JSON:API sets them.
         ctx.client.set_assay_tags(
@@ -489,29 +523,25 @@ def _record_text(value: Any) -> str | None:
     return str(value)
 
 
-def _reuse_assay(
-    ctx: SyncContext,
-    node: Any,
-    title: str,
-    study_id: str,
-    existing: str,
-    values: Mapping[str, Any],
-) -> None:
+def _reuse_assay(plan: AssayPlan, existing: str) -> None:
     """Record a previously created Assay the way creating it would have.
 
     Everything a material needs to find its Assay and its Sample Type on a
     re-push -- the identifier map, the protocol, the owned type and, for a
     profile Assay that became several SEEK Assays, each entity's -- used to be
     recorded only on creation, so a second push placed no materials (#260).
+    A member the first push never got to (it failed partway) is created now
+    from ``plan``, in the stream its chain was placed in (#799).
     """
+    ctx, title, study_id = plan.ctx, plan.title, plan.study_id
     ctx.result.reused[f"assay:{title}"] = existing
     ctx.assay_protocol[existing] = title
     for key in ("identifier", "unique_id", "name", "title"):
-        marker = values.get(key)
+        marker = plan.values.get(key)
         if marker:
             ctx.assay_id_by_identifier.setdefault(str(marker), existing)
     collection_id = ctx.study_collection_type.get(study_id)
-    entity_names = assay_entities(ctx, node)
+    entity_names = assay_entities(ctx, plan.node)
     if not entity_names:
         owned = ctx.client.assay_sample_type_ids(existing).get(f"{title} - Sample Type")
         if owned is not None:
@@ -524,7 +554,8 @@ def _reuse_assay(
         type_by_entity[chain_entity_name(ctx, 0)] = source_id
     if collection_id is not None:
         type_by_entity[chain_entity_name(ctx, 1)] = collection_id
-    for chain in _assay_chains(ctx, entity_names):
+    for k, chain in enumerate(_assay_chains(ctx, entity_names)):
+        stream_id: str | None = None
         last_type_at: dict[str, str | None] = {"sample_collection": collection_id}
         for name in chain:
             entity = ctx.profile.entities[name]
@@ -540,19 +571,11 @@ def _reuse_assay(
             )
             assay_id = ctx.client.find_assay_id_by_title(assay_title, study_id=study_id)
             if assay_id is None:
-                # A member the first push never got to (it failed partway):
-                # created now, in the stream the reused members hang off.
+                stream_id = stream_id or reused_chain_stream(
+                    ctx, title, study_id, k, chain, plan.parent_stream
+                )
                 assay_id, owned = _create_assay(
-                    ctx,
-                    assay_title,
-                    study_id,
-                    entity,
-                    name,
-                    level,
-                    input_type_id,
-                    None,
-                    stream_id=study_stream(ctx, study_id),
-                    record=values,
+                    plan, assay_title, entity, name, level, input_type_id, stream_id
                 )
             else:
                 owned = ctx.client.assay_sample_type_ids(assay_id).get(
@@ -631,7 +654,15 @@ def place_assay(
     kind = assay_kind(values)
     if kind[0] == ASSAY_CLASS_IDS["STREAM"]:
         return place_profile_stream(ctx, node, title, study_id, values)
-    parent_stream = profile_stream_of(ctx, parent_assay_id)
+    plan = AssayPlan(
+        ctx,
+        node,
+        title,
+        study_id,
+        values,
+        kind,
+        profile_stream_of(ctx, parent_assay_id),
+    )
     existing = ctx.client.find_assay_id_by_title(title, study_id=study_id)
     if existing is None:
         for name in bound_assay_entities(ctx.profile, node)[:1]:
@@ -640,31 +671,25 @@ def place_assay(
                 f"{title} ({template or name})", study_id=study_id
             )
     if existing is not None:
-        _reuse_assay(ctx, node, title, study_id, existing, values)
+        _reuse_assay(plan, existing)
         return existing
 
     collection_id = ctx.study_collection_type.get(study_id)
     entity_names = assay_entities(ctx, node)
-    # The profile Assay's own fields; every SEEK Assay it becomes carries them.
-    metadata = extended_metadata_for(ctx, node, values)
     if not entity_names:
         # A chain of one: SEEK splices it into any line in the same stream
         # whose first assay also takes the sample collection as input.
         stream_id = chain_stream(
-            ctx, title, study_id, 0, [chain_entity_name(ctx, 2)], parent_stream
+            ctx, title, study_id, 0, [chain_entity_name(ctx, 2)], plan.parent_stream
         )
         assay_id, _ = _create_assay(
-            ctx,
+            plan,
             title,
-            study_id,
             chain_entity(ctx, 2),
             chain_entity_name(ctx, 2),
             "assay",
             collection_id,
-            metadata,
-            stream_id=stream_id,
-            assay_kind=kind,
-            record=values,
+            stream_id,
         )
     else:
         # SEEK Sample Type id per entity placed so far, so an entity whose
@@ -676,7 +701,7 @@ def place_assay(
             type_by_entity[chain_entity_name(ctx, 1)] = collection_id
         first_id: str | None = None
         for k, chain in enumerate(_assay_chains(ctx, entity_names)):
-            stream_id = chain_stream(ctx, title, study_id, k, chain, parent_stream)
+            stream_id = chain_stream(ctx, title, study_id, k, chain, plan.parent_stream)
             last_type_at: dict[str, str | None] = {"sample_collection": collection_id}
             for name in chain:
                 entity = ctx.profile.entities[name]
@@ -691,17 +716,7 @@ def place_assay(
                     title if len(entity_names) == 1 else f"{title} ({template or name})"
                 )
                 created_id, owned = _create_assay(
-                    ctx,
-                    assay_title,
-                    study_id,
-                    entity,
-                    name,
-                    level,
-                    input_type_id,
-                    metadata,
-                    stream_id=stream_id,
-                    assay_kind=kind,
-                    record=values,
+                    plan, assay_title, entity, name, level, input_type_id, stream_id
                 )
                 if first_id is None:
                     first_id = created_id
