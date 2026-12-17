@@ -857,6 +857,8 @@ Enable an adapter in this instance.
 
 Disable an adapter in this instance.
 
+Its command group, pages, imports, exports and checks are no longer offered.
+
 | Argument or option | Description |
 |---|---|
 | `KEY` | Adapter key (required) |
