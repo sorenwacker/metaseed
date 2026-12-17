@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import datetime
 import json
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from pydantic import AnyUrl
 
@@ -39,25 +39,6 @@ def write_json_atomic(path: Path, data: Any) -> None:
         tmp_path.unlink(missing_ok=True)
 
 
-def find_parent_ref_field(helper: Any, parent_type: str) -> str | None:
-    """Find field on child entity that references parent type.
-
-    Uses the spec's reference field definitions.
-
-    Args:
-        helper: Entity helper with reference_fields property.
-        parent_type: Parent entity type name.
-
-    Returns:
-        Field name if found, None otherwise.
-    """
-    if hasattr(helper, "reference_fields"):
-        for field_name, (target_type, _target_field) in helper.reference_fields.items():
-            if target_type == parent_type:
-                return cast("str", field_name)
-    return None
-
-
 def get_identifier(
     data: dict[str, Any], helper: EntityHelper | None = None
 ) -> str | None:
@@ -78,24 +59,6 @@ def get_identifier(
         if value:
             return str(value)
     return None
-
-
-def get_identifier_from_instance(
-    instance: Any, helper: EntityHelper | None = None
-) -> str | None:
-    """Get identifier from a Pydantic model instance.
-
-    Args:
-        instance: Pydantic model instance.
-        helper: Optional EntityHelper for spec-based lookup.
-
-    Returns:
-        Identifier string if found, None otherwise.
-    """
-    if not instance or not hasattr(instance, "model_dump"):
-        return None
-    data = instance.model_dump(exclude_none=True)
-    return get_identifier(data, helper)
 
 
 def _label_text(value: Any) -> str | None:
