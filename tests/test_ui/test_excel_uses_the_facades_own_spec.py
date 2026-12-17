@@ -15,10 +15,13 @@ from pathlib import Path
 
 from metaseed.facade import ProfileFacade
 from metaseed.specs.loader import SpecLoader
-from metaseed.ui.services.import_excel import workbook_to_payload
 from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.reader import workbook_to_payload
 
-UI_SOURCES = Path(__file__).parents[2] / "src" / "metaseed" / "ui"
+_SRC = Path(__file__).parents[2] / "src" / "metaseed"
+
+#: The web interface and the workbook package, where the reader now lives (#791).
+SCANNED = (_SRC / "ui", _SRC / "workbook")
 
 #: A by-name lookup of a facade's specification with no ``profile_spec`` before it.
 BY_NAME_ONLY = re.compile(r"(?<!or )SpecLoader\(\)\.load_profile\(")
@@ -78,10 +81,11 @@ def test_a_workbook_of_an_in_memory_spec_imports() -> None:
     assert [entity["unique_id"] for entity in payload["entities"]] == ["INV-1"]
 
 
-def test_no_ui_module_looks_a_spec_up_by_name_alone() -> None:
+def test_no_ui_or_workbook_module_looks_a_spec_up_by_name_alone() -> None:
     offenders = [
-        f"{path.relative_to(UI_SOURCES)}:{number}"
-        for path in sorted(UI_SOURCES.rglob("*.py"))
+        f"{path.relative_to(_SRC)}:{number}"
+        for root in SCANNED
+        for path in sorted(root.rglob("*.py"))
         for number, line in enumerate(path.read_text().splitlines(), start=1)
         if BY_NAME_ONLY.search(line)
     ]

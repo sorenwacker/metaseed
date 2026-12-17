@@ -12,8 +12,8 @@ from metaseed import MetaseedClient
 from metaseed.ui.dataset_manager import DatasetManagerFactory
 from metaseed.ui.datasets import import_payload
 from metaseed.ui.services.export import export_to_bytes
-from metaseed.ui.services.import_excel import workbook_to_payload
 from metaseed.ui.state import AppState
+from metaseed.workbook.reader import workbook_to_payload
 
 
 def _exported_state() -> bytes:

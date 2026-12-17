@@ -19,8 +19,8 @@ from typing import Any
 import pytest
 from openpyxl import Workbook
 
-from metaseed.ui.services.import_excel import workbook_to_payload
 from metaseed.ui.state import AppState
+from metaseed.workbook.reader import workbook_to_payload
 
 HEADER = ["unique_id", "title", "description"]
 

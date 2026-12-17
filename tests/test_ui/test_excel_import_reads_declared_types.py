@@ -12,8 +12,8 @@ from io import BytesIO
 
 from openpyxl import Workbook
 
-from metaseed.ui.services.import_excel import workbook_to_payload
 from metaseed.ui.state import AppState
+from metaseed.workbook.reader import workbook_to_payload
 
 
 def _workbook(sheets: dict[str, list[list[str]]]) -> bytes:
