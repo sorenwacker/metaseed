@@ -117,6 +117,8 @@ if not result.valid:
         print(f"Warning: {issue.field}: {issue.message}")
 ```
 
+A permissive write keeps every value, converted where its field accepts it. A value in a `date`, `datetime`, `integer`, `float` or `boolean` field that the field accepts is stored as that type, as a validated write stores it: `"2024-01-02"` in a date field is a `date`, `"3"` in an integer field is `3`. A value the field does not accept, such as `"soon"` in a date field, is stored as typed, and validation reports it (#851).
+
 This is useful for web forms where:
 - Users create entities with minimal data
 - Fields are filled in over multiple sessions
