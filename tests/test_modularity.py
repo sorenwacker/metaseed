@@ -32,11 +32,6 @@ SRC_ROOT = Path(__file__).resolve().parent.parent / "src" / "metaseed"
 #: the gate. Keep this list short: every entry is a place the dependency
 #: direction is inverted on purpose.
 ALLOWED_UI_IMPORTERS = {
-    # The MCP host edits the same local editing session as the web UI -- a tool
-    # call and a browser click must land in the same dataset. The dependency is
-    # real, so it is declared here in one module instead of hidden inside ~25
-    # function bodies across agent/mcp/.
-    "agent/mcp/ui_session.py": "the MCP host's declared seam onto the UI session",
     # `metaseed ui` launches the web app; that is what the command is for. The
     # import stays inside the command body so the other CLI commands (and
     # `metaseed --help`) do not load FastAPI.
@@ -60,6 +55,13 @@ HEADLESS_MODULES = [
     "metaseed.workbook.reader",
     "metaseed.examples",
     "metaseed.extraction",
+    # The editing session the web interface, the MCP server and the hub share
+    # (ADR 009, #795).
+    "metaseed.session.state",
+    "metaseed.session.spec_builder",
+    "metaseed.session.datasets",
+    "metaseed.session.dataset_manager",
+    "metaseed.session.entities",
 ]
 
 _WEB_MODULES = ("fastapi", "starlette", "metaseed.ui", "metaseed.ui.app")
