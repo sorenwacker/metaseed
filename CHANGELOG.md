@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **`metaseed.ui_assets` names the web interface's packaged template and static directories** (#849). `STATIC_DIR` and `TEMPLATES_DIR` are declared integration surface: the web interface mounts them, and a host that serves metaseed's pages and scripts beside its own reads them without importing the web package (`tests/test_modularity.py` holds that). `ui/app.py` and `metaseed.ui.get_templates_dir()` each built these paths themselves; the app now reads the module, and `get_templates_dir`, which nothing called, is removed. The hub's import of `metaseed.ui` stays pending until it reads the module (hub #413).
+
 ### Fixed
 
 - **A permissive write stores a valid value as its field's type** (#851). `skip_validation=True`, which every import and form save uses, built the instance with `model_construct` and kept every value as given: a valid date stayed the text `"2024-01-02"`, `"3"` in an integer field stayed text, and every dump warned that a `date` was a `str` (the PRIDE import printed this for each project). `EntityHelper.create` now converts a value in a date, datetime, integer, float or boolean field through the model's own field type when the field accepts it, and keeps the value as typed otherwise, for validation to report. For all 18 shipped examples the serialized data and the validation findings are unchanged; the suite's warnings fell from 332 to 137.
