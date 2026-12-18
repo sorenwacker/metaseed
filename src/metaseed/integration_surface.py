@@ -148,6 +148,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "parse_profile_version",
         "version_sort_key",
     ),
+    "metaseed.ui_assets": ("STATIC_DIR", "TEMPLATES_DIR"),
     "metaseed.validators.base": ("ValidationError",),
     "metaseed.validators.cv": ("validate_cv_terms",),
     "metaseed.workbook.export": ("build_workbook_from_facade",),
@@ -157,7 +158,8 @@ DECLARED: dict[str, tuple[str, ...]] = {
 PENDING: dict[str, tuple[tuple[str, ...], str]] = {
     "metaseed.ui": (
         (),
-        "the hub's boundary module reads the packaged templates and static "
-        "files it mounts beside its own pages (metaseed #849)",
+        "the hub's boundary module derives the packaged template and static "
+        "directories from the package's file; it reads metaseed.ui_assets "
+        "instead once it takes this release (hub #413)",
     ),
 }

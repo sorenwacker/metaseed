@@ -1,7 +1,6 @@
 """HTMX web interface for Metaseed."""
 
 import importlib
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from metaseed.ui.spec_filesystem import (
@@ -35,24 +34,11 @@ def __getattr__(name: str) -> object:
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def get_templates_dir() -> Path:
-    """Get the path to metaseed's UI templates directory.
-
-    This allows external apps to include metaseed's templates
-    in their Jinja2 environment.
-
-    Returns:
-        Path to the templates directory.
-    """
-    return Path(__file__).parent / "templates"
-
-
 __all__ = [
     "FilesystemSpecPersistence",
     "FilesystemSpecProvider",
     "SpecPersistence",
     "SpecProvider",
     "create_app",
-    "get_templates_dir",
     "run_ui",
 ]

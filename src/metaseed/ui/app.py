@@ -11,7 +11,6 @@ import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -25,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from metaseed.session.state import AppState
+from metaseed.ui_assets import STATIC_DIR, TEMPLATES_DIR
 
 from .routes import (
     register_api_routes,
@@ -43,10 +43,6 @@ from .routes import (
 )
 
 logger = logging.getLogger(__name__)
-
-UI_DIR = Path(__file__).parent
-TEMPLATES_DIR = UI_DIR / "templates"
-STATIC_DIR = UI_DIR / "static"
 
 
 def create_app(
