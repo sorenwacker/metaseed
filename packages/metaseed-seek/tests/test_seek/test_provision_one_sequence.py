@@ -104,3 +104,36 @@ def test_a_plan_without_a_term_source_is_built_only_for_the_preview() -> None:
     assert [c for c in callers if not c.startswith("preview.")] == [
         "provision.provision_profile"
     ]
+
+
+class _Instance:
+    """A SEEK instance whose first project is 7."""
+
+    def default_project_id(self) -> str:
+        return "7"
+
+
+@pytest.mark.parametrize(
+    ("requested", "configured", "expected"),
+    [
+        ("3", "5", "3"),
+        (None, "5", "5"),
+        ("", "5", "5"),
+        (None, None, "7"),
+        ("", "", "7"),
+    ],
+)
+def test_the_target_project_is_the_given_then_the_saved_then_the_first(
+    requested: str | None, configured: str | None, expected: str
+) -> None:
+    from metaseed.seek import target_project_id
+
+    assert (
+        target_project_id(_Instance(), requested=requested, configured=configured)
+        == expected
+    )
+
+
+def test_only_the_shared_function_falls_back_to_the_first_project() -> None:
+    # The CLI and the page each wrote the rule out, twice apiece (#805).
+    assert _callers("default_project_id") == ["client.target_project_id"]
