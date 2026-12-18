@@ -140,6 +140,10 @@ End-to-end tests with a visible Chrome browser for demonstrating and verifying U
 - Chrome browser installed
 - ChromeDriver (managed by selenium)
 
+#### Waiting for elements
+
+Wait for an element to be shown (`visibility_of_element_located`, `element_to_be_clickable`, `wait_visible` in `tests/test_ui/browser_page.py`) before clicking or typing into it. An element can be in the DOM before the page shows it, and a test that acts on it after a presence wait passes on an idle machine and fails under `-n 8` with "element not interactable" (#826). A presence wait is kept only where nothing acts on the element as a person would, such as a click through JavaScript or a page-loaded marker; `tests/test_ui/test_browser_tests_wait_for_what_they_touch.py` lists each one with its reason and fails on any other. In an inline table cell, type over the text the click selected instead of calling `clear()`: `clear()` blurs the input, and the page closes the cell editor 100 ms after a blur.
+
 #### Running Selenium Tests
 
 ```bash
