@@ -725,6 +725,26 @@ class SpecBuilder:
     # ------------------------------------------------------------------
     # Output
     # ------------------------------------------------------------------
+    def summary(self: Self) -> dict[str, Any]:
+        """Summarise the draft for an authoring client.
+
+        Returns:
+            The name, version, display name and root entity, each entity's
+            field names, and the validation rule names.
+        """
+        spec = self.spec
+        return {
+            "name": spec.name,
+            "version": spec.version,
+            "display_name": spec.display_name,
+            "root_entity": spec.root_entity,
+            "entities": {
+                entity_name: [f.name for f in entity.fields]
+                for entity_name, entity in spec.entities.items()
+            },
+            "validation_rules": [r.name for r in spec.validation_rules],
+        }
+
     def to_yaml(self: Self) -> str:
         """Serialize the spec to a YAML document.
 

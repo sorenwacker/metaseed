@@ -19,6 +19,8 @@ from __future__ import annotations
 
 DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.adapters": ("Action", "Plugin"),
+    "metaseed.agent.mcp.caller": ("current_request",),
+    "metaseed.agent.mcp.server": ("SPEC_BUILDING_INSTRUCTIONS",),
     "metaseed.api.client": ("MetaseedClient",),
     "metaseed.availability": ("service_did_not_answer",),
     "metaseed.connection": ("PROBE_TIMEOUT", "ConnectionCheck"),
@@ -134,17 +136,10 @@ DECLARED: dict[str, tuple[str, ...]] = {
 }
 
 PENDING: dict[str, tuple[tuple[str, ...], str]] = {
-    "metaseed.agent.mcp.caller": (
-        ("current_request",),
-        "the hub's MCP server reads the caller from metaseed's MCP application (#793)",
-    ),
-    "metaseed.agent.mcp.server": (
-        ("SPEC_BUILDING_INSTRUCTIONS",),
-        "the hub's MCP server reuses metaseed's server instructions (#793)",
-    ),
     "metaseed.agent.mcp.tools.spec_builder": (
         ("_status",),
-        "the hub summarises a draft with a private MCP helper (#793)",
+        "an alias of SpecBuilder.summary() the hub imports by its old private "
+        "name (hub #404)",
     ),
     "metaseed.cli.options": (
         ("ProfileOption", "VersionOption"),
