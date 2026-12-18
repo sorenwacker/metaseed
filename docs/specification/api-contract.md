@@ -93,6 +93,8 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | Module | Names |
 |--------|-------|
 | `metaseed.adapters` | `Action`, `Plugin` |
+| `metaseed.agent.mcp.caller` | `current_request` |
+| `metaseed.agent.mcp.server` | `SPEC_BUILDING_INSTRUCTIONS` |
 | `metaseed.api.client` | `MetaseedClient` |
 | `metaseed.availability` | `service_did_not_answer` |
 | `metaseed.connection` | `PROBE_TIMEOUT`, `ConnectionCheck` |
@@ -131,13 +133,13 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.validators.base` | `ValidationError` |
 | `metaseed.validators.cv` | `validate_cv_terms` |
 
+`metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification.
+
 Some imports exist today without being meant to stay. They are listed in `metaseed.integration_surface.PENDING` with the issue that removes the need, and nothing is added to that list:
 
 | Module | Names | Why it is imported, and the issue that ends it |
 |--------|-------|------------------------------------------------|
-| `metaseed.agent.mcp.caller` | `current_request` | the hub's MCP server reads the caller from metaseed's MCP application (#793) |
-| `metaseed.agent.mcp.server` | `SPEC_BUILDING_INSTRUCTIONS` | the hub's MCP server reuses metaseed's server instructions (#793) |
-| `metaseed.agent.mcp.tools.spec_builder` | `_status` | the hub summarises a draft with a private MCP helper (#793) |
+| `metaseed.agent.mcp.tools.spec_builder` | `_status` | an alias of `SpecBuilder.summary()` the hub imports by its old private name (hub #404) |
 | `metaseed.cli.options` | `ProfileOption`, `VersionOption` | a plugin's CLI commands use the core CLI's helpers (#794) |
 | `metaseed.cli.output` | `ExitCode`, `echo_error`, `echo_success` | a plugin's CLI commands use the core CLI's helpers (#794) |
 | `metaseed.cli.workspace` | `emit`, `load_profile_spec`, `open_dataset` | a plugin's CLI commands use the core CLI's helpers (#794) |
