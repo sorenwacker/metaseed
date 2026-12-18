@@ -20,7 +20,7 @@ None of them imports a web framework, the MCP SDK or an application package. The
 
 `metaseed.agent.mcp.ui_session`, the seam ADR 004 declared for the MCP server's dependency on the web interface, is removed: the MCP server imports the session from the core, and no module outside `metaseed.ui` imports `metaseed.ui` except the `ui` command, which starts the web interface.
 
-`metaseed.ui.state` stays as a re-export of `AppState` and `TreeNode` until metaseed-hub imports them from `metaseed.session.state` (hub #405); it is listed as pending in `metaseed.integration_surface.PENDING`.
+`metaseed.ui.state` stayed as a re-export of `AppState` and `TreeNode` until metaseed-hub imported them from `metaseed.session.state` (hub #405); it was removed in 0.83.0.
 
 ## Context
 
