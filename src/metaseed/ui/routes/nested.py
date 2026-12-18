@@ -41,28 +41,39 @@ if TYPE_CHECKING:
 def _save_through_the_open_record(
     state: AppState, facade: ProfileFacade, request: Request
 ) -> str | None:
-    """Fold the nested edits into the open record's rows, then store and write.
+    """Store the open record's rows and the rows of the open nested forms, then write.
 
     A row being edited at depth k lives in the rows of the form at depth k-1,
-    and only the open record's rows (``current_nested_items``) are stored as
-    records, so each level's edits are copied down into the row it belongs to
-    first.
+    so each level's rows are copied down into the row they belong to, down to
+    the row the first nested form edits. That row is one of the open record's
+    rows (``current_nested_items``) and is stored as a record; its form's rows
+    are then stored under that record (`store_rows_under`), not folded into the
+    row's data, where a new row's blank cells made the model refuse it (#844).
 
     Returns:
-        The reason the dataset was not written, or None when it was.
+        Why a row was not stored or the dataset was not written, or None when
+        every row is stored and the dataset written.
     """
     if not state.editing_node_id or state.editing_node_id not in state.nodes_by_id:
         return "no record is open"
     stack = state.nested_edit_stack
-    for depth in range(len(stack) - 1, -1, -1):
+    for depth in range(len(stack) - 1, 0, -1):
         row = nested_row(state, depth)
         if row is not None:
             for nested_field, nested_values in stack[depth].nested_items.items():
                 if nested_values:
                     row[nested_field] = nested_values
-    _, save_error = store_children_and_save(
-        resolve_dataset_manager(request.app, state), facade, state.editing_node_id
+    open_row = nested_row(state, 0) if stack else None
+    stored, save_error = store_children_and_save(
+        resolve_dataset_manager(request.app, state),
+        facade,
+        state.editing_node_id,
+        form_rows=None if open_row is None else (open_row, stack[0].nested_items),
     )
+    # A refused row is kept in its table, not stored: the save is not "Saved"
+    # however the write went (#844).
+    if stored.has_errors():
+        return "; ".join(stored.errors)
     return save_error
 
 
@@ -124,10 +135,12 @@ def _open_form(
     return context
 
 
-def _apply_form(
-    item: dict[str, Any], form_data: Any, nested_helper: Any, state: AppState
-) -> None:
-    """Write a submitted row form, and the rows nested in it, into ``item``."""
+def _apply_form(item: dict[str, Any], form_data: Any, nested_helper: Any) -> None:
+    """Write a submitted row form's values into ``item``.
+
+    The form's own rows are not copied here: saving stores them
+    (`_save_through_the_open_record`).
+    """
     for key, value in form_data.items():
         if key.startswith("_") or not isinstance(value, str):
             continue
@@ -142,9 +155,6 @@ def _apply_form(
             # editors (which write the raw value); otherwise a nested field
             # could never be emptied once set.
             item[key] = ""
-    if state.nested_edit_stack:
-        nested = state.nested_edit_stack[-1].nested_items
-        item.update({name: rows for name, rows in nested.items() if rows})
 
 
 def _row_form(
@@ -299,7 +309,7 @@ def register_nested_routes(
 
         item = items[idx]
         if isinstance(item, dict):
-            _apply_form(item, form_data, nested_helper, state)
+            _apply_form(item, form_data, nested_helper)
 
         # Saving the row's form writes the dataset, as the open record's Save
         # does; answering "Saved" for a change held only in the session lost
