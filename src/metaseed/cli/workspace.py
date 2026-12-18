@@ -117,6 +117,34 @@ def load_data(name: str) -> DatasetData:
         raise typer.Exit(ExitCode.INPUT_ERROR) from None
 
 
+def client_for(profile: str, version: str, holder: str) -> MetaseedClient:
+    """A client for the profile a dataset names, or exit saying it cannot load.
+
+    The one place a command turns a profile that is missing or unreadable into
+    a message and exit code 3; ``check`` on a stored file ended in a traceback
+    instead (#835).
+
+    Args:
+        profile: The profile's name.
+        version: The profile's version.
+        holder: What names the profile, for the message (``Dataset 'x'``).
+
+    Raises:
+        typer.Exit: When the profile cannot be loaded.
+    """
+    from metaseed.api.client import MetaseedClient
+    from metaseed.api.errors import InvalidSpecError, ProfileNotFoundError
+
+    try:
+        return MetaseedClient(profile, version)
+    except (ProfileNotFoundError, InvalidSpecError) as exc:
+        echo_error(
+            f"{holder} names profile {profile} {version}, which could not be "
+            f"loaded: {exc}"
+        )
+        raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
+
+
 def open_dataset(name: str) -> tuple[MetaseedClient, DatasetData]:
     """A saved dataset as a loaded client, with the record it came from.
 
@@ -129,17 +157,8 @@ def open_dataset(name: str) -> tuple[MetaseedClient, DatasetData]:
     Raises:
         typer.Exit: When the dataset or its profile cannot be loaded.
     """
-    from metaseed.api.client import MetaseedClient
-
     data = load_data(name)
-    try:
-        client = MetaseedClient(data.profile, data.version)
-    except Exception as exc:
-        echo_error(
-            f"Dataset '{name}' names profile {data.profile} {data.version}, which "
-            f"could not be loaded: {exc}"
-        )
-        raise typer.Exit(ExitCode.CONFIG_ERROR) from exc
+    client = client_for(data.profile, data.version, f"Dataset '{name}'")
     if data.entities:
         # A node the profile cannot place is dropped by the load. Saving
         # serializes what loaded, so going on would write the truncation back
