@@ -47,11 +47,17 @@ def instance_data(instance: Any) -> dict[str, Any]:
     return {}
 
 
-def data_with_children(node: Any, graph: Any) -> dict[str, Any]:
+def data_with_children(
+    node: Any, graph: Any, *, nested: bool = False
+) -> dict[str, Any]:
     """A node's data with its child nodes in the fields that hold them.
 
-    One level deep: each child's own content is validated when the traversal
-    reaches it, so only the parent's lists need filling here.
+    One level deep by default: each child's own content is validated when the
+    traversal reaches it, so only the parent's lists need filling here. With
+    ``nested`` the whole subtree is embedded and every record carries
+    ``_node_id``, for the dataset-level passes that need to say which node an
+    error belongs to; they once read a second copy of this embedding without
+    its list branch, which kept only the last child of a ``null`` list (#834).
 
     Args:
         node: The entity node.
@@ -65,6 +71,8 @@ def data_with_children(node: Any, graph: Any) -> dict[str, Any]:
     # Stored values the profile does not define are part of the record, so
     # validation sees them and reports them.
     data = {**getattr(node, "undeclared", {}), **instance_data(node.instance)}
+    if nested:
+        data["_node_id"] = node.id
     if not node.children:
         return data
     helper = graph.get_helper(node.entity_type)
@@ -74,7 +82,11 @@ def data_with_children(node: Any, graph: Any) -> dict[str, Any]:
         target = field_holding(child, helper)
         if target is None:
             continue
-        child_data = instance_data(child.instance)
+        child_data = (
+            data_with_children(child, graph, nested=True)
+            if nested
+            else instance_data(child.instance)
+        )
         existing = data.get(target)
         if isinstance(existing, list):
             existing.append(child_data)

@@ -27,7 +27,6 @@ class InstanceDataMixin:
         Returns:
             Data dictionary, or empty dict if instance is None/invalid.
         """
-        if instance and hasattr(instance, "model_dump"):
-            result: dict[str, Any] = instance.model_dump(mode="json", exclude_none=True)
-            return result
-        return {}
+        from metaseed.engine.children import instance_data
+
+        return instance_data(instance)
