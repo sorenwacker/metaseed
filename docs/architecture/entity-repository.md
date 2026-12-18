@@ -40,7 +40,7 @@ graph TB
 | **EntityRepository** | `metaseed.repositories.base` | Abstract interface for entity storage |
 | **EntityData** | `metaseed.repositories.base` | Transfer object with hierarchy info |
 | **MemoryEntityRepository** | `metaseed.repositories.memory` | Wraps in-memory AppState as a repository |
-| **EntityService** | `metaseed.ui.services.entities` | Business logic layer |
+| **EntityService** | `metaseed.session.entities` | Business logic layer |
 
 ## EntityRepository Interface
 
@@ -83,9 +83,9 @@ class EntityData:
 The UI uses `MemoryEntityRepository` to wrap the in-memory `AppState`:
 
 ```python
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 from metaseed.repositories import MemoryEntityRepository
-from metaseed.ui.services.entities import EntityService
+from metaseed.session.entities import EntityService
 
 state = AppState(profile="miappe")
 repo = MemoryEntityRepository(state)
@@ -135,9 +135,9 @@ All entity operations are methods on `EntityService`; there are no module-level
 functions. Construct a service with a repository and call its methods:
 
 ```python
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 from metaseed.repositories import MemoryEntityRepository
-from metaseed.ui.services.entities import EntityService
+from metaseed.session.entities import EntityService
 
 service = EntityService(MemoryEntityRepository(AppState(profile="miappe")))
 

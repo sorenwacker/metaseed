@@ -116,7 +116,7 @@ Fast, headless tests using FastAPI's TestClient to verify route behavior and HTM
 ```python
 from fastapi.testclient import TestClient
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 
 def test_create_entity(client):
     response = client.post(

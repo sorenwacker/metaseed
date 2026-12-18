@@ -45,8 +45,8 @@ graph TB
 | **DatasetInfo** | `metaseed.repositories.dataset_repository` | Summary info for listing |
 | **DatasetData** | `metaseed.repositories.dataset_repository` | Full dataset contents |
 | **FilesystemDatasetRepository** | `metaseed.repositories.filesystem_dataset` | JSON file-based storage |
-| **DatasetManager** | `metaseed.ui.dataset_manager` | Business logic + state integration |
-| **DatasetManagerFactory** | `metaseed.ui.dataset_manager` | Creates managers bound to an `AppState` |
+| **DatasetManager** | `metaseed.session.dataset_manager` | Business logic + state integration |
+| **DatasetManagerFactory** | `metaseed.session.dataset_manager` | Creates managers bound to an `AppState` |
 
 ## DatasetRepository Interface
 
@@ -119,8 +119,8 @@ manager bound to an `AppState` (the default factory uses
 `FilesystemDatasetRepository`):
 
 ```python
-from metaseed.ui.dataset_manager import DatasetManagerFactory
-from metaseed.ui.state import AppState
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.state import AppState
 
 state = AppState(profile="miappe")
 manager = DatasetManagerFactory().get_manager(state)
@@ -141,7 +141,7 @@ manager.delete_dataset("old-experiment")
 Inside a request handler, use `resolve_dataset_manager(app, state)`: it returns the manager from the factory the app was composed with (`create_app(dataset_factory=...)`), so every route, the MCP tools the app serves and the auto-save after an edit write to one repository:
 
 ```python
-from metaseed.ui.dataset_manager import resolve_dataset_manager
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
 manager = resolve_dataset_manager(app, state)
 info = manager.save_dataset("my-experiment")
@@ -159,7 +159,7 @@ same rules (#479).
 
 ```python
 from metaseed.repositories import DatasetRepository, DatasetInfo, DatasetData
-from metaseed.ui.dataset_manager import DatasetManagerFactory
+from metaseed.session.dataset_manager import DatasetManagerFactory
 
 
 class SqlDatasetRepository(DatasetRepository):
@@ -192,7 +192,7 @@ factory = DatasetManagerFactory(sync_repo=SqlDatasetRepository(session))
 manager = factory.get_manager(state)
 ```
 
-Pass the factory to `create_app(dataset_factory=factory)`; the app hands it to its routes and to the MCP context it serves, and `resolve_dataset_manager(app, state)` returns managers using this backend for every request.
+Pass the factory to `create_app(dataset_factory=factory)`; the app hands it to its routes and to the MCP context it serves, and gives it the websocket broadcast as its `notifier` when it has none, so the open pages hear every auto-save (the manager is core and does not import the web interface, ADR 009); and `resolve_dataset_manager(app, state)` returns managers using this backend for every request.
 
 Nothing finds the factory by itself. Every function that saves, loads or lists takes the manager (or the factory) from its caller, and whoever composes the session (`create_app`, `MCPContext`, a test) is the one place that chooses it. The web interface once kept a factory in a context variable that its helpers read when no factory was bound, and created a default one otherwise; a request never saw the binding, so a host that passed its own factory to `create_app` had loaded examples, imports and the dataset list go to the default directory, while edits went to its repository (#695). A gate fails when a module under `src/metaseed` or a plugin declares a `ContextVar` outside the listed ones.
 
@@ -222,10 +222,12 @@ Managers are created through `DatasetManagerFactory` and resolved per request
 with `resolve_dataset_manager`:
 
 ```python
-from metaseed.ui.dataset_manager import (
+from metaseed.session.dataset_manager import (
     DatasetManager,          # Business logic + state integration
     DatasetManagerFactory,   # Creates managers bound to an AppState
-    resolve_dataset_manager, # Resolves the manager for a request
+)
+from metaseed.ui.dataset_access import (
+    resolve_dataset_manager, # Resolves the manager for a web request
 )
 ```
 
@@ -237,7 +239,7 @@ from metaseed.ui.dataset_manager import (
 
 The factory keeps one manager per `AppState` for as long as the state lives. `DatasetManager.auto_save()` returns `None` on success and the failure reason otherwise; the edit stays in the session, and the UI and MCP tools report that it was not saved.
 
-The import steps in `metaseed.ui.datasets` (`import_payload`, `import_file_into_dataset`, `import_file_as_new_dataset`, `import_as_new_dataset`) take the manager as their first argument; the manager carries the session it is bound to.
+The import steps in `metaseed.session.datasets` (`import_payload`, `import_file_into_dataset`, `import_file_as_new_dataset`, `import_as_new_dataset`) take the manager as their first argument; the manager carries the session it is bound to.
 
 ## File Format
 

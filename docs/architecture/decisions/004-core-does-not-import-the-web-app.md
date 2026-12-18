@@ -1,7 +1,7 @@
 # ADR 004: Core Packages Do Not Import the Web App
 
 **Date:** 2026-08-02
-**Status:** Accepted
+**Status:** Accepted; amended by [ADR 009](009-the-editing-session-is-a-core-layer.md) (the session layer moved to the core)
 **Context:** Issue #71 (part of #61, Modularity)
 
 ## Decision
