@@ -97,6 +97,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.agent.mcp.server` | `SPEC_BUILDING_INSTRUCTIONS` |
 | `metaseed.api.client` | `MetaseedClient` |
 | `metaseed.availability` | `service_did_not_answer` |
+| `metaseed.cli.plugin_host` | `ExitCode`, `ProfileOption`, `VersionOption`, `echo_error`, `echo_success`, `emit`, `load_profile_spec`, `open_dataset` |
 | `metaseed.connection` | `PROBE_TIMEOUT`, `ConnectionCheck` |
 | `metaseed.dcat` | `DcatAgent`, `DcatCatalog`, `DcatCatalogPage`, `DcatContactPoint`, `DcatDataset`, `PublicationContext`, `build_published_dataset`, `spdx_license_uri` |
 | `metaseed.dcat.export` | `build_card` |
@@ -140,11 +141,7 @@ Some imports exist today without being meant to stay. They are listed in `metase
 | Module | Names | Why it is imported, and the issue that ends it |
 |--------|-------|------------------------------------------------|
 | `metaseed.agent.mcp.tools.spec_builder` | `_status` | an alias of `SpecBuilder.summary()` the hub imports by its old private name (hub #404) |
-| `metaseed.cli.options` | `ProfileOption`, `VersionOption` | a plugin's CLI commands use the core CLI's helpers (#794) |
-| `metaseed.cli.output` | `ExitCode`, `echo_error`, `echo_success` | a plugin's CLI commands use the core CLI's helpers (#794) |
-| `metaseed.cli.workspace` | `emit`, `load_profile_spec`, `open_dataset` | a plugin's CLI commands use the core CLI's helpers (#794) |
 | `metaseed.ui` | (the package) | the hub's boundary module imports the web package (#795) |
-| `metaseed.ui.datasets` | `get_current_dataset_name` | the SEEK page reads the session's open dataset (#795) |
 | `metaseed.ui.routes.explore` | `documentation_download` | the hub serves a web route function; documentation_file is the core's (hub #402) |
 | `metaseed.ui.services.export` | `build_workbook_from_facade` | re-export for the hub's old path (hub #402) |
 | `metaseed.ui.services.heading_note` | `heading_note` | re-export for the hub's old path (hub #402) |

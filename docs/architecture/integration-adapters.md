@@ -82,11 +82,11 @@ beside the built-in ones.
 
 An adapter can also reach into the core's own surfaces, each through a lazy reference on its `AdapterInfo`, used only while the adapter's distribution is installed:
 
-- `commands_ref` (`"module:attribute"`): a Typer app registered as the command group `metaseed <key>`. The core adds the group when the command line first looks up a command, not when `metaseed.cli` is imported, so the plugin's command module may import the core's CLI helpers (`metaseed.cli.output`, `metaseed.cli.workspace`) and be imported before the core command line.
-- `routes_ref` (`"module:function"`): called by the local web UI with `(app, templates, get_state, base_url=...)` to add the adapter's pages; the page templates come from the plugin's `templates_dir`, which the web UI adds to its template search path.
+- `commands_ref` (`"module:attribute"`): a Typer app registered as the command group `metaseed <key>`. The core adds the group when the command line first looks up a command, not when `metaseed.cli` is imported, so the plugin's command module may import the core's CLI helpers and be imported before the core command line. It imports them from `metaseed.cli.plugin_host`, the one module of the command line a plugin uses: the option types `ProfileOption` and `VersionOption`, the exit codes `ExitCode`, the output helpers `echo_error`, `echo_success` and `emit`, and `load_profile_spec` and `open_dataset`, which read the user's workspace as every core command does. The rest of `metaseed.cli` can change without notice (#794).
+- `routes_ref` (`"module:function"`): called by the local web UI with `(app, templates, get_state, base_url=...)` to add the adapter's pages; the page templates come from the plugin's `templates_dir`, which the web UI adds to its template search path. The pages reach the session only through `get_state()`, which returns the session's `AppState`: its `profile`, `version`, `facade` (the open dataset's entities) and `dataset_name` (the name the open dataset is saved under, `None` before the first save). The host's settings and term source are `request.app.state.settings` and `request.app.state.term_source`. A plugin imports `AppState` only to annotate, under `TYPE_CHECKING`; it imports nothing else from `metaseed.ui`.
 - `spec_warnings_ref` (`"module:function"`): called with a profile; its advisories join the Spec Builder's warnings.
 
-`metaseed-seek` uses all three; the core names no SEEK module.
+`metaseed-seek` uses all three; the core names no SEEK module. `tests/test_integration_surface.py` fails when a plugin imports `metaseed.cli` other than `metaseed.cli.plugin_host`, or `metaseed.ui` or `metaseed.agent` at run time.
 
 The registry module an entry point points at must stay light: loading it is
 what enumerating adapters costs, so it declares and imports nothing heavy, and
