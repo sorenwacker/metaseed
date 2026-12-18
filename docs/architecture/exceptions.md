@@ -32,7 +32,7 @@ Modules below the API raise their own exceptions and the API layer translates th
 |-----------|--------|-------------|
 | `SpecLoadError` | `specs/loader.py` | A profile cannot be loaded. Its subclass `ProfileMissingError` means the profile, or that version of it, is not there; any other `SpecLoadError` means it is there and cannot be read (not valid YAML or LinkML, refused by the profile schema or its rules, or stored in both formats). `MetaseedClient` raises `ProfileNotFoundError` for the first and `InvalidSpecError` for the second, so an invalid profile is not reported as a missing one |
 | `SeekApiError` | `seek/client.py` | A SEEK instance answers with an error status. Carries `status_code`, `detail` (what SEEK said was wrong: the JSON:API `errors`, or for a refused form such as `/isa_assays` the messages of the page's `error_explanation` list) and `request_body` (what was sent, at most 4000 characters) |
-| `OntologyServiceError` | `services/ontology.py` | An ontology lookup fails |
+| `OntologyServiceError` | `services/ontology.py` | OLS did not answer a term lookup (a transport error or a status other than 404). A `TermSourceUnavailableError`, the type every other OLS request raises for an outage, so a caller catching that one catches all of them; it was a plain `Exception` (#835) |
 
 Saving a specification over a stored version (`save_spec`) compares the two first. When the stored file does not load, there is nothing to compare: `save_spec` raises `StoredVersionUnreadableError`, a `ValueError` like every other refusal of a save, naming the reason, and writes nothing. The stored version is repaired through the Spec Builder's **Repair**, or the draft saved as another version.
 
