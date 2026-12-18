@@ -38,12 +38,17 @@ def resolve_profile_version(
             has or does not load (exit code 3).
     """
     from metaseed.profiles import ProfileFactory
-    from metaseed.specs.loader import ProfileMissingError, SpecLoader, SpecLoadError
+    from metaseed.specs.loader import (
+        ProfileMissingError,
+        SpecLoader,
+        SpecLoadError,
+        not_found_message,
+    )
 
     factory = ProfileFactory()
     name = profile or factory.get_default_profile()
     if name not in factory.list_profiles():
-        echo_error(f"Unknown profile '{name}'")
+        echo_error(not_found_message(f"Unknown profile '{name}'", name))
         raise typer.Exit(ExitCode.CONFIG_ERROR)
     resolved = version or factory.get_latest_version(name)
     if resolved is None:
