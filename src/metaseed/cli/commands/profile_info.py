@@ -15,8 +15,15 @@ import typer
 from metaseed.cli.options import ProfileOption, VersionOption
 from metaseed.cli.output import ExitCode, echo_error
 from metaseed.cli.workspace import emit, entity_spec, load_profile_spec
+from metaseed.specs.schema import EntityDefSpec, identifying_field
 
 app = typer.Typer(name="profile", no_args_is_help=True, help="What a profile defines.")
+
+
+def _identifier_name(entity: EntityDefSpec) -> str | None:
+    """The field the entity is keyed by, declared or inferred (#834)."""
+    found = identifying_field(entity.fields)
+    return found.name if found is not None else None
 
 
 def _field_summary(field: Any) -> dict[str, Any]:
@@ -65,9 +72,7 @@ def relationships(profile: ProfileOption = None, version: VersionOption = None) 
             "root_entity": spec.root_entity,
             "entities": {
                 name: {
-                    "identifier": next(
-                        (f.name for f in entity.fields if f.is_identifier), None
-                    ),
+                    "identifier": _identifier_name(entity),
                     "children": {
                         f.name: f.items
                         for f in entity.fields
