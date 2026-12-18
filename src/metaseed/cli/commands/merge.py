@@ -60,22 +60,9 @@ def compare_profiles(
     profile_tuples = [_parse_profile_spec(spec) for spec in profiles]
 
     try:
-        from metaseed.specs.merge import (
-            CSVReportGenerator,
-            HTMLReportGenerator,
-            MarkdownReportGenerator,
-            compare,
-        )
+        from metaseed.specs.merge import comparison_report
 
-        result = compare(profile_tuples)
-
-        # Generate report
-        if format.lower() == "csv":
-            report = CSVReportGenerator(result).generate()
-        elif format.lower() == "html":
-            report = HTMLReportGenerator(result).generate()
-        else:
-            report = MarkdownReportGenerator(result).generate()
+        report = comparison_report(profile_tuples, format)
 
         if output:
             output.parent.mkdir(parents=True, exist_ok=True)
@@ -83,16 +70,9 @@ def compare_profiles(
             echo_success(f"Comparison report written to {output}")
         else:
             typer.echo(report)
-
-        # Print summary
-        stats = result.statistics
-        typer.echo("")
-        typer.echo(f"Compared {len(profiles)} profiles:")
+        # On standard error, so a redirected report holds the report alone (#768).
         typer.echo(
-            f"  Entities: {stats.total_entities} total, {stats.common_entities} common"
-        )
-        typer.echo(
-            f"  Fields: {stats.total_fields} total, {stats.conflicting_fields} conflicts"
+            f"Compared {len(profiles)} profiles: {', '.join(profiles)}", err=True
         )
 
     except SpecLoadError as e:

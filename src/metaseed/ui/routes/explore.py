@@ -9,13 +9,7 @@ from fastapi.templating import Jinja2Templates
 from metaseed.session.state import AppState
 from metaseed.specs.documentation import documentation_file
 from metaseed.specs.loader import SpecLoadError
-from metaseed.specs.merge import (
-    CSVReportGenerator,
-    DiffVisualizer,
-    HTMLReportGenerator,
-    MarkdownReportGenerator,
-    compare,
-)
+from metaseed.specs.merge import DiffVisualizer, compare, comparison_report
 from metaseed.specs.schema import ProfileSpec
 from metaseed.ui.spec_provider import SpecProvider
 
@@ -111,14 +105,10 @@ def register_explore_routes(  # noqa: C901 - a registrar: its count is the sum o
             visualizer = DiffVisualizer()
             graph_data = visualizer.build_diff_graph(result)
 
-            # Generate report
-            report = MarkdownReportGenerator(result).generate()
-
             return JSONResponse(
                 {
                     "success": True,
                     "graph": graph_data,
-                    "report": report,
                     "statistics": {
                         "profiles": result.profiles,
                         "total_entities": result.statistics.total_entities,
@@ -191,18 +181,10 @@ def register_explore_routes(  # noqa: C901 - a registrar: its count is the sum o
                 spec = await spec_provider.get_spec(profile=profile, version=version)
                 return documentation_download(spec, format_type)
 
-            result = compare(profile_tuples)
-
-            if format_type == "csv":
-                content = CSVReportGenerator(result).generate()
-                media_type = "text/csv"
-            elif format_type == "html":
-                content = HTMLReportGenerator(result).generate()
-                media_type = "text/html"
-            else:
-                content = MarkdownReportGenerator(result).generate()
-                media_type = "text/markdown"
-
+            content = comparison_report(profile_tuples, format_type)
+            media_type = {"csv": "text/csv", "html": "text/html"}.get(
+                format_type, "text/markdown"
+            )
             return HTMLResponse(content=content, media_type=media_type)
 
         except (ValueError, SpecLoadError) as e:

@@ -52,10 +52,6 @@ _status = SpecBuilder.summary
 """Old private name metaseed-hub imports; goes when the hub calls ``summary()`` (hub #404)."""
 
 
-_BUMP_RANK = {"downgrade": -1, "none": 0, "patch": 1, "minor": 2, "major": 3}
-"""Orders bump levels so a declared bump can be checked against a required one."""
-
-
 def _load_released(profile: str, version: str) -> ProfileSpec:
     """Load a released profile as the 'old' side of a comparison.
 
@@ -111,7 +107,7 @@ def _comparison_payload(
         ValueError: If either version is not ``MAJOR.MINOR[.PATCH]``.
     """
     from metaseed.specs.compare import compare_specs
-    from metaseed.specs.versioning import declared_bump
+    from metaseed.specs.versioning import bump_satisfies, declared_bump
 
     comparison = compare_specs(released, draft)
     declared = declared_bump(released.version, draft.version)
@@ -124,7 +120,7 @@ def _comparison_payload(
         "new": {"version": draft.version, "content_hash": draft.short_hash},
         "required_bump": comparison.required_bump,
         "declared_bump": declared,
-        "bump_satisfied": _BUMP_RANK[declared] >= _BUMP_RANK[comparison.required_bump],
+        "bump_satisfied": bump_satisfies(declared, comparison.required_bump),
         "breaking": [change.to_dict() for change in comparison.breaking],
         "compatible": [change.to_dict() for change in comparison.compatible],
     }

@@ -29,6 +29,7 @@ Example usage:
     graph_data = DiffVisualizer().build_diff_graph(result)
 """
 
+from .change_report import ChangeReport, comparison_report
 from .comparator import SpecComparator
 from .facade import compare, merge
 from .merger import SpecMerger
@@ -62,6 +63,7 @@ from .visualizer import DiffVisualizer
 
 __all__ = [
     "CSVReportGenerator",
+    "ChangeReport",
     "ComparisonResult",
     "ComparisonStatistics",
     "ConflictResolution",
@@ -83,6 +85,7 @@ __all__ = [
     "SpecComparator",
     "SpecMerger",
     "compare",
+    "comparison_report",
     "get_strategy",
     "list_strategies",
     "merge",

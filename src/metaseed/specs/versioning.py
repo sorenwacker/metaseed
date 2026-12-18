@@ -184,6 +184,27 @@ def declared_bump(old_version: str, new_version: str) -> str:
     return "minor" if new[1] > old[1] else "patch"
 
 
+_BUMP_RANK = {"downgrade": -1, "none": 0, "patch": 1, "minor": 2, "major": 3}
+
+
+def bump_satisfies(declared: str, required: str) -> bool:
+    """Whether the bump two version numbers declare covers the one required.
+
+    The one answer for the MCP ``spec_compare`` tool, the comparison report and
+    the hub's version check (#768). A downgrade covers nothing.
+
+    Args:
+        declared: What :func:`declared_bump` reads from the version numbers.
+        required: What the changes need (:func:`metaseed.specs.compare.required_bump`).
+
+    Returns:
+        True when the declared bump is at least the required one.
+    """
+    if declared == "downgrade":
+        return False
+    return _BUMP_RANK[declared] >= _BUMP_RANK[required]
+
+
 def canonical_json(spec: ProfileSpec) -> str:
     """Serialize a spec to its canonical form, the input to :func:`content_hash`.
 

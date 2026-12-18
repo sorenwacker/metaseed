@@ -592,6 +592,8 @@ class SpecComparator:
             # Field statistics
             stats.total_fields += len(ed.field_diffs)
             for fd in ed.field_diffs:
+                if any(fd.profiles.get(p) is None for p in result.profiles):
+                    stats.fields_not_in_every_profile += 1
                 if fd.diff_type == DiffType.UNCHANGED:
                     stats.common_fields += 1
                 elif fd.diff_type == DiffType.CONFLICT:
