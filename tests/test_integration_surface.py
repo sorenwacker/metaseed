@@ -137,3 +137,40 @@ def test_the_contract_page_lists_the_declared_surface() -> None:
 def test_the_contract_page_lists_the_pending_imports() -> None:
     pending = {m: names for m, (names, _why) in _surface().PENDING.items()}
     assert _rows("| Module | Names | Why") == pending
+
+
+_HOST_INTERFACES = {"metaseed.cli.plugin_host"}
+_APPLICATIONS = ("metaseed.cli", "metaseed.ui", "metaseed.agent")
+
+
+def _runtime_modules(path: Path) -> set[str]:
+    """Modules ``path`` imports at run time; ``if TYPE_CHECKING:`` blocks skipped."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    typing_only = {
+        id(node)
+        for block in ast.walk(tree)
+        if isinstance(block, ast.If) and "TYPE_CHECKING" in ast.unparse(block.test)
+        for node in ast.walk(block)
+    }
+    modules: set[str] = set()
+    for node in ast.walk(tree):
+        if id(node) in typing_only:
+            continue
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            modules.add(node.module)
+        elif isinstance(node, ast.Import):
+            modules |= {alias.name for alias in node.names}
+    return modules
+
+
+def test_a_plugin_reaches_an_application_only_through_its_host_interface() -> None:
+    """A plugin's commands use ``metaseed.cli.plugin_host``; its pages get the
+    session from ``get_state`` and import nothing of ``metaseed.ui`` at run time (#794).
+    """
+    reaching = sorted(
+        f"{path.relative_to(_ROOT)}: {module}"
+        for path in (_ROOT / "packages").glob("*/src/**/*.py")
+        for module in _runtime_modules(path)
+        if module.startswith(_APPLICATIONS) and module not in _HOST_INTERFACES
+    )
+    assert reaching == []
