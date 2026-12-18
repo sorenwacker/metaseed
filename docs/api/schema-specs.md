@@ -1140,7 +1140,7 @@ Link fields to ontology terms for semantic interoperability:
 Behaviors that affect how specs are interpreted but are easy to miss:
 
 - **`codename`** (on `FieldSpec`) — an alternative identifier used for import
-  column matching (`agent/mapping.py`), MCP field info, and ISA-Tab export. Its
+  column matching (`extraction/mapping.py`), MCP field info, and ISA-Tab export. Its
   format varies by profile (camelCase in MIAPPE, CURIEs in DiSSCo, XML tags in
   ENA). Fields with no `codename` map source columns less well.
 - **`seek`** (on `EntityDefSpec`, a `SeekEntityConfig`) — routing metadata for the

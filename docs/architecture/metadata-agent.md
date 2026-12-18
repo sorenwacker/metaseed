@@ -44,11 +44,11 @@ An AI-powered agent that helps users fill in metadata by analyzing source files 
 └─────────────────────────────────────────┘
 ```
 
-**Key principle**: Core library has no MCP dependencies. MCP server wraps the core library. This allows future REST API or Web UI to reuse the same core.
+**Key principle**: the extraction library has no MCP dependencies and lives in its own package, `metaseed.extraction` (`core.py`, `mapping.py`, `parsers/`); the MCP server in `metaseed.agent.mcp` and `metaseed extract` in the CLI both import it from there. It once lived inside `metaseed.agent` beside the MCP server, so the CLI imported an application package to reach library code (#791). `metaseed.extraction` imports headlessly: `tests/test_modularity.py` lists it in `HEADLESS_MODULES`, and a gate fails if it imports `metaseed.agent`, `metaseed.cli` or `metaseed.ui`.
 
 ## Components
 
-### 1. Extraction Core (`src/metaseed/agent/core.py`)
+### 1. Extraction Core (`src/metaseed/extraction/core.py`)
 
 Central orchestration logic:
 
@@ -90,7 +90,7 @@ collection or the rest of the dataset are not run against it; the table in
 [Validators](../api/validators.md#rules-on-a-single-extracted-record) states
 which run and which do not.
 
-### 2. Column Mapping (`src/metaseed/agent/mapping.py`)
+### 2. Column Mapping (`src/metaseed/extraction/mapping.py`)
 
 Maps source file columns to entity fields:
 
@@ -116,7 +116,7 @@ def suggest_mapping(
     """Suggest column-to-field mappings based on name similarity."""
 ```
 
-### 3. File Parser Registry (`src/metaseed/agent/parsers/`)
+### 3. File Parser Registry (`src/metaseed/extraction/parsers/`)
 
 Pluggable parsers for different file formats:
 
