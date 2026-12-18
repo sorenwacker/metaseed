@@ -304,3 +304,29 @@ class TestLoadKeepsCatalogMetadata:
 
         assert state.catalog_metadata is not None
         assert state.catalog_metadata.title == "Wheat drought study"
+
+
+def test_the_open_datasets_name_has_one_spelling() -> None:
+    """``AppState.dataset_name`` is the record; no private field or accessor pair beside it (#794)."""
+    import ast
+    from pathlib import Path
+
+    from metaseed.ui.state import AppState
+
+    root = Path(__file__).resolve().parents[2]
+    sources = [
+        *(root / "src").rglob("*.py"),
+        *(root / "packages").glob("*/src/**/*.py"),
+    ]
+    other = sorted(
+        f"{path.relative_to(root)}:{node.lineno}"
+        for path in sources
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if (isinstance(node, ast.Attribute) and node.attr == "_current_dataset")
+        or (
+            isinstance(node, ast.FunctionDef)
+            and node.name in {"get_current_dataset_name", "set_current_dataset_name"}
+        )
+    )
+    assert AppState().dataset_name is None
+    assert other == []
