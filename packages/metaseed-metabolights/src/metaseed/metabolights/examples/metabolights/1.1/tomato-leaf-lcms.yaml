@@ -40,6 +40,7 @@ studies:
     study_design_descriptors:
       - untargeted metabolite profiling design
       - stress response design
+      - liquid chromatography-mass spectrometry
     factors:
       - name: salt treatment
         factor_type: environmental stress
