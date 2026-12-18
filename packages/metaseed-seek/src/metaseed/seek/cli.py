@@ -83,19 +83,20 @@ def provision(
     ] = None,
 ) -> None:
     """Create the Sample Types and controlled vocabularies a profile needs."""
+    from metaseed.seek.client import target_project_id
     from metaseed.seek.provision import provision_profile
     from metaseed.services.terms import get_term_source
 
     spec = load_profile_spec(profile, version)
     client = _client()
-    target = (
-        project_id
-        or Settings().get_adapter_config("seek").get("project_id")
-        or client.default_project_id()
+    target = target_project_id(
+        client,
+        requested=project_id,
+        configured=Settings().get_adapter_config("seek").get("project_id"),
     )
     try:
         result = provision_profile(
-            client, spec, project_id=str(target), term_source=get_term_source()
+            client, spec, project_id=target, term_source=get_term_source()
         )
     except Exception as exc:
         echo_error(f"Provisioning failed: {exc}")
@@ -122,22 +123,23 @@ def sync(
     ] = None,
 ) -> None:
     """Push a dataset into SEEK as Investigations, Studies, Assays and Samples."""
+    from metaseed.seek.client import target_project_id
     from metaseed.seek.provision import resolve_cv_ids
     from metaseed.seek.sync import sync_dataset_to_seek
 
     metaseed_client, data = open_dataset(dataset)
     client = _client()
-    target = (
-        project_id
-        or Settings().get_adapter_config("seek").get("project_id")
-        or client.default_project_id()
+    target = target_project_id(
+        client,
+        requested=project_id,
+        configured=Settings().get_adapter_config("seek").get("project_id"),
     )
     profile = load_profile_spec(data.profile, data.version)
     try:
         result = sync_dataset_to_seek(
             client,
             metaseed_client,
-            project_id=str(target),
+            project_id=target,
             cv_ids=resolve_cv_ids(client, profile),
         )
     except Exception as exc:

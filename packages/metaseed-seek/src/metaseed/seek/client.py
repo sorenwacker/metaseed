@@ -49,6 +49,30 @@ def _relates_to_project(row: Mapping[str, Any], project_id: str) -> bool:
     return any(str(p.get("id")) == str(project_id) for p in projects)
 
 
+def target_project_id(
+    client: Any, *, requested: str | None, configured: str | None
+) -> str:
+    """The SEEK project an action writes into.
+
+    The project given for this action, else the one saved in the plugin's
+    settings, else the instance's first project. The CLI and the SEEK page
+    both decide it here, each passing the project its own settings hold (#805).
+
+    Args:
+        client: The SEEK instance, asked for its first project only when needed.
+        requested: The project given for this action (``--project``, the page's
+            choice); empty means none.
+        configured: The project saved in the plugin's settings; empty means none.
+
+    Returns:
+        The project id.
+
+    Raises:
+        ValueError: If the instance has no project.
+    """
+    return str(requested or configured or client.default_project_id())
+
+
 def client_from_settings(
     config: Mapping[str, str],
     *,

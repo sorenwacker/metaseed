@@ -279,10 +279,11 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             )
 
         def work() -> Any:
+            from metaseed.seek.client import target_project_id
             from metaseed.seek.provision import provision_profile
 
-            pid = (
-                project_id or _stored_project_id(request) or client.default_project_id()
+            pid = target_project_id(
+                client, requested=project_id, configured=_stored_project_id(request)
             )
             # CV terms carry their ontology IRIs when a configured source can
             # name them, as from the CLI. The preview stays label-only: it
@@ -332,14 +333,15 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         job = SeekSyncJob()
 
         def work() -> None:
+            from metaseed.seek.client import target_project_id
             from metaseed.seek.provision import resolve_cv_ids
             from metaseed.seek.sync import sync_dataset_to_seek
 
             try:
-                pid = (
-                    project_id
-                    or _stored_project_id(request)
-                    or client.default_project_id()
+                pid = target_project_id(
+                    client,
+                    requested=project_id,
+                    configured=_stored_project_id(request),
                 )
                 profile = _load_profile(state)
                 # Sample Types are created per Assay during the walk (a stream
