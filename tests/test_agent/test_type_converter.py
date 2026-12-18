@@ -46,3 +46,24 @@ def test_a_fractional_value_is_not_an_integer() -> None:
     assert TypeConverter.convert("1.7", "integer") is None
     assert TypeConverter.convert("3.0", "integer") == 3
     assert TypeConverter.convert("12", "integer") == 12
+
+
+def test_a_large_integer_keeps_its_value() -> None:
+    """Converted through ``float``, 12345678901234567891 became
+    12345678901234567168 with nothing reported (#833, review R082)."""
+    from metaseed.extraction.core import TypeConverter
+
+    assert (
+        TypeConverter.convert("12345678901234567891", "integer") == 12345678901234567891
+    )
+    assert (
+        TypeConverter.convert(12345678901234567891, "integer") == 12345678901234567891
+    )
+    assert TypeConverter.convert(" 9007199254740993 ", "integer") == 9007199254740993
+    assert TypeConverter.convert("1e3", "integer") == 1000
+    assert (
+        TypeConverter.convert("12345678901234567891.0", "integer")
+        == 12345678901234567891
+    )
+    assert TypeConverter.convert("1e400", "integer") == 10**400
+    assert TypeConverter.convert("nan", "integer") is None

@@ -343,7 +343,7 @@ Mapping + Source table
 └──────────────────┘
 ```
 
-`ExtractionContext.extract_entities` raises `ValueError` before the first row when the mapping names a column the table does not have (the message lists the table's headers) or a field the entity does not have. Read as an empty cell, a misspelt column dropped its field from every record while the result reported no error (#807). The MCP tool returns the message as its `error`; `metaseed extract run` prints it and exits with an input error. A value that cannot be converted to its field's type is reported per row in `errors`.
+`ExtractionContext.extract_entities` raises `ValueError` before the first row when the mapping names a column the table does not have (the message lists the table's headers) or a field the entity does not have. Read as an empty cell, a misspelt column dropped its field from every record while the result reported no error (#807). The MCP tool returns the message as its `error`; `metaseed extract run` prints it and exits with an input error. A value that cannot be converted to its field's type is reported per row in `errors`. An integer field takes a whole number exactly as written, at any size, and a number written with a fractional part or an exponent only when its value is whole (`3.0`, `1e3`); conversion through a float changed integers above 2^53 and reported nothing (#833).
 
 ## CLI Usage
 
