@@ -209,11 +209,7 @@ Options:
 | `--output`, `-o` | Output file path (prints to stdout if not specified) |
 | `--format`, `-f` | Output format: `markdown` (default), `csv`, or `html` |
 
-The comparison report shows:
-
-- Summary statistics (total entities, common, unique, modified, conflicts)
-- Entity-by-entity comparison with presence indicators
-- Field-level differences including type changes and constraint modifications
+With two profiles the report gives the required version bump, the breaking changes, the compatible changes by entity, and documentation changes as counts; with three or more, a matrix of entities and fields with a status legend. Both are described in [Profile Comparison](../guides/spec-merge.md#the-report-for-two-profiles). Only the report goes to standard output.
 
 ### merge
 

@@ -95,9 +95,9 @@ The panel is one script, `static/js/explore-panel.js`, that metaseed serves; met
 
 After comparing, export the results with the buttons in the canvas toolbar, next to the zoom, Fit, Layout and Tree controls:
 
-- **MD**: Markdown report with tables: statistics, entities, conflicts, and every added, removed or modified field
-- **CSV**: Spreadsheet-compatible format
-- **HTML**: Styled HTML report
+- **MD**: the comparison report, described below, as Markdown
+- **CSV**: the same report, one row per change (two profiles) or per field (three or more)
+- **HTML**: the same report as a web page
 - **PNG**: The graph as an image. The image holds every entity shown on the canvas, whatever part of the graph is in view, at two pixels per graph unit (at most 8192 pixels on a side; a larger graph is scaled down to fit), on a white background, with the legend shown under the canvas drawn as a band below the graph. Hidden entities and filtered edges are left out, as on the canvas; the entity panel and the sidebar are not part of the image. The view is restored afterwards.
 
 ### Specification Documentation
@@ -110,7 +110,22 @@ With one profile open (explore mode), the export buttons in the canvas toolbar, 
 
 The constraints text is the note a table heading shows on hover in the dataset editor, so the documentation and the editor describe a field the same way. In Python: `from metaseed.specs.documentation import profile_markdown, profile_workbook`.
 
-Each report has a validation rule section when the profiles' rules differ: one row per differing rule, with each profile's rule type and parameters, and an empty cell or `-` where a profile does not define it.
+#### The report for two profiles
+
+Two profiles are compared as an old and a new version: the report says what a dataset built for the first would meet under the second. It is rendered from `compare_specs`, the comparison `save_spec`'s breaking-change check and the MCP `spec_compare` tool use (classification in [Profile Specifications](../api/schema-specs.md#classification)), so every surface describes a change in the same words. In this order:
+
+1. **Version bump.** For two versions of the same profile: the bump the changes require (`major`, `minor`, `patch` or `none`), the bump the version numbers declare, and whether the second version is enough. For two different profiles a version bump has no meaning, and the report says so instead.
+2. **Breaking changes**, each on its own line with its target (`Entity` or `Entity.field`) and what changed, for example `Environment.parameter_accession_number type changed from ontology_term to string`. A dataset valid under the first profile can fail under the second for each of these.
+3. **Compatible changes** grouped by entity: added entities and optional fields, loosened constraints, removed rules.
+4. **Metadata changes**, which cannot invalidate a dataset (descriptions, labels, examples, codenames, ontology terms and the other attributes in the last compatible row of the classification), collapsed into counts per attribute (`codename: 150 fields`, `description: 3`); the CSV lists each one. The compatible changes above them are the ones a dataset's author may want to act on.
+
+The CSV has one row per change: target, kind, breaking or compatible, attribute, old value, new value.
+
+#### The report for three or more profiles
+
+Three or more profiles are compared as a matrix against the first: summary counts, one row per entity and one per field that differs, each with a status and a column per profile. A legend under the first table explains the statuses: `=` the same in every profile; `-` in the first profile and missing from another; `+` missing from the first profile and present in another; `~` present with different documentation or in only some of the later profiles; `!` a conflict, the profiles that have it disagreeing on its type, whether it is required, what it holds or its constraints. A field present in some profiles only says which ones have it rather than `-`, and the summary counts it under *Fields not in every profile*. A validation rule section lists each rule the profiles define differently, with each profile's rule type and parameters, and `-` where a profile does not define it.
+
+In both reports the CLI writes only the report to standard output; the line naming what was compared goes to standard error, so `metaseed compare a/1 b/1 > report.md` holds the report alone (#768).
 
 ## Python API
 
