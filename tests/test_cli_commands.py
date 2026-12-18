@@ -352,9 +352,7 @@ class TestCompareCommand:
         """Compare two profiles outputs markdown."""
         result = runner.invoke(app, ["compare", "miappe/1.1", "isa/1.0"])
         assert result.exit_code == 0
-        assert "Profile Comparison Report" in result.output
-        assert "miappe/1.1" in result.output
-        assert "isa/1.0" in result.output
+        assert "# miappe/1.1 → isa/1.0" in result.output
 
     def test_compare_requires_two_profiles(self):
         """Compare requires at least two profiles."""
@@ -380,7 +378,7 @@ class TestCompareCommand:
         assert result.exit_code == 0
         assert output_file.exists()
         content = output_file.read_text()
-        assert "Profile Comparison Report" in content
+        assert content.startswith("# miappe/1.1 → isa/1.0\n")
 
     def test_compare_csv_format(self, tmp_path):
         """Compare outputs CSV format."""
