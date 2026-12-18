@@ -628,7 +628,7 @@ class TestEmptyCanvas:
         reset_spec_builder(driver)
 
         message = WebDriverWait(driver, 10).until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, ".empty-canvas-message"))
+            EC.visibility_of_element_located((By.CSS_SELECTOR, ".empty-canvas-message"))
         )
         assert "Double-click" in message.text
 

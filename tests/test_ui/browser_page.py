@@ -48,3 +48,18 @@ def wait_for(driver, script: str):
     from selenium.webdriver.support.ui import WebDriverWait
 
     return WebDriverWait(driver, 10).until(lambda d: d.execute_script(script))
+
+
+def wait_visible(driver, css: str):
+    """The element ``css`` names, once it is shown, not only in the DOM.
+
+    A panel the page fills and then reveals is in the DOM before it is
+    visible; acting on it then fails under load only (#826).
+    """
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as ec
+    from selenium.webdriver.support.ui import WebDriverWait
+
+    return WebDriverWait(driver, 10).until(
+        ec.visibility_of_element_located((By.CSS_SELECTOR, css))
+    )

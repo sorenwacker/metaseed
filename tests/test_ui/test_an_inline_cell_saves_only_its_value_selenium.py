@@ -79,19 +79,20 @@ def _stored(driver, column: str) -> list[str]:
 
 
 def _edit(driver, row: int, column: str, value: str) -> None:
-    display = driver.find_element(
-        By.CSS_SELECTOR, f'[data-testid="cell-display-studies-{row}-{column}"]'
-    )
+    located = (By.CSS_SELECTOR, f'[data-testid="cell-display-studies-{row}-{column}"]')
+    display = WebDriverWait(driver, 10).until(ec.visibility_of_element_located(located))
     driver.execute_script(
         "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", display
     )
-    display.click()
+    WebDriverWait(driver, 10).until(ec.element_to_be_clickable(located)).click()
     cell = WebDriverWait(driver, 5).until(
         ec.visibility_of_element_located(
             (By.CSS_SELECTOR, f'[data-testid="inline-cell-studies-{row}-{column}"]')
         )
     )
-    cell.clear()
+    # Typed over the text the click selected, as a person replaces it. clear()
+    # blurs the input, and the page closes the cell editor 100 ms after a blur
+    # (table-edit.js), so under load send_keys found the input hidden (#826).
     cell.send_keys(value)
     driver.execute_script(
         "arguments[0].dispatchEvent(new Event('change', {bubbles: true}));", cell
