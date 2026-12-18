@@ -16,6 +16,7 @@ from pathlib import Path
 import yaml
 
 from metaseed import MetaseedClient
+from metaseed.engine.children import data_with_children
 from metaseed.validators import DatasetValidator
 
 
@@ -159,7 +160,9 @@ def test_validate_and_check_report_the_same_issues(tmp_path: Path) -> None:
     )
 
     document = _strip_node_ids(
-        copy.deepcopy(client._nested_document(client._graph.get_roots()[0]))
+        copy.deepcopy(
+            data_with_children(client._graph.get_roots()[0], client._graph, nested=True)
+        )
     )
     path = tmp_path / "investigation.yaml"
     path.write_text(yaml.safe_dump(document, sort_keys=False))
@@ -226,7 +229,9 @@ def _check(client: MetaseedClient, tmp_path: Path) -> list[tuple[str, str]]:
     """What ``metaseed check`` reports on the same records, as (field, rule)."""
     path = tmp_path / "dataset.yaml"
     (root,) = client._graph.get_roots()
-    path.write_text(yaml.safe_dump(client._nested_document(root)))
+    path.write_text(
+        yaml.safe_dump(data_with_children(root, client._graph, nested=True))
+    )
     result = DatasetValidator("miappe", "1.2").validate_file(path)
     return [(e.field.rsplit(".", 1)[-1], e.rule) for e in result.errors]
 
