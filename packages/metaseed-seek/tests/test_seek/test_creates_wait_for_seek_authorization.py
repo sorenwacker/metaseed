@@ -11,7 +11,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from metaseed import _http
+from metaseed import http_retry
 from metaseed.seek import SeekClient
 from metaseed.seek.client import SeekApiError
 
@@ -90,7 +90,7 @@ def test_any_other_refusal_fails_at_once() -> None:
 
 def test_the_pauses_give_seek_s_job_runner_time(monkeypatch) -> None:
     pauses: list[float] = []
-    monkeypatch.setattr(_http, "pause", pauses.append)
+    monkeypatch.setattr(http_retry, "pause", pauses.append)
 
     with pytest.raises(SeekApiError):
         _create(_client([LAG_REDIRECT] * 10, []))

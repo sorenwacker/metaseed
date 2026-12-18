@@ -19,7 +19,7 @@ except (
         "PRIDE import requires httpx. Install with: pip install 'metaseed[pride]'"
     ) from exc
 
-from metaseed._http import request_json
+from metaseed.http_retry import request_json
 
 MAX_PAGES = 10_000
 """A safety net against an endpoint that never shrinks the batch."""

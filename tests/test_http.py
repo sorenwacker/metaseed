@@ -1,4 +1,4 @@
-"""Tests for the shared HTTP retry helper (metaseed._http)."""
+"""Tests for the shared HTTP retry helper (metaseed.http_retry)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from metaseed._http import request_json
+from metaseed.http_retry import request_json
 
 
 def _client(handler) -> httpx.Client:
@@ -133,7 +133,7 @@ def test_the_importer_clients_are_found() -> None:
 def test_an_importer_client_requests_only_through_the_retrying_helper(
     path: Path,
 ) -> None:
-    """A request made around ``metaseed._http`` is not retried: the
+    """A request made around ``metaseed.http_retry`` is not retried: the
     MetaboLights client fetched its ISA-Tab files that way, and one dropped
     connection discarded every table of the study (#808)."""
     assert _direct_requests(path) == []

@@ -1,6 +1,6 @@
 """A rate-limited service did not answer; it did not judge anything (#708).
 
-The retry loop in ``metaseed._http`` treats ``429`` as transient, but the
+The retry loop in ``metaseed.http_retry`` treats ``429`` as transient, but the
 importer outcome and the hub, SEEK and ENA connection checks each decided
 "did the service answer?" themselves and counted only ``5xx``. A rate-limited
 repository therefore reported the user's accession as failed and the user's

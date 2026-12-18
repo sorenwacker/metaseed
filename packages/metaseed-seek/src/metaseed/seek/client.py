@@ -27,7 +27,7 @@ except (
         "SEEK support requires httpx. Install with: pip install 'metaseed[seek]'"
     ) from exc
 
-from metaseed import _http
+from metaseed import http_retry
 from metaseed.seek import payloads
 
 if TYPE_CHECKING:
@@ -291,7 +291,7 @@ class SeekClient:
             except SeekApiError as refusal:
                 if refusal.status_code != HTTPStatus.FORBIDDEN:
                     raise
-            _http.pause(LAG_PAUSE_SECONDS * 2**attempt)
+            http_retry.pause(LAG_PAUSE_SECONDS * 2**attempt)
         return self._request("GET", path)
 
     def _form_request(self, path: str, pairs: Sequence[tuple[str, str]]) -> str:
@@ -633,7 +633,7 @@ class SeekClient:
             except SeekApiError as refusal:
                 if not _authorization_lags(refusal):
                     raise
-            _http.pause(LAG_PAUSE_SECONDS * 2**attempt)
+            http_retry.pause(LAG_PAUSE_SECONDS * 2**attempt)
         return self._post_new(path, document)
 
     def _post_new(self, path: str, document: Mapping[str, Any]) -> str:
