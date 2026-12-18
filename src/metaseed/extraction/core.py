@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Self, cast
 
@@ -63,12 +64,25 @@ class TypeConverter:
     @staticmethod
     def _to_integer(value: Any) -> int | None:
         # "3.0" is an integer written as a float; "1.7" is not one, and
-        # truncating it stored a different value with nothing reported.
+        # truncating it stored a different value with nothing reported. A
+        # whole number is read exactly: through float, one above 2**53 was
+        # stored as a different number (#833).
+        if isinstance(value, int):
+            return int(value)
+        if isinstance(value, float):
+            return int(value) if value.is_integer() else None
+        text = str(value).strip()
         try:
-            number = float(value)
-        except (ValueError, TypeError):
+            return int(text)
+        except ValueError:
+            pass
+        try:
+            number = Decimal(text)
+        except InvalidOperation:
             return None
-        return int(number) if number.is_integer() else None
+        if not number.is_finite() or number != number.to_integral_value():
+            return None
+        return int(number)
 
     @staticmethod
     def _to_float(value: Any) -> float | None:
