@@ -1,0 +1,139 @@
+"""The hub and the plugins import only what is public or declared (#792).
+
+``metaseed.__all__`` is the public API; ``metaseed.integration_surface``
+declares what integrators and plugins may import beyond it, and lists the
+imports that exist today but are to go. These tests hold the plugins under
+``packages/`` and the hub (as ``tests/hub_contract.py`` records it) to that
+declaration, and the declaration to the contract page. See
+docs/specification/api-contract.md, *Integration surface*.
+"""
+
+from __future__ import annotations
+
+import ast
+import importlib
+import re
+from pathlib import Path
+
+import metaseed
+from tests.hub_contract import HUB_IMPORTS
+
+_ROOT = Path(__file__).resolve().parents[1]
+_CONTRACT = _ROOT / "docs" / "specification" / "api-contract.md"
+
+
+def _surface():
+    from metaseed import integration_surface
+
+    return integration_surface
+
+
+def _allowed(module: str, name: str | None) -> bool:
+    surface = _surface()
+    if module == "metaseed":
+        # ``from metaseed import adapters`` imports a declared module by name.
+        return (
+            name is None
+            or name in metaseed.__all__
+            or f"metaseed.{name}" in surface.DECLARED
+        )
+    if module in surface.DECLARED:
+        return name is None or name in surface.DECLARED[module]
+    if module in surface.PENDING:
+        return name is None or name in surface.PENDING[module][0]
+    return False
+
+
+def _own_namespace(path: Path) -> str:
+    dist = path.relative_to(_ROOT / "packages").parts[0]
+    return "metaseed." + dist.removeprefix("metaseed-").replace("-", "_")
+
+
+def _plugin_imports() -> list[tuple[str, str, str | None]]:
+    """``(file, module, name)`` per metaseed import of a plugin, its own package aside."""
+    found = []
+    for path in sorted((_ROOT / "packages").glob("*/src/**/*.py")):
+        own = _own_namespace(path)
+        where = str(path.relative_to(_ROOT))
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                module = node.module
+                if module.split(".")[0] != "metaseed" or module == own:
+                    continue
+                if module.startswith(own + "."):
+                    continue
+                found.extend((where, module, a.name) for a in node.names)
+            elif isinstance(node, ast.Import):
+                found.extend(
+                    (where, a.name, None)
+                    for a in node.names
+                    if a.name.split(".")[0] == "metaseed"
+                    and not (a.name == own or a.name.startswith(own + "."))
+                )
+    return found
+
+
+def test_the_plugins_import_only_what_is_public_or_declared() -> None:
+    outside = [
+        f"{where}: {module}{'.' + name if name else ''}"
+        for where, module, name in _plugin_imports()
+        if not _allowed(module, name)
+    ]
+    assert outside == []
+
+
+def test_the_hub_imports_only_what_is_public_or_declared() -> None:
+    outside = [
+        f"{module}.{name}"
+        for module, names in HUB_IMPORTS.items()
+        for name in names or [None]
+        if not _allowed(module, name)
+    ]
+    assert outside == []
+
+
+def _declared_and_pending() -> list[tuple[str, str]]:
+    surface = _surface()
+    return [
+        *((m, n) for m, names in surface.DECLARED.items() for n in names),
+        *((m, n) for m, (names, _why) in surface.PENDING.items() for n in names),
+    ]
+
+
+def test_every_listed_name_resolves() -> None:
+    unresolved = [
+        f"{module}.{name}"
+        for module, name in _declared_and_pending()
+        if not hasattr(importlib.import_module(module), name)
+    ]
+    assert unresolved == []
+
+
+def test_every_pending_import_names_the_issue_that_ends_it() -> None:
+    surface = _surface()
+    without = [
+        m for m, (_n, why) in surface.PENDING.items() if not re.search(r"#\d+", why)
+    ]
+    assert without == []
+
+
+def _rows(heading: str) -> dict[str, tuple[str, ...]]:
+    text = _CONTRACT.read_text(encoding="utf-8")
+    section = text.split("## Integration surface", 1)[1].split("\n## ", 1)[0]
+    table = section.split(heading, 1)[1].split("\n\n", 1)[0]
+    rows = {}
+    for line in table.splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if not cells[0].startswith("`"):
+            continue  # the header's rest and the separator row
+        rows[cells[0].strip("`")] = tuple(re.findall(r"`([^`]+)`", cells[1]))
+    return rows
+
+
+def test_the_contract_page_lists_the_declared_surface() -> None:
+    assert _rows("| Module | Names |\n") == _surface().DECLARED
+
+
+def test_the_contract_page_lists_the_pending_imports() -> None:
+    pending = {m: names for m, (names, _why) in _surface().PENDING.items()}
+    assert _rows("| Module | Names | Why") == pending
