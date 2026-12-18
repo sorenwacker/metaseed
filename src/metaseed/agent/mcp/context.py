@@ -135,26 +135,52 @@ def resolve_default_context() -> MCPContext:
     if bound is not None:
         return bound
     if _default.context is None:
-        _default.context = _build_default_context()
+        _default.context = session_context()
     return _default.context
 
 
-def _build_default_context() -> MCPContext:
-    """Create the single session a standalone process serves.
+def session_context(
+    state: AppState | None = None,
+    *,
+    dataset_factory: DatasetManagerFactory | None = None,
+    notifier: Callable[..., None] | None = None,
+    term_source: TermRouter | None = None,
+    adapter_enabled: AdapterSwitch | None = None,
+) -> MCPContext:
+    """Build the MCP context of one editing session.
 
-    An edit's auto-save goes through the session's own factory, read when it
-    runs, so it writes where the session's dataset tools do (#695).
+    The one builder (#834): the standalone server, ``set_mcp_state`` and the
+    web interface each built their own, and the copies had differed on when
+    the auto-save callback was bound. An edit's auto-save goes through the
+    context's own dataset factory, read when it runs, so it writes where the
+    session's dataset tools do (#695).
+
+    Args:
+        state: The session; a new one when omitted.
+        dataset_factory: Where the session's datasets are saved; the default
+            filesystem store when omitted.
+        notifier: Told of every entity change (the web interface's broadcast).
+        term_source: The term sources the ontology tools ask; the process's
+            configured ones when omitted.
+        adapter_enabled: The adapter switch the import tool honours; this
+            instance's settings when omitted.
+
+    Returns:
+        The context.
     """
-    state = AppState()
+    session = state if state is not None else AppState()
     context = MCPContext(
-        state=state,
+        state=session,
         get_entity_service=lambda: EntityService(
             MemoryEntityRepository(
-                state,
+                session,
                 on_change=lambda s: context.dataset_factory.get_manager(s).auto_save(),
-            )
+            ),
+            notifier=notifier,
         ),
-        dataset_factory=DatasetManagerFactory(),
+        dataset_factory=dataset_factory or DatasetManagerFactory(),
+        term_source=term_source or get_term_source(),
+        adapter_enabled=adapter_enabled or _instance_switch(),
     )
     return context
 

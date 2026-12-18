@@ -28,8 +28,6 @@ from mcp.server.fastmcp import FastMCP
 from metaseed.agent.mcp import context as context_module
 from metaseed.agent.mcp.context import MCPContext, ResolveContext
 from metaseed.extraction.parsers.registry import create_default_registry
-from metaseed.repositories.memory import MemoryEntityRepository
-from metaseed.session.dataset_manager import DatasetManagerFactory
 from metaseed.session.entities import EntityService
 from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader, SpecLoadError
@@ -65,18 +63,7 @@ def get_mcp_state() -> AppState:
 
 def set_mcp_state(state: AppState) -> None:
     """Bind a session built around ``state`` (tests and standalone use)."""
-    context = MCPContext(
-        state=state,
-        get_entity_service=lambda: EntityService(
-            MemoryEntityRepository(
-                state,
-                # Read when it runs, so the save follows the session's factory.
-                on_change=lambda s: context.dataset_factory.get_manager(s).auto_save(),
-            )
-        ),
-        dataset_factory=DatasetManagerFactory(),
-    )
-    set_context(context)
+    set_context(context_module.session_context(state))
 
 
 def reset_mcp_state() -> None:
