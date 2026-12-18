@@ -22,7 +22,6 @@ from fastapi.testclient import TestClient
 
 from metaseed.ui.app import create_app
 from metaseed.ui.dataset_manager import DatasetManager, resolve_dataset_manager
-from metaseed.ui.datasets import set_current_dataset_name
 from metaseed.ui.state import AppState
 
 DATASET = "test-isa-trial"
@@ -230,7 +229,7 @@ def test_a_dataset_the_ui_manager_last_loaded_is_not_a_reload_of_the_open_one(
     manager.save_dataset("test-isa-b")
     assert client.get("/dataset/test-isa-b/edit").status_code == 200
     DatasetManager(manager.repository, state).load_dataset("test-isa-a")
-    set_current_dataset_name(state, "test-isa-a")
+    state.dataset_name = "test-isa-a"
     root = next(n for n in state.nodes_by_id.values() if n.parent_id is None)
     assert client.get(f"/form/{root.entity_type}/{root.id}").status_code == 200
     assert state.current_nested_items["studies"]

@@ -142,9 +142,8 @@ def _open_dataset(manager: Any, state: Any, name: str) -> str | None:
         raise HTTPException(
             status_code=404, detail=f"Dataset not found: {name}"
         ) from None
-    from ..datasets import set_current_dataset_name
 
-    set_current_dataset_name(state, name)
+    state.dataset_name = name
     state.editing_node_id = None
     warnings = []
     if loaded.skipped_count:
@@ -317,13 +316,11 @@ def register_core_routes(
         state = get_state()
         manager = resolve_dataset_manager(app, state)
 
-        from ..datasets import get_current_dataset_name
-
         # The state's pointer says which dataset is open. The manager's own can
         # name another one once the MCP load tool, through a fresh manager, has
         # moved the state on; trusting it here skipped the load and showed the
         # page for one dataset over the records of another.
-        already_open = get_current_dataset_name(state) == name
+        already_open = state.dataset_name == name
         missing = not already_open and _missing_profile(manager.list_datasets(), name)
         if missing:
             # Rendered, not redirected: the dataset already open stays open,
@@ -453,10 +450,9 @@ def _register_dataset_bar(
         fetches this on the first ``entityCreated`` and replaces itself with it.
         With no dataset open, 204 leaves the slot for the next record.
         """
-        from ..datasets import get_current_dataset_name
 
         state = get_state()
-        name = get_current_dataset_name(state)
+        name = state.dataset_name
         if not name:
             return Response(status_code=204)
         return templates.TemplateResponse(

@@ -15,7 +15,6 @@ from fastapi.testclient import TestClient
 
 from metaseed.repositories.filesystem_dataset import default_datasets_dir
 from metaseed.ui.app import create_app
-from metaseed.ui.datasets import get_current_dataset_name
 from metaseed.ui.state import AppState
 
 EXAMPLE = "miappe-1_2-example"
@@ -45,7 +44,7 @@ def test_loading_the_example_again_keeps_the_changed_one() -> None:
 
     assert _entity_count(EXAMPLE) == 1
     assert _entity_count(f"{EXAMPLE}-2") > 1
-    assert get_current_dataset_name(state) == f"{EXAMPLE}-2"
+    assert state.dataset_name == f"{EXAMPLE}-2"
 
 
 def test_a_new_dataset_named_after_a_saved_one_is_refused() -> None:

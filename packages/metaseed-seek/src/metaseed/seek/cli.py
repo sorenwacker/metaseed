@@ -13,9 +13,16 @@ from typing import Annotated, Any
 import typer
 import yaml
 
-from metaseed.cli.options import ProfileOption, VersionOption
-from metaseed.cli.output import ExitCode, echo_error, echo_success
-from metaseed.cli.workspace import emit, load_profile_spec, open_dataset
+from metaseed.cli.plugin_host import (
+    ExitCode,
+    ProfileOption,
+    VersionOption,
+    echo_error,
+    echo_success,
+    emit,
+    load_profile_spec,
+    open_dataset,
+)
 from metaseed.settings import Settings
 
 app = typer.Typer(name="seek", no_args_is_help=True, help="FAIRDOM-SEEK.")

@@ -245,7 +245,7 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             refusal = _name_refusal(manager, name)
             if refusal:
                 return json.dumps({"error": refusal})
-            previous = ui_datasets.get_current_dataset_name(state)
+            previous = state.dataset_name
 
             try:
                 info = ui_datasets.import_from_source(
@@ -302,7 +302,7 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
 
             return json.dumps(
                 {
-                    "dataset_name": ui_datasets.get_current_dataset_name(state),
+                    "dataset_name": state.dataset_name,
                     "profile": state.profile,
                     "version": state.version,
                     "entity_counts": entity_counts,

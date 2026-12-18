@@ -113,12 +113,12 @@ class DatasetManager:
         cleared by a delete while the session's still named the deleted
         dataset, and the next auto-save wrote it back (#689).
         """
-        return self._state._current_dataset
+        return self._state.dataset_name
 
     @current_dataset.setter
     def current_dataset(self, name: str | None) -> None:
         """Record ``name`` as the dataset open in the session."""
-        self._state._current_dataset = name
+        self._state.dataset_name = name
 
     def _get_default_dataset_name(self: Self) -> str:
         """A name for a session with no dataset open, one no dataset has.

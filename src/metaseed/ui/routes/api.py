@@ -303,9 +303,8 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
         try:
             result = manager.load_dataset(name)
             # Sync current dataset name to state for MCP auto-save
-            from ..datasets import set_current_dataset_name
 
-            set_current_dataset_name(state, name)
+            state.dataset_name = name
             return JSONResponse(
                 content={"status": result.load_status, **asdict(result)}
             )

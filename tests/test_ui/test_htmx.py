@@ -544,7 +544,7 @@ class TestExport:
         state = AppState()
         client = TestClient(create_app(state), follow_redirects=True)
         client.post("/load-example/miappe/1.2")
-        page = client.get(f"/dataset/{state._current_dataset}/edit").text
+        page = client.get(f"/dataset/{state.dataset_name}/edit").text
         assert 'data-testid="btn-export"' in page
 
 

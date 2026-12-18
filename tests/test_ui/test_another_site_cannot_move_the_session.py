@@ -66,13 +66,13 @@ def test_a_form_opened_from_another_site_is_refused(editing, headers) -> None:
 
 def test_a_dataset_opened_from_another_site_is_refused(editing) -> None:
     state, client = editing
-    open_before = state._current_dataset
+    open_before = state.dataset_name
     assert open_before == "test-guarded"
 
     response = client.get("/dataset/test-other/edit", headers=LINK_FROM_ANOTHER_SITE)
 
     assert response.status_code == 403
-    assert state._current_dataset == open_before
+    assert state.dataset_name == open_before
 
 
 def test_a_link_to_the_start_page_still_opens_it(editing) -> None:

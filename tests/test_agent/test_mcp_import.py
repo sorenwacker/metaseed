@@ -128,14 +128,14 @@ class TestANameThatCannotBeUsed:
         )
         context = srv.get_context()
         context.dataset_factory.get_manager(state).save_dataset("test-open")
-        state._current_dataset = "test-open"
+        state.dataset_name = "test-open"
         return tool, datasets_dir, state
 
     def _session(self, state: AppState) -> tuple:
         titles = [
             n.instance.title for n in state.get_or_create_facade().list_entities()
         ]
-        return state._current_dataset, state.profile, titles
+        return state.dataset_name, state.profile, titles
 
     def test_an_invalid_name_is_refused_before_anything_is_fetched(self, open_dataset):
         tool, _datasets_dir, state = open_dataset

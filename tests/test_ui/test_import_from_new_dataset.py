@@ -264,7 +264,7 @@ class TestAnImportThatIsNotSaved:
             response = _post(client, "PXD000001")
 
         assert 'data-status="duplicate"' in response.text
-        assert state._current_dataset == "test-open"
+        assert state.dataset_name == "test-open"
         assert state.profile == "miappe"
         titles = [
             n.instance.title for n in state.get_or_create_facade().list_entities()

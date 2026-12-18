@@ -57,10 +57,9 @@ def _build_card(state: AppState) -> tuple[DcatDataset, str, str]:
     from metaseed.dcat.export import build_card
     from metaseed.dcat.model import DcatDataset
     from metaseed.dcat.serialize import to_jsonld, to_turtle
-    from metaseed.ui.datasets import get_current_dataset_name
 
     facade = state.get_or_create_facade()
-    name = get_current_dataset_name(state) or "dataset"
+    name = state.dataset_name or "dataset"
 
     # Resolved through the same builder the export action uses, so the page and
     # the downloaded file cannot describe the dataset differently.

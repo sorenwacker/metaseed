@@ -25,7 +25,7 @@ import threading
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import FastAPI, Form, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -33,7 +33,9 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from metaseed.seek.connection import check_connection
-from metaseed.ui.state import AppState
+
+if TYPE_CHECKING:
+    from metaseed.ui.state import AppState
 
 
 def _safe_filename(name: str) -> str:
@@ -177,7 +179,6 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         check = check_connection(seek_config)
 
         from metaseed.profiles import ProfileFactory
-        from metaseed.ui.datasets import get_current_dataset_name
 
         factory = ProfileFactory()
         profiles = factory.list_profiles()
@@ -204,7 +205,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 extra.get("profile") or facade.profile,
                 extra.get("version") or facade.version,
             ),
-            "dataset_name": get_current_dataset_name(state),
+            "dataset_name": state.dataset_name,
             "entity_count": len(state.nodes_by_id),
             "exportable_count": sum(n for _, n in emit_counts),
             "entity_counts": emit_counts,
@@ -393,7 +394,6 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             return HTMLResponse(
                 "No dataset loaded — build or load a dataset first.", status_code=400
             )
-        from metaseed.ui.datasets import get_current_dataset_name
 
         try:
             from metaseed.seek.fairds import to_fair_data_station_rdf
@@ -407,7 +407,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         except Exception:
             return HTMLResponse("Could not build the SEEK RDF.", status_code=500)
 
-        stem = _safe_filename(get_current_dataset_name(state) or "dataset")
+        stem = _safe_filename(state.dataset_name or "dataset")
         return Response(
             turtle,
             media_type="text/turtle",

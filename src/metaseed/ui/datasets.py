@@ -219,7 +219,7 @@ def import_from_source(
         client.profile,
         client.version,
         facade=client.facade,
-        name=get_current_dataset_name(state),
+        name=state.dataset_name,
     )
 
     return {
@@ -321,19 +321,6 @@ def import_as_new_dataset(
         reopen_dataset(manager, previous)
         return {"identifier": value, "status": "failed", "detail": str(exc)[:200]}
     return {"identifier": value, "status": "imported", "name": name}
-
-
-def get_current_dataset_name(state: AppState) -> str | None:
-    """Get the name of the currently loaded dataset, if any.
-
-    This is stored in the state after a load operation.
-    """
-    return getattr(state, "_current_dataset", None)
-
-
-def set_current_dataset_name(state: AppState, name: str | None) -> None:
-    """Set the current dataset name in state."""
-    state._current_dataset = name
 
 
 def validate_open_dataset(

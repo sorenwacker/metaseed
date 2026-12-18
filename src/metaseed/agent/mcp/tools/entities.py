@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
-from metaseed.agent.mcp.ui_session import ui_datasets
 from metaseed.utils.json import DateAwareEncoder
 
 if TYPE_CHECKING:
@@ -53,7 +52,7 @@ def _get_current_dataset_info(state: AppState) -> dict[str, Any]:
     """Get info about the current dataset for safety checks."""
     try:
         return {
-            "dataset": ui_datasets.get_current_dataset_name(state),
+            "dataset": state.dataset_name,
             "profile": state.profile,
             "version": state.version,
         }
