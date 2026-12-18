@@ -346,6 +346,22 @@ def check(
         if path.is_file()
         else validator.validate_directory(path)
     )
+    # The profile's plugin checks, over the records read, as validate() runs
+    # them on a saved dataset (#830).
+    from metaseed.api.validation import document_check_findings
+    from metaseed.settings import Settings
+    from metaseed.validators.base import Kind
+
+    for finding in document_check_findings(
+        result.records,
+        profile,
+        version,
+        enabled=Settings().adapter_enabled,
+        service=None,
+    ):
+        (result.warnings if finding.kind is Kind.NOT_CHECKED else result.errors).append(
+            finding
+        )
 
     output_formatter.print_result(result)
 

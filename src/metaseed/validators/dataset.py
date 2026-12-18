@@ -182,6 +182,13 @@ class DatasetValidator:
             return list(self._profile_spec.list_entities())
         return list(self._loader.list_entities(self.version))
 
+    def _profile_spelling(self: Self, entity_type: str) -> str:
+        """``entity_type`` (snake case, as the tables here key it) as the profile names it."""
+        return next(
+            (n for n in self._entity_names() if to_snake_case(n) == entity_type),
+            entity_type,
+        )
+
     def _load_profile_spec(self: Self) -> Any:
         """The profile this validator enforces, or ``None`` if it will not load.
 
@@ -630,6 +637,7 @@ class DatasetValidator:
             return result
 
         self._start_run()
+        result.records.append((data, self._profile_spelling(entity_type)))
 
         # Pass 1: Collect IDs
         self._collect_ids(data, entity_type)
@@ -712,6 +720,7 @@ class DatasetValidator:
 
             self._collect_ids(data, entity_type)
             file_data.append((file_path, data, entity_type))
+            result.records.append((data, self._profile_spelling(entity_type)))
 
         # Pass 2: Validate all files. Uniqueness is shared across files so that
         # global-scope rules catch cross-file duplicates.
