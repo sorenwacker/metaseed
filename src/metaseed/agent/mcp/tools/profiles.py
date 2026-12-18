@@ -6,7 +6,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from metaseed.specs.loader import SpecLoader, SpecLoadError
-from metaseed.specs.schema import EntityDefSpec
+from metaseed.specs.schema import EntityDefSpec, identifying_field
 from metaseed.specs.templates import entity_template, placeholder_value
 
 if TYPE_CHECKING:
@@ -40,7 +40,7 @@ def _load_entity_def(
     return entity_def, None
 
 
-def _identifier_info(entity_def: Any) -> tuple[str | None, str | None]:
+def _identifier_info(entity_def: EntityDefSpec) -> tuple[str | None, str | None]:
     """Return an entity's identifier field and a note if it deviates.
 
     The identifier is the first non-reference field (matching the runtime
@@ -56,10 +56,8 @@ def _identifier_info(entity_def: Any) -> tuple[str | None, str | None]:
         the usual ``unique_id`` convention.
     """
     field_names = {f.name for f in entity_def.fields}
-    identifier = next(
-        (f.name for f in entity_def.fields if f.is_identifier),
-        next((f.name for f in entity_def.fields if not f.reference), None),
-    )
+    found = identifying_field(entity_def.fields)
+    identifier = found.name if found is not None else None
     note = None
     if identifier and identifier != "unique_id" and "unique_id" not in field_names:
         note = (

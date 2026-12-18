@@ -14,6 +14,7 @@ import yaml
 from metaseed.profiles import ProfileFactory
 from metaseed.services.term_check import TermSource
 from metaseed.specs.loader import SpecLoader, SpecLoadError
+from metaseed.specs.schema import identifying_field
 from metaseed.utils import to_snake_case
 from metaseed.validators.api import EntityChecks
 from metaseed.validators.base import Kind, ValidationError
@@ -248,11 +249,11 @@ class DatasetValidator:
                     # Key by snake_case so lookups during traversal, which use
                     # the snake_case entity type, actually match.
                     self._reference_fields[to_snake_case(entity_name)] = refs
-                identifier = next(
-                    (f.name for f in spec.fields if f.is_identifier), None
-                )
-                if identifier:
-                    self._identifier_fields[to_snake_case(entity_name)] = identifier
+                identifier = identifying_field(spec.fields)
+                if identifier is not None:
+                    self._identifier_fields[to_snake_case(entity_name)] = (
+                        identifier.name
+                    )
             except SpecLoadError:
                 continue
 
