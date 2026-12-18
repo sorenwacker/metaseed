@@ -21,28 +21,7 @@ _SRC = _ROOT / "src"
 APPLICATIONS = ("metaseed.ui", "metaseed.cli", "metaseed.agent")
 FRAMEWORKS = ("fastapi", "starlette", "jinja2", "typer", "click", "mcp", "uvicorn")
 
-KEPT = {
-    "metaseed.ui.services.heading_note": (
-        "re-export of metaseed.workbook for the hub's current import path; goes "
-        "when the hub imports the core's (hub #402)"
-    ),
-    "metaseed.ui.services.import_excel": (
-        "re-export of metaseed.workbook.reader for the hub's current import "
-        "path; goes when the hub imports the core's (hub #402)"
-    ),
-    "metaseed.ui.services.export": (
-        "re-export of the workbook writer for the hub's current import path; "
-        "goes when the hub imports the core's (hub #402)"
-    ),
-    "metaseed.agent.mcp.tools.spec_builder": (
-        "keeps _status, an alias of SpecBuilder.summary(), for the hub's old "
-        "import; goes when the hub calls summary() (hub #404)"
-    ),
-    "metaseed.ui.state": (
-        "re-export of metaseed.session.state for the hub's current import "
-        "path; goes when the hub imports the core's (hub #405)"
-    ),
-}
+KEPT: dict[str, str] = {}
 
 
 COMPOSITION_INTERFACES = {

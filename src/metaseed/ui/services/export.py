@@ -2,8 +2,6 @@
 
 The workbook itself is built in the core, :mod:`metaseed.workbook.export`, from
 the facade holding a dataset; this module reads the session for it.
-``build_workbook_from_facade`` is imported from here by metaseed-hub
-(``tests/hub_contract.py``), so it stays importable at this path.
 """
 
 from __future__ import annotations
@@ -18,11 +16,7 @@ if TYPE_CHECKING:
 
     from metaseed.session.state import AppState
 
-__all__ = [
-    "build_workbook",
-    "build_workbook_from_facade",
-    "export_to_bytes",
-]
+__all__ = ["build_workbook", "export_to_bytes"]
 
 
 def build_workbook(state: AppState) -> Workbook:

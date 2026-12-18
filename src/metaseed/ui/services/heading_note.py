@@ -11,8 +11,7 @@ from typing import Any
 
 from metaseed.specs.heading_note import heading_note
 
-# heading_note is exported here too: metaseed-hub imports it from this module.
-__all__ = ["field_notes", "heading_note"]
+__all__ = ["field_notes"]
 
 
 def field_notes(helper: Any, spec: Any) -> dict[str, str]:

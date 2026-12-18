@@ -21,9 +21,9 @@ def __getattr__(name: str) -> object:
     """Lazily expose the application factory and the server entry point.
 
     ``metaseed.ui.app`` builds a FastAPI application at import time. Importing
-    it from here made every import of a leaf module — ``metaseed.ui.state``
-    from the MCP host, ``metaseed.ui.datasets`` from a CLI command — construct
-    the whole web app (ADR 004). ``from metaseed.ui import create_app`` still
+    it from here made every import of a leaf module, such as
+    ``metaseed.ui.datasets`` from a CLI command, construct the whole web app
+    (ADR 004). ``from metaseed.ui import create_app`` still
     works; it loads on access.
 
     The ASGI application object is deliberately not re-exported: on this package
