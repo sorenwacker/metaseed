@@ -69,10 +69,8 @@ def create_app(
     Returns:
         Configured FastAPI application.
     """
-    from metaseed.agent.mcp.context import MCPContext
-    from metaseed.repositories.memory import MemoryEntityRepository
+    from metaseed.agent.mcp.context import session_context
     from metaseed.session.dataset_manager import DatasetManagerFactory
-    from metaseed.session.entities import EntityService
 
     app = FastAPI(title="Metaseed")
 
@@ -99,17 +97,6 @@ def create_app(
 
         dataset_factory.notifier = notify_state_changed
 
-    # Create entity service factory that always uses current facade
-    def get_entity_service() -> EntityService:
-        from metaseed.ui.websocket import notify_state_changed
-
-        return EntityService(
-            MemoryEntityRepository(
-                state, on_change=lambda s: dataset_factory.get_manager(s).auto_save()
-            ),
-            notifier=notify_state_changed,
-        )
-
     # Create MCP context with all dependencies
     from metaseed.services.terms import get_term_source
 
@@ -123,10 +110,12 @@ def create_app(
         # writes are whatever app.state.settings holds when the agent asks.
         return bool(app.state.settings.adapter_enabled(key))
 
-    context = MCPContext(
-        state=state,
-        get_entity_service=get_entity_service,
+    from metaseed.ui.websocket import notify_state_changed
+
+    context = session_context(
+        state,
         dataset_factory=dataset_factory,
+        notifier=notify_state_changed,
         term_source=term_source,
         adapter_enabled=adapter_enabled,
     )
