@@ -75,8 +75,13 @@ class ProfileMissingError(SpecLoadError):
     """The profile, or that version of it, is not there."""
 
 
-def _not_found(message: str, profile: str) -> str:
-    """``message``, followed by the extra that installs ``profile`` if one does."""
+def not_found_message(message: str, profile: str) -> str:
+    """``message``, followed by the extra that installs ``profile`` if one does.
+
+    The one place a missing profile's message gains its install hint: the
+    loader, ``ProfileNotFoundError`` and the command line all end it the same
+    way (#664).
+    """
     from metaseed.adapters import install_hint
 
     hint = install_hint(profile)
@@ -609,7 +614,7 @@ class SpecLoader:
         loaded = self._load_profile_following_renames(version, profile)
         if loaded is None:
             raise ProfileMissingError(
-                _not_found(
+                not_found_message(
                     f"Profile not found: {profile_name} version {version}", profile_name
                 )
             )
@@ -646,7 +651,9 @@ class SpecLoader:
                 ) from None
 
         raise ProfileMissingError(
-            _not_found(f"Profile not found: {profile_name} v{version}", profile_name)
+            not_found_message(
+                f"Profile not found: {profile_name} v{version}", profile_name
+            )
         )
 
     def list_entities(

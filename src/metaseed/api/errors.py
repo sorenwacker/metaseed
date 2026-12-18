@@ -67,14 +67,13 @@ class ProfileNotFoundError(MetaseedError, ValueError):
         self.profile = profile
         self.version = version
 
-        from metaseed.adapters import install_hint
+        from metaseed.specs.loader import not_found_message
 
         if version:
             message = f"Profile '{profile}' version '{version}' not found"
         else:
             message = f"Profile '{profile}' not found"
-        hint = install_hint(profile)
-        super().__init__(f"{message}. {hint}" if hint else message)
+        super().__init__(not_found_message(message, profile))
 
 
 class ParentFieldError(MetaseedError, ValueError):
