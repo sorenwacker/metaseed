@@ -52,7 +52,7 @@ A table under Related Entities lists the records stored as children of the open 
 
 Every row has an **Edit** button. A row with a stored record (`_node_id`) opens that record in its own form. A row added with **+ Add** has no stored record yet; its **Edit** opens the row in the nested form (`/nested/<parent>/<field>/<row>`). Saving the nested form stores the row as a record and writes the dataset, as the open record's own **Save** does; the confirmation appears only after the write. A save that reported success while only the session held the row lost the record when the session ended (#356).
 
-The nested forms stack: from a Study row of the open Investigation into one of that Study's ObservationUnit rows, and so on. The rows of the open record are `current_nested_items`; the row a form at depth k edits is in the rows of the form at depth k-1 (`nested_row`, in `ui/helpers/table_helpers.py`). Every route that reads the row a nested form edits takes it from there: saving folds each level's edits into that row, and **+ Add** in a nested form's table fills the new row's reference to its parent (a Sample's `observation_unit_id`) from it. **+ Add** once read every row from `current_nested_items`, so a row added two levels down got an empty parent reference (#744).
+The nested forms stack: from a Study row of the open Investigation into one of that Study's ObservationUnit rows, and so on. The rows of the open record are `current_nested_items`; the row a form at depth k edits is in the rows of the form at depth k-1 (`nested_row`, in `ui/helpers/table_helpers.py`). Every route that reads the row a nested form edits takes it from there: saving folds each level's edits into that row, and **+ Add** in a nested form's table fills the new row's reference to its parent (a Sample's `observation_unit_id`) from it. **+ Add** once read every row from `current_nested_items`, so a row added two levels down got an empty parent reference (#744). Saving a nested form (`POST /nested/<parent>/<field>/<idx>`) saves the form at the top of the stack, so it finds the row in the rows that form sits in (`form_rows(state, depth)`, which `nested_row` reads too); a request that does not name the open form is refused with 404. Opening a row of the shown form's table (`GET` on the same path) and the table routes read the shown form's own rows instead (`get_items_store`). Saving once resolved its row like opening, by the parent type, and a form two levels down answered 404 "Row not found" (#828).
 
 ### Allowed values
 
@@ -122,7 +122,8 @@ Handles inline table building for nested entity display.
 | `get_table_columns(facade, entity_type)` | Get column names for table (excludes nested fields) |
 | `get_table_column_info(facade, entity_type)` | Get complete column metadata (types, constraints, required) |
 | `build_inline_tables(state, facade, entity_type)` | Build table data for all nested fields of an entity |
-| `get_items_store(state, parent_type, field_name)` | Get correct items store based on nested edit context |
+| `get_items_store(state, parent_type, field_name)` | The rows of the shown form's table: the top nested form's rows when it is `parent_type`, else the open record's |
+| `form_rows(state, depth)` | The rows the nested form at `depth` sits in: the form above it's, or the open record's at depth 0 |
 | `format_table_rows(items)` | Format items list for table row rendering |
 | `table_context(state, facade, parent_type, field_name, items)` | The whole context `partials/table.html` renders with: columns without the parent's identifier, their metadata, rows, breadcrumb and the nested-edit context |
 
