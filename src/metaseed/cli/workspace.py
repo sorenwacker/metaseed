@@ -171,7 +171,9 @@ def emit(value: Any) -> None:
     typer.echo(json.dumps(value, indent=2, default=str))
 
 
-def parse_assignments(values: list[str] | None) -> dict[str, Any]:
+def parse_assignments(
+    values: list[str] | None, *, as_json: bool = True
+) -> dict[str, Any]:
     """``--set name=value`` pairs as a dictionary.
 
     A value that parses as JSON is used as JSON, so lists and numbers survive;
@@ -179,6 +181,9 @@ def parse_assignments(values: list[str] | None) -> dict[str, Any]:
 
     Args:
         values: The raw ``name=value`` strings.
+        as_json: False keeps every value as typed, for settings that are all
+            strings: decoded and turned back into text, ``12.50`` became
+            ``12.5`` and ``true`` became ``True`` (#833).
 
     Raises:
         typer.Exit: When an entry has no ``=``.
@@ -189,6 +194,9 @@ def parse_assignments(values: list[str] | None) -> dict[str, Any]:
         if not separator:
             echo_error(f"'{raw}' is not name=value")
             raise typer.Exit(ExitCode.INPUT_ERROR)
+        if not as_json:
+            fields[name] = value
+            continue
         try:
             fields[name] = json.loads(value)
         except json.JSONDecodeError:

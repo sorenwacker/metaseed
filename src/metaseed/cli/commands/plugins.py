@@ -100,7 +100,7 @@ def config(
     """
     info = _known(key)
     settings = Settings()
-    values = parse_assignments(set_)
+    values = parse_assignments(set_, as_json=False)
     if not values:
         stored = settings.get_adapter_config(key)
         emit(
@@ -121,7 +121,7 @@ def config(
             f"It takes: {', '.join(f.key for f in info.config_fields)}."
         )
         raise typer.Exit(ExitCode.INPUT_ERROR)
-    settings.set_adapter_config(key, {k: str(v) for k, v in values.items()})
+    settings.set_adapter_config(key, values)
     echo_success(f"Set {', '.join(sorted(values))} for {info.name}.")
 
 
