@@ -234,6 +234,25 @@ def get_items_store(
     return items_store, items_store[field_name]
 
 
+def form_rows(state: AppState, depth: int) -> dict[str, list[Any]]:
+    """The rows the nested form at ``depth`` of the editing stack sits in.
+
+    The form at depth k edits a row of the form at depth k-1; the form at
+    depth 0 edits a row of the open record (``current_nested_items``). Saving
+    a form and reading its row both resolve it here, so a form any number of
+    levels down finds its row (#744, #828).
+
+    Args:
+        state: The session, with its nested editing stack.
+        depth: The form's position in ``state.nested_edit_stack``.
+
+    Returns:
+        The rows by field name, the form's own field among them.
+    """
+    stack = state.nested_edit_stack
+    return stack[depth - 1].nested_items if depth else state.current_nested_items
+
+
 def nested_row(state: AppState, depth: int) -> dict[str, Any] | None:
     """The row the nested form at ``depth`` of the editing stack edits.
 
@@ -251,10 +270,8 @@ def nested_row(state: AppState, depth: int) -> dict[str, Any] | None:
     Returns:
         The row, or ``None`` when its index is out of range or it is not a row.
     """
-    stack = state.nested_edit_stack
-    context = stack[depth]
-    rows_of = stack[depth - 1].nested_items if depth else state.current_nested_items
-    rows = rows_of.get(context.field_name, [])
+    context = state.nested_edit_stack[depth]
+    rows = form_rows(state, depth).get(context.field_name, [])
     if context.row_idx < len(rows) and isinstance(rows[context.row_idx], dict):
         row: dict[str, Any] = rows[context.row_idx]
         return row
@@ -338,6 +355,7 @@ def table_context(
 
 __all__ = [
     "build_inline_tables",
+    "form_rows",
     "format_table_rows",
     "get_items_store",
     "get_table_column_info",
