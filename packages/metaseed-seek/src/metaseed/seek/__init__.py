@@ -38,7 +38,11 @@ from metaseed.seek.provision import (
 from metaseed.seek.sync import sync_dataset_to_seek
 
 if TYPE_CHECKING:
-    from metaseed.seek.client import SeekClient, client_from_settings
+    from metaseed.seek.client import (
+        SeekClient,
+        client_from_settings,
+        target_project_id,
+    )
     from metaseed.seek.fairds import (
         to_fair_data_station_model_rdf,
         to_fair_data_station_rdf,
@@ -59,6 +63,7 @@ __all__ = [
     "sample_type_payload",
     "study_payload",
     "sync_dataset_to_seek",
+    "target_project_id",
     "to_fair_data_station_model_rdf",
     "to_fair_data_station_rdf",
 ]
@@ -66,7 +71,7 @@ __all__ = [
 
 def __getattr__(name: str) -> Any:
     """Lazily expose the httpx/rdflib-backed API so builders import without the extra."""
-    if name in ("SeekClient", "client_from_settings"):
+    if name in ("SeekClient", "client_from_settings", "target_project_id"):
         from metaseed.seek import client
 
         return getattr(client, name)
