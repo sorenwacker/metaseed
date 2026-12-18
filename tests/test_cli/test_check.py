@@ -339,3 +339,39 @@ studies:
         assert "sources" in result.stdout
         assert "is not a field" not in result.stdout
         assert "isa" in result.stdout
+
+
+class TestCheckStoredDatasetWithoutItsProfile:
+    """A profile that cannot be loaded ended in a traceback (#835, review R087)."""
+
+    def _file(self, tmp_path: Path, profile: str) -> Path:
+        import json
+
+        path = tmp_path / "test-missing-profile.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "name": "test-missing-profile",
+                    "profile": profile,
+                    "version": "1.0",
+                    "entities": [],
+                }
+            )
+        )
+        return path
+
+    def test_a_profile_named_on_the_command_line(self, tmp_path: Path) -> None:
+        result = runner.invoke(
+            app,
+            ["check", str(self._file(tmp_path, "miappe")), "--profile", "test-bogus"],
+        )
+
+        assert result.exit_code == 3, result.output
+        assert "test-bogus" in result.output
+        assert result.exception is None or isinstance(result.exception, SystemExit)
+
+    def test_a_profile_the_file_records(self, tmp_path: Path) -> None:
+        result = runner.invoke(app, ["check", str(self._file(tmp_path, "test-gone"))])
+
+        assert result.exit_code == 3, result.output
+        assert "test-gone" in result.output
