@@ -93,7 +93,8 @@
           {% endif %}
           hx-target="#main"
           hx-swap="innerHTML"
-          data-testid="form-entity">
+          data-testid="form-entity"
+          data-unsaved-warning>
 
         <input type="hidden" name="_entity_type" value="{{ entity_type }}">
         {% if node_id %}
