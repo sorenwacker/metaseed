@@ -490,24 +490,34 @@ class TestADeclaredPatternWins:
         )
 
     def test_the_profiles_own_pattern_still_rejects_a_wrong_identifier(self) -> None:
-        """Dropping the default must not leave the field unchecked."""
-        engine = create_engine_for_entity(
-            "DigitalSpecimen", version="0.4", profile="dissco"
-        )
+        """Dropping the default must not leave the field unchecked.
 
-        errors = engine.validate({"identifier": "not-a-doi"})
+        Through the whole validation, model and engine: a declared pattern on a
+        string identifier is the model's to check, once (#835).
+        """
+        from metaseed.validators import validate_entity
+
+        errors = validate_entity(
+            {"identifier": "not-a-doi"},
+            "DigitalSpecimen",
+            profile="dissco",
+            version="0.4",
+        )
 
         assert [e for e in errors if e.field == "identifier"], (
             "an identifier that is not a DOI passed a profile that requires one"
         )
 
     def test_miappe_keeps_its_identifier_rule(self) -> None:
-        """The default is still the answer where a profile states nothing."""
-        engine = create_engine_for_entity(
-            "Investigation", version="1.1", profile="miappe"
-        )
+        """MIAPPE's own identifier pattern still rejects a space."""
+        from metaseed.validators import validate_entity
 
-        errors = engine.validate({"unique_id": "has spaces"})
+        errors = validate_entity(
+            {"unique_id": "has spaces"},
+            "Investigation",
+            profile="miappe",
+            version="1.1",
+        )
 
         assert [e for e in errors if e.field == "unique_id"]
 
