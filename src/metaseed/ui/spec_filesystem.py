@@ -129,6 +129,24 @@ class FilesystemSpecPersistence(SpecPersistence):
         except SpecLoadError as e:
             raise FileNotFoundError(str(e)) from e
 
+    async def load_notes(self: Self, profile: str, version: str) -> str | None:
+        """The ``notes.md`` beside the spec's file, if there is one.
+
+        Args:
+            profile: The spec's name.
+            version: The spec's version.
+
+        Returns:
+            The notes, or ``None`` when the spec has none.
+        """
+        spec_path = self._loader.find_profile_file(version, profile)
+        if spec_path is None:
+            return None
+        notes_path = spec_path.parent / "notes.md"
+        if not notes_path.exists():
+            return None
+        return notes_path.read_text(encoding="utf-8")
+
     def is_builtin_name(self: Self, name: str) -> bool:
         """Check if a name conflicts with a built-in spec.
 

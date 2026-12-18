@@ -22,7 +22,6 @@ from metaseed.specs.stored import (
 )
 
 from ..helpers.spec_builder_helpers import (
-    clone_spec,
     create_empty_spec,
 )
 from .access import require_spec, spec_in_progress
@@ -110,28 +109,26 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             },
         )
 
-    def _open_in_builder(request: Request, profile: str, version: str) -> HTMLResponse:
+    async def _open_in_builder(
+        request: Request, profile: str, version: str
+    ) -> HTMLResponse:
         """Open ``profile`` ``version`` in the builder, as the template of a new spec.
 
-        Raises:
-            ValueError: If the profile/version cannot be loaded.
-        """
-        from metaseed.specs.loader import SpecLoader
+        Read through the persistence the router was given, spec and notes
+        alike (#836).
 
+        Raises:
+            FileNotFoundError: If the store cannot load the profile/version.
+        """
         builder = get_builder_state()
-        spec = clone_spec(profile, version)
+        spec = await persistence.load_template(profile, version)
+        notes = await persistence.load_notes(profile, version)
 
         builder.reset()
         builder.spec = spec
         builder.template_source = (profile, version)
-
-        # Load notes if they exist
-        loader = SpecLoader()
-        spec_path = loader.find_profile_file(version, profile)
-        if spec_path:
-            notes_path = spec_path.parent / "notes.md"
-            if notes_path.exists():
-                builder.notes = notes_path.read_text(encoding="utf-8")
+        if notes is not None:
+            builder.notes = notes
 
         return templates.TemplateResponse(
             request,
@@ -167,8 +164,8 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
         page instead (#540): it could not be opened, not even to fix it.
         """
         try:
-            return _open_in_builder(request, profile, version)
-        except ValueError as e:
+            return await _open_in_builder(request, profile, version)
+        except FileNotFoundError as e:
             refused = refused_user_specification(profile, version)
             if refused is not None:
                 return _repair_page(request, refused)
@@ -197,7 +194,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 raise HTTPException(status_code=404, detail=str(e)) from e
             submitted = RefusedSpecification(profile, version, path, spec_text, str(e))
             return _repair_page(request, submitted, status_code=400)
-        return _open_in_builder(request, profile, version)
+        return await _open_in_builder(request, profile, version)
 
     @router.post("/reset", response_class=HTMLResponse)
     async def reset_builder(request: Request) -> HTMLResponse:

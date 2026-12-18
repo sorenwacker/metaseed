@@ -112,6 +112,19 @@ class SpecPersistence(ABC):
         pass
 
     @abstractmethod
+    async def load_notes(self, profile: str, version: str) -> str | None:
+        """The working notes stored beside a spec, as :meth:`save` wrote them.
+
+        Args:
+            profile: The spec's name.
+            version: The spec's version.
+
+        Returns:
+            The notes, or ``None`` when the spec has none.
+        """
+        pass
+
+    @abstractmethod
     def is_builtin_name(self, name: str) -> bool:
         """Check if a name conflicts with a built-in spec.
 

@@ -53,3 +53,20 @@ def test_a_spec_the_store_holds_opens_with_its_notes() -> None:
 
     assert response.status_code == 200, response.text
     assert "test notes kept elsewhere" in client.get("/spec-builder/notes").text
+
+
+def test_the_spec_builder_routes_read_no_spec_file_themselves() -> None:
+    import ast
+    from pathlib import Path
+
+    import metaseed.ui.spec_builder as package
+
+    readers = {"SpecLoader", "find_profile_file", "from_template", "read_text"}
+    found = sorted(
+        f"{path.name}:{node.lineno}"
+        for path in Path(package.__file__).parent.glob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if (isinstance(node, ast.Name) and node.id in readers)
+        or (isinstance(node, ast.Attribute) and node.attr in readers)
+    )
+    assert found == []

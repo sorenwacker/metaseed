@@ -21,7 +21,6 @@ from metaseed.specs.schema import (
 )
 from metaseed.ui.app import create_app
 from metaseed.ui.helpers.spec_builder_helpers import (
-    clone_spec,
     create_empty_spec,
     list_available_templates,
     spec_to_yaml,
@@ -144,7 +143,15 @@ class TestSpecBuilderHelpers:
         assert spec.validation_rules == []
 
     def test_clone_spec_miappe(self):
-        """clone_spec creates independent copy of MIAPPE spec."""
+        """Opening a template gives an independent copy of the MIAPPE spec."""
+        import asyncio
+
+        from metaseed.ui.spec_filesystem import FilesystemSpecPersistence
+
+        def clone_spec(profile: str, version: str) -> ProfileSpec:
+            store = FilesystemSpecPersistence()
+            return asyncio.run(store.load_template(profile, version))
+
         spec = clone_spec("miappe", "1.1")
         assert isinstance(spec, ProfileSpec)
         assert spec.name == "miappe"
@@ -159,9 +166,14 @@ class TestSpecBuilderHelpers:
         assert original.name == "miappe"
 
     def test_clone_spec_invalid_profile(self):
-        """clone_spec raises ValueError for invalid profile."""
-        with pytest.raises(ValueError, match=r"Cannot load profile nonexistent v1\.0"):
-            clone_spec("nonexistent", "1.0")
+        """Opening a template that is not there names it."""
+        import asyncio
+
+        from metaseed.ui.spec_filesystem import FilesystemSpecPersistence
+
+        store = FilesystemSpecPersistence()
+        with pytest.raises(FileNotFoundError, match="nonexistent"):
+            asyncio.run(store.load_template("nonexistent", "1.0"))
 
     def test_spec_to_yaml(self, sample_spec):
         """spec_to_yaml converts spec to valid YAML string."""
