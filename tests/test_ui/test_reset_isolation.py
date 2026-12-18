@@ -40,13 +40,13 @@ def test_reset_clears_current_dataset_pointer():
 
     manager = resolve_dataset_manager(app, state)
     manager.current_dataset = "leftover"
-    state._current_dataset = "leftover"  # type: ignore[attr-defined]
+    state.dataset_name = "leftover"
 
     response = client.post("/reset")
 
     assert response.status_code == 200
     assert manager.current_dataset is None
-    assert getattr(state, "_current_dataset", None) is None
+    assert getattr(state, "dataset_name", None) is None
 
 
 def test_polling_the_graph_keeps_the_current_dataset_pointer(
@@ -63,16 +63,15 @@ def test_polling_the_graph_keeps_the_current_dataset_pointer(
     from fastapi.testclient import TestClient
 
     from metaseed.ui.app import create_app
-    from metaseed.ui.datasets import get_current_dataset_name
     from metaseed.ui.state import AppState
 
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
     client.post("/load-example/pride/1.0")
-    assert get_current_dataset_name(state) == "pride-1_0-example"
+    assert state.dataset_name == "pride-1_0-example"
 
     client.get("/api/graph")
 
-    assert get_current_dataset_name(state) == "pride-1_0-example", (
+    assert state.dataset_name == "pride-1_0-example", (
         "polling the graph forgot the open dataset; the next save would go elsewhere"
     )

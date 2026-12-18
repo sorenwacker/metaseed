@@ -1589,10 +1589,7 @@ class TestMCPDatasetSafety:
         set_mcp_state(state)
 
         with (
-            patch(
-                "metaseed.ui.datasets.get_current_dataset_name",
-                return_value="actual-dataset",
-            ),
+            patch.object(state, "dataset_name", "actual-dataset"),
         ):
             result = create_fn.fn(
                 entity_type="Investigation",
@@ -1619,10 +1616,7 @@ class TestMCPDatasetSafety:
         set_mcp_state(state)
 
         with (
-            patch(
-                "metaseed.ui.datasets.get_current_dataset_name",
-                return_value="my-dataset",
-            ),
+            patch.object(state, "dataset_name", "my-dataset"),
         ):
             result = create_fn.fn(
                 entity_type="Investigation",
@@ -1649,10 +1643,7 @@ class TestMCPDatasetSafety:
         state = AppState(profile="miappe")
         set_mcp_state(state)
 
-        with patch(
-            "metaseed.ui.datasets.get_current_dataset_name",
-            return_value="actual-dataset",
-        ):
+        with patch.object(state, "dataset_name", "actual-dataset"):
             result = batch_fn.fn(
                 entities='[{"entity_type": "Investigation", "data": {"unique_id": "INV-001"}}]',
                 expected_dataset="wrong-dataset",
@@ -1675,9 +1666,7 @@ class TestMCPDatasetSafety:
         set_mcp_state(state)
 
         with (
-            patch(
-                "metaseed.ui.datasets.get_current_dataset_name", return_value="test-ds"
-            ),
+            patch.object(state, "dataset_name", "test-ds"),
         ):
             result = create_fn.fn(
                 entity_type="Investigation",

@@ -49,7 +49,7 @@ def _open(name: str) -> tuple[AppState, TestClient]:
     state = AppState()
     client = TestClient(create_app(state))
     client.get(f"/dataset/{name}/edit")
-    assert state._current_dataset == name
+    assert state.dataset_name == name
     return state, client
 
 
@@ -69,7 +69,7 @@ class TestTheToolbarImportReplacesTheOpenDataset:
         assert "notification-success" in response.text, response.text
         assert response.headers.get("HX-Trigger") == "refreshPage"
         assert _stored_titles("test-open") == ["Imported"]
-        assert state._current_dataset == "test-open"
+        assert state.dataset_name == "test-open"
         assert _session_titles(state) == ["Imported"]
 
     def test_an_edited_workbook_round_trips_into_the_dataset(self) -> None:
@@ -150,7 +150,7 @@ class TestTheListImportAddsADataset:
         assert response.headers.get("HX-Redirect") == "/dataset/test-imported/edit"
         assert _stored_titles("test-imported") == ["Imported"]
         assert _stored_titles("test-already-open") == ["Kept"]
-        assert state._current_dataset == "test-imported"
+        assert state.dataset_name == "test-imported"
 
     def test_a_taken_name_gets_a_number(self) -> None:
         _write("test-taken", [_KEPT])
@@ -177,4 +177,4 @@ class TestTheListImportAddsADataset:
         assert "notification-error" in response.text
         assert "does not record its profile" in response.text
         assert not FilesystemDatasetRepository().exists("test-wb")
-        assert state._current_dataset == "test-workbook-source"
+        assert state.dataset_name == "test-workbook-source"

@@ -23,13 +23,13 @@ def _opened() -> tuple[TestClient, AppState]:
 def _form() -> tuple[str, str]:
     client, state = _opened()
     study = next(n for n in state.nodes_by_id.values() if n.entity_type == "Study")
-    return client.get(f"/form/Study/{study.id}").text, state._current_dataset
+    return client.get(f"/form/Study/{study.id}").text, state.dataset_name
 
 
 def test_the_toolbar_sits_outside_what_a_form_replaces() -> None:
     """Under the header, before #main: opening a record swaps #main only."""
     client, state = _opened()
-    page = client.get(f"/dataset/{state._current_dataset}/edit").text
+    page = client.get(f"/dataset/{state.dataset_name}/edit").text
 
     bar = page.index('data-testid="dataset-bar"')
     assert 'data-testid="btn-view-graph"' in page[bar:]
@@ -48,10 +48,10 @@ def test_the_toolbar_links_carry_the_mount_prefix() -> None:
     state = AppState()
     client = TestClient(create_app(state, base_url="/hub"), follow_redirects=True)
     client.post("/load-example/miappe/1.2")
-    page = client.get(f"/dataset/{state._current_dataset}/edit").text
+    page = client.get(f"/dataset/{state.dataset_name}/edit").text
 
     assert 'href="/hub/export"' in page
-    assert f'hx-post="/hub/dataset/{state._current_dataset}/import"' in page
+    assert f'hx-post="/hub/dataset/{state.dataset_name}/import"' in page
 
 
 def test_the_bar_does_not_take_the_row_that_fills_the_screen() -> None:

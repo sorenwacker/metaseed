@@ -22,9 +22,9 @@ UI_SOURCES = sorted(
     ]
 )
 # Calls that change what the user has: the session, a draft, a saved dataset.
-STATE_CHANGES = frozenset(
-    {"reset", "save_dataset", "set_current_dataset_name", "delete_dataset"}
-)
+STATE_CHANGES = frozenset({"reset", "save_dataset", "delete_dataset"})
+# Session fields whose assignment changes what is open.
+STATE_FIELDS = frozenset({"dataset_name"})
 
 
 def _is_get_route(decorator: ast.expr) -> bool:
@@ -47,6 +47,20 @@ def _called_name(call: ast.Call) -> str | None:
     return None
 
 
+def _assigned_field(node: ast.AST) -> str | None:
+    targets = (
+        node.targets
+        if isinstance(node, ast.Assign)
+        else [node.target]
+        if isinstance(node, (ast.AugAssign, ast.AnnAssign))
+        else []
+    )
+    for target in targets:
+        if isinstance(target, ast.Attribute) and target.attr in STATE_FIELDS:
+            return f"{target.attr} ="
+    return None
+
+
 def _state_changing_get_routes() -> list[str]:
     found = []
     for path in UI_SOURCES:
@@ -62,7 +76,7 @@ def _state_changing_get_routes() -> list[str]:
                 for inner in ast.walk(node)
                 if isinstance(inner, ast.Call)
                 and (name := _called_name(inner)) in STATE_CHANGES
-            }
+            } | {name for inner in ast.walk(node) if (name := _assigned_field(inner))}
             if calls:
                 route = routes[0].args[0].value  # type: ignore[attr-defined]
                 found.append(
@@ -89,3 +103,9 @@ def test_the_gate_catches_a_get_that_resets() -> None:
         isinstance(n, ast.Call) and _called_name(n) == "reset"
         for n in ast.walk(handler)
     )
+
+
+def test_the_gate_catches_a_get_that_opens_a_dataset() -> None:
+    source = "@app.get('/open')\nasync def open_():\n    state.dataset_name = 'x'\n"
+    handler = ast.parse(source).body[0]
+    assert any(_assigned_field(n) == "dataset_name =" for n in ast.walk(handler))

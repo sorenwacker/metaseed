@@ -23,7 +23,6 @@ from metaseed.ui.dataset_manager import resolve_dataset_manager
 
 from ..datasets import (
     MAX_IMPORTED_AT_ONCE,
-    get_current_dataset_name,
     import_as_new_dataset,
     import_file_as_new_dataset,
     import_file_into_dataset,
@@ -207,7 +206,7 @@ def register_export_routes(
                 action,
                 client,
                 catalog_metadata=state.catalog_metadata,
-                identifier=get_current_dataset_name(state),
+                identifier=state.dataset_name,
             )
         except ModuleNotFoundError as exc:  # extra not installed
             raise HTTPException(
@@ -308,7 +307,7 @@ def register_import_routes(
         ``PK``, which no JSON document can.
         """
         state = get_state()
-        open_dataset = get_current_dataset_name(state)
+        open_dataset = state.dataset_name
         if open_dataset is None or open_dataset != name:
             # A page left open on another dataset would write into this one.
             raise HTTPException(

@@ -46,7 +46,6 @@ def test_a_version_opens_the_name_step_for_that_choice() -> None:
 
 def test_the_name_step_creates_the_dataset_under_that_name() -> None:
     """The step's form sends what the root entity's form took all along."""
-    from metaseed.ui.datasets import get_current_dataset_name
 
     state = AppState()
     client = TestClient(create_app(state))
@@ -58,7 +57,7 @@ def test_the_name_step_creates_the_dataset_under_that_name() -> None:
 
     assert page.status_code == 200
     # Saved with its first entity, as before; named from here on.
-    assert get_current_dataset_name(state) == "test-named-last"
+    assert state.dataset_name == "test-named-last"
     assert (state.profile, state.version) == ("miappe", "1.2")
 
 

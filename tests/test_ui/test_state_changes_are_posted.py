@@ -14,7 +14,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from metaseed.ui.app import create_app
-from metaseed.ui.datasets import get_current_dataset_name
 from metaseed.ui.state import AppState
 
 POSTED = [
@@ -52,7 +51,7 @@ def test_a_posted_new_dataset_opens_its_root_form() -> None:
 
     assert page.status_code == 200
     assert "New Investigation" in page.text
-    assert get_current_dataset_name(state) == "test-posted"
+    assert state.dataset_name == "test-posted"
     assert (state.profile, state.version) == ("miappe", "1.2")
 
 
@@ -63,7 +62,7 @@ def test_the_form_route_no_longer_switches_the_profile() -> None:
 
     client.get("/form/Investigation", params={**NEW_DATASET, "profile": "isa"})
 
-    assert (state.profile, get_current_dataset_name(state)) == ("miappe", "test-posted")
+    assert (state.profile, state.dataset_name) == ("miappe", "test-posted")
 
 
 @pytest.mark.parametrize(

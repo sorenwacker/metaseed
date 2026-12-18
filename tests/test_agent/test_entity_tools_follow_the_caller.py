@@ -117,11 +117,10 @@ def test_the_reported_dataset_is_the_caller_s(tools: dict) -> None:
     value that comes from ``_get_current_dataset_info`` — i.e. from the state
     the helpers were given — so a helper reaching for a global shows up here.
     """
-    from metaseed.ui.datasets import set_current_dataset_name
 
     fns, contexts = tools["fns"], tools["contexts"]
-    set_current_dataset_name(contexts["alice"].state, "alice-dataset")
-    set_current_dataset_name(contexts["bob"].state, "bob-dataset")
+    contexts["alice"].state.dataset_name = "alice-dataset"
+    contexts["bob"].state.dataset_name = "bob-dataset"
 
     _caller.set("alice")
     alice = _create(fns, "Investigation", {"unique_id": "A1", "title": "ALICE"})

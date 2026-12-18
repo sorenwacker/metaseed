@@ -30,14 +30,14 @@ def _titles(name: str) -> list[str]:
 
 def test_a_label_naming_an_existing_dataset_is_saved_beside_it() -> None:
     kept = _session_with("INV-kept", "Keep me")
-    kept._current_dataset = "test-study"
+    kept.dataset_name = "test-study"
     assert auto_save(kept) is None
     state = _session_with("test-study", "New record")
 
     assert auto_save(state) is None
 
     assert _titles("test-study") == ["Keep me"]
-    assert state._current_dataset == "test-study-2"
+    assert state.dataset_name == "test-study-2"
     assert _titles("test-study-2") == ["New record"]
 
 
@@ -48,7 +48,7 @@ def test_a_second_session_does_not_write_over_the_first() -> None:
     assert auto_save(first) is None
     assert auto_save(second) is None
 
-    assert (first._current_dataset, second._current_dataset) == (
+    assert (first.dataset_name, second.dataset_name) == (
         "test-same",
         "test-same-2",
     )
@@ -64,5 +64,5 @@ def test_the_open_dataset_is_saved_under_its_own_name() -> None:
 
     assert auto_save(state) is None
 
-    assert state._current_dataset == "test-open"
+    assert state.dataset_name == "test-open"
     assert _titles("test-open") == ["First", "Second"]

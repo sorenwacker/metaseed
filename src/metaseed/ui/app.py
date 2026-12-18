@@ -158,7 +158,7 @@ def create_app(
     templates.env.globals["app_version"] = __version__
     templates.env.globals["base_url"] = base_url
     # The dataset open in this application, for links back to it from a form.
-    templates.env.globals["open_dataset"] = lambda: state._current_dataset
+    templates.env.globals["open_dataset"] = lambda: state.dataset_name
     # The browser checks a profile version against the library's own rule; an
     # HTML pattern is anchored implicitly, so the anchors are left off.
     from metaseed.specs.versioning import PROFILE_VERSION_PATTERN

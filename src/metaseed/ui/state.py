@@ -126,6 +126,9 @@ class AppState:
     profile: str = field(default_factory=_get_default_profile)
     version: str | None = None  # None means use latest
     facade: ProfileFacade | None = None
+    # The name the open dataset is saved under; None before its first save.
+    # The one record of which dataset is open (#689, #794).
+    dataset_name: str | None = None
 
     # UI-only state (not delegated to facade)
     editing_node_id: str | None = None
@@ -147,8 +150,6 @@ class AppState:
     _tree_cache: list[TreeNode] = field(default_factory=list)
     _nodes_cache: dict[str, TreeNode] = field(default_factory=dict)
     _cache_valid: bool = field(default=False)
-    # Name of the saved dataset currently loaded (None = unsaved/none).
-    _current_dataset: str | None = None
 
     def invalidate_cache(self: Self) -> None:
         """Invalidate the TreeNode cache.
@@ -441,7 +442,7 @@ class AppState:
         self.facade = facade
         self.catalog_metadata = catalog_metadata
         self.unplaced = list(unplaced)
-        self._current_dataset = name
+        self.dataset_name = name
         self.invalidate_cache()
 
     def reset(self: Self) -> None:
@@ -462,7 +463,7 @@ class AppState:
         self.nested_edit_stack = []
         # Return to a clean datasets overview: forget the current dataset so a
         # reset does not leave a previously loaded/saved dataset selected.
-        self._current_dataset = None
+        self.dataset_name = None
         # Catalog metadata is dataset-specific display state; a reset back to the
         # overview must not carry a previous dataset's catalog forward.
         self.catalog_metadata = None

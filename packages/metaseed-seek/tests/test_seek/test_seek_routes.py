@@ -151,9 +151,8 @@ def test_download_filename_is_sanitized(make_client):
         "/entity",
         data={"_entity_type": "Investigation", "identifier": "INV1", "title": "T"},
     )
-    from metaseed.ui.datasets import set_current_dataset_name
 
-    set_current_dataset_name(state, 'ev"il\nΩ name')
+    state.dataset_name = 'ev"il\nΩ name'
     response = client.get("/seek/isa-rdf")
     assert response.status_code == 200
     disposition = response.headers["content-disposition"]

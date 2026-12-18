@@ -50,7 +50,7 @@ def test_deleting_the_open_dataset_closes_it() -> None:
 
     client.delete("/api/datasets/test-to-delete")
 
-    assert (state._current_dataset, len(state.nodes_by_id)) == (None, 0)
+    assert (state.dataset_name, len(state.nodes_by_id)) == (None, 0)
 
 
 def test_deleting_another_dataset_leaves_the_open_one_open() -> None:
@@ -60,4 +60,4 @@ def test_deleting_another_dataset_leaves_the_open_one_open() -> None:
 
     client.delete("/api/datasets/test-other")
 
-    assert (state._current_dataset, len(state.nodes_by_id)) == ("test-to-delete", 1)
+    assert (state.dataset_name, len(state.nodes_by_id)) == ("test-to-delete", 1)

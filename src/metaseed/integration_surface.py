@@ -23,6 +23,16 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.agent.mcp.server": ("SPEC_BUILDING_INSTRUCTIONS",),
     "metaseed.api.client": ("MetaseedClient",),
     "metaseed.availability": ("service_did_not_answer",),
+    "metaseed.cli.plugin_host": (
+        "ExitCode",
+        "ProfileOption",
+        "VersionOption",
+        "echo_error",
+        "echo_success",
+        "emit",
+        "load_profile_spec",
+        "open_dataset",
+    ),
     "metaseed.connection": ("PROBE_TIMEOUT", "ConnectionCheck"),
     "metaseed.dcat": (
         "DcatAgent",
@@ -141,23 +151,7 @@ PENDING: dict[str, tuple[tuple[str, ...], str]] = {
         "an alias of SpecBuilder.summary() the hub imports by its old private "
         "name (hub #404)",
     ),
-    "metaseed.cli.options": (
-        ("ProfileOption", "VersionOption"),
-        "a plugin's CLI commands use the core CLI's helpers (#794)",
-    ),
-    "metaseed.cli.output": (
-        ("ExitCode", "echo_error", "echo_success"),
-        "a plugin's CLI commands use the core CLI's helpers (#794)",
-    ),
-    "metaseed.cli.workspace": (
-        ("emit", "load_profile_spec", "open_dataset"),
-        "a plugin's CLI commands use the core CLI's helpers (#794)",
-    ),
     "metaseed.ui": ((), "the hub's boundary module imports the web package (#795)"),
-    "metaseed.ui.datasets": (
-        ("get_current_dataset_name",),
-        "the SEEK page reads the session's open dataset (#795)",
-    ),
     "metaseed.ui.routes.explore": (
         ("documentation_download",),
         "the hub serves a web route function; documentation_file is the core's "
