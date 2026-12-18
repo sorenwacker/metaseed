@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.83.0 (261218)
 
 ### Added
 
