@@ -191,9 +191,80 @@ def materialize_nested_children(
     Returns:
         ValidationResult with any errors and failed items.
     """
+    result = ValidationResult()
+    _store_rows(
+        state,
+        facade,
+        node_id,
+        entity_type,
+        parent_identifier,
+        state.current_nested_items,
+        result,
+        own_rows=False,
+    )
+    return result
+
+
+def store_rows_under(
+    state: AppState,
+    facade: ProfileFacade,
+    node_id: str,
+    rows_by_field: dict[str, list[Any]],
+) -> ValidationResult:
+    """Store rows added in a nested form as records under ``node_id``, at every depth.
+
+    For the rows of the nested forms (``NestedEditContext.nested_items``), which
+    are rows added in this session: a row's own rows in a table of a field it
+    owns become records under the record the row becomes. Folded into the
+    row's data instead, a new ObservationUnit row in a Study row reached the
+    Study model with its blank cells, the Study was refused, and the unit was
+    never stored (#844). The rows of a stored record are not read this way:
+    they carry the copies of its children the record holds in its data, and
+    those stay where they are.
+
+    Args:
+        state: Application state.
+        facade: Profile facade.
+        node_id: The record the rows belong under.
+        rows_by_field: The rows by field name.
+
+    Returns:
+        The rows that could not be stored and why.
+    """
+    node = state.nodes_by_id[node_id]
+    data = node.instance.model_dump() if node.instance else {}
+    result = ValidationResult()
+    _store_rows(
+        state,
+        facade,
+        node_id,
+        node.entity_type,
+        data.get("alias") or data.get("unique_id"),
+        rows_by_field,
+        result,
+        own_rows=True,
+    )
+    return result
+
+
+def _store_rows(
+    state: AppState,
+    facade: ProfileFacade,
+    node_id: str,
+    entity_type: str,
+    parent_identifier: str | None,
+    rows_by_field: dict[str, list[Any]],
+    result: ValidationResult,
+    *,
+    own_rows: bool,
+) -> None:
+    """Store ``rows_by_field`` as the records under ``node_id``.
+
+    With ``own_rows``, a row's own rows in a table of a field it owns are stored
+    under the record the row becomes, at any depth (see `store_rows_under`).
+    """
     from .table_helpers import infer_entity_type_from_field
 
-    result = ValidationResult()
     parent_helper = facade.get_helper(entity_type)
     embedded = (
         set(parent_helper.nested_fields) - set(parent_helper.child_fields)
@@ -201,7 +272,7 @@ def materialize_nested_children(
         else set()
     )
 
-    for field_name, items in state.current_nested_items.items():
+    for field_name, items in rows_by_field.items():
         child_type = infer_entity_type_from_field(facade, entity_type, field_name)
         if not child_type:
             continue
@@ -225,6 +296,7 @@ def materialize_nested_children(
 
         _process_child_items(
             state=state,
+            facade=facade,
             items=items,
             child_type=child_type,
             child_helper=child_helper,
@@ -233,9 +305,8 @@ def materialize_nested_children(
             node_id=node_id,
             field_name=field_name,
             result=result,
+            own_rows=own_rows,
         )
-
-    return result
 
 
 def _store_embedded_rows(
@@ -296,6 +367,7 @@ def _store_embedded_rows(
 
 def _process_child_items(
     state: AppState,
+    facade: ProfileFacade,
     items: list[Any],
     child_type: str,
     child_helper: Any,
@@ -304,11 +376,19 @@ def _process_child_items(
     node_id: str,
     field_name: str,
     result: ValidationResult,
+    *,
+    own_rows: bool,
 ) -> None:
     """Process a list of child items, creating or updating nodes.
 
+    A stored row is given the id of its record (``_node_id``), so the next save
+    of the same row updates that record. With ``own_rows``, the row's rows in a
+    table of a field its record owns are stored as records under that record,
+    not in its data (#844); a single value the row holds stays in its data.
+
     Args:
         state: Application state.
+        facade: Profile facade, for the entity helpers of a row's own rows.
         items: List of item dicts to process.
         child_type: Child entity type.
         child_helper: Child entity's helper.
@@ -317,6 +397,7 @@ def _process_child_items(
         node_id: Parent node ID.
         field_name: Field name for error tracking.
         result: ValidationResult to update.
+        own_rows: Whether to store the row's own rows as records under it.
     """
     for item in items:
         if not isinstance(item, dict):
@@ -330,11 +411,21 @@ def _process_child_items(
         cleaned = _clean_item_for_child_entity(
             item, child_helper, parent_ref_field, parent_identifier
         )
+        rows_inside = (
+            {
+                name: rows
+                for name in child_helper.child_fields
+                if isinstance(cleaned.get(name), list)
+                and (rows := [r for r in cleaned.pop(name) if isinstance(r, dict)])
+            }
+            if own_rows
+            else {}
+        )
         if not cleaned:
             continue
 
         if existing_node:
-            _update_existing_child(
+            stored = _update_existing_child(
                 state,
                 existing_node,
                 child_type,
@@ -345,7 +436,7 @@ def _process_child_items(
                 result,
             )
         else:
-            _create_new_child(
+            stored = _create_new_child(
                 state,
                 child_type,
                 child_helper,
@@ -354,6 +445,20 @@ def _process_child_items(
                 field_name,
                 item,
                 result,
+            )
+        if stored is None:
+            continue
+        item["_node_id"] = stored
+        if rows_inside:
+            _store_rows(
+                state,
+                facade,
+                stored,
+                child_type,
+                cleaned.get("alias") or cleaned.get("unique_id"),
+                rows_inside,
+                result,
+                own_rows=True,
             )
 
 
@@ -366,7 +471,7 @@ def _update_existing_child(
     field_name: str,
     item: dict[str, Any],
     result: ValidationResult,
-) -> None:
+) -> str | None:
     """Update an existing child node.
 
     Args:
@@ -378,6 +483,9 @@ def _update_existing_child(
         field_name: Field name for error tracking.
         item: Original item dict.
         result: ValidationResult to update.
+
+    Returns:
+        The record's id, or None when the row was refused.
     """
     try:
         child_instance = child_helper.create(**cleaned)
@@ -392,6 +500,9 @@ def _update_existing_child(
         logger.warning(f"Error updating {child_type}: {e}")
         result.add_error(child_type, f"{child_type} could not be saved: {e}")
         result.add_failed_item(field_name, item)
+    else:
+        return str(existing_node.id)
+    return None
 
 
 def _create_new_child(
@@ -403,7 +514,7 @@ def _create_new_child(
     field_name: str,
     item: dict[str, Any],
     result: ValidationResult,
-) -> None:
+) -> str | None:
     """Create a new child node.
 
     Args:
@@ -415,11 +526,14 @@ def _create_new_child(
         field_name: Field name for error tracking.
         item: Original item dict.
         result: ValidationResult to update.
+
+    Returns:
+        The new record's id, or None when the row was refused.
     """
     try:
         logger.info(f"Creating {child_type} with data: {cleaned}")
         child_instance = child_helper.create(**cleaned)
-        state.add_node(child_type, child_instance, parent_id=node_id)
+        created = state.add_node(child_type, child_instance, parent_id=node_id)
     except ValidationError as e:
         logger.warning(f"Validation error creating {child_type} with {cleaned}: {e}")
         result.add_error(child_type, _format_validation_error(child_type, e))
@@ -430,6 +544,9 @@ def _create_new_child(
         logger.warning(f"Error creating {child_type}: {e}")
         result.add_error(child_type, f"{child_type} could not be saved: {e}")
         result.add_failed_item(field_name, item)
+    else:
+        return str(created.id)
+    return None
 
 
 def rebuild_nested_items_with_failures(
@@ -473,6 +590,7 @@ __all__ = [
     "ValidationResult",
     "materialize_nested_children",
     "rebuild_nested_items_with_failures",
+    "store_rows_under",
 ]
 
 
@@ -480,6 +598,7 @@ def store_children_and_save(
     manager: DatasetManager,
     facade: ProfileFacade,
     node_id: str,
+    form_rows: tuple[dict[str, Any], dict[str, list[Any]]] | None = None,
 ) -> tuple[ValidationResult, str | None]:
     """Store the open record's table rows as child records and write the dataset.
 
@@ -493,6 +612,9 @@ def store_children_and_save(
             table rows; the dataset is written through it.
         facade: Profile facade for entity helpers.
         node_id: ID of the open record whose rows are stored.
+        form_rows: For a save from a nested form: the open record's row that
+            form edits, and the rows of that form's tables, stored under the
+            record the row becomes (`store_rows_under`).
 
     Returns:
         The rows that could not be stored, and the reason the dataset was not
@@ -511,6 +633,14 @@ def store_children_and_save(
         entity_type=node.entity_type,
         parent_identifier=parent_data.get("alias") or parent_data.get("unique_id"),
     )
+    if form_rows is not None:
+        row, rows_by_field = form_rows
+        record = row.get("_node_id")
+        if record in state.nodes_by_id:
+            # A refused row stays in its form's table, where it was typed.
+            result.errors += store_rows_under(
+                state, facade, record, rows_by_field
+            ).errors
     rebuild_nested_items_with_failures(
         state=state,
         node_id=node_id,

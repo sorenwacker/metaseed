@@ -210,12 +210,28 @@ def row_values(row: dict[str, Any]) -> dict[str, Any]:
     A row is added with every cell blank, and a blank cell is an absent value.
     Save and Validate both read a row through here, so Validate does not check
     a cell Save drops (#668).
+
+    A row's own rows (a Study row's ObservationUnit rows) are rows too, and are
+    read the same way, and a row inside a row left with no value is absent, as
+    a blank row of the table is when it is saved. Kept as added, a
+    unit row's blank cells reached the Study model, which refused the Study
+    (#844).
     """
     return {
-        key: value
+        key: _cell_value(value)
         for key, value in row.items()
         if not key.startswith("_") and value not in (None, "")
     }
+
+
+def _cell_value(value: Any) -> Any:
+    """A cell's value, with the rows inside it read through `row_values`."""
+    if isinstance(value, dict):
+        return row_values(value)
+    if isinstance(value, list):
+        items = [row_values(item) if isinstance(item, dict) else item for item in value]
+        return [item for item in items if item != {}]
+    return value
 
 
 def collect_form_values(form_data: dict[str, Any], helper: Any) -> dict[str, Any]:
