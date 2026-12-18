@@ -55,9 +55,9 @@ def driver(server):
 
 
 def _wait(driver, selector, timeout=10):
-    """Wait for a CSS selector to be present and return the element."""
+    """Wait for the element ``selector`` names to be shown, and return it."""
     return WebDriverWait(driver, timeout).until(
-        EC.presence_of_element_located((By.CSS_SELECTOR, selector))
+        EC.visibility_of_element_located((By.CSS_SELECTOR, selector))
     )
 
 
@@ -161,7 +161,11 @@ def test_spec_builder_seek_role_serializes_to_yaml(driver):
     """
     post(driver, f"{BASE_URL}/spec-builder/reset")
     post(driver, f"{BASE_URL}/spec-builder/new")
-    _wait(driver, "#editor-content")
+    # A marker that the page has loaded before the scripted requests below; the
+    # empty editor has no size, so it is never "shown".
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, "#editor-content"))
+    )
 
     # Create an entity, then open its editor the way the entity list does.
     created = driver.execute_async_script(

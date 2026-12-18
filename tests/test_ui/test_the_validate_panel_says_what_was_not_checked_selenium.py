@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from tests.test_ui.browser_page import post_json, wait_for
+from tests.test_ui.browser_page import post_json, wait_for, wait_visible
 from tests.test_ui.ui_server import free_port
 
 pytestmark = pytest.mark.selenium
@@ -53,12 +53,8 @@ def test_a_term_nobody_could_look_up_is_listed_as_not_checked(
     wait_for(driver, "return typeof validateDataset === 'function'")
 
     driver.execute_script("validateDataset()")
-    listed = wait_for(
-        driver,
-        "return document.querySelector(\"[data-testid='validation-not-checked']\")",
-    )
+    listed = wait_visible(driver, "[data-testid='validation-not-checked']")
 
-    assert listed.is_displayed()
     assert "VAR-1" in listed.text
     assert "trait_accession_number" in listed.text
     assert "could not be checked" in listed.text

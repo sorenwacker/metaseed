@@ -57,10 +57,20 @@ def _dataset_file(tmp_path: Path, name: str, title: str) -> Path:
 
 def _choose(driver, scope: str, path: Path) -> None:
     """Pick ``path`` in the Import control inside ``scope``, as the file dialog does."""
+    # The input itself is hidden; wait until the control around it is shown, so
+    # the page has finished rendering before the file is chosen (#826).
+    WebDriverWait(driver, 15).until(
+        ec.visibility_of_element_located((By.CSS_SELECTOR, scope))
+    )
     field = driver.find_element(By.CSS_SELECTOR, f"{scope} input[type=file][name=file]")
     # The control is a styled label around a hidden input; the dialog fills the input.
     driver.execute_script("arguments[0].hidden = false;", field)
     field.send_keys(str(path))
+
+
+def _shows_the_imported_record(driver) -> bool:
+    text = driver.find_element(By.TAG_NAME, "body").text
+    return "INV-B" in text and "1 root entities" in text
 
 
 def _stored_titles(datasets: Path, name: str) -> list[str]:
@@ -83,10 +93,9 @@ def test_the_toolbar_import_replaces_the_open_dataset(driver, server, tmp_path) 
     )
 
     # The page reloads; its overview lists the records by identifier.
-    WebDriverWait(driver, 15).until(
-        lambda d: "INV-B" in d.find_element(By.TAG_NAME, "body").text
-    )
-    assert "1 root entities" in driver.find_element(By.TAG_NAME, "body").text
+    # Both read from one rendering of the page: read apart, the second could
+    # land on the page mid-reload (#826).
+    WebDriverWait(driver, 15).until(_shows_the_imported_record)
     assert _stored_titles(datasets, name) == ["From the toolbar"]
 
 
