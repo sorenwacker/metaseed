@@ -118,16 +118,17 @@ The codebase uses dependency injection rather than module-level globals.
 ### MCPContext
 
 `MCPContext` holds what an MCP tool needs: the session's state, a factory for
-its entity service, and its dataset factory.
+its entity service, and its dataset factory. `session_context` is the one place
+that builds it: the standalone server, `set_mcp_state` and the web interface
+call it with what differs (the state, the dataset factory, the notifier, the
+term source, the adapter switch), and an edit's auto-save goes through the
+context's own dataset factory, read when it runs (#834).
 
 ```python
-from metaseed.agent.mcp.context import MCPContext
+from metaseed.agent.mcp.context import session_context
+from metaseed.session.dataset_manager import DatasetManagerFactory
 
-context = MCPContext(
-    state=app_state,
-    get_entity_service=lambda: EntityService(repo),
-    dataset_factory=DatasetManagerFactory(),
-)
+context = session_context(dataset_factory=DatasetManagerFactory())
 ```
 
 **A tool never resolves its own context.** It is handed one per call, because
