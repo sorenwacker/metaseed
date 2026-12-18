@@ -41,6 +41,7 @@ from metaseed.availability import service_did_not_answer, status_did_not_answer
 from metaseed.services.term_check import (
     Materialisation,
     SourceCapabilities,
+    TermSourceUnavailableError,
     obo_iri,
     ontology_of,
 )
@@ -108,12 +109,14 @@ def _identifier_number(text: str) -> str | None:
     return match.group(1).lstrip("0") or "0" if match else None
 
 
-class OntologyServiceError(Exception):
-    """Raised when an OLS4 request fails for a non-404 (transport/server) reason.
+class OntologyServiceError(TermSourceUnavailableError):
+    """Raised when an OLS4 term lookup fails for a non-404 (transport/server) reason.
 
     This is distinct from a genuine 404 (term absent). It lets callers honor a
     fail-open contract: treat unreachable-service errors as inconclusive rather
-    than as proof a term does not exist.
+    than as proof a term does not exist. A :class:`TermSourceUnavailableError`,
+    the type every other OLS request raises for an outage, so one ``except``
+    catches them all (#835).
     """
 
 
@@ -473,8 +476,6 @@ class OntologyService:
         except (httpx.HTTPStatusError, httpx.RequestError) as e:
             # Not ``[]``: an empty list means "nothing matches", and a picker or
             # agent shown that cannot tell it from OLS being down.
-            from metaseed.services.term_check import TermSourceUnavailableError
-
             raise TermSourceUnavailableError(
                 f"{self.base_url} did not answer the search: {e}"
             ) from e
@@ -593,8 +594,6 @@ class OntologyService:
             TermSourceUnavailableError: If the service does not answer. The
                 caller reports "not checked", never a failure of the data.
         """
-        from metaseed.services.term_check import TermSourceUnavailableError
-
         try:
             response = self._get(
                 f"{self.base_url}/ontologies", {"size": min(max(1, limit), 500)}
