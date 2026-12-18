@@ -59,6 +59,7 @@ HEADLESS_MODULES = [
     "metaseed.workbook",
     "metaseed.workbook.reader",
     "metaseed.examples",
+    "metaseed.extraction",
 ]
 
 _WEB_MODULES = ("fastapi", "starlette", "metaseed.ui", "metaseed.ui.app")
@@ -307,3 +308,27 @@ def test_the_web_interface_leaves_the_workbook_format_to_the_core() -> None:
     ]
 
     assert hits == [], f"web modules read or write workbooks themselves: {hits}"
+
+
+def test_extraction_loads_no_application() -> None:
+    """The extraction library imports neither the MCP server nor the CLI (#791)."""
+    code = (
+        "import metaseed.extraction, sys\n"
+        "apps = ('metaseed.agent', 'metaseed.cli', 'metaseed.ui', 'mcp')\n"
+        "print(','.join(m for m in apps if m in sys.modules))\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
+    assert result.stdout.strip() == ""
+
+
+def test_the_agent_package_holds_only_the_mcp_server() -> None:
+    """Library code beside the MCP server made the CLI import an application (#791)."""
+    agent = SRC_ROOT / "agent"
+    beside_the_server = sorted(
+        p.name
+        for p in agent.iterdir()
+        if p.name not in {"__init__.py", "mcp", "__pycache__"}
+    )
+    assert beside_the_server == []
