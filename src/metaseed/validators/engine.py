@@ -8,7 +8,7 @@ import logging
 import re
 from typing import Any, Self
 
-from metaseed.specs.loader import SpecLoader, SpecLoadError
+from metaseed.specs.loader import PATTERN_MERGED_TYPES, SpecLoader, SpecLoadError
 from metaseed.specs.schema import (
     EntityDefSpec,
     FieldSpec,
@@ -720,8 +720,9 @@ def _identifier_rule(
     """
     declared = _declared_pattern(field.name, entity, profile_spec)
     if declared is not None:
-        if field.type in _ENGINE_PATTERN_TYPES:
-            # Already added by _profile_rules_for_entity.
+        if field.type in _ENGINE_PATTERN_TYPES or field.type in PATTERN_MERGED_TYPES:
+            # Added by _profile_rules_for_entity, or merged onto the field and
+            # checked by the model: a second rule reported it twice (#835).
             return None
         return PatternRule(
             field=field.name,
@@ -731,6 +732,10 @@ def _identifier_rule(
 
     own = getattr(field.constraints, "pattern", None) if field.constraints else None
     if own:
+        # The model checks a field's own pattern on every type but ``uri``,
+        # whose pattern the engine checks (_uri_pattern_rules skips this field).
+        if field.type != FieldType.URI:
+            return None
         return PatternRule(field=field.name, pattern=own)
 
     return UniqueIdPatternRule(field=field.name)

@@ -49,7 +49,9 @@ if TYPE_CHECKING:
 # Field types a regex ``pattern`` or ``enum`` constraint can be applied to
 # (Pydantic rejects e.g. a pattern on a ``datetime`` field). ``minimum``/``maximum``
 # apply only to numeric fields.
-_STRING_TYPES = frozenset({FieldType.STRING})
+PATTERN_MERGED_TYPES = frozenset({FieldType.STRING})
+"""Field types a rule-level ``pattern`` or ``enum`` is copied onto, so the
+Pydantic model checks it; the validation engine leaves these to the model."""
 _NUMERIC_TYPES = frozenset({FieldType.INTEGER, FieldType.FLOAT})
 
 logger = logging.getLogger(__name__)
@@ -121,7 +123,7 @@ def _merge_rule_constraints_into_fields(profile: ProfileSpec) -> None:
         ):
             continue
         for field in _rule_target_fields(profile, rule):
-            is_string = field.type in _STRING_TYPES
+            is_string = field.type in PATTERN_MERGED_TYPES
             is_numeric = field.type in _NUMERIC_TYPES
             if not (is_string or is_numeric):
                 # A constraint on e.g. a datetime/uri field can't be applied as a
