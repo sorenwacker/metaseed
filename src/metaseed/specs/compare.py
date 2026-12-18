@@ -32,17 +32,17 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import BaseModel
 
 from metaseed.specs.predicates import render_predicate
-from metaseed.specs.schema import FieldSpec, identifying_field
+from metaseed.specs.schema import (
+    EntityDefSpec,
+    FieldSpec,
+    ProfileSpec,
+    identifying_field,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from metaseed.specs.schema import (
-        Constraints,
-        EntityDefSpec,
-        ProfileSpec,
-        ValidationRuleSpec,
-    )
+    from metaseed.specs.schema import Constraints, ValidationRuleSpec
 
 BumpLevel = Literal["major", "minor", "patch", "none"]
 """The version bump a set of changes requires."""
@@ -184,8 +184,25 @@ _METADATA_KINDS = frozenset(
     {"field_metadata_changed", "entity_metadata_changed", "profile_metadata_changed"}
 )
 
-_ENTITY_METADATA_ATTRIBUTES = ("description", "ontology_term", "example", "seek")
-_PROFILE_METADATA_ATTRIBUTES = ("display_name", "description", "ontology", "ontologies")
+ENTITY_METADATA_ATTRIBUTES = tuple(
+    sorted(frozenset(EntityDefSpec.model_fields) - {"fields"})
+)
+"""An entity's own attributes, every one but its fields: compared as metadata.
+
+Read from the model, so an attribute added to the format is compared rather
+than changing unseen (#836)."""
+
+PROFILE_METADATA_ATTRIBUTES = tuple(
+    sorted(
+        frozenset(ProfileSpec.model_fields)
+        # Each compared by a rule of its own.
+        - {"entities", "validation_rules", "root_entity"}
+        # The claim being checked, not the content (see compare_specs).
+        - {"name", "version", "spec_version"}
+    )
+)
+"""The profile's own attributes without a rule of their own: compared as
+metadata. A hand-kept list left out ``seek`` (#836)."""
 _LOWER_BOUNDS = ("minimum", "min_length", "min_items")
 _UPPER_BOUNDS = ("maximum", "max_length", "max_items")
 
@@ -668,7 +685,7 @@ def _entity_metadata_changes(
             getattr(new, name),
             attribute=name,
         )
-        for name in _ENTITY_METADATA_ATTRIBUTES
+        for name in ENTITY_METADATA_ATTRIBUTES
         if getattr(old, name) != getattr(new, name)
     ]
 
@@ -885,7 +902,7 @@ def _profile_changes(old: ProfileSpec, new: ProfileSpec) -> list[SpecChange]:
             getattr(new, name),
             attribute=name,
         )
-        for name in _PROFILE_METADATA_ATTRIBUTES
+        for name in PROFILE_METADATA_ATTRIBUTES
         if getattr(old, name) != getattr(new, name)
     )
     return found
