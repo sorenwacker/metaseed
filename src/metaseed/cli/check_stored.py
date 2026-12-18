@@ -52,11 +52,11 @@ def check_stored_dataset(
     Returns:
         Whether every entity could be placed and is valid.
     """
-    from metaseed import MetaseedClient
+    from metaseed.cli.workspace import client_for
 
     profile = profile or str(data["profile"])
     version = version or str(data["version"])
-    client = MetaseedClient(profile, version)
+    client = client_for(profile, version, f"Dataset {data.get('name', '')!r}")
     unplaced: list[str] = []
     client.load(
         {"entities": data["entities"]},
