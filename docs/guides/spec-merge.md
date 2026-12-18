@@ -117,7 +117,7 @@ Two profiles are compared as an old and a new version: the report says what a da
 1. **Version bump.** For two versions of the same profile: the bump the changes require (`major`, `minor`, `patch` or `none`), the bump the version numbers declare, and whether the second version is enough. For two different profiles a version bump has no meaning, and the report says so instead.
 2. **Breaking changes**, each on its own line with its target (`Entity` or `Entity.field`) and what changed, for example `Environment.parameter_accession_number type changed from ontology_term to string`. A dataset valid under the first profile can fail under the second for each of these.
 3. **Compatible changes** grouped by entity: added entities and optional fields, loosened constraints, removed rules.
-4. **Metadata changes**, which cannot invalidate a dataset (descriptions, labels, examples, codenames, ontology terms and the other attributes in the last compatible row of the classification), collapsed into counts per attribute (`codename: 150 fields`, `description: 3`); the CSV lists each one. The compatible changes above them are the ones a dataset's author may want to act on.
+4. **Metadata changes**, which cannot invalidate a dataset (descriptions, labels, examples, codenames, ontology terms and the other attributes in the last compatible row of the classification), collapsed into a table of counts per attribute (`codename` 150, `description` 3); the CSV lists each one. The compatible changes above them are the ones a dataset's author may want to act on.
 
 The CSV has one row per change: target, kind, breaking or compatible, attribute, old value, new value.
 
@@ -158,20 +158,31 @@ for entity_diff in result.entity_diffs:
 
 ### Generating Reports
 
+`comparison_report` gives the report `metaseed compare` and the web downloads give: the change report for two profiles, the matrix for three or more.
+
 ```python
-from metaseed.specs.merge import compare, MarkdownReportGenerator
+from metaseed.specs.merge import comparison_report
 
-result = compare([("isa", "1.0"), ("seek", "1.0")])
-
-# Generate Markdown report
-report = MarkdownReportGenerator(result).generate()
+report = comparison_report([("miappe", "1.1"), ("miappe", "1.2")], "markdown")
 print(report)
 
-# Or CSV/HTML
-from metaseed.specs.merge import CSVReportGenerator, HTMLReportGenerator
+csv_report = comparison_report([("miappe", "1.1"), ("miappe", "1.2")], "csv")
+```
 
-csv_report = CSVReportGenerator(result).generate()
-html_report = HTMLReportGenerator(result).generate()
+`ChangeReport.of(old_spec, new_spec)` reports on two `ProfileSpec` objects held in memory, such as a draft, with `.markdown()`, `.csv()` and `.html()`. The matrix generators render a `compare()` result for any number of profiles:
+
+```python
+from metaseed.specs.merge import (
+    CSVReportGenerator,
+    HTMLReportGenerator,
+    MarkdownReportGenerator,
+    compare,
+)
+
+result = compare([("isa", "1.0"), ("miappe", "1.1"), ("miappe", "1.2")])
+matrix = MarkdownReportGenerator(result).generate()
+csv_matrix = CSVReportGenerator(result).generate()
+html_matrix = HTMLReportGenerator(result).generate()
 ```
 
 ### Visualization Data
