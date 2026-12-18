@@ -48,10 +48,6 @@ def _require_draft(state: AppState) -> SpecBuilder:
     return SpecBuilder.from_spec(state.spec_draft)
 
 
-_status = SpecBuilder.summary
-"""Old private name metaseed-hub imports; goes when the hub calls ``summary()`` (hub #404)."""
-
-
 def _load_released(profile: str, version: str) -> ProfileSpec:
     """Load a released profile as the 'old' side of a comparison.
 
