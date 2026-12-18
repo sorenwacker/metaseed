@@ -19,9 +19,9 @@ from fastapi.testclient import TestClient
 
 from metaseed import MetaseedClient
 from metaseed.agent.mcp.server import create_server, set_mcp_state
+from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 PROFILE, VERSION = "miappe", "1.2"
 #: A field declaring ``ontologies``: the key the copies had dropped.

@@ -35,7 +35,7 @@ from fastapi.templating import Jinja2Templates
 from metaseed.seek.connection import check_connection
 
 if TYPE_CHECKING:
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
 
 def _safe_filename(name: str) -> str:

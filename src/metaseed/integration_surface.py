@@ -82,6 +82,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
     ),
     "metaseed.seek.provision": ("resolve_cv_ids",),
     "metaseed.seek.templates": ("to_isa_template_json",),
+    "metaseed.session.state": ("AppState", "TreeNode"),
     "metaseed.services": ("get_ontology_service",),
     "metaseed.services.ontology": ("OntologyServiceError",),
     "metaseed.services.term_check": (
@@ -151,7 +152,11 @@ PENDING: dict[str, tuple[tuple[str, ...], str]] = {
         "an alias of SpecBuilder.summary() the hub imports by its old private "
         "name (hub #404)",
     ),
-    "metaseed.ui": ((), "the hub's boundary module imports the web package (#795)"),
+    "metaseed.ui": (
+        (),
+        "the hub's boundary module imports the web package for the routes it "
+        "mounts (hub #402, #405)",
+    ),
     "metaseed.ui.routes.explore": (
         ("documentation_download",),
         "the hub serves a web route function; documentation_file is the core's "
@@ -171,6 +176,6 @@ PENDING: dict[str, tuple[tuple[str, ...], str]] = {
     ),
     "metaseed.ui.state": (
         ("AppState", "TreeNode"),
-        "the session layer the hub and the SEEK page share (#795)",
+        "re-export of metaseed.session.state for the hub's old path (hub #405)",
     ),
 }

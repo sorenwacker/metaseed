@@ -29,8 +29,8 @@ from metaseed.forms import (
     missing_required_fields,
 )
 
-# Re-export from entity_helpers
-from metaseed.ui.helpers.entity_helpers import (
+# Re-export the session's nested-row helpers (ADR 009)
+from metaseed.session.nested_items import (
     collect_entities_by_type,
     extract_nested_from_tree,
     extract_nested_items,

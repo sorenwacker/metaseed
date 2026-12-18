@@ -28,8 +28,9 @@ from ..helpers.spec_builder_helpers import (
 from .access import require_spec, spec_in_progress
 
 if TYPE_CHECKING:
+    from metaseed.session.spec_builder import SpecBuilderState
+
     from ..spec_persistence import SpecPersistence
-    from .state import SpecBuilderState
 
 
 def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines

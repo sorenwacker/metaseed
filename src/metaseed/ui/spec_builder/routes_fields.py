@@ -23,7 +23,7 @@ from metaseed.ui.spec_builder.access import (
 )
 
 if TYPE_CHECKING:
-    from .state import SpecBuilderState
+    from metaseed.session.spec_builder import SpecBuilderState
 
 
 def register_field_routes(

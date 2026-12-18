@@ -65,8 +65,8 @@ def test_a_disabled_importer_fetches_nothing() -> None:
 
 @pytest.fixture
 def ui(tmp_path):
+    from metaseed.session.state import AppState
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     app = create_app(AppState())
     app.state.settings = Settings(tmp_path / "settings.json")
@@ -119,8 +119,8 @@ def test_the_command_line_refuses_a_disabled_adapters_export() -> None:
 def test_the_mcp_import_refuses_a_disabled_importer(tmp_path) -> None:
     from metaseed.agent.mcp import server as srv
     from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-    from metaseed.ui.dataset_manager import DatasetManagerFactory
-    from metaseed.ui.state import AppState
+    from metaseed.session.dataset_manager import DatasetManagerFactory
+    from metaseed.session.state import AppState
 
     from .test_agent.helpers import get_tool
 

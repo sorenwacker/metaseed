@@ -20,9 +20,9 @@ from fastapi.testclient import TestClient
 from metaseed import adapters
 from metaseed.api.client import MetaseedClient
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+from metaseed.session.datasets import imported_dataset_name
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.datasets import imported_dataset_name
-from metaseed.ui.state import AppState
 
 IMPORTER = "metaseed.pride.import_accession"
 
@@ -227,7 +227,7 @@ class TestAnImportThatIsNotSaved:
         self, temp_datasets_dir
     ) -> None:
         from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-        from metaseed.ui.datasets import dataset_data_from_saved
+        from metaseed.session.datasets import dataset_data_from_saved
 
         repo = FilesystemDatasetRepository()
         for name, profile, entity in (

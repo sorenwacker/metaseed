@@ -6,6 +6,7 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from metaseed.facade import ProfileFacade
+from metaseed.session.state import AppState, NestedEditContext
 from metaseed.ui.helpers import (
     build_breadcrumb,
     collect_form_values,
@@ -17,7 +18,6 @@ from metaseed.ui.helpers import (
     get_table_columns,
     is_nested_field,
 )
-from metaseed.ui.state import AppState, NestedEditContext
 
 
 class TestIsNestedField:

@@ -21,9 +21,8 @@ if TYPE_CHECKING:
     from fastapi import Request
     from fastapi.templating import Jinja2Templates
 
+    from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import EntityDefSpec, ProfileSpec
-
-    from .state import SpecBuilderState
 
 
 def spec_in_progress(builder: SpecBuilderState) -> ProfileSpec:

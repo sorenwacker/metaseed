@@ -20,7 +20,7 @@ from metaseed.agent.mcp.server import create_server, reset_mcp_state, set_mcp_st
 from metaseed.cli import app
 from metaseed.repositories.dataset_repository import DatasetData
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 
 NAME = "test-link-report"
 

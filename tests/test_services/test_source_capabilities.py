@@ -148,8 +148,8 @@ class TestThePickerAsksInteractively:
         from fastapi.testclient import TestClient
 
         from metaseed.services.terms import TermRouter
+        from metaseed.session.state import AppState
         from metaseed.ui.app import create_app
-        from metaseed.ui.state import AppState
 
         router = TermRouter([_Slow("TO:0000387"), _Fast("TO:0000001")])
         client = TestClient(create_app(AppState(), term_source=router))
@@ -162,8 +162,8 @@ class TestThePickerAsksInteractively:
         from fastapi.testclient import TestClient
 
         from metaseed.services.terms import TermRouter
+        from metaseed.session.state import AppState
         from metaseed.ui.app import create_app
-        from metaseed.ui.state import AppState
 
         router = TermRouter([_Fast("TO:0000001")])
         client = TestClient(create_app(AppState(), term_source=router))

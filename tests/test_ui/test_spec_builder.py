@@ -10,6 +10,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.specs.schema import (
     Constraints,
     EntityDefSpec,
@@ -28,7 +29,6 @@ from metaseed.ui.helpers.spec_builder_helpers import (
     validate_field_name,
 )
 from metaseed.ui.spec_builder import SpecBuilderState
-from metaseed.ui.state import AppState
 
 
 @pytest.fixture

@@ -20,8 +20,8 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from metaseed.ui.dataset_manager import resolve_dataset_manager
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
 
 def hub_client_from_settings(config: dict[str, str]) -> Any:

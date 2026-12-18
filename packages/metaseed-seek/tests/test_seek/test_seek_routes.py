@@ -6,9 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import metaseed.seek.plugin as _seek_plugin
+from metaseed.session.state import AppState
 from metaseed.settings import Settings
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 _SEEK_TEMPLATES = _seek_plugin.PLUGIN.templates_dir
 

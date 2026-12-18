@@ -26,7 +26,7 @@ from .predicate_form import (
 )
 
 if TYPE_CHECKING:
-    from .state import SpecBuilderState
+    from metaseed.session.spec_builder import SpecBuilderState
 
 
 class RuleUpdateData(BaseModel):

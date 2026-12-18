@@ -32,11 +32,16 @@ from metaseed.repositories.dataset_repository import (
 from metaseed.repositories.filesystem_dataset import (
     FilesystemDatasetRepository,
 )
+from metaseed.session.nested_items import (
+    get_nested_items_for_edit,
+    nested_chain_surviving,
+    reconcile_nested_rows,
+)
 
 if TYPE_CHECKING:
-    from fastapi import FastAPI
+    from collections.abc import Callable
 
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -85,15 +90,20 @@ class DatasetManager:
         self,
         repository: DatasetRepository,
         state: AppState,
+        notifier: Callable[..., None] | None = None,
     ):
         """Initialize dataset manager.
 
         Args:
             repository: Repository implementation for storage.
             state: AppState instance for entity management.
+            notifier: Called after each auto-save with ``(event="state_changed",
+                dataset=..., entity_count=...)``; the web interface passes the
+                broadcast to its open pages. None notifies no one.
         """
         self._repo: DatasetRepository = repository
         self._state = state
+        self._notifier = notifier
 
     @property
     def repository(self) -> DatasetRepository:
@@ -196,13 +206,6 @@ class DatasetManager:
         )
 
         if keep_edit and editing_node_id in self._state.nodes_by_id:
-            # Imported here: the helpers package pulls in FastAPI through its
-            # route helpers, and the MCP server imports this module without it.
-            from metaseed.ui.helpers.entity_helpers import (
-                nested_chain_surviving,
-                reconcile_nested_rows,
-            )
-
             rows = reconcile_nested_rows(
                 kept_rows, rows_before, self._nested_rows_of(editing_node_id)
             )
@@ -219,8 +222,6 @@ class DatasetManager:
         node = self._state.nodes_by_id.get(node_id) if node_id else None
         if node is None:
             return {}
-        from metaseed.ui.helpers.entity_helpers import get_nested_items_for_edit
-
         facade = self._state.get_or_create_facade()
         helper = facade.get_helper(node.entity_type)
         if helper is None:
@@ -371,13 +372,12 @@ class DatasetManager:
             logger.warning("Auto-save of dataset %r failed: %s", name, e)
             return str(e)
 
-        from metaseed.ui.websocket import notify_state_changed
-
-        notify_state_changed(
-            event="state_changed",
-            dataset=name,
-            entity_count=result.entity_count,
-        )
+        if self._notifier is not None:
+            self._notifier(
+                event="state_changed",
+                dataset=name,
+                entity_count=result.entity_count,
+            )
         return None
 
 
@@ -397,13 +397,18 @@ class DatasetManagerFactory:
     def __init__(
         self,
         sync_repo: DatasetRepository | None = None,
+        notifier: Callable[..., None] | None = None,
     ) -> None:
         """Initialize factory with an optional custom repository.
 
         Args:
             sync_repo: Sync repository implementation (default: FilesystemDatasetRepository).
+            notifier: Passed to every manager this factory creates; see
+                :class:`DatasetManager`. The web interface sets it on the
+                factory it is composed with when the host gave none.
         """
         self._sync_repo = sync_repo or FilesystemDatasetRepository()
+        self.notifier = notifier
         # Held strongly for as long as the state lives, evicted by a finalizer
         # on the state. The previous WeakValueDictionary held the *manager*
         # weakly keyed by id(state): nothing referenced the manager between
@@ -429,27 +434,9 @@ class DatasetManagerFactory:
         state_id = id(state)
         manager = self._managers.get(state_id)
         if manager is None:
-            manager = DatasetManager(self._sync_repo, state)
+            manager = DatasetManager(self._sync_repo, state, self.notifier)
             self._managers[state_id] = manager
             # Evict when the state goes away, so the id cannot be reused by a
             # different state while the old manager still answers for it.
             weakref.finalize(state, self._managers.pop, state_id, None)
         return manager
-
-
-def resolve_dataset_manager(app: FastAPI, state: AppState) -> DatasetManager:
-    """The manager for ``state`` from the factory ``app`` was composed with.
-
-    ``create_app`` puts the factory on ``app.state``; it is the only one a
-    request uses. A fallback to a default factory once sent imports and loaded
-    examples to the default directory of an app composed with its own (#695).
-
-    Args:
-        app: FastAPI application built by ``create_app``.
-        state: AppState the manager should be tied to.
-
-    Returns:
-        A DatasetManager tied to the given state.
-    """
-    factory: DatasetManagerFactory = app.state.dataset_factory
-    return factory.get_manager(state)

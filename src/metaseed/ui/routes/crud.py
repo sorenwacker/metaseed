@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from starlette.requests import Request
 
-from metaseed.ui.dataset_manager import resolve_dataset_manager
+from metaseed.ui.dataset_access import resolve_dataset_manager
 from metaseed.ui.services.heading_note import field_notes
 
 from ..helpers import (
@@ -33,8 +33,7 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
     from metaseed.facade import ProfileFacade
-
-    from ..state import AppState
+    from metaseed.session.state import AppState
 
 
 def _form_text(form_data: Any, key: str) -> str | None:

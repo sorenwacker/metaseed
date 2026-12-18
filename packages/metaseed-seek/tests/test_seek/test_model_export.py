@@ -449,9 +449,9 @@ def test_the_cli_writes_the_ready_files_and_lists_the_rest(
 def _web(tmp_path: Path, monkeypatch, seek: _Seek):
     from fastapi.testclient import TestClient
 
+    from metaseed.session.state import AppState
     from metaseed.settings import Settings
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     _install(tmp_path, monkeypatch)
     monkeypatch.setattr("metaseed.seek.client_from_settings", lambda _c: seek)

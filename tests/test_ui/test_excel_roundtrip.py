@@ -9,10 +9,10 @@ joins into one cell.
 from __future__ import annotations
 
 from metaseed import MetaseedClient
-from metaseed.ui.dataset_manager import DatasetManagerFactory
-from metaseed.ui.datasets import import_payload
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.datasets import import_payload
+from metaseed.session.state import AppState
 from metaseed.ui.services.export import export_to_bytes
-from metaseed.ui.state import AppState
 from metaseed.workbook.reader import workbook_to_payload
 
 

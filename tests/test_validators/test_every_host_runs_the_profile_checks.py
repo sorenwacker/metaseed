@@ -88,8 +88,8 @@ def test_a_disabled_plugin_runs_no_check() -> None:
 @pytest.fixture
 def web(tmp_path, term_sources):
     """The web interface with a PRIDE dataset without a lab head open."""
+    from metaseed.session.state import AppState
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     term_sources(_Down())
     state = AppState()
@@ -120,7 +120,7 @@ def test_the_validate_button_runs_no_check_of_a_disabled_plugin(web) -> None:
 def mcp_validate(term_sources):
     """MCP ``validate_dataset`` on a PRIDE dataset without a lab head."""
     from metaseed.agent.mcp.server import create_server, reset_mcp_state, set_mcp_state
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
     term_sources(_Down())
 

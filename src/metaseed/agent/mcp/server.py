@@ -27,13 +27,11 @@ from mcp.server.fastmcp import FastMCP
 
 from metaseed.agent.mcp import context as context_module
 from metaseed.agent.mcp.context import MCPContext, ResolveContext
-from metaseed.agent.mcp.ui_session import (
-    AppState,
-    DatasetManagerFactory,
-    EntityService,
-)
 from metaseed.extraction.parsers.registry import create_default_registry
 from metaseed.repositories.memory import MemoryEntityRepository
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.entities import EntityService
+from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 
 

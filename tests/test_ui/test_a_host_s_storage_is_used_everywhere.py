@@ -16,9 +16,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.dataset_manager import DatasetManagerFactory
-from metaseed.ui.state import AppState
 
 ROOT = Path(__file__).resolve().parents[2]
 

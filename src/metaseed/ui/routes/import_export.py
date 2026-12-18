@@ -19,9 +19,7 @@ from starlette.requests import Request
 
 from metaseed import adapters
 from metaseed.api.client import MetaseedClient
-from metaseed.ui.dataset_manager import resolve_dataset_manager
-
-from ..datasets import (
+from metaseed.session.datasets import (
     MAX_IMPORTED_AT_ONCE,
     import_as_new_dataset,
     import_file_as_new_dataset,
@@ -29,6 +27,8 @@ from ..datasets import (
     import_from_source,
     read_dataset_file,
 )
+from metaseed.ui.dataset_access import resolve_dataset_manager
+
 from ..services.export import export_to_bytes
 
 if TYPE_CHECKING:
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
     from fastapi.templating import Jinja2Templates
 
-    from ..state import AppState
+    from metaseed.session.state import AppState
 
 
 # Media types of the files an export writes, by suffix; anything else is text.

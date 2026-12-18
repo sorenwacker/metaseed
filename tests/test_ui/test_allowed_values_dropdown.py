@@ -16,9 +16,9 @@ import pytest
 from fastapi.testclient import TestClient
 from jinja2 import Environment, FileSystemLoader
 
+from metaseed.session.state import AppState
 from metaseed.specs.schema import FieldSpec
 from metaseed.ui.app import TEMPLATES_DIR, create_app
-from metaseed.ui.state import AppState
 
 _PROFILE = """\
 version: '1.0'

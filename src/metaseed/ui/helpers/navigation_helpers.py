@@ -18,7 +18,7 @@ from .table_helpers import nested_row
 
 if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
 
 def error_response(

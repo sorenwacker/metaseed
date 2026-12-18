@@ -10,10 +10,10 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.dataset_manager import DatasetManagerFactory
 from metaseed.ui.routes.core import DATASETS_PER_PAGE
-from metaseed.ui.state import AppState
 
 
 @pytest.fixture

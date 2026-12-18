@@ -6,10 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.datasets import import_payload, read_dataset_file
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.dataset_manager import DatasetManagerFactory
-from metaseed.ui.datasets import import_payload, read_dataset_file
-from metaseed.ui.state import AppState
 
 
 def _dataset_json(profile: str = "miappe", version: str = "1.2") -> str:

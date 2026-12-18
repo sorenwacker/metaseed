@@ -12,7 +12,7 @@ from metaseed.engine.flat_format import reference_value
 
 if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
-    from metaseed.ui.state import AppState, NestedEditContext
+    from metaseed.session.state import AppState, NestedEditContext
 
 
 def to_dict(item: Any, exclude_none: bool = True) -> dict[str, Any] | None:

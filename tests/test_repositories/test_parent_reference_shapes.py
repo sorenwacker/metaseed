@@ -74,7 +74,7 @@ class TestDeleteRemovesTheParentReference:
 
     def test_the_memory_path_cleans_up_on_delete(self) -> None:
         from metaseed.repositories.memory import MemoryEntityRepository
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         repo = MemoryEntityRepository(AppState(profile="miappe", version="1.1"))
         root = repo.create_entity("Investigation", {"unique_id": "INV-1", "title": "T"})

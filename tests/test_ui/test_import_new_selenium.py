@@ -13,7 +13,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions
 from selenium.webdriver.support.ui import WebDriverWait
 
-from metaseed.ui.datasets import MAX_IMPORTED_AT_ONCE
+from metaseed.session.datasets import MAX_IMPORTED_AT_ONCE
 from tests.test_ui.test_selenium import (  # noqa: F401
     BASE_URL,
     browser,

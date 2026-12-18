@@ -15,10 +15,10 @@ from fastapi.testclient import TestClient
 
 from metaseed.adapters import EmptyImportError, NoImporterError
 from metaseed.api.client import MetaseedClient
+from metaseed.session.datasets import import_from_source
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.datasets import import_from_source
 from metaseed.ui.routes.import_export import import_options_for_profile
-from metaseed.ui.state import AppState
 
 
 def _every_adapter(_key: str) -> bool:

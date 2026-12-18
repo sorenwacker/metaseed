@@ -6,14 +6,15 @@ import json
 from dataclasses import asdict
 from typing import TYPE_CHECKING
 
-from metaseed.agent.mcp.ui_session import DatasetManager, ui_datasets
 from metaseed.repositories import DatasetRepository
+from metaseed.session import datasets as session_datasets
+from metaseed.session.dataset_manager import DatasetManager
 
 if TYPE_CHECKING:
     from mcp.server.fastmcp import FastMCP
 
     from metaseed.agent.mcp.context import MCPContext, ResolveContext
-    from metaseed.agent.mcp.ui_session import AppState
+    from metaseed.session.state import AppState
 
 
 def _get_dataset_manager(context: MCPContext) -> DatasetManager:
@@ -248,7 +249,7 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             previous = state.dataset_name
 
             try:
-                info = ui_datasets.import_from_source(
+                info = session_datasets.import_from_source(
                     state, profile, accession, context.adapter_enabled
                 )
             except adapters.ImportSourceError as exc:
@@ -266,7 +267,7 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             try:
                 manager.save_dataset(name)
             except Exception:
-                ui_datasets.reopen_dataset(manager, previous)
+                session_datasets.reopen_dataset(manager, previous)
                 raise
 
             return json.dumps(

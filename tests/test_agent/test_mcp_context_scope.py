@@ -21,9 +21,9 @@ from metaseed.agent.mcp.context import (
     use_context,
 )
 from metaseed.repositories.memory import MemoryEntityRepository
-from metaseed.ui.dataset_manager import DatasetManagerFactory
-from metaseed.ui.services.entities import EntityService
-from metaseed.ui.state import AppState
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.entities import EntityService
+from metaseed.session.state import AppState
 
 
 def _context(profile: str) -> MCPContext:

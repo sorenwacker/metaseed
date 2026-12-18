@@ -11,8 +11,8 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def _open_dataset() -> tuple[AppState, TestClient]:

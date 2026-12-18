@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import pytest
 
+from metaseed.session.state import AppState
 from metaseed.specs.schema import Constraints, FieldSpec, FieldType
 from metaseed.ui.services.export import build_workbook
-from metaseed.ui.state import AppState
 from metaseed.workbook.controlled_terms import (
     MAX_EMBEDDED_TERMS,
     TERMS_SHEET,

@@ -13,9 +13,9 @@ from fastapi.testclient import TestClient
 
 from metaseed import MetaseedClient
 from metaseed.api.errors import InvalidSpecError
+from metaseed.session.state import AppState
 from metaseed.specs.schema import Constraints, ValidationRuleSpec
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 LOOKBEHIND = r"^(?<=a)b$"
 BACKREFERENCE = r"^(a)\1$"

@@ -14,9 +14,9 @@ from metaseed.agent.mcp import context
 from metaseed.agent.mcp.context import MCPContext
 from metaseed.agent.mcp.server import get_mcp_state, reset_mcp_state, set_context
 from metaseed.repositories.memory import MemoryEntityRepository
-from metaseed.ui.dataset_manager import DatasetManagerFactory
-from metaseed.ui.services.entities import EntityService
-from metaseed.ui.state import AppState
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.entities import EntityService
+from metaseed.session.state import AppState
 
 
 def _context_for(state: AppState) -> MCPContext:

@@ -12,8 +12,8 @@ import json
 from unittest.mock import patch
 
 from metaseed.agent.mcp.server import create_server, set_mcp_state
-from metaseed.ui.dataset_manager import DatasetManager
-from metaseed.ui.state import AppState
+from metaseed.session.dataset_manager import DatasetManager
+from metaseed.session.state import AppState
 
 
 def _tools():

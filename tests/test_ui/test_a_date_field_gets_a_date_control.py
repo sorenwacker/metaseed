@@ -20,8 +20,8 @@ import re
 
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def _root_form(profile: str, version: str) -> str:

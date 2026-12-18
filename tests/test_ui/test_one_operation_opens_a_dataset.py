@@ -14,8 +14,8 @@ from unittest.mock import patch
 
 from metaseed.api.client import MetaseedClient
 from metaseed.repositories.dataset_repository import CatalogMetadata
-from metaseed.ui.datasets import import_from_source
-from metaseed.ui.state import AppState, NestedEditContext
+from metaseed.session.datasets import import_from_source
+from metaseed.session.state import AppState, NestedEditContext
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src" / "metaseed"

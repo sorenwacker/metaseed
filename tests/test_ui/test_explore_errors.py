@@ -11,8 +11,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 @pytest.fixture
@@ -49,8 +49,8 @@ def test_the_explorer_page_has_a_place_for_validation_rules_and_the_graph_carrie
     # profile's rules and each field's details for the entity panel.
     from fastapi.testclient import TestClient
 
+    from metaseed.session.state import AppState
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     client = TestClient(create_app(AppState()))
     page = client.get("/explore/").text
@@ -76,8 +76,8 @@ def test_a_bad_profile_name_in_a_report_request_comes_back_as_text_not_markup():
     # as text the browser shows it and runs nothing.
     from fastapi.testclient import TestClient
 
+    from metaseed.session.state import AppState
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     client = TestClient(create_app(AppState()))
     response = client.get("/explore/report/markdown/<img src=x onerror=alert(1)>")

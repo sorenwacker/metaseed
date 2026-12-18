@@ -283,7 +283,7 @@ class TestMCPDatasetTools:
     @pytest.fixture
     def server_with_app(self):
         """Create server with mocked app state."""
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
 
@@ -315,8 +315,8 @@ class TestMCPDatasetTools:
         from metaseed.repositories.filesystem_dataset import (
             FilesystemDatasetRepository,
         )
-        from metaseed.ui.dataset_manager import DatasetManagerFactory
-        from metaseed.ui.state import AppState
+        from metaseed.session.dataset_manager import DatasetManagerFactory
+        from metaseed.session.state import AppState
 
         factory = DatasetManagerFactory(
             sync_repo=FilesystemDatasetRepository(datasets_dir=tmp_path)
@@ -351,8 +351,8 @@ class TestMCPDatasetTools:
         from metaseed.repositories.filesystem_dataset import (
             FilesystemDatasetRepository,
         )
-        from metaseed.ui.dataset_manager import DatasetManagerFactory
-        from metaseed.ui.state import AppState
+        from metaseed.session.dataset_manager import DatasetManagerFactory
+        from metaseed.session.state import AppState
 
         repo = FilesystemDatasetRepository(datasets_dir=tmp_path)
         repo.save(
@@ -382,7 +382,7 @@ class TestMCPDatasetTools:
     def test_create_entity_returns_relational_hints(self):
         """A successful create suggests children and cross-reference consumers."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         set_mcp_state(AppState(profile="miappe", version="1.2"))
         server = create_server()
@@ -403,7 +403,7 @@ class TestMCPDatasetTools:
     def test_format_error_includes_pattern_and_description(self):
         """A pattern failure surfaces the expected format, not just a message."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         set_mcp_state(AppState(profile="miappe", version="1.2"))
         server = create_server()
@@ -426,7 +426,7 @@ class TestMCPDatasetTools:
         so the model stops sending unique_id to Person.
         """
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         set_mcp_state(AppState(profile="miappe", version="1.2"))
         server = create_server()
@@ -447,7 +447,7 @@ class TestMCPDatasetTools:
     def test_get_field_spec_tool(self):
         """Get field spec tool returns field definitions."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
 
@@ -468,7 +468,7 @@ class TestMCPDatasetTools:
     def test_validate_dataset_tool(self):
         """Validate dataset tool checks entity validity."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
 
@@ -488,7 +488,7 @@ class TestMCPDatasetTools:
     def test_validate_relationships_flags_gaps(self):
         """Relationship validation flags unreferenced and childless entities."""
         from metaseed.agent.mcp.server import get_entity_service, set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         set_mcp_state(AppState(profile="miappe", version="1.2"))
         server = create_server()
@@ -527,7 +527,7 @@ class TestMCPDatasetTools:
     def test_create_entity_tool(self):
         """Create entity tool adds entity to state."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
 
@@ -551,7 +551,7 @@ class TestMCPDatasetTools:
     def test_bulk_update_tool(self):
         """Bulk update tool updates multiple entities."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
 
@@ -576,7 +576,7 @@ class TestMCPIntegration:
     def test_full_workflow_create_list_get_validate(self):
         """Test create → list → get → validate workflow with date fields."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -626,7 +626,7 @@ class TestMCPIntegration:
     def test_get_dataset_info_counts_nested_entities(self):
         """entity_counts must cover nested children so it sums to total_entities."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -651,7 +651,7 @@ class TestMCPIntegration:
 
     def test_person_label_uses_first_field(self):
         """Test that Person entities use first field as label per convention."""
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         state = AppState(profile="miappe")
         facade = state.get_or_create_facade()
@@ -665,7 +665,7 @@ class TestMCPIntegration:
 
     def test_person_label_with_short_name(self):
         """Test Person label with short name."""
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         state = AppState(profile="miappe")
         facade = state.get_or_create_facade()
@@ -681,7 +681,7 @@ class TestMCPIntegration:
         """Test creating hierarchical entities and saving to disk."""
         from metaseed.agent.mcp.server import set_mcp_state
         from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -694,8 +694,8 @@ class TestMCPIntegration:
         from metaseed.agent.mcp.context import MCPContext
         from metaseed.agent.mcp.server import set_context
         from metaseed.repositories.memory import MemoryEntityRepository
-        from metaseed.ui.dataset_manager import DatasetManagerFactory
-        from metaseed.ui.services.entities import EntityService
+        from metaseed.session.dataset_manager import DatasetManagerFactory
+        from metaseed.session.entities import EntityService
 
         test_repo = FilesystemDatasetRepository(datasets_dir=tmp_path)
         factory = DatasetManagerFactory(sync_repo=test_repo)
@@ -786,7 +786,7 @@ class TestMCPIntegration:
         (``parent_from_references``, #736).
         """
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -830,7 +830,7 @@ class TestMCPIntegration:
         candidate parent, matching create_entity (REVIEW.md consistency finding).
         """
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -866,7 +866,7 @@ class TestMCPIntegration:
     def test_get_entity_tree_shows_hierarchy(self):
         """Test that get_entity_tree correctly shows parent-child relationships."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1095,7 +1095,7 @@ class TestMCPBatchCreate:
     def test_batch_create_single(self):
         """Batch create with single entity."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1123,7 +1123,7 @@ class TestMCPBatchCreate:
     def test_batch_create_multiple(self):
         """Batch create with multiple entities."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1157,7 +1157,7 @@ class TestMCPBatchCreate:
     def test_batch_create_returns_relational_hints(self):
         """Each created item carries the same hints as create_entity."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         set_mcp_state(AppState(profile="miappe", version="1.2"))
         server = create_server()
@@ -1184,7 +1184,7 @@ class TestMCPBatchCreate:
     def test_batch_create_with_parent(self):
         """Batch create with parent relationship."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1231,7 +1231,7 @@ class TestMCPBatchCreate:
     def test_batch_create_with_error(self):
         """Batch create continues after error."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1292,7 +1292,7 @@ class TestMCPEnhancedErrors:
     def test_create_entity_validation_error_includes_fields(self):
         """Create entity validation error includes valid_fields."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1321,7 +1321,7 @@ class TestMCPSchemaValidation:
     def test_create_entity_rejects_extra_fields(self):
         """Create entity should reject fields not in the schema."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1355,7 +1355,7 @@ class TestMCPSchemaValidation:
     def test_create_entity_accepts_valid_fields(self):
         """Create entity should accept fields defined in the schema."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1382,7 +1382,7 @@ class TestMCPSchemaValidation:
     def test_create_entity_error_includes_valid_fields_list(self):
         """Error response should include list of valid fields for entity."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1408,7 +1408,7 @@ class TestMCPSchemaValidation:
     def test_batch_create_rejects_extra_fields(self):
         """Batch create should reject entities with extra fields."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1454,7 +1454,7 @@ class TestMCPEdgeCases:
         This documents current behavior - ideally this should warn or error.
         """
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1495,7 +1495,7 @@ class TestMCPEdgeCases:
         regression pin behind an expected failure — so it is a plain test now.
         """
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1545,7 +1545,7 @@ class TestMCPEdgeCases:
         This validates that Pydantic's extra="forbid" works for nested objects.
         """
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1579,7 +1579,7 @@ class TestMCPDatasetSafety:
     def test_create_entity_with_wrong_expected_dataset(self):
         """Create entity fails if expected_dataset doesn't match."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1606,7 +1606,7 @@ class TestMCPDatasetSafety:
     def test_create_entity_with_correct_expected_dataset(self):
         """Create entity succeeds when expected_dataset matches."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1634,7 +1634,7 @@ class TestMCPDatasetSafety:
     def test_batch_create_with_wrong_expected_dataset(self):
         """Batch create fails if expected_dataset doesn't match."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools
@@ -1656,7 +1656,7 @@ class TestMCPDatasetSafety:
     def test_response_includes_dataset_info(self):
         """Entity responses include _dataset info."""
         from metaseed.agent.mcp.server import set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         server = create_server()
         tools = server._tool_manager._tools

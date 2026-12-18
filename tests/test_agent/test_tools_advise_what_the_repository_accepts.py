@@ -54,7 +54,7 @@ def test_relationships_reports_only_creatable_children() -> None:
 
 def test_creation_hints_suggest_a_child_that_can_be_created() -> None:
     from metaseed.agent.mcp.tools.entities import _creation_hints
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
     hints = _creation_hints(AppState(profile="isa", version="1.0"), "Investigation")
 
@@ -63,7 +63,7 @@ def test_creation_hints_suggest_a_child_that_can_be_created() -> None:
 
 def test_relationship_validation_does_not_warn_about_impossible_links() -> None:
     from metaseed.agent.mcp.server import get_entity_service, set_mcp_state
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
     set_mcp_state(AppState(profile="isa", version="1.0"))
     server = create_server()

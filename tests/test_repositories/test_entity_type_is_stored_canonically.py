@@ -12,7 +12,7 @@ rather than refused.
 from __future__ import annotations
 
 from metaseed.repositories.memory import MemoryEntityRepository
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 
 
 def _memory() -> MemoryEntityRepository:

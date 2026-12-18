@@ -15,10 +15,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 import metaseed.ui.spec_builder as spec_builder_ui
+from metaseed.session.state import AppState
 from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.schema import FieldType
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from metaseed.repositories.memory import MemoryEntityRepository
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 
 # The repository takes no on_change callback in these tests, so it never
 # autosaves — the CRUD assertions run purely in-memory, no disk writes.

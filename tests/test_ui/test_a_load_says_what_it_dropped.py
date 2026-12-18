@@ -13,8 +13,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 _GOOD = {"_type": "Investigation", "unique_id": "INV-1", "title": "Kept"}
 _UNKNOWN = {"_type": "NoSuchEntity", "unique_id": "X-1"}

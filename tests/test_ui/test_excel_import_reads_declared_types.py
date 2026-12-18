@@ -12,7 +12,7 @@ from io import BytesIO
 
 from openpyxl import Workbook
 
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 from metaseed.workbook.reader import workbook_to_payload
 
 

@@ -38,19 +38,24 @@ KEPT = {
         "keeps _status, an alias of SpecBuilder.summary(), for the hub's old "
         "import; goes when the hub calls summary() (hub #404)"
     ),
-    "metaseed.ui.datasets": (
-        "session layer: the open dataset of a session, shared by the web "
-        "interface and the MCP server; its home is #795"
-    ),
     "metaseed.ui.state": (
-        "session layer: AppState and TreeNode, shared by the web interface, "
-        "the MCP server and the hub; its home is #795"
-    ),
-    "metaseed.ui.services.entities": (
-        "session layer: entity editing on the session's repository, shared "
-        "with the MCP server; its home is #795"
+        "re-export of metaseed.session.state for the hub's current import "
+        "path; goes when the hub imports the core's (hub #405)"
     ),
 }
+
+
+COMPOSITION_INTERFACES = {
+    "metaseed.agent.mcp.context": (
+        "MCPContext, the MCP server's injected dependencies; the web interface "
+        "composes the MCP server it hosts (ADR 009)"
+    ),
+}
+"""An application's injection point, imported by the application that composes it.
+
+Unlike :data:`KEPT`, these stay: whoever composes an application supplies its
+dependencies, so the composer imports the type that declares them.
+"""
 
 
 def _module_name(path: Path, src: Path) -> str:
@@ -148,7 +153,8 @@ def _outside_consumers() -> dict[str, set[str]]:
 def test_no_application_package_holds_library_code() -> None:
     found = library_modules_in_applications(_SRC, _outside_consumers())
 
-    unexplained = {m: who for m, who in found.items() if m not in KEPT}
+    explained = KEPT.keys() | COMPOSITION_INTERFACES.keys()
+    unexplained = {m: who for m, who in found.items() if m not in explained}
     assert unexplained == {}, (
         "Library code in an application package; move it into the core:\n"
         + "\n".join(f"  {m} <- {', '.join(who)}" for m, who in unexplained.items())
@@ -159,7 +165,7 @@ def test_every_kept_module_is_still_library_code() -> None:
     """A kept entry that no longer applies is removed, so the list stays true."""
     found = library_modules_in_applications(_SRC, _outside_consumers())
 
-    assert sorted(set(KEPT) - set(found)) == []
+    assert sorted((KEPT.keys() | COMPOSITION_INTERFACES.keys()) - found.keys()) == []
 
 
 def test_the_gate_finds_library_code_and_spares_an_application_module(

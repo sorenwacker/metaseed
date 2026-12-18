@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
-    from ..state import AppState
+    from metaseed.session.state import AppState
 
 UI_DIR = Path(__file__).parent.parent
 
@@ -144,9 +144,8 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         step with the reason: pointing the session at a saved dataset's name
         made the first record saved replace that dataset (#656).
         """
-        from metaseed.ui.dataset_manager import resolve_dataset_manager
-
-        from ..datasets import validate_dataset_name
+        from metaseed.session.datasets import validate_dataset_name
+        from metaseed.ui.dataset_access import resolve_dataset_manager
 
         context = dataset_name_step_context(profile, version, base_url)
         if context is None:

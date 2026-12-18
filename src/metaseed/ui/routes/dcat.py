@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
     from metaseed.dcat.model import DcatDataset
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
 
 def _missing(state: AppState) -> list[str]:
@@ -154,7 +154,7 @@ def register_dcat_routes(app: FastAPI, get_state: Callable[[], AppState]) -> Non
         Core) supply title/description/publisher that cannot be derived.
         """
         from metaseed.repositories.dataset_repository import CatalogMetadata
-        from metaseed.ui.dataset_manager import resolve_dataset_manager
+        from metaseed.ui.dataset_access import resolve_dataset_manager
 
         state = get_state()
         state.catalog_metadata = CatalogMetadata(

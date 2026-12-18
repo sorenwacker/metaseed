@@ -25,9 +25,8 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
+    from metaseed.session.state import AppState
     from metaseed.specs.schema import Constraints, EntitySpec
-
-    from ..state import AppState
 
 logger = logging.getLogger(__name__)
 

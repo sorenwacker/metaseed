@@ -7,7 +7,7 @@ import json
 import pytest
 
 from metaseed.agent.mcp.server import create_server, set_mcp_state
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 from tests.test_agent.helpers import get_tool
 
 PERSON = {"identifier": "P-1", "first_name": "Ada", "last_name": "Example"}

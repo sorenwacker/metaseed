@@ -162,7 +162,7 @@ def _test_datasets_are_named_for_what_they_are(monkeypatch):
     when that name is taken) is exempt.
     """
     from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-    from metaseed.ui.dataset_manager import DatasetManager
+    from metaseed.session.dataset_manager import DatasetManager
 
     original_save = FilesystemDatasetRepository.save
     original_auto_save = DatasetManager.auto_save

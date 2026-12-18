@@ -13,9 +13,9 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoadError
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def _state_with_an_entity() -> AppState:

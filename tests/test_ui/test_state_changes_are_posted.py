@@ -13,8 +13,8 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 POSTED = [
     "/load-example/miappe/1.2",

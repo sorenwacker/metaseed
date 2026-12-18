@@ -14,9 +14,9 @@ from metaseed.repositories.filesystem_dataset import (
     FilesystemDatasetRepository,
     default_datasets_dir,
 )
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.dataset_manager import resolve_dataset_manager
-from metaseed.ui.state import AppState
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
 
 def test_datasets_dir_honors_env_override(tmp_path, monkeypatch):
@@ -62,8 +62,8 @@ def test_polling_the_graph_keeps_the_current_dataset_pointer(
     monkeypatch.setenv("METASEED_DATASETS_DIR", str(tmp_path))
     from fastapi.testclient import TestClient
 
+    from metaseed.session.state import AppState
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)

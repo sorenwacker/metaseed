@@ -16,8 +16,8 @@ from starlette.requests import Request
 from metaseed.profiles import ProfileFactory
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.stored import refused_user_specification
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
-from ..dataset_manager import resolve_dataset_manager
 from .hub import hub_configured
 
 #: Datasets the overview lists on one page.
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
-    from ..state import AppState
+    from metaseed.session.state import AppState
 
 
 def _example_versions(profile_name: str, versions: list[str]) -> list[str]:

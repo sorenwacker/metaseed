@@ -12,13 +12,11 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from metaseed.adapters import AdapterSwitch
-from metaseed.agent.mcp.ui_session import (
-    AppState,
-    DatasetManagerFactory,
-    EntityService,
-)
 from metaseed.repositories.memory import MemoryEntityRepository
 from metaseed.services.terms import TermRouter, get_term_source
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.entities import EntityService
+from metaseed.session.state import AppState
 from metaseed.settings import Settings
 
 

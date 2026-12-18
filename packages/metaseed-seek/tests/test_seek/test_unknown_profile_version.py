@@ -17,8 +17,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import metaseed.seek.ui.routes as seek_routes
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 _UNKNOWN = {"profile": "miappe", "version": "9.9"}
 

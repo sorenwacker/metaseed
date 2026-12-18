@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
-    from ..state import AppState
+    from metaseed.session.state import AppState
 
 UI_DIR = Path(__file__).parent.parent
 
@@ -77,7 +77,7 @@ def register_example_routes(
         # The datasets overview at "/" does not render in-memory state, so a bare
         # redirect there would leave the freshly loaded example invisible.
         from metaseed.repositories.dataset_repository import free_dataset_name
-        from metaseed.ui.dataset_manager import resolve_dataset_manager
+        from metaseed.ui.dataset_access import resolve_dataset_manager
 
         # Dataset names allow only alphanumerics, hyphens and underscores, so the
         # version's dots must be normalised (e.g. "1.0" -> "1_0").

@@ -16,10 +16,10 @@ from fastapi.testclient import TestClient
 import metaseed.ui.routes.hub as hub_routes
 from metaseed.hub.client import HubApiError
 from metaseed.repositories.dataset_repository import DatasetData
+from metaseed.session.state import AppState
 from metaseed.settings import Settings
 from metaseed.ui.app import create_app
-from metaseed.ui.dataset_manager import resolve_dataset_manager
-from metaseed.ui.state import AppState
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
 ENTITIES = [
     {"_type": "Investigation", "identifier": "I1", "title": "inv"},

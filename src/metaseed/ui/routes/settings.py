@@ -9,9 +9,9 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from metaseed import adapters
+from metaseed.session.state import AppState
 from metaseed.settings import Settings
 from metaseed.ui.routes.hub import hub_configured
-from metaseed.ui.state import AppState
 
 
 def run_adapter_check(info: adapters.AdapterInfo, config: dict[str, str]) -> Any:

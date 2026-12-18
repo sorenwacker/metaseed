@@ -8,8 +8,8 @@ that dataset, and two sessions with no dataset open wrote over each other.
 from __future__ import annotations
 
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-from metaseed.ui.dataset_manager import DatasetManagerFactory
-from metaseed.ui.state import AppState
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.state import AppState
 
 
 def _session_with(unique_id: str, title: str) -> AppState:

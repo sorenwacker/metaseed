@@ -16,7 +16,7 @@ from metaseed.workbook.export import build_workbook_from_facade, workbook_bytes
 if TYPE_CHECKING:
     from openpyxl import Workbook
 
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
 __all__ = [
     "build_workbook",

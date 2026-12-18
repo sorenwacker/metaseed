@@ -26,9 +26,8 @@ if TYPE_CHECKING:
     from metaseed.adapters import AdapterSwitch
     from metaseed.api.schema import ValidationResult
     from metaseed.services.term_check import TermSource
-
-    from .dataset_manager import DatasetManager
-    from .state import AppState
+    from metaseed.session.dataset_manager import DatasetManager
+    from metaseed.session.state import AppState
 
 
 def validate_dataset_name(name: str) -> str | None:

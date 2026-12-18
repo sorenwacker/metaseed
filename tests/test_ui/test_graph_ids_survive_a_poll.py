@@ -15,9 +15,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.dataset_manager import resolve_dataset_manager
-from metaseed.ui.state import AppState
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
 
 def _with_a_copied_study(datasets: Path) -> None:

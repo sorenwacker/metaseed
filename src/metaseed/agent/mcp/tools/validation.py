@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from metaseed.agent.mcp.ui_session import ui_datasets
 from metaseed.extraction.core import ExtractionContext
+from metaseed.session import datasets as session_datasets
 from metaseed.specs.loader import SpecLoadError
 from metaseed.utils.json import DateAwareEncoder
 
@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from mcp.server.fastmcp import FastMCP
 
     from metaseed.agent.mcp.context import ResolveContext
-    from metaseed.agent.mcp.ui_session import AppState, TreeNode
     from metaseed.api.schema import ValidationIssue
+    from metaseed.session.state import AppState, TreeNode
 
 
 def register_validation_tools(mcp: FastMCP, resolve_context: ResolveContext) -> None:
@@ -114,7 +114,7 @@ def register_validation_tools(mcp: FastMCP, resolve_context: ResolveContext) -> 
             # included: checked alone, a record cannot see that the record it
             # names does not exist (#710).
             errors = _issues_by_record(
-                ui_datasets.validate_open_dataset(
+                session_datasets.validate_open_dataset(
                     state,
                     resolve_context().term_source,
                     resolve_context().adapter_enabled,
@@ -146,7 +146,7 @@ def register_validation_tools(mcp: FastMCP, resolve_context: ResolveContext) -> 
         state = current_state()
 
         try:
-            checked = ui_datasets.validate_open_dataset(
+            checked = session_datasets.validate_open_dataset(
                 state,
                 resolve_context().term_source,
                 resolve_context().adapter_enabled,

@@ -25,13 +25,13 @@ from metaseed.cli.migrate_specs import Outcome, migrate_spec_versions
 from metaseed.cli.output import ExitCode
 from metaseed.engine.entity_graph import EntityGraph
 from metaseed.hub.profiles import ProfileRef, UnreadableProfileError, local_hash
+from metaseed.session.state import AppState
 from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.linkml import to_linkml_yaml
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.spec_yaml import SpecYamlLoader, load_spec_yaml
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 from tests.test_agent.helpers import get_tool
 
 # A field whose description is written twice: the first on line 11, the

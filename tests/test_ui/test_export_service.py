@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
+from metaseed.session.state import AppState
 from metaseed.ui.services.export import build_workbook
-from metaseed.ui.state import AppState
 from metaseed.workbook.export import _escape_formula
 
 

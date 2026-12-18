@@ -14,9 +14,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from metaseed.paths import get_user_specs_dir
+from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 PROFILE = """\
 name: test-broken

@@ -212,8 +212,8 @@ def test_the_plugins_page_shows_a_broken_plugin(plugin_package, announce):
         ("bad", "demo_plugin.does_not_exist:PLUGIN"),
         ("demo", "demo_plugin.registry:PLUGIN"),
     )
+    from metaseed.session.state import AppState
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     html = TestClient(create_app(AppState())).get("/settings").text
 
