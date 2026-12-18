@@ -85,3 +85,21 @@ def test_every_ignored_rule_still_hides_a_hit() -> None:
     hits = Counter(entry["code"] for entry in json.loads(found.stdout))
 
     assert [code for code in rules if not hits[code]] == []
+
+
+def test_only_registrars_exceed_the_complexity_limit() -> None:
+    """A ``C901`` exception is allowed on a route or tool registrar only (#629).
+
+    A registrar's count is the sum of the handlers defined inside it, so it
+    measures nothing of its own; any other function over the limit is split.
+    """
+    excepted = [
+        f"{path.relative_to(ROOT)}:{number}"
+        for path in _library_sources()
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if (m := NOQA.search(line))
+        and "C901" in m["rest"]
+        and not line.lstrip().startswith("def register_")
+    ]
+
+    assert excepted == []
