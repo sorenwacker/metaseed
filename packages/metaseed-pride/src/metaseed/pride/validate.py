@@ -174,7 +174,9 @@ def validate_submission(client: MetaseedClient) -> list[ValidationError]:
     if submission_type == "PARTIAL" and not mtd.get("reason_for_partial"):
         errors.append(
             _err(
-                "PARTIAL submissions require 'reason_for_partial'", "reason_for_partial"
+                "PARTIAL submissions require 'reason_for_partial'; PRIDE does not "
+                "publish it for an archived project, so add it before submitting",
+                "reason_for_partial",
             )
         )
 
