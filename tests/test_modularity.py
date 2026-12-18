@@ -58,6 +58,9 @@ HEADLESS_MODULES = [
     # The editing session the web interface, the MCP server and the hub share
     # (ADR 009, #795).
     "metaseed.session.state",
+    # Where a host such as metaseed-hub finds the packaged templates and static
+    # files (#849).
+    "metaseed.ui.assets",
     "metaseed.session.spec_builder",
     "metaseed.session.datasets",
     "metaseed.session.dataset_manager",
