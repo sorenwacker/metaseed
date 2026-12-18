@@ -20,7 +20,7 @@ except (
         "ENA import requires httpx. Install with: pip install 'metaseed[ena]'"
     ) from exc
 
-from metaseed._http import request_json
+from metaseed.http_retry import request_json
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

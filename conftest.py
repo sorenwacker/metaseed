@@ -208,9 +208,9 @@ def _retries_do_not_wait(
     """
     if request.node.get_closest_marker("network"):
         return
-    from metaseed import _http
+    from metaseed import http_retry
 
-    monkeypatch.setattr(_http, "pause", lambda _seconds: None)
+    monkeypatch.setattr(http_retry, "pause", lambda _seconds: None)
 
 
 @pytest.fixture(autouse=True)

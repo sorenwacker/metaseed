@@ -22,7 +22,7 @@ except (
         "Install with: pip install 'metaseed[metabolights]'"
     ) from exc
 
-from metaseed._http import request_json, request_text
+from metaseed.http_retry import request_json, request_text
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
