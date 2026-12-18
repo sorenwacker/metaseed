@@ -20,6 +20,7 @@ Where it goes depends on what it describes ([ADR 007](../architecture/decisions/
 | Requirement | Gate |
 |---|---|
 | One example under `<examples>/<name>/<version>/`, whose nested children carry their parent identifiers and every required list, and which loads through *Load example*. | `tests/test_examples.py` |
+| The example passes its own profile: `MetaseedClient.validate()` with the plugin checks off reports no issue, so *Load example* never opens an invalid dataset. | `tests/test_examples_pass_their_profile.py` |
 | Synthetic identities only: fictional names, `@example.org` addresses, no real phone numbers or street addresses, even when the source is a public archive record. | `tests/test_no_real_personal_data.py` |
 
 ## Documentation and public API
