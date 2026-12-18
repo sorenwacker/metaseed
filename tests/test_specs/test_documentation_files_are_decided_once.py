@@ -43,13 +43,30 @@ def test_every_format_has_its_content_media_type_and_name(spec) -> None:
     assert csv.content.decode().splitlines()[0].startswith("Entity,Field,Type")
 
 
+def _held(content: bytes, format: str) -> object:
+    """A file's content, a workbook's as the values of its sheets."""
+    if format != "xlsx":
+        return content
+    import io
+
+    from openpyxl import load_workbook
+
+    book = load_workbook(io.BytesIO(content))
+    return {
+        sheet.title: [list(row) for row in sheet.iter_rows(values_only=True)]
+        for sheet in book.worksheets
+    }
+
+
 @pytest.mark.parametrize("format", ["markdown", "xlsx", "csv"])
 def test_the_web_download_is_the_library_file(spec, format: str) -> None:
     expected = documentation_file(spec, format)
 
     response = documentation_download(spec, format)
 
-    assert response.body == expected.content
+    # A workbook records when it was written, so two built a second apart
+    # differ in bytes; what they hold is the question.
+    assert _held(bytes(response.body), format) == _held(expected.content, format)
     assert response.media_type == expected.media_type
     assert f'filename="{expected.filename}"' in response.headers["content-disposition"]
 
