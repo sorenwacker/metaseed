@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from metaseed.specs.schema import ProfileSpec
 
 __all__ = [
-    "clone_spec",
     "create_empty_spec",
     "delete_user_spec",
     "get_custom_specs_dir",
@@ -43,15 +42,6 @@ __all__ = [
 def create_empty_spec() -> ProfileSpec:
     """Create a new empty ProfileSpec scaffold."""
     return SpecBuilder.empty("", "0.1").spec
-
-
-def clone_spec(profile: str, version: str) -> ProfileSpec:
-    """Deep copy an existing spec for use as a template.
-
-    Raises:
-        ValueError: If the profile/version cannot be loaded.
-    """
-    return SpecBuilder.from_template(profile, version).spec
 
 
 def spec_to_yaml(spec: ProfileSpec) -> str:

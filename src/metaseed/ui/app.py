@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     from metaseed.services.terms import TermRouter
     from metaseed.session.dataset_manager import DatasetManagerFactory
 
+    from .spec_persistence import SpecPersistence
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -52,6 +54,7 @@ def create_app(
     base_url: str = "",
     dataset_factory: DatasetManagerFactory | None = None,
     term_source: TermRouter | None = None,
+    spec_persistence: SpecPersistence | None = None,
 ) -> FastAPI:
     """Create the FastAPI application with HTMX routes.
 
@@ -65,6 +68,8 @@ def create_app(
         term_source: The term sources the term picker, the term checks and
             the MCP ontology tools ask. ``None`` uses the process's configured
             sources; a host with sources of its own passes its router.
+        spec_persistence: Where the Spec Builder lists, opens and saves
+            specs. ``None`` uses the user's specs directory.
 
     Returns:
         Configured FastAPI application.
@@ -192,7 +197,7 @@ def create_app(
     from .spec_builder import create_spec_builder_router
 
     spec_builder_router = create_spec_builder_router(
-        templates, get_state, base_url=base_url
+        templates, get_state, persistence=spec_persistence, base_url=base_url
     )
     app.include_router(spec_builder_router)
 
