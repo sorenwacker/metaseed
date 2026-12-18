@@ -1147,10 +1147,14 @@ Behaviors that affect how specs are interpreted but are easy to miss:
   ENA). Fields with no `codename` map source columns less well.
 - **`seek`** (on `EntityDefSpec`, a `SeekEntityConfig`) — routing metadata for the
   SEEK exporter (e.g. an entity's JERM role). Absent from most profiles.
-- **`UniqueIdPatternRule`** — the engine automatically imposes
-  `^[A-Za-z0-9_-]+$` on any field named `unique_id` **or** `identifier`. This
-  conflicts with DOI- or URI-shaped identifiers; name such a field something else
-  or override with an explicit `pattern` rule.
+- **Identifier pattern** — a field named `unique_id` **or** `identifier` must
+  match the pattern the profile declares for it (a `pattern` rule, or the
+  field's own `constraints.pattern`); when neither is declared, the engine
+  imposes `^[A-Za-z0-9_-]+$` (`UniqueIdPatternRule`), so a DOI- or URI-shaped
+  identifier needs a declared pattern. A declared pattern is checked once: by
+  the Pydantic model on a `string` field, by the engine on a `uri` or
+  `ontology_term` field. Both used to check a `string` identifier, and one bad
+  value was reported twice (#835).
 - **Rule-level pattern merge** — a `pattern`/`enum`/`minimum`/`maximum` declared on
   a `validation_rule` is copied onto the matching field for Pydantic enforcement
   **only when the field is `string`/`integer`/`float`**; on other field types the
