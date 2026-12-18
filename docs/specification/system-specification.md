@@ -163,6 +163,10 @@ Extraction turns the rows of a table (CSV, Excel and the other parsed formats) i
 
 The web interface MUST NOT wait for an outside service on its event loop. A route that calls a repository importer, the hub or a term source runs that call in a worker thread (`run_in_threadpool`), so one slow or unreachable service delays only its own request. The repository import (#391), the Validate route's term lookups and every hub route (`tests/test_ui/test_hub_routes_wait_off_the_event_loop.py`, #817) do so.
 
+## Saving rows in the web interface
+
+A form's **Save** MUST answer *Saved* only when every row it holds is stored and the dataset is written. A row added in a table, and the rows added inside it at any depth, are stored as records under their parent; a row that does not validate is kept in its table, marked, and the save answers *Not saved* with the reason. Blank cells and bookkeeping keys are dropped from a row and from every row inside it before it is checked (`metaseed.forms.row_values`). `tests/test_ui/test_a_nested_row_is_edited_in_the_browser_selenium.py` walks a Study row and an ObservationUnit row inside it to the dataset file (#844).
+
 ## Storage and ports
 
 The core is pure and depends on injectable ports rather than a fixed backend. The
