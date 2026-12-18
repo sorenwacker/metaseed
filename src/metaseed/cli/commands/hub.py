@@ -181,6 +181,8 @@ def profiles() -> None:
     """List your local profiles and the hub's published ones."""
     from metaseed.hub.profiles import (
         ProfileRef,
+        caller_entries,
+        is_callers,
         local_profiles,
         profile_pull_target,
     )
@@ -192,14 +194,7 @@ def profiles() -> None:
         _fail(exc, hub)
         return
     specs_dir = _specs_dir()
-    # Your own entry per name and version: a publication outranks a draft.
-    by_ref: dict[tuple[str, str], dict[str, Any]] = {}
-    for s in published:
-        if not s.get("mine", False):
-            continue
-        key = (s["name"], s["version"])
-        if key not in by_ref or s.get("visibility") == "published":
-            by_ref[key] = s
+    by_ref = caller_entries(published)
     emit(
         {
             "local": [
@@ -213,7 +208,7 @@ def profiles() -> None:
                     "name": s["name"],
                     "version": s["version"],
                     "visibility": s.get("visibility", "published"),
-                    "mine": bool(s.get("mine", False)),
+                    "mine": is_callers(s),
                     "here": profile_pull_target(
                         specs_dir,
                         ProfileRef(s["name"], s["version"]),
@@ -302,27 +297,7 @@ def push_profile(
     except Exception as exc:
         _fail(exc, hub)
         return
-    where = (
-        f"for {_short(outcome.audience)}" if outcome.audience else "for every hub user"
-    )
-    messages = {
-        "draft": f"Pushed {name} {version} to {hub.url} as your private draft",
-        "published": f"Published {name} {version} on {hub.url} {where}",
-        "identical": f"{name} {version} is already published on {hub.url}, unchanged",
-    }
-    echo_success(
-        f"{messages[outcome.kind]} (content hash {outcome.content_hash[:12]})."
-    )
-
-
-SRAM_GROUP_PREFIX = "urn:mace:surf.nl:sram:group:"
-
-
-def _short(urn: str | None) -> str:
-    """A collaboration URN as a person names it, without the fixed prefix."""
-    if not urn:
-        return "everyone"
-    return urn.removeprefix(SRAM_GROUP_PREFIX)
+    echo_success(outcome.message(name, version, hub.url))
 
 
 def _audience_or_exit(hub: Any, wanted: str) -> str:
@@ -336,6 +311,8 @@ def _audience_or_exit(hub: Any, wanted: str) -> str:
     A release belongs to the collaboration, so one of its groups is refused
     here rather than sent and refused by the hub.
     """
+    from metaseed.hub.profiles import short_audience
+
     offered = hub.collaborations()
     if not offered:
         raise ValueError(
@@ -344,23 +321,25 @@ def _audience_or_exit(hub: Any, wanted: str) -> str:
             "reach every hub user."
         )
     for entry in offered:
-        if wanted in (entry["urn"], _short(entry["urn"]), entry.get("name")):
+        if wanted in (entry["urn"], short_audience(entry["urn"]), entry.get("name")):
             return str(entry["urn"])
         for group in entry.get("groups", []):
             group_urn = f"{entry['urn']}:{group}"
-            if wanted in (group_urn, _short(group_urn)):
+            if wanted in (group_urn, short_audience(group_urn)):
                 raise ValueError(
-                    f"{_short(group_urn)} is a group. A profile is published to a "
+                    f"{short_audience(group_urn)} is a group. A profile is published to a "
                     f"collaboration or to the whole hub; publish to "
-                    f"{_short(entry['urn'])} instead, or share it with the group."
+                    f"{short_audience(entry['urn'])} instead, or share it with the group."
                 )
-    names = ", ".join(sorted(_short(e["urn"]) for e in offered))
+    names = ", ".join(sorted(short_audience(e["urn"]) for e in offered))
     raise ValueError(f"You are not in {wanted!r}. You can publish to: {names}.")
 
 
 @app.command("collaborations")
 def list_collaborations() -> None:
     """List the collaborations you may publish a profile to."""
+    from metaseed.hub.profiles import short_audience
+
     hub = client()
     try:
         offered = hub.collaborations()
@@ -370,7 +349,7 @@ def list_collaborations() -> None:
     emit(
         [
             {
-                "collaboration": _short(entry["urn"]),
+                "collaboration": short_audience(entry["urn"]),
                 "urn": entry["urn"],
                 "your_groups": ", ".join(entry.get("groups", [])),
             }

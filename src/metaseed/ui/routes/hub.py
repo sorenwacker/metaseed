@@ -232,6 +232,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         from metaseed.hub.profiles import (
             ProfileRef,
             UnreadableProfileError,
+            caller_entries,
             local_hash,
             local_profiles,
             profile_pull_target,
@@ -246,6 +247,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
             return _status(request, error=_failure(exc, hub))
         specs_dir = user_specs_dir()
         local: list[dict[str, Any]] = []
+        yours = caller_entries(published)
         for ref in local_profiles(specs_dir):
             try:
                 digest = local_hash(specs_dir, ref)
@@ -253,17 +255,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
                 # Listed with the reason, so the other profiles still are (#596).
                 local.append({"ref": ref, "unreadable": str(exc)})
                 continue
-            # What the caller's own account holds for this name and version:
-            # their publication, else their draft, else nothing.
-            mine = [
-                s
-                for s in published
-                if (s["name"], s["version"]) == (ref.name, ref.version)
-                and s.get("mine", True)
-            ]
-            held = next(
-                (s for s in mine if s.get("visibility") == "published"), None
-            ) or next(iter(mine), None)
+            held = yours.get((ref.name, ref.version))
             local.append(
                 {
                     "ref": ref,
@@ -336,20 +328,8 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
             return _status(request, error=f"The hub refused: {exc.detail}")
         except Exception as exc:
             return _status(request, error=_failure(exc, hub))
-        prefix = "urn:mace:surf.nl:sram:group:"
-        reached = outcome.audience or ""
-        where = (
-            f"for {reached.removeprefix(prefix)}" if reached else "for every hub user"
-        )
-        messages = {
-            "draft": f"Pushed {name} {version} to {hub.url} as your private draft",
-            "published": f"Published {name} {version} on {hub.url} {where}",
-            "identical": f"{name} {version} is already published on {hub.url}, unchanged",
-        }
         return _status(
-            request,
-            ok=True,
-            message=f"{messages[outcome.kind]} (content hash {outcome.content_hash[:12]}).",
+            request, ok=True, message=outcome.message(name, version, hub.url)
         )
 
     @app.post("/hub/profiles/{name}/{version}/unpublish", response_class=HTMLResponse)

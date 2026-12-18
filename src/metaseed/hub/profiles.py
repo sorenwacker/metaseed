@@ -132,6 +132,59 @@ class ProfilePushOutcome:
     """For a publication, the collaboration URN it reached, or ``None`` for
     every hub user. Always ``None`` for a draft."""
 
+    def message(self, name: str, version: str, hub_url: str) -> str:
+        """The push's result as the command line and the web page report it."""
+        where = (
+            f"for {short_audience(self.audience)}"
+            if self.audience
+            else "for every hub user"
+        )
+        said = {
+            "draft": f"Pushed {name} {version} to {hub_url} as your private draft",
+            "published": f"Published {name} {version} on {hub_url} {where}",
+            "identical": f"{name} {version} is already published on {hub_url}, "
+            "unchanged",
+        }[self.kind]
+        return f"{said} (content hash {self.content_hash[:12]})."
+
+
+SRAM_GROUP_PREFIX = "urn:mace:surf.nl:sram:group:"
+"""The prefix every collaboration and group URN the hub reports starts with."""
+
+
+def short_audience(urn: str | None) -> str:
+    """A collaboration URN as a person names it, without the fixed prefix."""
+    if not urn:
+        return "everyone"
+    return urn.removeprefix(SRAM_GROUP_PREFIX)
+
+
+def is_callers(entry: dict[str, Any]) -> bool:
+    """Whether a hub listing entry belongs to the caller's own account.
+
+    An entry the hub does not mark ``mine`` is not the caller's: treating it as
+    theirs would offer to unpublish or replace someone else's (#834).
+    """
+    return bool(entry.get("mine", False))
+
+
+def caller_entries(
+    listed: list[dict[str, Any]],
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """What the caller's account holds per name and version.
+
+    Their publication, else their draft. The one selection behind the profile
+    panel, ``metaseed hub profiles`` and unpublishing (#834).
+    """
+    held: dict[tuple[str, str], dict[str, Any]] = {}
+    for entry in listed:
+        if not is_callers(entry):
+            continue
+        key = (entry["name"], entry["version"])
+        if key not in held or entry.get("visibility") == "published":
+            held[key] = entry
+    return held
+
 
 def push_profile(
     hub: HubSpecApi,
@@ -199,17 +252,8 @@ def unpublish_profile(hub: HubSpecApi, ref: ProfileRef) -> bool:
         False when the caller's account holds no published specification of
         that name and version; True once withdrawn.
     """
-    mine = next(
-        (
-            s
-            for s in hub.list_specs()
-            if (s["name"], s["version"]) == (ref.name, ref.version)
-            and s.get("visibility") == "published"
-            and s.get("mine")
-        ),
-        None,
-    )
-    if mine is None:
+    mine = caller_entries(hub.list_specs()).get((ref.name, ref.version))
+    if mine is None or mine.get("visibility") != "published":
         return False
     hub.unpublish_spec(str(mine["id"]))
     return True
