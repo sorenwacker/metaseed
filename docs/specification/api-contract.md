@@ -115,25 +115,30 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.repositories` | `AsyncDatasetRepository` |
 | `metaseed.seek` | `build_provisioning_plan`, `client_from_settings`, `execute_provisioning_plan`, `provision_profile`, `sync_dataset_to_seek`, `target_project_id` |
 | `metaseed.seek.provision` | `resolve_cv_ids` |
-| `metaseed.seek.templates` | `to_isa_template_json` |
-| `metaseed.session.state` | `AppState`, `TreeNode` |
+| `metaseed.seek.templates` | `installed_templates`, `to_isa_template_json` |
 | `metaseed.services` | `get_ontology_service` |
 | `metaseed.services.ontology` | `OntologyServiceError` |
 | `metaseed.services.term_check` | `TermSource`, `TermSourceUnavailableError`, `check_entity_terms`, `ontology_of` |
 | `metaseed.services.terms` | `get_term_source` |
+| `metaseed.session.state` | `AppState`, `TreeNode` |
 | `metaseed.settings` | `Settings` |
 | `metaseed.specs` | `compare_specs`, `content_hash`, `declared_bump`, `required_bump`, `short_hash` |
-| `metaseed.specs.builder` | `CONSTRAINT_NAMES`, `FIELD_MARKER_NAMES`, `RULE_ATTRIBUTE_NAMES`, `SpecBuilder`, `normalize_markers`, `validate_constraint_names`, `validate_marker_values` |
+| `metaseed.specs.builder` | `CONSTRAINT_NAMES`, `FIELD_MARKER_NAMES`, `RULE_ATTRIBUTE_NAMES`, `SpecBuilder`, `normalize_markers`, `validate_constraint_names`, `validate_entity_name`, `validate_field_name`, `validate_marker_values` |
+| `metaseed.specs.documentation` | `DOCUMENTATION_FORMATS`, `documentation_file` |
+| `metaseed.specs.heading_note` | `heading_note` |
 | `metaseed.specs.linkml` | `profile_from_document`, `schema_id`, `to_linkml_yaml` |
 | `metaseed.specs.loader` | `SpecLoadError`, `SpecLoader` |
-| `metaseed.specs.merge` | `DiffVisualizer`, `SpecComparator` |
+| `metaseed.specs.merge` | `DiffVisualizer`, `SpecComparator`, `comparison_report` |
 | `metaseed.specs.ordering` | `child_entity_types` |
+| `metaseed.specs.persistence` | `list_available_templates` |
 | `metaseed.specs.schema` | `ISA_TAGS`, `SEEK_ROLES`, `Constraints`, `EntityDefSpec`, `FieldSpec`, `FieldType`, `ProfileSpec`, `SeekEntityConfig`, `ValidationRuleSpec`, `applies_to_entity`, `identifying_field` |
 | `metaseed.specs.spec_yaml` | `load_spec_yaml` |
 | `metaseed.specs.taxon` | `export_values`, `is_taxon_field`, `taxon_number`, `taxon_term` |
-| `metaseed.specs.versioning` | `HASH_ALGORITHM`, `PROFILE_VERSION_PATTERN`, `SHORT_HASH_DIGITS`, `check_profile_version`, `other_spelling`, `parse_profile_version`, `version_sort_key` |
+| `metaseed.specs.versioning` | `HASH_ALGORITHM`, `PROFILE_VERSION_PATTERN`, `SHORT_HASH_DIGITS`, `bump_satisfies`, `check_profile_version`, `other_spelling`, `parse_profile_version`, `version_sort_key` |
 | `metaseed.validators.base` | `ValidationError` |
 | `metaseed.validators.cv` | `validate_cv_terms` |
+| `metaseed.workbook.export` | `build_workbook_from_facade` |
+| `metaseed.workbook.reader` | `workbook_to_payload` |
 
 `metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification.
 
@@ -143,13 +148,7 @@ Some imports exist today without being meant to stay. They are listed in `metase
 
 | Module | Names | Why it is imported, and the issue that ends it |
 |--------|-------|------------------------------------------------|
-| `metaseed.agent.mcp.tools.spec_builder` | `_status` | an alias of `SpecBuilder.summary()` the hub imports by its old private name (hub #404) |
-| `metaseed.ui` | (the package) | the hub's boundary module imports the web package for the routes it mounts (hub #402, #405) |
-| `metaseed.ui.routes.explore` | `documentation_download` | the hub serves a web route function; documentation_file is the core's (hub #402) |
-| `metaseed.ui.services.export` | `build_workbook_from_facade` | re-export for the hub's old path (hub #402) |
-| `metaseed.ui.services.heading_note` | `heading_note` | re-export for the hub's old path (hub #402) |
-| `metaseed.ui.services.import_excel` | `workbook_to_payload` | re-export for the hub's old path (hub #402) |
-| `metaseed.ui.state` | `AppState`, `TreeNode` | re-export of `metaseed.session.state` for the hub's old path (hub #405) |
+| `metaseed.ui` | (the package) | the hub's boundary module reads the packaged templates and static files it mounts beside its own pages (metaseed #849) |
 
 `tests/test_integration_surface.py` fails when a plugin under `packages/`, or the hub as recorded in `tests/hub_contract.py`, imports a metaseed module or name that is neither in `__all__` nor in one of these two lists, when a listed name does not resolve, when a pending import is no longer made (its re-export then goes), and when these tables differ from the lists. metaseed-hub's coupling gate reads the same lists from the installed package.
 
