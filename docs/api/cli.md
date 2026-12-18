@@ -74,6 +74,8 @@ metaseed hub push-dataset test-drought          # do it
 metaseed hub list
 ```
 
+`plugin config --set name=value` stores the value exactly as typed: every adapter setting is a string, so a password such as `12.50` or `true` is not read as a number or a boolean first (#833). A secret is shown only as `(set)`.
+
 A hub dataset of the same name that differs is not replaced unless `--replace`
 is given, and a pulled dataset never overwrites a differing local one.
 
