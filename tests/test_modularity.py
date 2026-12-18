@@ -60,7 +60,7 @@ HEADLESS_MODULES = [
     "metaseed.session.state",
     # Where a host such as metaseed-hub finds the packaged templates and static
     # files (#849).
-    "metaseed.ui.assets",
+    "metaseed.ui_assets",
     "metaseed.session.spec_builder",
     "metaseed.session.datasets",
     "metaseed.session.dataset_manager",
