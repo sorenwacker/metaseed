@@ -55,6 +55,40 @@ def profile_check_findings(
     ]
 
 
+def document_check_findings(
+    records: list[tuple[dict[str, Any], str]],
+    profile: str,
+    version: str,
+    *,
+    enabled: AdapterSwitch | None,
+    service: TermSource | None,
+) -> list[ValidationError]:
+    """The plugin checks over records read from files, as one dataset.
+
+    ``metaseed check`` reads a document or a directory with
+    ``DatasetValidator``, which has no client for the checks to run on. The
+    records it read (``DatasetValidationResult.records``) are loaded into one
+    client here and checked by :func:`profile_check_findings` (#830).
+
+    Args:
+        records: ``(document, entity_type)`` per file, children nested.
+        profile: The profile the records are checked against.
+        version: Its version.
+        enabled: The host's adapter switch; ``None`` runs every plugin's checks.
+        service: Where a CV-term check looks its accessions up; ``None`` uses
+            the configured term sources.
+
+    Returns:
+        The findings, a term no source could be asked about as ``not_checked``.
+    """
+    from metaseed.api.client import MetaseedClient
+
+    client = MetaseedClient(profile, version)
+    for document, entity_type in records:
+        client.load_nested(document, entity_type)
+    return profile_check_findings(client, enabled=enabled, service=service)
+
+
 class ValidationMixin(InstanceDataMixin):
     """Mixin providing validation capabilities for MetaseedClient."""
 

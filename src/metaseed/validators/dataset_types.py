@@ -39,12 +39,16 @@ class DatasetValidationResult:
         warnings: List of validation warnings.
         entity_counts: Count of entities by type.
         files_checked: List of files that were validated.
+        records: Each readable file's document and entity type (as the
+            profile names it).
     """
 
     errors: list[ValidationError] = field(default_factory=list)
     warnings: list[ValidationError] = field(default_factory=list)
     entity_counts: dict[str, int] = field(default_factory=dict)
     files_checked: list[Path] = field(default_factory=list)
+    records: list[tuple[dict[str, Any], str]] = field(default_factory=list, repr=False)
+    """Each readable file's document and entity type as the profile names it, for checks that need the records."""
 
     @property
     def is_valid(self: Self) -> bool:
