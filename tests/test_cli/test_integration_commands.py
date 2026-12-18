@@ -359,6 +359,25 @@ class TestPluginCommands:
         assert "msh_secret" not in result.output
         assert "(set)" in result.output
 
+    def test_a_setting_is_stored_exactly_as_typed(self, tmp_path: Any) -> None:
+        """JSON-decoded and then stringified, ``12.50`` was stored as ``12.5``
+        and ``true`` as ``True`` (#833, review R089)."""
+        import metaseed.cli.commands.plugins as plugin_commands
+
+        settings = Settings(tmp_path / "settings.json")
+        typed = ["12.50", "true", "null", '"quoted"', "1e3", "msh_plain"]
+        original = plugin_commands.Settings
+        try:
+            plugin_commands.Settings = lambda: settings  # type: ignore[assignment,misc]
+            for value in typed:
+                result = runner.invoke(
+                    app, ["plugin", "config", "hub", "--set", f"token={value}"]
+                )
+                assert result.exit_code == 0, result.output
+                assert settings.get_adapter_config("hub")["token"] == value
+        finally:
+            plugin_commands.Settings = original  # type: ignore[misc]
+
 
 class TestSeekCommands:
     def test_preview_shows_the_sample_types_a_profile_would_create(self) -> None:
