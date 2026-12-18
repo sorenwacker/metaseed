@@ -5,7 +5,7 @@ The UI layer is organized into focused helper modules that handle specific conce
 ```mermaid
 graph TD
     Routes[Route Handlers] --> H[metaseed.ui.helpers]
-    H --> EH[entity_helpers]
+    H --> EH[metaseed.session.nested_items]
     H --> TH[table_helpers]
     H --> NH[navigation_helpers]
     H --> FC[FormContext<br/>from metaseed.forms]
@@ -79,9 +79,9 @@ Hovering over a field's label in the entity form, required or optional, opens it
 | `is_nested_field(field)` | Check if field dict represents nested entity: `entity`, or `list` whose `items` is not a value type in `PRIMITIVE_TYPES` |
 | `format_validation_errors(e)` | Convert ValidationError to user-friendly messages |
 
-## entity_helpers
+## metaseed.session.nested_items
 
-Handles entity traversal and nested item extraction.
+Handles entity traversal and nested item extraction. It is part of the editing session (ADR 009), since the dataset manager reconciles an open form's rows with it on a reload; `metaseed.ui.helpers` re-exports its functions for the routes.
 
 ### Functions
 
@@ -95,7 +95,7 @@ Handles entity traversal and nested item extraction.
 ### Example: Walking Nested Entities
 
 ```python
-from metaseed.ui.helpers.entity_helpers import walk_nested_entities
+from metaseed.session.nested_items import walk_nested_entities
 
 investigation_data = {
     "unique_id": "INV-1",
@@ -166,7 +166,7 @@ The lookup that fills a reference field, `/api/lookup/{entity_type}`, offers eac
 ## Module Dependencies
 
 ```
-entity_helpers      (standalone)
+session.nested_items (standalone)
 table_helpers       --> navigation_helpers (for the parent's reference fields)
 navigation_helpers  --> engine (EntityHelper.reference_fields, through the facade)
 ```

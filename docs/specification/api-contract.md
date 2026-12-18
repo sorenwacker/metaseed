@@ -116,6 +116,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.seek` | `build_provisioning_plan`, `client_from_settings`, `execute_provisioning_plan`, `provision_profile`, `sync_dataset_to_seek`, `target_project_id` |
 | `metaseed.seek.provision` | `resolve_cv_ids` |
 | `metaseed.seek.templates` | `to_isa_template_json` |
+| `metaseed.session.state` | `AppState`, `TreeNode` |
 | `metaseed.services` | `get_ontology_service` |
 | `metaseed.services.ontology` | `OntologyServiceError` |
 | `metaseed.services.term_check` | `TermSource`, `TermSourceUnavailableError`, `check_entity_terms`, `ontology_of` |
@@ -136,17 +137,19 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 
 `metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification.
 
+`metaseed.session.state.AppState` and `TreeNode` are the editing session a host renders from: its public fields (`profile`, `version`, `facade`, `dataset_name`, the form-editing state) are declared with the class ([ADR 009](../architecture/decisions/009-the-editing-session-is-a-core-layer.md)); underscore fields such as the tree cache are not.
+
 Some imports exist today without being meant to stay. They are listed in `metaseed.integration_surface.PENDING` with the issue that removes the need, and nothing is added to that list:
 
 | Module | Names | Why it is imported, and the issue that ends it |
 |--------|-------|------------------------------------------------|
 | `metaseed.agent.mcp.tools.spec_builder` | `_status` | an alias of `SpecBuilder.summary()` the hub imports by its old private name (hub #404) |
-| `metaseed.ui` | (the package) | the hub's boundary module imports the web package (#795) |
+| `metaseed.ui` | (the package) | the hub's boundary module imports the web package for the routes it mounts (hub #402, #405) |
 | `metaseed.ui.routes.explore` | `documentation_download` | the hub serves a web route function; documentation_file is the core's (hub #402) |
 | `metaseed.ui.services.export` | `build_workbook_from_facade` | re-export for the hub's old path (hub #402) |
 | `metaseed.ui.services.heading_note` | `heading_note` | re-export for the hub's old path (hub #402) |
 | `metaseed.ui.services.import_excel` | `workbook_to_payload` | re-export for the hub's old path (hub #402) |
-| `metaseed.ui.state` | `AppState`, `TreeNode` | the session layer the hub and the SEEK page share (#795) |
+| `metaseed.ui.state` | `AppState`, `TreeNode` | re-export of `metaseed.session.state` for the hub's old path (hub #405) |
 
 `tests/test_integration_surface.py` fails when a plugin under `packages/`, or the hub as recorded in `tests/hub_contract.py`, imports a metaseed module or name that is neither in `__all__` nor in one of these two lists, when a listed name does not resolve, when a pending import is no longer made (its re-export then goes), and when these tables differ from the lists. metaseed-hub's coupling gate reads the same lists from the installed package.
 
