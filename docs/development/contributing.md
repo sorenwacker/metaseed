@@ -66,6 +66,10 @@ make docs
 - Maximum line length: 100 characters
 - Use type hints for all function signatures
 
+### Lint exceptions
+
+An inline exception names its rule and its reason: `# noqa: CODE - reason`. A rule in the `ignore` array of `pyproject.toml` carries its reason in the comment beside it and must still hide at least one finding, or it is removed. A function over the cyclomatic complexity limit (ruff `C901`, `max-complexity = 15`) is split; the one exception is a route or tool registrar (`register_*`), whose count is the sum of the handlers defined inside it. `tests/test_lint_exceptions_state_a_reason.py` enforces all three rules.
+
 ## Commit Messages
 
 - Use present tense ("add feature" not "added feature")
