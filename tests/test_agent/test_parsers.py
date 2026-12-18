@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from metaseed.agent.parsers.csv import CSVParser
-from metaseed.agent.parsers.excel import ExcelParser
-from metaseed.agent.parsers.json import JSONParser
-from metaseed.agent.parsers.registry import create_default_registry
+from metaseed.extraction.parsers.csv import CSVParser
+from metaseed.extraction.parsers.excel import ExcelParser
+from metaseed.extraction.parsers.json import JSONParser
+from metaseed.extraction.parsers.registry import create_default_registry
 
 
 class TestCSVParser:
@@ -246,7 +246,7 @@ class TestParsedTable:
 
     def test_to_dicts(self) -> None:
         """Convert table to list of dicts."""
-        from metaseed.agent.parsers.registry import ParsedTable
+        from metaseed.extraction.parsers.registry import ParsedTable
 
         table = ParsedTable(
             name="test",
@@ -265,7 +265,7 @@ class TestParsedTable:
 
     def test_row_count(self) -> None:
         """Get row count."""
-        from metaseed.agent.parsers.registry import ParsedTable
+        from metaseed.extraction.parsers.registry import ParsedTable
 
         table = ParsedTable(
             name="test",
@@ -277,7 +277,7 @@ class TestParsedTable:
 
     def test_column_count(self) -> None:
         """Get column count."""
-        from metaseed.agent.parsers.registry import ParsedTable
+        from metaseed.extraction.parsers.registry import ParsedTable
 
         table = ParsedTable(
             name="test",

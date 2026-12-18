@@ -99,7 +99,7 @@ def test_validate_directory_keeps_kind(profile_dir: Path, tmp_path: Path) -> Non
 def test_the_agents_validation_issue_keeps_kind(profile_dir: Path) -> None:
     """`ExtractionContext.validate_instance` wraps engine errors into
     ValidationIssue for the extraction report."""
-    from metaseed.agent.core import ExtractionContext
+    from metaseed.extraction.core import ExtractionContext
     from metaseed.specs.loader import SpecLoader
 
     spec = SpecLoader().load_profile("1.0", "kindly")

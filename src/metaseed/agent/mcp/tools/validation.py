@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from metaseed.agent.core import ExtractionContext
 from metaseed.agent.mcp.ui_session import ui_datasets
+from metaseed.extraction.core import ExtractionContext
 from metaseed.specs.loader import SpecLoadError
 from metaseed.utils.json import DateAwareEncoder
 

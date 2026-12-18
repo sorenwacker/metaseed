@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from metaseed.agent.core import (
+from metaseed.extraction.core import (
     ExtractionContext,
     ValidationIssue,
     parse_file,
 )
-from metaseed.agent.mapping import ColumnMapping, FieldMapping, suggest_mapping
+from metaseed.extraction.mapping import ColumnMapping, FieldMapping, suggest_mapping
 
 
 class TestParseFile:

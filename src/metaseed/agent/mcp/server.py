@@ -32,7 +32,7 @@ from metaseed.agent.mcp.ui_session import (
     DatasetManagerFactory,
     EntityService,
 )
-from metaseed.agent.parsers.registry import create_default_registry
+from metaseed.extraction.parsers.registry import create_default_registry
 from metaseed.repositories.memory import MemoryEntityRepository
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 

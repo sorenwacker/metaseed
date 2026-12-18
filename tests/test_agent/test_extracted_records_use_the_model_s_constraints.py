@@ -12,7 +12,7 @@ import time
 
 import pytest
 
-from metaseed.agent.core import ExtractionContext
+from metaseed.extraction.core import ExtractionContext
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import Constraints, FieldSpec, FieldType
 
@@ -99,7 +99,7 @@ def test_the_agent_does_not_check_constraints_itself() -> None:
     """A second constraint check is how the two came to disagree."""
     from pathlib import Path
 
-    from metaseed.agent import core
+    from metaseed.extraction import core
 
     source = Path(core.__file__).read_text(encoding="utf-8")
     assert "constraints.enum" not in source

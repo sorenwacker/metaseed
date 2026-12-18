@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from metaseed.agent.core import ExtractionContext, parse_file
-from metaseed.agent.mapping import FieldMapping, create_mapping, suggest_mapping
-from metaseed.agent.parsers.registry import ParserRegistry
+from metaseed.extraction.core import ExtractionContext, parse_file
+from metaseed.extraction.mapping import FieldMapping, create_mapping, suggest_mapping
+from metaseed.extraction.parsers.registry import ParserRegistry
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 
 if TYPE_CHECKING:

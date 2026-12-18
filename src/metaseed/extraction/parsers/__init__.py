@@ -1,6 +1,6 @@
 """File parser registry and implementations."""
 
-from metaseed.agent.parsers.registry import (
+from metaseed.extraction.parsers.registry import (
     FileParser,
     ParsedContent,
     ParsedTable,

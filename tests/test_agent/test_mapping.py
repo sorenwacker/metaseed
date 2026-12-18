@@ -1,6 +1,6 @@
 """Tests for the mapping module."""
 
-from metaseed.agent.mapping import (
+from metaseed.extraction.mapping import (
     ColumnMapping,
     FieldMapping,
     compute_similarity,

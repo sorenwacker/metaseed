@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, Self
 
-from metaseed.agent.parsers.registry import ParsedContent, ParsedTable
+from metaseed.extraction.parsers.registry import ParsedContent, ParsedTable
 
 
 class JSONParser:
