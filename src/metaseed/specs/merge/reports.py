@@ -11,7 +11,34 @@ from typing import Any, Self
 
 from metaseed.specs.schema import ValidationRuleSpec
 
-from .models import ComparisonResult, DiffType
+from .models import ComparisonResult, DiffType, FieldDiff
+
+STATUS_LEGEND: tuple[tuple[DiffType, str, str], ...] = (
+    (DiffType.UNCHANGED, "=", "the same in every profile"),
+    (DiffType.REMOVED, "-", "in the first profile and missing from another"),
+    (DiffType.ADDED, "+", "missing from the first profile and present in another"),
+    (
+        DiffType.MODIFIED,
+        "~",
+        "present with different documentation or in only some of the later profiles",
+    ),
+    (
+        DiffType.CONFLICT,
+        "!",
+        "a conflict: the profiles that have it disagree on its type, whether it "
+        "is required, what it holds or its constraints",
+    ),
+)
+"""Each status of the matrix report: its symbol and what it means (#768)."""
+
+
+def changed_text(fd: FieldDiff, profiles: list[str]) -> str:
+    """What differs about a field, naming the profiles that have it when not all do."""
+    parts = list(fd.attributes_changed)
+    having = [p for p in profiles if fd.profiles.get(p) is not None]
+    if len(having) < len(profiles):
+        parts.append("only in " + ", ".join(having))
+    return ", ".join(parts) or "-"
 
 
 class ReportGenerator(ABC):
@@ -182,6 +209,12 @@ class MarkdownReportGenerator(ReportGenerator):
         lines.append("")
         self._add_entity_table(lines)
         lines.append("")
+        lines.append(
+            "**Status:** "
+            + "; ".join(f"`{symbol}` {meaning}" for _, symbol, meaning in STATUS_LEGEND)
+            + "."
+        )
+        lines.append("")
 
         # Conflicts
         if self.comparison.conflicting_fields:
@@ -228,6 +261,9 @@ class MarkdownReportGenerator(ReportGenerator):
         lines.append(f"| Common fields | {stats.common_fields} |")
         lines.append(f"| Modified fields | {stats.modified_fields} |")
         lines.append(f"| Conflicting fields | {stats.conflicting_fields} |")
+        lines.append(
+            f"| Fields not in every profile | {stats.fields_not_in_every_profile} |"
+        )
 
     def _add_entity_table(self: Self, lines: list[str]) -> None:
         """Add entity comparison table to lines.
@@ -305,7 +341,7 @@ class MarkdownReportGenerator(ReportGenerator):
                 row = [
                     fd.field_name,
                     self._status_icon(fd.diff_type),
-                    ", ".join(fd.attributes_changed) or "-",
+                    changed_text(fd, self.comparison.profiles),
                 ]
                 lines.append("| " + " | ".join(row) + " |")
 
@@ -320,101 +356,11 @@ class MarkdownReportGenerator(ReportGenerator):
         Returns:
             Status indicator string.
         """
-        icons = {
-            DiffType.UNCHANGED: "=",
-            DiffType.ADDED: "+",
-            DiffType.REMOVED: "-",
-            DiffType.MODIFIED: "~",
-            DiffType.CONFLICT: "!",
-        }
+        icons = {status: symbol for status, symbol, _ in STATUS_LEGEND}
         return icons.get(diff_type, "?")
 
 
-def _safe(value: object) -> str:
-    """Profile text as page text, never as markup.
-
-    Every value here comes from profile YAML, and profiles are not all
-    first-party — a user directory or a hub-authored profile can carry
-    `<script>`. The report is served as `text/html`, so an unescaped value
-    would run in the reader's browser.
-    """
-    from html import escape
-
-    return escape(str(value), quote=True)
-
-
-class HTMLReportGenerator(ReportGenerator):
-    """Generates styled HTML reports for profile comparisons."""
-
-    def generate(self: Self) -> str:
-        """Generate HTML report.
-
-        Returns:
-            HTML content as string.
-        """
-        lines: list[str] = []
-
-        lines.append("<!DOCTYPE html>")
-        lines.append("<html>")
-        lines.append("<head>")
-        lines.append("<meta charset='utf-8'>")
-        lines.append("<title>Profile Comparison Report</title>")
-        lines.append(self._get_styles())
-        lines.append("</head>")
-        lines.append("<body>")
-
-        # Header
-        lines.append("<h1>Profile Comparison Report</h1>")
-        lines.append(
-            f"<p>Profiles compared: <strong>{_safe(', '.join(self.comparison.profiles))}</strong></p>"
-        )
-
-        # Statistics
-        lines.append("<h2>Summary Statistics</h2>")
-        self._add_html_statistics(lines)
-
-        # Entity table
-        lines.append("<h2>Entity Comparison</h2>")
-        self._add_html_entity_table(lines)
-
-        # Conflicts
-        if self.comparison.conflicting_fields:
-            lines.append("<h2>Conflicts</h2>")
-            self._add_html_conflicts(lines)
-
-        # Field details
-        lines.append("<h2>Field Details</h2>")
-        self._add_html_field_details(lines)
-
-        rows = self._rule_rows()
-        if rows:
-            lines.append("<h2>Validation Rule Differences</h2>")
-            lines.append("<table>")
-            lines.append(
-                "<tr><th>Rule</th>"
-                + "".join(f"<th>{_safe(p)}</th>" for p in self.comparison.profiles)
-                + "</tr>"
-            )
-            for name, versions in rows:
-                lines.append(
-                    f"<tr><td>{_safe(name)}</td>"
-                    + "".join(f"<td>{_safe(v or '-')}</td>" for v in versions)
-                    + "</tr>"
-                )
-            lines.append("</table>")
-
-        lines.append("</body>")
-        lines.append("</html>")
-
-        return "\n".join(lines)
-
-    def _get_styles(self: Self) -> str:
-        """Get CSS styles for the report.
-
-        Returns:
-            Style tag with CSS.
-        """
-        return """
+REPORT_STYLES = """
 <style>
     body {
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -466,6 +412,94 @@ class HTMLReportGenerator(ReportGenerator):
     .stat-label { color: #666; font-size: 14px; }
 </style>
 """
+"""The style sheet of every comparison report served as a web page."""
+
+
+def safe_html(value: object) -> str:
+    """Profile text as page text, never as markup.
+
+    Every value here comes from profile YAML, and profiles are not all
+    first-party — a user directory or a hub-authored profile can carry
+    `<script>`. The report is served as `text/html`, so an unescaped value
+    would run in the reader's browser.
+    """
+    from html import escape
+
+    return escape(str(value), quote=True)
+
+
+class HTMLReportGenerator(ReportGenerator):
+    """Generates styled HTML reports for profile comparisons."""
+
+    def generate(self: Self) -> str:
+        """Generate HTML report.
+
+        Returns:
+            HTML content as string.
+        """
+        lines: list[str] = []
+
+        lines.append("<!DOCTYPE html>")
+        lines.append("<html>")
+        lines.append("<head>")
+        lines.append("<meta charset='utf-8'>")
+        lines.append("<title>Profile Comparison Report</title>")
+        lines.append(REPORT_STYLES)
+        lines.append("</head>")
+        lines.append("<body>")
+
+        # Header
+        lines.append("<h1>Profile Comparison Report</h1>")
+        lines.append(
+            f"<p>Profiles compared: <strong>{safe_html(', '.join(self.comparison.profiles))}</strong></p>"
+        )
+
+        # Statistics
+        lines.append("<h2>Summary Statistics</h2>")
+        self._add_html_statistics(lines)
+
+        # Entity table
+        lines.append("<h2>Entity Comparison</h2>")
+        self._add_html_entity_table(lines)
+        lines.append(
+            "<p>"
+            + "; ".join(
+                f"<span class='badge {status.value}'>{status.value}</span> {meaning}"
+                for status, _, meaning in STATUS_LEGEND
+            )
+            + ".</p>"
+        )
+
+        # Conflicts
+        if self.comparison.conflicting_fields:
+            lines.append("<h2>Conflicts</h2>")
+            self._add_html_conflicts(lines)
+
+        # Field details
+        lines.append("<h2>Field Details</h2>")
+        self._add_html_field_details(lines)
+
+        rows = self._rule_rows()
+        if rows:
+            lines.append("<h2>Validation Rule Differences</h2>")
+            lines.append("<table>")
+            lines.append(
+                "<tr><th>Rule</th>"
+                + "".join(f"<th>{safe_html(p)}</th>" for p in self.comparison.profiles)
+                + "</tr>"
+            )
+            for name, versions in rows:
+                lines.append(
+                    f"<tr><td>{safe_html(name)}</td>"
+                    + "".join(f"<td>{safe_html(v or '-')}</td>" for v in versions)
+                    + "</tr>"
+                )
+            lines.append("</table>")
+
+        lines.append("</body>")
+        lines.append("</html>")
+
+        return "\n".join(lines)
 
     def _add_html_statistics(self: Self, lines: list[str]) -> None:
         """Add HTML statistics section.
@@ -483,6 +517,7 @@ class HTMLReportGenerator(ReportGenerator):
             ("Total Fields", stats.total_fields),
             ("Common Fields", stats.common_fields),
             ("Conflicting Fields", stats.conflicting_fields),
+            ("Fields Not in Every Profile", stats.fields_not_in_every_profile),
         ]
 
         for label, value in stats_data:
@@ -506,7 +541,8 @@ class HTMLReportGenerator(ReportGenerator):
         lines.append("<th>Entity</th>")
         lines.append("<th>Status</th>")
         lines.extend(
-            f"<th>{_safe(profile_id)}</th>" for profile_id in self.comparison.profiles
+            f"<th>{safe_html(profile_id)}</th>"
+            for profile_id in self.comparison.profiles
         )
         lines.append("<th>Fields</th>")
         lines.append("<th>Conflicts</th>")
@@ -515,7 +551,7 @@ class HTMLReportGenerator(ReportGenerator):
         for ed in sorted(self.comparison.entity_diffs, key=lambda x: x.entity_name):
             css_class = ed.diff_type.value
             lines.append(f"<tr class='{css_class}'>")
-            lines.append(f"<td>{_safe(ed.entity_name)}</td>")
+            lines.append(f"<td>{safe_html(ed.entity_name)}</td>")
             lines.append(
                 f"<td><span class='badge {css_class}'>{ed.diff_type.value}</span></td>"
             )
@@ -540,31 +576,31 @@ class HTMLReportGenerator(ReportGenerator):
             if not ed.conflicting_fields:
                 continue
 
-            lines.append(f"<h3>{_safe(ed.entity_name)}</h3>")
+            lines.append(f"<h3>{safe_html(ed.entity_name)}</h3>")
 
             for fd in ed.conflicting_fields:
                 lines.append(
                     "<div class='conflict' style='padding: 12px; margin-bottom: 12px;'>"
                 )
-                lines.append(f"<strong>{_safe(fd.field_name)}</strong>")
+                lines.append(f"<strong>{safe_html(fd.field_name)}</strong>")
                 lines.append(
-                    f"<p>Changed: {_safe(', '.join(fd.attributes_changed))}</p>"
+                    f"<p>Changed: {safe_html(', '.join(fd.attributes_changed))}</p>"
                 )
 
                 if fd.values:
                     lines.append("<table style='margin-top: 8px;'>")
                     lines.append("<tr><th>Attribute</th>")
                     lines.extend(
-                        f"<th>{_safe(profile_id)}</th>"
+                        f"<th>{safe_html(profile_id)}</th>"
                         for profile_id in self.comparison.profiles
                     )
                     lines.append("</tr>")
 
                     for attr, values in fd.values.items():
-                        lines.append(f"<tr><td>{_safe(attr)}</td>")
+                        lines.append(f"<tr><td>{safe_html(attr)}</td>")
                         for profile_id in self.comparison.profiles:
                             val = values.get(profile_id, "-")
-                            lines.append(f"<td>{_safe(val)}</td>")
+                            lines.append(f"<td>{safe_html(val)}</td>")
                         lines.append("</tr>")
 
                     lines.append("</table>")
@@ -581,13 +617,13 @@ class HTMLReportGenerator(ReportGenerator):
             if not ed.field_diffs:
                 continue
 
-            lines.append(f"<h3>{_safe(ed.entity_name)}</h3>")
+            lines.append(f"<h3>{safe_html(ed.entity_name)}</h3>")
             lines.append("<table>")
             lines.append("<tr>")
             lines.append("<th>Field</th>")
             lines.append("<th>Status</th>")
             lines.extend(
-                f"<th>{_safe(profile_id)} Type</th>"
+                f"<th>{safe_html(profile_id)} Type</th>"
                 for profile_id in self.comparison.profiles
             )
             lines.append("<th>Changes</th>")
@@ -596,7 +632,7 @@ class HTMLReportGenerator(ReportGenerator):
             for fd in ed.field_diffs:
                 css_class = fd.diff_type.value
                 lines.append(f"<tr class='{css_class}'>")
-                lines.append(f"<td>{_safe(fd.field_name)}</td>")
+                lines.append(f"<td>{safe_html(fd.field_name)}</td>")
                 lines.append(
                     f"<td><span class='badge {css_class}'>{fd.diff_type.value}</span></td>"
                 )
@@ -604,10 +640,10 @@ class HTMLReportGenerator(ReportGenerator):
                 for profile_id in self.comparison.profiles:
                     spec = fd.profiles.get(profile_id)
                     type_val = spec.type.value if spec else "-"
-                    lines.append(f"<td>{_safe(type_val)}</td>")
+                    lines.append(f"<td>{safe_html(type_val)}</td>")
 
                 lines.append(
-                    f"<td>{_safe(', '.join(fd.attributes_changed) or '-')}</td>"
+                    f"<td>{safe_html(changed_text(fd, self.comparison.profiles))}</td>"
                 )
                 lines.append("</tr>")
 

@@ -245,12 +245,18 @@ class SpecChange:
     attribute: str | None = None
 
     @property
+    def metadata(self) -> bool:
+        """Whether only an attribute that cannot invalidate a dataset changed.
+
+        Descriptions, labels, examples, codenames, ontology terms and the
+        other cosmetic attributes of a field, an entity or the profile.
+        """
+        return self.kind.value in _METADATA_KINDS
+
+    @property
     def editorial(self) -> bool:
         """Whether only text a reader sees changed (see EDITORIAL_ATTRIBUTES)."""
-        return (
-            self.kind.value in _METADATA_KINDS
-            and self.attribute in EDITORIAL_ATTRIBUTES
-        )
+        return self.metadata and self.attribute in EDITORIAL_ATTRIBUTES
 
     def __str__(self) -> str:
         """Render the change as its human-readable line."""

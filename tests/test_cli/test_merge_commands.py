@@ -19,14 +19,15 @@ class TestCompareCommand:
         assert result.exit_code != 0
 
     def test_compare_two_profiles(self) -> None:
-        """Compare two profiles successfully."""
+        """Two profiles get the change report, breaking changes first (#768)."""
         result = runner.invoke(app, ["compare", "miappe/1.1", "isa/1.0"])
         assert result.exit_code == 0
-        assert "Profile Comparison Report" in result.stdout
+        assert result.stdout.startswith("# miappe/1.1 → isa/1.0\n")
+        assert "## Breaking changes (" in result.stdout
 
     def test_compare_outputs_statistics(self) -> None:
-        """Compare output includes statistics."""
-        result = runner.invoke(app, ["compare", "miappe/1.1", "isa/1.0"])
+        """The matrix of three profiles includes statistics."""
+        result = runner.invoke(app, ["compare", "miappe/1.1", "miappe/1.2", "isa/1.0"])
         assert result.exit_code == 0
         assert "Total entities" in result.stdout
 
@@ -46,7 +47,7 @@ class TestCompareCommand:
             assert result.exit_code == 0
             assert output_path.exists()
             content = output_path.read_text()
-            assert "Profile Comparison Report" in content
+            assert content.startswith("# miappe/1.1 → isa/1.0\n")
 
     def test_compare_csv_format(self) -> None:
         """Compare can output CSV format."""

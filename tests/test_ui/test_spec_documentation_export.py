@@ -90,7 +90,7 @@ def test_the_explorer_exports_one_profile_as_its_documentation(client) -> None:
 
 def test_two_profiles_still_export_their_comparison(client) -> None:
     response = client.get("/explore/report/markdown/ena/1.0,isa/1.0")
-    assert "Profile Comparison Report" in response.text
+    assert response.text.startswith("# ena/1.0 → isa/1.0\n")
 
 
 def test_the_spec_builder_exports_its_draft_as_documentation(client) -> None:

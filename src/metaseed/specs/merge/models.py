@@ -116,6 +116,9 @@ class ComparisonStatistics:
         common_fields: Fields present in all profiles.
         modified_fields: Fields with differences.
         conflicting_fields: Fields with conflicting values.
+        fields_not_in_every_profile: Fields some compared profile lacks:
+            added or removed fields, which ``modified_fields`` does not
+            count (#768).
     """
 
     total_entities: int = 0
@@ -126,6 +129,7 @@ class ComparisonStatistics:
     common_fields: int = 0
     modified_fields: int = 0
     conflicting_fields: int = 0
+    fields_not_in_every_profile: int = 0
 
 
 @dataclass
