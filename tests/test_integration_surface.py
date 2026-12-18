@@ -174,3 +174,24 @@ def test_a_plugin_reaches_an_application_only_through_its_host_interface() -> No
         if module.startswith(_APPLICATIONS) and module not in _HOST_INTERFACES
     )
     assert reaching == []
+
+
+def test_every_pending_import_is_still_made() -> None:
+    """A pending entry whose consumer moved on is removed, with what it kept alive.
+
+    The re-exports kept at old paths exist only for the imports listed here; once
+    ``tests/hub_contract.py`` is regenerated without one, this fails until the
+    entry and its re-export go.
+    """
+    made: dict[str, set[str | None]] = {}
+    for _where, module, name in _plugin_imports():
+        made.setdefault(module, set()).add(name)
+    for module, names in HUB_IMPORTS.items():
+        made.setdefault(module, set()).update(names or [None])
+    stale = [
+        f"{module}.{name}" if name else module
+        for module, (names, _why) in _surface().PENDING.items()
+        for name in (names or (None,))
+        if name not in made.get(module, set())
+    ]
+    assert stale == []
