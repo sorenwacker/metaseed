@@ -740,3 +740,34 @@ class TestUpdateFieldValidatesLikeUpdateRule:
         )
         assert field.description != "kept?"
         assert field.isa_tag is None
+
+
+class TestSummary:
+    """The draft summary every spec tool returns lives with the builder (#793)."""
+
+    def test_summary_names_the_draft_its_fields_and_rules(self):
+        builder = SpecBuilder.empty("my-profile", "0.1", display_name="Mine")
+        builder.add_entity("Study")
+        builder.add_field("Study", "title", field_type="string")
+        builder.set_root_entity("Study")
+
+        assert builder.summary() == {
+            "name": "my-profile",
+            "version": "0.1",
+            "display_name": "Mine",
+            "root_entity": "Study",
+            "entities": {"Study": ["title"]},
+            "validation_rules": [],
+        }
+
+    def test_the_mcp_tools_summarise_through_the_builder(self):
+        import ast
+        from pathlib import Path
+
+        import metaseed.agent.mcp.tools.spec_builder as tools
+
+        tree = ast.parse(Path(tools.__file__).read_text(encoding="utf-8"))
+        defined = {
+            node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+        }
+        assert "_status" not in defined
