@@ -133,9 +133,10 @@ per-instance). An ISA-JSON compliant Sample Type requires a tag on *every*
 attribute, so a profile without these cannot describe which of its fields is the
 protocol, which the data file, and which are characteristics.
 
-``input`` is deliberately absent: the input attribute links one Sample Type to
-the previous one in an assay stream and is synthesised during the sync, not
-declared by a profile field.
+``input`` marks the field that names the record a Sample Type's samples were
+made from. A template-bound profile declares it on a field with a
+``reference``; the SEEK sync reads that reference to chain the entity's Sample
+Type to the one it names (``placement._input_reference``).
 """
 
 
