@@ -475,9 +475,8 @@ class EntityHelper:
             New entity instance.
 
         Note:
-            Pydantic may modify nested dict values in-place during validation.
-            If you need to reuse the input data, make a deep copy first:
-            ``import copy; data = copy.deepcopy(original_data)``
+            The input is left as it was: nested dicts are read, not replaced by
+            the models built from them (#833).
 
             Ontology terms are NOT checked at construction — that check cost
             one network request per entity and was deliberately moved to the
