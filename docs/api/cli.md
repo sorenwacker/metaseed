@@ -43,6 +43,8 @@ metaseed dataset validate test-drought
 `--set name=value` is repeatable, and a value that parses as JSON is kept as
 JSON, so `--set comments='[{"name":"a","value":"b"}]'` sets a list.
 
+A profile a command cannot load ends it with exit code 3 and a message saying which of three cases it is: the profile is not installed (with the extra that installs it, such as `Install metaseed[pride] to use it.`, when a plugin provides it), the version is not one it has (naming those it has), or the profile is there and fails the current rules (naming the problem, not "not found"). The hint comes from the same function the library's `ProfileNotFoundError` uses (#664).
+
 Output is JSON, so a script reads what a person reads:
 
 ```bash
