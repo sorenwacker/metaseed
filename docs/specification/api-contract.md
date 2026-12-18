@@ -75,8 +75,9 @@ from metaseed import (
 
 ### Not public
 
-- Any submodule path (`metaseed.facade.store`, `metaseed.repositories.memory`, …).
-  These move and change without notice; import from the top-level package.
+- Any submodule path (`metaseed.facade.store`, `metaseed.repositories.memory`, …)
+  that the [integration surface](#integration-surface) does not declare. These
+  move and change without notice; import from the top-level package.
 - Underscore-prefixed names and members.
 - The adapter internals. The supported entry point for each adapter is its
   documented `import_accession` / export function under the corresponding extra,
@@ -84,6 +85,71 @@ from metaseed import (
   `metaseed.adapters.Plugin`, `AdapterInfo`, `Action` and `ConfigField` — and
   the entry point group `metaseed.plugins` are public (see
   [Integration Adapters](../architecture/integration-adapters.md)).
+
+## Integration surface
+
+metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the specification model, the loader, the term sources, the DCAT builders. The modules and names below are declared for them, in `metaseed.integration_surface.DECLARED`, and the change policy above applies to them as to `__all__`: a change goes into the changelog and a removal is deprecated first. Anything else beneath the top-level package stays an implementation detail.
+
+| Module | Names |
+|--------|-------|
+| `metaseed.adapters` | `Action`, `Plugin` |
+| `metaseed.api.client` | `MetaseedClient` |
+| `metaseed.availability` | `service_did_not_answer` |
+| `metaseed.connection` | `PROBE_TIMEOUT`, `ConnectionCheck` |
+| `metaseed.dcat` | `DcatAgent`, `DcatCatalog`, `DcatCatalogPage`, `DcatContactPoint`, `DcatDataset`, `PublicationContext`, `build_published_dataset`, `spdx_license_uri` |
+| `metaseed.dcat.export` | `build_card` |
+| `metaseed.dcat.publication` | `origin_url` |
+| `metaseed.dcat.resolver` | `build_dcat_dataset_from_entities` |
+| `metaseed.dcat.serialize` | `to_jsonld`, `to_turtle` |
+| `metaseed.facade` | `ProfileFacade` |
+| `metaseed.facade.profiles` | `make_package_callable` |
+| `metaseed.http_retry` | `request_json`, `request_text` |
+| `metaseed.isatab` | `file_type_of_column`, `read_data_files`, `read_metabolites`, `read_rows`, `read_samples`, `read_table`, `to_isatab`, `write_table` |
+| `metaseed.logging` | `OneLineFormatter` |
+| `metaseed.mapping` | `clean`, `clean_all` |
+| `metaseed.profiles` | `ProfileFactory` |
+| `metaseed.provenance` | `EBI_TERMS_OF_USE`, `INSDC_POLICY`, `creators_from`, `imported_now`, `normalize_license` |
+| `metaseed.repositories` | `AsyncDatasetRepository` |
+| `metaseed.seek` | `build_provisioning_plan`, `client_from_settings`, `execute_provisioning_plan`, `provision_profile`, `sync_dataset_to_seek`, `target_project_id` |
+| `metaseed.seek.provision` | `resolve_cv_ids` |
+| `metaseed.seek.templates` | `to_isa_template_json` |
+| `metaseed.services` | `get_ontology_service` |
+| `metaseed.services.ontology` | `OntologyServiceError` |
+| `metaseed.services.term_check` | `TermSource`, `TermSourceUnavailableError`, `check_entity_terms`, `ontology_of` |
+| `metaseed.services.terms` | `get_term_source` |
+| `metaseed.settings` | `Settings` |
+| `metaseed.specs` | `compare_specs`, `content_hash`, `declared_bump`, `required_bump`, `short_hash` |
+| `metaseed.specs.builder` | `CONSTRAINT_NAMES`, `FIELD_MARKER_NAMES`, `RULE_ATTRIBUTE_NAMES`, `SpecBuilder`, `normalize_markers`, `validate_constraint_names`, `validate_marker_values` |
+| `metaseed.specs.linkml` | `profile_from_document`, `schema_id`, `to_linkml_yaml` |
+| `metaseed.specs.loader` | `SpecLoadError`, `SpecLoader` |
+| `metaseed.specs.merge` | `DiffVisualizer`, `SpecComparator` |
+| `metaseed.specs.ordering` | `child_entity_types` |
+| `metaseed.specs.schema` | `ISA_TAGS`, `SEEK_ROLES`, `Constraints`, `EntityDefSpec`, `FieldSpec`, `FieldType`, `ProfileSpec`, `SeekEntityConfig`, `ValidationRuleSpec`, `applies_to_entity`, `identifying_field` |
+| `metaseed.specs.spec_yaml` | `load_spec_yaml` |
+| `metaseed.specs.taxon` | `export_values`, `is_taxon_field`, `taxon_number`, `taxon_term` |
+| `metaseed.specs.versioning` | `HASH_ALGORITHM`, `PROFILE_VERSION_PATTERN`, `SHORT_HASH_DIGITS`, `check_profile_version`, `other_spelling`, `parse_profile_version`, `version_sort_key` |
+| `metaseed.validators.base` | `ValidationError` |
+| `metaseed.validators.cv` | `validate_cv_terms` |
+
+Some imports exist today without being meant to stay. They are listed in `metaseed.integration_surface.PENDING` with the issue that removes the need, and nothing is added to that list:
+
+| Module | Names | Why it is imported, and the issue that ends it |
+|--------|-------|------------------------------------------------|
+| `metaseed.agent.mcp.caller` | `current_request` | the hub's MCP server reads the caller from metaseed's MCP application (#793) |
+| `metaseed.agent.mcp.server` | `SPEC_BUILDING_INSTRUCTIONS` | the hub's MCP server reuses metaseed's server instructions (#793) |
+| `metaseed.agent.mcp.tools.spec_builder` | `_status` | the hub summarises a draft with a private MCP helper (#793) |
+| `metaseed.cli.options` | `ProfileOption`, `VersionOption` | a plugin's CLI commands use the core CLI's helpers (#794) |
+| `metaseed.cli.output` | `ExitCode`, `echo_error`, `echo_success` | a plugin's CLI commands use the core CLI's helpers (#794) |
+| `metaseed.cli.workspace` | `emit`, `load_profile_spec`, `open_dataset` | a plugin's CLI commands use the core CLI's helpers (#794) |
+| `metaseed.ui` | (the package) | the hub's boundary module imports the web package (#795) |
+| `metaseed.ui.datasets` | `get_current_dataset_name` | the SEEK page reads the session's open dataset (#795) |
+| `metaseed.ui.routes.explore` | `documentation_download` | the hub serves a web route function; documentation_file is the core's (hub #402) |
+| `metaseed.ui.services.export` | `build_workbook_from_facade` | re-export for the hub's old path (hub #402) |
+| `metaseed.ui.services.heading_note` | `heading_note` | re-export for the hub's old path (hub #402) |
+| `metaseed.ui.services.import_excel` | `workbook_to_payload` | re-export for the hub's old path (hub #402) |
+| `metaseed.ui.state` | `AppState`, `TreeNode` | the session layer the hub and the SEEK page share (#795) |
+
+`tests/test_integration_surface.py` fails when a plugin under `packages/`, or the hub as recorded in `tests/hub_contract.py`, imports a metaseed module or name that is neither in `__all__` nor in one of these two lists, when a listed name does not resolve, when a pending import is no longer made (its re-export then goes), and when these tables differ from the lists. metaseed-hub's coupling gate reads the same lists from the installed package.
 
 ## Extras
 
@@ -157,7 +223,7 @@ Deprecating a symbol is a change to the public surface and MUST be recorded in t
 ## Consumer contract
 
 metaseed-hub is a first-class downstream consumer. Changes that remove or rename
-a public symbol MUST be checked against metaseed-hub before release.
+a public or declared symbol MUST be checked against metaseed-hub before release.
 
 The table above is the snapshot: `tests/test_public_api.py` compares it against
 `metaseed.__all__` and fails when they disagree in either direction, so a symbol
@@ -165,9 +231,4 @@ cannot become public without the promise being written down, and a documented
 symbol cannot quietly stop being exported. It also checks that every promised
 name resolves and that the import example above still runs.
 
-One qualification on "depends only on the public surface": metaseed-hub imports
-`metaseed.ui.state.AppState` and `TreeNode`, which are not on this list. Those
-imports are confined to a single boundary module on the hub side and enforced
-there; the session layer they belong to is not yet part of the core (see
-[ADR 004](../architecture/decisions/004-core-does-not-import-the-web-app.md) and
-issue [#168](https://github.com/sorenwacker/metaseed/issues/168)).
+metaseed-hub imports from the top-level package and from the [integration surface](#integration-surface); what it imports beyond the declared names is listed there as pending, each with the issue that ends it. `tests/hub_contract.py` records every name the hub imports, and `tests/test_hub_contract.py` resolves each one, so renaming one fails metaseed's CI before the hub's next upgrade.
