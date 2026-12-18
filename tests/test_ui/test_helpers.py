@@ -88,15 +88,16 @@ class TestCollectFormValues:
         values = collect_form_values(form_data, helper)
         assert values["count"] == 42
 
-    def test_invalid_integer_skipped(self):
-        """Invalid integer values are skipped."""
+    def test_an_unreadable_integer_is_kept_as_typed(self):
+        """Dropped, it erased the stored value on an edit (#833); kept, the
+        model reports it."""
         helper = MagicMock()
         helper.all_fields = ["count"]
         helper.field_info.return_value = {"type": "integer", "required": False}
 
         form_data = {"count": "not-a-number"}
         values = collect_form_values(form_data, helper)
-        assert "count" not in values
+        assert values["count"] == "not-a-number"
 
     def test_convert_float_value(self):
         """Convert float values."""
@@ -108,15 +109,15 @@ class TestCollectFormValues:
         values = collect_form_values(form_data, helper)
         assert values["latitude"] == 51.5074
 
-    def test_invalid_float_skipped(self):
-        """Invalid float values are skipped."""
+    def test_an_unreadable_float_is_kept_as_typed(self):
+        """As for an integer (#833)."""
         helper = MagicMock()
         helper.all_fields = ["latitude"]
         helper.field_info.return_value = {"type": "float", "required": False}
 
         form_data = {"latitude": "invalid"}
         values = collect_form_values(form_data, helper)
-        assert "latitude" not in values
+        assert values["latitude"] == "invalid"
 
     def test_convert_boolean_true(self):
         """Convert boolean true values."""

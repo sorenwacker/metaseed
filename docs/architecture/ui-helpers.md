@@ -72,7 +72,7 @@ Hovering over a field's label in the entity form, required or optional, opens it
 
 | Function | Purpose |
 |----------|---------|
-| `collect_form_values(form_data, helper)` | Extract typed values from form submission; a `list` of any value type is split into one item per line |
+| `collect_form_values(form_data, helper)` | Extract typed values from form submission; a `list` of any value type is split into one item per line; an `integer` or `float` value that does not parse is kept as typed, so the model reports it on the field and the save is an incomplete draft. Left out, it erased the stored value on an edit while the page said Saved (#833) |
 | `form_field_groups(fields)` | Split fields into `required_fields`, `optional_fields` and `nested_fields`, each field in one; the form routes use only this |
 | `filter_fields(fields, ...)` | Filter field list by required/nested criteria (in `metaseed.forms`) |
 | `get_field_data(helper)` | Get field metadata for template rendering |
