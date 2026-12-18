@@ -37,6 +37,7 @@
 
 ### Fixed
 
+- **A command names the plugin a missing profile comes from** (#664). The command line's own check said only `Unknown profile 'pride'`; it now ends with `Install metaseed[pride] to use it.`, as the library's `ProfileNotFoundError` does, through one helper, `metaseed.specs.loader.not_found_message`. A profile that is there but fails the current rules was already reported with its problem rather than as not found (#759).
 - **One bad identifier is one error** (#835, review R099). A declared pattern on a `string` identifier was checked by the model and again by the engine, so `bad id!` came back twice in every profile that declares one (MIAPPE, SEEK). The engine now leaves a pattern the model checks to the model.
 - **An OLS outage during a term lookup is a `TermSourceUnavailableError`** (#835, review R092). `OntologyServiceError` was a plain `Exception`, while every other OLS request raised the outage type; it is now a subclass, so one `except` catches every outage.
 - **`metaseed check` on a stored dataset whose profile cannot load names the profile** (#835, review R087), with exit code 3, through `metaseed.cli.workspace.client_for`, the helper every command opening a saved dataset uses. It ended in a traceback.
