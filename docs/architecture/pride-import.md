@@ -193,7 +193,7 @@ issues = validate_submission(client)   # [] when the submission.px is compliant
 `species`, `tissue`, `instrument`), `submission_type` one of COMPLETE/PARTIAL,
 `reason_for_partial` present for PARTIAL, and a well-formed file mapping (at least
 one RAW file, each file type one the `pride` profile's `file_type` lists, and a RESULT (COMPLETE) or SEARCH (PARTIAL)
-file). Each violation is a `ValidationError` with rule `px_structure`. A value PRIDE does not serve for a project, such as a tissue or the reason for a PARTIAL submission, is reported against its `MTD` field; an exported project must have no fault in the document itself (`test_a_public_project_exports_a_bundle_the_submission_rules_accept`, live).
+file). Each violation is a `ValidationError` with rule `px_structure`. A value PRIDE does not serve for a project, such as a tissue or the reason for a PARTIAL submission, is reported against its `MTD` field; an exported project must have no fault in the document itself (`test_a_public_project_exports_a_bundle_the_submission_rules_accept`, live). Since these rules run in the dataset's validation (#825), an imported PARTIAL project shows one finding, on `reason_for_partial`: PRIDE's archive API does not publish the reason, and the message says so, so the person adds it before submitting the dataset again. The import itself is complete (`test_a_public_partial_project_imports_with_only_the_reason_missing`, live).
 
 ## Testing
 
