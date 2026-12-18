@@ -216,7 +216,7 @@ A change is **editorial** when it is a `field_metadata_changed`, `entity_metadat
 | A bound loosened or dropped | compatible | `constraint_loosened` |
 | `pattern` removed | compatible | `pattern_relaxed` |
 | Fields reordered within an entity (also `identifier_changed` when it moves an undeclared identifier) | compatible | `fields_reordered` |
-| `description`, `ontology_term`, `display_name`, `label`, `codename`, `example`, `options`, `unit`, `tier`, `dcat`, `is_label` changed | compatible | `field_metadata_changed`, `entity_metadata_changed`, `profile_metadata_changed` |
+| `description`, `ontology_term`, `display_name`, `label`, `codename`, `example`, `options`, `unit`, `tier`, `dcat`, `is_label` changed; on an entity or the profile, any attribute without a row of its own (`ontology`, `ontologies`, `seek` today) | compatible | `field_metadata_changed`, `entity_metadata_changed`, `profile_metadata_changed` |
 | `is_identifier` declared on the field inference already resolved to | compatible | `identifier_declared` |
 | Validation rule removed | compatible | `validation_rule_removed` |
 
@@ -227,7 +227,7 @@ Three rules resolve the cases classification cannot decide by inspection, all er
 - **A changed `pattern` is breaking.** Whether one regex accepts a superset of another is not decidable here, so any change to a `pattern` that remains set counts as tightening. Only removing it is compatible.
 - **An introduced bound or enum is breaking.** Going from unconstrained to constrained can only reject values that previously passed.
 - **A field's `ontologies` is an allowed set, like an enum.** The term check accepts a value of an `ontology_term` field only from the ontologies the field names, so removing one rejects terms that were valid, and naming ontologies on a field that named none restricts a field that accepted any. Ontology ids are compared without regard to case, as the term check reads them (#778).
-- **An unrecognized semantic attribute is breaking.** Field attributes are split into a cosmetic set (the last compatible row above) and everything else. A change to anything outside the cosmetic set is reported as `field_changed` and classified breaking, so a field attribute added to the format in a future `spec_version` is conservatively flagged until it is classified deliberately.
+- **An unrecognized semantic attribute is breaking.** Field attributes are split into a cosmetic set (the last compatible row above) and everything else. A change to anything outside the cosmetic set is reported as `field_changed` and classified breaking, so a field attribute added to the format in a future `spec_version` is conservatively flagged until it is classified deliberately. An entity's and the profile's own attributes are read from their models the same way: every attribute without a dedicated rule (`fields`; `entities`, `validation_rules`, `root_entity`, `name`, `version`, `spec_version`) is compared as metadata, so one added to the format cannot change unseen. A hand-kept list once left out the profile's `seek` settings: a changed SEEK template group compared as identical, with bump `none` (#836).
 
 `spec_version` and `version` differences are not themselves changes: the comparator describes the content, and the version is the claim being checked against it.
 
