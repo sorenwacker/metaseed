@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A permissive write stores a valid value as its field's type** (#851). `skip_validation=True`, which every import and form save uses, built the instance with `model_construct` and kept every value as given: a valid date stayed the text `"2024-01-02"`, `"3"` in an integer field stayed text, and every dump warned that a `date` was a `str` (the PRIDE import printed this for each project). `EntityHelper.create` now converts a value in a date, datetime, integer, float or boolean field through the model's own field type when the field accepts it, and keeps the value as typed otherwise, for validation to report. For all 18 shipped examples the serialized data and the validation findings are unchanged; the suite's warnings fell from 332 to 137.
+
 ## v0.83.1 (261218)
 
 ### Fixed
