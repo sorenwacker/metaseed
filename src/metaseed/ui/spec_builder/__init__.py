@@ -15,16 +15,18 @@ from typing import TYPE_CHECKING
 from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 
+from metaseed.session.spec_builder import SpecBuilderState
+
 from .routes_entities import register_entity_routes
 from .routes_export import register_export_routes
 from .routes_fields import register_field_routes
 from .routes_main import register_main_routes
 from .routes_rules import register_rule_routes
-from .state import SpecBuilderState
 
 if TYPE_CHECKING:
+    from metaseed.session.state import AppState
+
     from ..spec_persistence import SpecPersistence
-    from ..state import AppState
 
 __all__ = ["SpecBuilderState", "create_spec_builder_router"]
 

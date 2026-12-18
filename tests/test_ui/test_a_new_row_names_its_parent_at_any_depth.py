@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def test_a_row_two_levels_down_names_its_parent() -> None:

@@ -10,9 +10,9 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 from metaseed.specs.schema import Constraints
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def test_a_stored_none_pattern_is_read_as_no_pattern() -> None:

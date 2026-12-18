@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from metaseed.session.state import AppState
 from metaseed.specs.documentation import documentation_file
 from metaseed.specs.loader import SpecLoadError
 from metaseed.specs.merge import (
@@ -17,7 +18,6 @@ from metaseed.specs.merge import (
 )
 from metaseed.specs.schema import ProfileSpec
 from metaseed.ui.spec_provider import SpecProvider
-from metaseed.ui.state import AppState
 
 
 def _parse_profile_specs(

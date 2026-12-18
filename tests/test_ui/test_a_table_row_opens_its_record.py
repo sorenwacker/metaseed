@@ -10,8 +10,8 @@ import re
 
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def test_each_row_has_an_edit_button_to_its_own_record() -> None:

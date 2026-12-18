@@ -6,8 +6,8 @@ Tests use FastAPI TestClient to verify route behavior.
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 @pytest.fixture
@@ -882,7 +882,7 @@ class TestTableViewEdgeCases:
     def test_table_view_clears_nested_stack(self, client_with_entity):
         """Table view for root entity clears nested edit stack."""
         state = client_with_entity.app.state.ui_state
-        from metaseed.ui.state import NestedEditContext
+        from metaseed.session.state import NestedEditContext
 
         context = NestedEditContext(
             field_name="studies",

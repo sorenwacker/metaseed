@@ -16,8 +16,8 @@ from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 from tests.test_ui.test_import_from_new_dataset import IMPORTER, _post, _saved
 
 ROOT = Path(__file__).resolve().parents[1]

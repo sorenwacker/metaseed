@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def _blank_row(columns: list[str], **filled: str) -> dict[str, object]:

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from mcp.server.fastmcp import FastMCP
 
     from metaseed.agent.mcp.context import ResolveContext
-    from metaseed.agent.mcp.ui_session import AppState
+    from metaseed.session.state import AppState
 
 logger = logging.getLogger(__name__)
 

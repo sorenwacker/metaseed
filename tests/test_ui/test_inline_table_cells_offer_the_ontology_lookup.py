@@ -10,8 +10,8 @@ import re
 
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def test_an_ontology_column_cell_opens_the_lookup() -> None:

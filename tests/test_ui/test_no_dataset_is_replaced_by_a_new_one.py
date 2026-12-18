@@ -14,8 +14,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from metaseed.repositories.filesystem_dataset import default_datasets_dir
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 EXAMPLE = "miappe-1_2-example"
 

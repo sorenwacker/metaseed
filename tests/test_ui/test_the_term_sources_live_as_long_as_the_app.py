@@ -17,8 +17,8 @@ from fastapi.testclient import TestClient
 
 from metaseed.services import ontology as ontology_module
 from metaseed.services.terms import TermRouter
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 ROOT = Path(__file__).resolve().parents[2]
 

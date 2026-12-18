@@ -13,9 +13,9 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.dataset_manager import resolve_dataset_manager
-from metaseed.ui.state import AppState
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
 #: What a browser sends for ``<img src="http://127.0.0.1:8080/...">`` on
 #: another site's page.

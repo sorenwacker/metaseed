@@ -2,7 +2,7 @@
 
 Reads a workbook shaped the way :mod:`metaseed.workbook.export` writes one —
 one sheet per entity type, a header row of field names, every cell text — back
-into the dataset payload :func:`metaseed.ui.datasets.import_payload` loads, so
+into the dataset payload :func:`metaseed.session.datasets.import_payload` loads, so
 Excel and JSON imports share one loading path.
 
 The tree comes from the **Belongs to type** and **Belongs to** columns the
@@ -252,7 +252,7 @@ def workbook_to_payload(
             which columns are nested lists to skip.
 
     Returns:
-        A payload for :func:`metaseed.ui.datasets.import_payload`.
+        A payload for :func:`metaseed.session.datasets.import_payload`.
 
     Raises:
         ValueError: If the file is not a readable workbook, or it yields no row:

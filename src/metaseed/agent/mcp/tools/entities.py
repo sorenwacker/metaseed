@@ -17,7 +17,8 @@ if TYPE_CHECKING:
     from mcp.server.fastmcp import FastMCP
 
     from metaseed.agent.mcp.context import MCPContext, ResolveContext
-    from metaseed.agent.mcp.ui_session import AppState, EntityService
+    from metaseed.session.entities import EntityService
+    from metaseed.session.state import AppState
 
 
 def _not_an_object_row(idx: int) -> dict[str, Any]:

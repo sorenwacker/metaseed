@@ -95,7 +95,7 @@ def test_a_failure_finding_the_parent_is_raised_not_read_as_no_parent(
     The MCP tool's own lookup swallowed the failure; the one lookup left, the
     store's (#736), must not.
     """
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
     state = AppState(profile="miappe", version="1.2")
     facade = state.get_or_create_facade()

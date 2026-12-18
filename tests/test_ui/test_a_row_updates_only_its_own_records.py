@@ -9,8 +9,8 @@ the Study the row was added to got nothing and no error was shown.
 
 from __future__ import annotations
 
+from metaseed.session.state import AppState
 from metaseed.ui.helpers.validation import materialize_nested_children
-from metaseed.ui.state import AppState
 
 
 def _two_studies() -> tuple[AppState, object, object, object]:

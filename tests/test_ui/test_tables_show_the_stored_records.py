@@ -12,8 +12,8 @@ import json
 from fastapi.testclient import TestClient
 
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def _dataset_with_a_stale_copy(tmp_path) -> None:

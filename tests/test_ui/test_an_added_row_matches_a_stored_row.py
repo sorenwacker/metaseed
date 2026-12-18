@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import TEMPLATES_DIR, create_app
-from metaseed.ui.state import AppState
 
 
 def _client_on_a_study() -> TestClient:

@@ -8,9 +8,9 @@ from fastapi.testclient import TestClient
 
 from metaseed.facade import ProfileFacade
 from metaseed.repositories.helpers import normalize_reference_fields
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
 from metaseed.ui.helpers import collect_entities_by_type, reference_targets
-from metaseed.ui.state import AppState
 from tests.builtin_specs import example_dir
 
 
@@ -454,8 +454,8 @@ class TestEveryOptionIsOfferedOnce:
 
         import yaml
 
+        from metaseed.session.state import AppState
         from metaseed.ui.helpers import collect_entities_by_type
-        from metaseed.ui.state import AppState
 
         state = AppState(profile="miappe", version="1.1")
         facade = state.get_or_create_facade()

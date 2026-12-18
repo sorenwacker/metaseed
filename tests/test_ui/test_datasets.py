@@ -6,9 +6,9 @@ import pytest
 
 from metaseed.repositories.dataset_repository import DatasetRepository
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-from metaseed.ui.dataset_manager import DatasetManager, DatasetManagerFactory
-from metaseed.ui.datasets import validate_dataset_name
-from metaseed.ui.state import AppState
+from metaseed.session.dataset_manager import DatasetManager, DatasetManagerFactory
+from metaseed.session.datasets import validate_dataset_name
+from metaseed.session.state import AppState
 
 
 @pytest.fixture

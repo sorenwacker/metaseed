@@ -1,12 +1,12 @@
 """Test reference-linked children (e.g., File linked to Run via run_ref)."""
 
 from metaseed.facade import ProfileFacade
-from metaseed.ui.helpers.entity_helpers import (
+from metaseed.session.nested_items import (
     extract_nested_from_tree,
     get_nested_items_for_edit,
 )
+from metaseed.session.state import AppState
 from metaseed.ui.helpers.validation import materialize_nested_children
-from metaseed.ui.state import AppState
 
 
 class TestNestedEntityItemsBecomeChildNodes:

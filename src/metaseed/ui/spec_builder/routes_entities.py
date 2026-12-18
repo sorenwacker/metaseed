@@ -22,7 +22,7 @@ from metaseed.ui.spec_builder.access import (
 )
 
 if TYPE_CHECKING:
-    from .state import SpecBuilderState
+    from metaseed.session.spec_builder import SpecBuilderState
 
 
 def register_entity_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines

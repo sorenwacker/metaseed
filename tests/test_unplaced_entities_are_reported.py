@@ -18,8 +18,8 @@ from typer.testing import CliRunner
 from metaseed import MetaseedClient, SkippedNode
 from metaseed.cli import app
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 PROFILE, VERSION = "miappe", "1.2"
 _GOOD = {"_type": "Investigation", "unique_id": "INV-1", "title": "Kept"}
@@ -157,7 +157,7 @@ class TestAPartialLoadIsNotSaved:
     def test_the_mcp_save_is_refused_and_the_file_keeps_the_entity(self) -> None:
         from metaseed.agent.mcp import server as srv
         from metaseed.agent.mcp.server import create_server
-        from metaseed.ui.dataset_manager import DatasetManagerFactory
+        from metaseed.session.dataset_manager import DatasetManagerFactory
 
         path = _write("test-partial-mcp", [_GOOD, _UNKNOWN])
         srv.set_mcp_state(AppState(profile=PROFILE, version=VERSION))

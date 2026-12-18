@@ -153,9 +153,9 @@ def defective_installed(tmp_path, monkeypatch) -> str:
 def _web_client(tmp_path):
     from fastapi.testclient import TestClient
 
+    from metaseed.session.state import AppState
     from metaseed.settings import Settings
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     app = create_app(AppState(profile="isa", version="1.0"))
     app.state.settings = Settings(tmp_path / "settings.json")

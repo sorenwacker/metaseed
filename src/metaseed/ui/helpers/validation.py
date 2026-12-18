@@ -18,9 +18,8 @@ from metaseed.forms import row_values
 
 if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
-
-    from ..dataset_manager import DatasetManager
-    from ..state import AppState
+    from metaseed.session.dataset_manager import DatasetManager
+    from metaseed.session.state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -449,7 +448,7 @@ def rebuild_nested_items_with_failures(
         facade: Profile facade.
         failed_items: Dict of field_name -> list of failed items to preserve.
     """
-    from .entity_helpers import get_nested_items_for_edit
+    from metaseed.session.nested_items import get_nested_items_for_edit
 
     updated_node = state.nodes_by_id.get(node_id)
     if updated_node:

@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
-
-    from ..state import AppState
+    from metaseed.session.state import AppState
 
 
 def infer_entity_type_from_field(

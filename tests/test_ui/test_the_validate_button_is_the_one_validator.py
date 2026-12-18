@@ -16,9 +16,9 @@ from fastapi.testclient import TestClient
 
 from metaseed import MetaseedClient
 from metaseed.facade import ProfileFacade
+from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 
 def _validate(facade: ProfileFacade, build: Any) -> dict[str, Any]:

@@ -270,7 +270,7 @@ class TestOntologyTools:
 
     def _dataset_with_term(self, value: str):
         from metaseed.agent.mcp.server import get_entity_service, set_mcp_state
-        from metaseed.ui.state import AppState
+        from metaseed.session.state import AppState
 
         set_mcp_state(AppState(profile="miappe", version="1.2"))
         server = create_server()

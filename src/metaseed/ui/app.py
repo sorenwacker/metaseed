@@ -16,11 +16,13 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from metaseed.services.terms import TermRouter
-    from metaseed.ui.dataset_manager import DatasetManagerFactory
+    from metaseed.session.dataset_manager import DatasetManagerFactory
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+
+from metaseed.session.state import AppState
 
 from .routes import (
     register_api_routes,
@@ -37,7 +39,6 @@ from .routes import (
     register_table_routes,
     register_validation_routes,
 )
-from .state import AppState
 
 logger = logging.getLogger(__name__)
 
@@ -70,8 +71,8 @@ def create_app(
     """
     from metaseed.agent.mcp.context import MCPContext
     from metaseed.repositories.memory import MemoryEntityRepository
-    from metaseed.ui.dataset_manager import DatasetManagerFactory
-    from metaseed.ui.services.entities import EntityService
+    from metaseed.session.dataset_manager import DatasetManagerFactory
+    from metaseed.session.entities import EntityService
 
     app = FastAPI(title="Metaseed")
 
@@ -92,6 +93,11 @@ def create_app(
 
     # The host's storage wins; the filesystem repository is only the default.
     dataset_factory = dataset_factory or DatasetManagerFactory()
+    # The open pages hear every auto-save, whoever composed the factory.
+    if dataset_factory.notifier is None:
+        from metaseed.ui.websocket import notify_state_changed
+
+        dataset_factory.notifier = notify_state_changed
 
     # Create entity service factory that always uses current facade
     def get_entity_service() -> EntityService:

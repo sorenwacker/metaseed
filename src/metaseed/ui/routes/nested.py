@@ -13,7 +13,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
-from metaseed.ui.dataset_manager import resolve_dataset_manager
+from metaseed.session.state import NestedEditContext
+from metaseed.ui.dataset_access import resolve_dataset_manager
 from metaseed.ui.services.heading_note import field_notes
 
 from ..helpers import (
@@ -27,7 +28,6 @@ from ..helpers import (
     store_children_and_save,
     table_context,
 )
-from ..state import NestedEditContext
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,8 +35,7 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
     from metaseed.facade import ProfileFacade
-
-    from ..state import AppState
+    from metaseed.session.state import AppState
 
 
 def _save_through_the_open_record(

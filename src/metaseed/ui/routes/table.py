@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
-    from ..state import AppState
+    from metaseed.session.state import AppState
 
 
 def _refuse_a_second_entity(

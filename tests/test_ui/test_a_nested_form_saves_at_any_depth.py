@@ -15,9 +15,9 @@ import textwrap
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
 from metaseed.ui.routes import nested
-from metaseed.ui.state import AppState
 
 
 @pytest.fixture

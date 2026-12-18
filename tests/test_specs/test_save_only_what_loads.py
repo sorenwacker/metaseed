@@ -17,12 +17,12 @@ import yaml
 from fastapi.testclient import TestClient
 
 from metaseed.agent.mcp.server import create_server, reset_mcp_state
+from metaseed.session.state import AppState
 from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.persistence import save_spec
 from metaseed.specs.schema import Constraints, FieldType
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 from tests.test_agent.helpers import get_tool
 
 

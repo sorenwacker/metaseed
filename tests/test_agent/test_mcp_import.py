@@ -15,8 +15,8 @@ import pytest
 from metaseed.agent.mcp import server as srv
 from metaseed.api.client import MetaseedClient
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-from metaseed.ui.dataset_manager import DatasetManagerFactory
-from metaseed.ui.state import AppState
+from metaseed.session.dataset_manager import DatasetManagerFactory
+from metaseed.session.state import AppState
 
 from .helpers import get_tool
 

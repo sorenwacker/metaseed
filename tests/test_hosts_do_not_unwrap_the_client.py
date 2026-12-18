@@ -21,7 +21,7 @@ DEFINES = {Path("src/metaseed/api/client.py")}
 
 #: Hosts still unwrapping a client; each leaves as it moves to the client.
 NOT_YET_MOVED = {
-    Path("src/metaseed/ui/datasets.py"),
+    Path("src/metaseed/session/datasets.py"),
     Path("src/metaseed/ui/routes/dcat.py"),
     Path("src/metaseed/ui/routes/import_export.py"),
     Path("packages/metaseed-seek/src/metaseed/seek/ui/routes.py"),

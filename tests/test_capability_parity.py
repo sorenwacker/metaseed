@@ -89,8 +89,8 @@ def _cli_commands() -> set[str]:
 
 def _routes() -> set[str]:
     """Every route the application serves, as ``METHOD /path``."""
+    from metaseed.session.state import AppState
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     found: set[str] = set()
 

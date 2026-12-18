@@ -66,9 +66,9 @@ def announced(monkeypatch: pytest.MonkeyPatch):
 def test_a_plugin_adds_pages_to_the_web_ui(announced, tmp_path: Path) -> None:
     from fastapi.testclient import TestClient
 
+    from metaseed.session.state import AppState
     from metaseed.settings import Settings
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     app = create_app(AppState(profile="isa", version="1.0"))
     app.state.settings = Settings(tmp_path / "settings.json")

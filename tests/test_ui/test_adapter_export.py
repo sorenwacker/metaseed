@@ -7,9 +7,9 @@ import zipfile
 
 from fastapi.testclient import TestClient
 
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
 from metaseed.ui.routes.import_export import export_options_for_profile
-from metaseed.ui.state import AppState
 
 _DCAT = {"dcat-turtle", "dcat-jsonld"}
 
@@ -79,8 +79,8 @@ def test_export_route_rejects_a_format_not_offered_for_the_profile() -> None:
     Ungated, a hand-typed format ran an exporter against a profile it was never
     meant for and returned a 200 zip of header-only files.
     """
+    from metaseed.session.state import AppState
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     state = AppState()
     state.profile = "darwin-core"
@@ -102,7 +102,7 @@ def test_dataset_page_offers_the_profiles_adapter_exports() -> None:
     after saving an entity), so the buttons appeared once and vanished as soon
     as the user navigated -- effectively undiscoverable.
     """
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)
@@ -117,7 +117,7 @@ def test_dataset_page_offers_the_profiles_adapter_exports() -> None:
 
 def test_dataset_page_offers_no_exports_for_a_profile_without_any() -> None:
     """A profile with no declared export actions shows no adapter buttons."""
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
     state = AppState()
     client = TestClient(create_app(state), follow_redirects=True)

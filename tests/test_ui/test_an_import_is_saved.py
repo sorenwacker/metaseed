@@ -18,8 +18,8 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 PROFILE, VERSION = "miappe", "1.2"
 _KEPT = {"_type": "Investigation", "unique_id": "INV-1", "title": "Kept"}

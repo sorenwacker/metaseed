@@ -18,8 +18,8 @@ import pytest
 from metaseed import MetaseedClient
 from metaseed.agent.mcp.server import create_server, reset_mcp_state, set_mcp_state
 from metaseed.facade import ProfileFacade
+from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
-from metaseed.ui.state import AppState
 from tests.test_ui.test_the_validate_button_is_the_one_validator import (
     _investigation_with_a_dangling_reference,
 )

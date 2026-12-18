@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from metaseed.agent.mcp.server import create_server, reset_mcp_state, set_mcp_state
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 from tests.test_agent.helpers import get_tool
 
 

@@ -9,12 +9,9 @@ from metaseed.repositories.dataset_repository import (
     DatasetInfo,
     DatasetRepository,
 )
-from metaseed.ui.dataset_manager import (
-    DatasetManager,
-    DatasetManagerFactory,
-    resolve_dataset_manager,
-)
-from metaseed.ui.state import AppState
+from metaseed.session.dataset_manager import DatasetManager, DatasetManagerFactory
+from metaseed.session.state import AppState
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
 
 class MockDatasetRepository(DatasetRepository):
@@ -241,7 +238,7 @@ class TestDatasetManagerFactory:
     def test_factory_default_repository(self):
         """Factory should use FilesystemDatasetRepository by default."""
         with patch(
-            "metaseed.ui.dataset_manager.FilesystemDatasetRepository"
+            "metaseed.session.dataset_manager.FilesystemDatasetRepository"
         ) as MockRepo:
             mock_repo = MagicMock()
             MockRepo.return_value = mock_repo
@@ -258,6 +255,44 @@ class TestDatasetManagerFactory:
         factory = DatasetManagerFactory(sync_repo=custom_repo)
 
         assert factory.sync_repo is custom_repo
+
+
+class TestAutoSaveNotifies:
+    """An auto-save tells whoever composed the session (ADR 009, #795).
+
+    The manager once imported the web interface's websocket broadcast itself,
+    so the core session depended on the web application.
+    """
+
+    def test_an_auto_save_calls_the_injected_notifier(self, tmp_path) -> None:
+        from metaseed.repositories.filesystem_dataset import (
+            FilesystemDatasetRepository,
+        )
+
+        heard: list[dict] = []
+        factory = DatasetManagerFactory(
+            sync_repo=FilesystemDatasetRepository(tmp_path),
+            notifier=lambda **event: heard.append(event),
+        )
+        state = AppState(profile="miappe")
+        state.dataset_name = "test-heard"
+
+        assert factory.get_manager(state).auto_save() is None
+        assert heard == [
+            {"event": "state_changed", "dataset": "test-heard", "entity_count": 0}
+        ]
+
+    def test_the_web_interface_gives_its_factory_the_broadcast(self, tmp_path) -> None:
+        from metaseed.repositories.filesystem_dataset import (
+            FilesystemDatasetRepository,
+        )
+        from metaseed.ui.app import create_app
+        from metaseed.ui.websocket import notify_state_changed
+
+        factory = DatasetManagerFactory(sync_repo=FilesystemDatasetRepository(tmp_path))
+        create_app(dataset_factory=factory)
+
+        assert factory.notifier is notify_state_changed
 
 
 class TestResolveDatasetManager:
@@ -286,8 +321,8 @@ class TestLoadKeepsCatalogMetadata:
             CatalogMetadata,
             DatasetData,
         )
-        from metaseed.ui.dataset_manager import DatasetManager
-        from metaseed.ui.state import AppState
+        from metaseed.session.dataset_manager import DatasetManager
+        from metaseed.session.state import AppState
 
         state = AppState(profile="miappe", version="1.1")
         manager = DatasetManager(Mock(), state)
@@ -311,7 +346,7 @@ def test_the_open_datasets_name_has_one_spelling() -> None:
     import ast
     from pathlib import Path
 
-    from metaseed.ui.state import AppState
+    from metaseed.session.state import AppState
 
     root = Path(__file__).resolve().parents[2]
     sources = [

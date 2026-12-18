@@ -151,9 +151,9 @@ def test_dataset_import_stores_every_nested_entity(tmp_path: Path) -> None:
 
 
 def test_the_web_import_loads_every_nested_entity() -> None:
-    from metaseed.ui.dataset_manager import DatasetManagerFactory
-    from metaseed.ui.datasets import import_payload, read_dataset_file
-    from metaseed.ui.state import AppState
+    from metaseed.session.dataset_manager import DatasetManagerFactory
+    from metaseed.session.datasets import import_payload, read_dataset_file
+    from metaseed.session.state import AppState
 
     state = AppState(profile=PROFILE)
     manager = DatasetManagerFactory().get_manager(state)

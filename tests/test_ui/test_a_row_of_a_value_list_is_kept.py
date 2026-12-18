@@ -10,9 +10,9 @@ success.
 
 from __future__ import annotations
 
-from metaseed.ui.helpers.entity_helpers import get_nested_items_for_edit
+from metaseed.session.nested_items import get_nested_items_for_edit
+from metaseed.session.state import AppState
 from metaseed.ui.helpers.validation import materialize_nested_children
-from metaseed.ui.state import AppState
 
 
 def _study() -> tuple[AppState, object]:

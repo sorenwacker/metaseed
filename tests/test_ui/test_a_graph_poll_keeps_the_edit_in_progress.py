@@ -20,9 +20,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from metaseed.session.dataset_manager import DatasetManager
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.dataset_manager import DatasetManager, resolve_dataset_manager
-from metaseed.ui.state import AppState
+from metaseed.ui.dataset_access import resolve_dataset_manager
 
 DATASET = "test-isa-trial"
 

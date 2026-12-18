@@ -29,8 +29,9 @@ from ..routes.explore import documentation_download
 from .access import require_spec, spec_in_progress
 
 if TYPE_CHECKING:
+    from metaseed.session.spec_builder import SpecBuilderState
+
     from ..spec_persistence import SpecPersistence
-    from .state import SpecBuilderState
 
 
 def _spec_mapping(data: object) -> dict[str, Any]:

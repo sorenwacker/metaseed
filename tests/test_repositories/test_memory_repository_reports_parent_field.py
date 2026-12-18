@@ -6,7 +6,7 @@ different field depending on which method fetched it.
 """
 
 from metaseed.repositories.memory import MemoryEntityRepository
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 
 
 def _repo_with_experimentalist() -> tuple[MemoryEntityRepository, str]:

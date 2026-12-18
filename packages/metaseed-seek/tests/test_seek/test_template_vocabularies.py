@@ -73,9 +73,9 @@ def _install(tmp_path: Path, monkeypatch, spec: dict[str, Any]) -> str:
 def _web(tmp_path: Path, seek: Any = None, monkeypatch=None):
     from fastapi.testclient import TestClient
 
+    from metaseed.session.state import AppState
     from metaseed.settings import Settings
     from metaseed.ui.app import create_app
-    from metaseed.ui.state import AppState
 
     if seek is not None:
         monkeypatch.setattr("metaseed.seek.client_from_settings", lambda _c: seek)

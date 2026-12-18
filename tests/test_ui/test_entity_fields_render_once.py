@@ -16,8 +16,8 @@ from fastapi.testclient import TestClient
 
 from metaseed.facade import ProfileFacade
 from metaseed.forms import get_field_data
+from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.state import AppState
 
 UI_SRC = Path(__file__).resolve().parents[2] / "src" / "metaseed" / "ui"
 
