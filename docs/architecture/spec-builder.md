@@ -70,7 +70,7 @@ mutations are defined.
 | `SpecBuilder.from_yaml(text)` | Parse YAML and validate with `ProfileSpec.model_validate`. |
 | `SpecBuilder.from_spec(spec)` | Wrap an existing `ProfileSpec` (used by the UI to adopt `SpecBuilderState.spec`). |
 
-`builder.spec` returns the underlying `ProfileSpec`.
+`builder.spec` returns the underlying `ProfileSpec`. `builder.summary()` returns the draft's summary: name, version, display name, root entity, each entity's field names and the rule names. The MCP tool `spec_status` and every editing tool return it, and so does the hub's MCP server; it was a private helper of metaseed's MCP tools, which the hub imported by its underscore name (#793).
 
 ### Operations
 
