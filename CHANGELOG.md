@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.83.1 (261218)
+
+### Fixed
+
+- **An imported PARTIAL PRIDE project is complete but for the reason PRIDE does not publish** (#825). Since 0.83.0 runs PRIDE's submission rules in a dataset's validation, every public project deposited as PARTIAL reported `reason_for_partial`, which a submission requires and PRIDE's archive API does not serve. The finding now says so, so the person adds the reason before submitting again; the live test expects exactly this one finding for three public PARTIAL projects. `metaseed-pride` and `metaseed-metabolights` 0.83.0 were not published (the PRIDE live suite failed on this, MetaboLights' web service was down), so `metaseed[all]==0.83.0` cannot be installed; 0.83.1 publishes all plugins.
+
 ## v0.83.0 (261218)
 
 ### Added
