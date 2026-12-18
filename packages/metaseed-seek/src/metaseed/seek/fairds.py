@@ -321,51 +321,47 @@ def exportable_entity_types(client: MetaseedClient) -> frozenset[str]:
     return EXPORTED_TYPES | frozenset(roles)
 
 
-def to_fair_data_station_rdf(client: MetaseedClient) -> str:  # noqa: C901 - complexity 22, split in #629
-    """Render a metaseed ISA dataset as FAIR Data Station Turtle RDF.
+_OWN_KEYS = frozenset({"identifier", "unique_id", "title", "name"})
+"""Values every exported instance carries as schema.org properties already."""
 
-    Args:
-        client: A MetaseedClient holding an ISA-style dataset (Investigation at
-            the root). An entity is emitted when it resolves to a JERM class —
-            either via a profile-declared SEEK role or the default
-            :data:`_JERM` mapping (the profile role takes precedence).
 
-    Returns:
-        A Turtle string SEEK's "Import from FAIR Data Station" accepts.
-    """
-    fields, roles = _profile_index(client)
-    profile_entities = client.profile_spec.entities
-    iris = property_iris(client.profile_spec)
-    values_by_node = {
-        e.get("_node_id"): e for e in client.serialize().get("entities", [])
-    }
+class _FairDsExport:
+    """One FAIR Data Station rendering of a client's dataset."""
 
-    def resolve(entity_type: str) -> tuple[str, str] | None:
+    def __init__(self, client: MetaseedClient) -> None:
+        self.client = client
+        self.fields, self.roles = _profile_index(client)
+        self.profile_entities = client.profile_spec.entities
+        self.iris = property_iris(client.profile_spec)
+        self.values_by_node = {
+            e.get("_node_id"): e for e in client.serialize().get("entities", [])
+        }
+        self.graph = Graph()
+        self.graph.bind("jerm", JERM)
+        self.graph.bind("schema", SCHEMA)
+        self.graph.bind("fair", FAIR)
+        self.used: dict[str, FieldSpec] = {}
+
+    def resolve(self, entity_type: str) -> tuple[str, str] | None:
         """(JERM class, URI prefix) for an entity type — profile role wins."""
-        role = roles.get(entity_type)
+        role = self.roles.get(entity_type)
         if role:
             return role, _ROLE_PREFIX.get(role, _slug(role).lower())
         return _JERM.get(entity_type)
 
-    graph = Graph()
-    graph.bind("jerm", JERM)
-    graph.bind("schema", SCHEMA)
-    graph.bind("fair", FAIR)
-    used: dict[str, FieldSpec] = {}
-
-    def node_identity(node: Any) -> str:
+    def identity(self, node: Any) -> str:
         """The entity's own identifier, from its data — not the display label.
 
         ``node.label`` is the value of the entity's *first* spec field, which is
         the identifier only for some entities (e.g. Study's is ``study_id``), so
         it would collide sample siblings onto one URI. Use the real id field.
         """
-        data = values_by_node.get(node.id, {})
+        data = self.values_by_node.get(node.id, {})
         # The spec says which field identifies the entity; prefer it. Guessing at
         # conventional names alone falls through to the internal node id for a
         # profile that keys its Sample on e.g. ``sample_name``, which then leaks
         # an opaque, run-specific string into the exported URIs and titles.
-        for name, spec in fields.get(node.entity_type, {}).items():
+        for name, spec in self.fields.get(node.entity_type, {}).items():
             if getattr(spec, "is_identifier", False) and data.get(name):
                 return str(data[name])
         return str(
@@ -375,13 +371,64 @@ def to_fair_data_station_rdf(client: MetaseedClient) -> str:  # noqa: C901 - com
             or node.id
         )
 
-    def segment(node: Any) -> str | None:
-        mapping = resolve(node.entity_type)
-        if mapping is None:
-            return None
-        return f"{mapping[1]}_{_slug(node_identity(node))}"
+    def observation_unit(
+        self, node: Any, parent_path: str, parent_uri: URIRef
+    ) -> tuple[str, URIRef]:
+        """An ObservationUnit for a Sample placed directly under a Study.
+
+        SEEK reads the ISA hierarchy positionally, so a Study's children are
+        ObservationUnits whatever their rdf:type says. A Sample placed directly
+        under a Study -- or under an unmapped entity that is -- is therefore
+        read as an empty ObservationUnit and never arrives. Profiles do not
+        model that level (the observation unit is carried by the sample), so
+        one is synthesised per sample.
+
+        Returns:
+            The path and URI the Sample is placed under.
+        """
+        identity = self.identity(node)
+        path = f"{parent_path}/obs_{_slug(identity)}"
+        ou_uri = URIRef(_BASE + path)
+        self.graph.add((ou_uri, RDF.type, PPEO.observation_unit))
+        self.graph.add((ou_uri, SCHEMA.identifier, Literal(identity)))
+        self.graph.add((ou_uri, SCHEMA.title, Literal(identity)))
+        self.graph.add((ou_uri, SCHEMA.name, Literal(identity)))
+        self.graph.add((parent_uri, JERM.hasPart, ou_uri))
+        return path, ou_uri
+
+    def add_values(self, node: Any, uri: URIRef, identity: str) -> None:
+        """Emit the instance's title, name, description and field values."""
+        data = self.values_by_node.get(node.id, {})
+        # SEEK derives a resource's (required) title/name from schema:title /
+        # schema:name, not schema:identifier. Emit both for every instance,
+        # falling back to the identity when the entity has no title/name field,
+        # so identifier-keyed entities (e.g. a MIAPPE Sample) still import.
+        entity = self.profile_entities.get(node.entity_type)
+        title_value = title_of(entity, data) or identity
+        self.graph.add((uri, SCHEMA.title, Literal(title_value)))
+        self.graph.add((uri, SCHEMA.name, Literal(data.get("name") or title_value)))
+        entity_fields = self.fields.get(node.entity_type, {})
+        if entity is not None:
+            data = export_values(entity.fields, data)
+        for key, value in data.items():
+            if key.startswith("_") or key in _OWN_KEYS:
+                continue
+            if value in (None, "", [], {}) or not isinstance(
+                value, (str, int, float, bool)
+            ):
+                continue
+            if key == "description":
+                self.graph.add((uri, SCHEMA.description, Literal(value)))
+                continue
+            # The IRI provisioning registered: SEEK matches an imported
+            # sample to its attribute by it.
+            iri = self.iris.get(key) or namespace_iri(self.client.profile_spec, key)
+            self.graph.add((uri, URIRef(iri), Literal(value)))
+            if key in entity_fields:
+                self.used[key] = entity_fields[key]
 
     def walk(
+        self,
         node: Any,
         parent_path: str,
         parent_uri: URIRef | None = None,
@@ -396,85 +443,51 @@ def to_fair_data_station_rdf(client: MetaseedClient) -> str:  # noqa: C901 - com
         warns about the unmapped entity, never about what hung beneath it.
         ``parent_class`` is that nearest mapped ancestor's JERM class.
         """
-        mapping = resolve(node.entity_type)
-        seg = segment(node)
-        if mapping is None or seg is None:
+        mapping = self.resolve(node.entity_type)
+        if mapping is None:
             for child in node.children:
-                walk(child, parent_path, parent_uri, parent_class)
+                self.walk(child, parent_path, parent_uri, parent_class)
             return
-        jerm_class = mapping[0]
+        jerm_class, prefix = mapping
+        identity = self.identity(node)
         if parent_class == "Study" and jerm_class == "Sample" and parent_uri:
-            # SEEK reads the ISA hierarchy positionally, so a Study's children
-            # are ObservationUnits whatever their rdf:type says. A Sample placed
-            # directly under a Study -- or under an unmapped entity that is --
-            # is therefore read as an empty ObservationUnit and never arrives.
-            # Profiles do not model that level (the observation unit is carried
-            # by the sample), so synthesise one per sample here.
-            identity = node_identity(node)
-            parent_path = f"{parent_path}/obs_{_slug(identity)}"
-            ou_uri = URIRef(_BASE + parent_path)
-            graph.add((ou_uri, RDF.type, PPEO.observation_unit))
-            graph.add((ou_uri, SCHEMA.identifier, Literal(identity)))
-            graph.add((ou_uri, SCHEMA.title, Literal(identity)))
-            graph.add((ou_uri, SCHEMA.name, Literal(identity)))
-            graph.add((parent_uri, JERM.hasPart, ou_uri))
-            parent_uri = ou_uri
+            parent_path, parent_uri = self.observation_unit(
+                node, parent_path, parent_uri
+            )
+        seg = f"{prefix}_{_slug(identity)}"
         path = f"{parent_path}/{seg}" if parent_path else seg
         uri = URIRef(_BASE + path)
-
         if parent_uri is not None:
             # Added here rather than by the caller so a node surfaced from
             # under an unmapped parent is attached too.
-            graph.add((parent_uri, JERM.hasPart, uri))
-
-        identity = node_identity(node)
-        graph.add((uri, RDF.type, JERM[jerm_class]))
-        graph.add((uri, SCHEMA.identifier, Literal(identity)))
-
-        data = values_by_node.get(node.id, {})
-        # SEEK derives a resource's (required) title/name from schema:title /
-        # schema:name, not schema:identifier. Emit both for every instance,
-        # falling back to the identity when the entity has no title/name field,
-        # so identifier-keyed entities (e.g. a MIAPPE Sample) still import.
-        title_value = title_of(profile_entities.get(node.entity_type), data) or identity
-        graph.add((uri, SCHEMA.title, Literal(title_value)))
-        graph.add((uri, SCHEMA.name, Literal(data.get("name") or title_value)))
-
-        entity_fields = fields.get(node.entity_type, {})
-        entity = profile_entities.get(node.entity_type)
-        if entity is not None:
-            data = export_values(entity.fields, data)
-        for key, value in data.items():
-            if key.startswith("_") or key in (
-                "identifier",
-                "unique_id",
-                "title",
-                "name",
-            ):
-                continue
-            if value in (None, "", [], {}) or not isinstance(
-                value, (str, int, float, bool)
-            ):
-                continue
-            if key == "description":
-                graph.add((uri, SCHEMA.description, Literal(value)))
-            else:
-                # The IRI provisioning registered: SEEK matches an imported
-                # sample to its attribute by it.
-                iri = iris.get(key) or namespace_iri(client.profile_spec, key)
-                graph.add((uri, URIRef(iri), Literal(value)))
-                if key in entity_fields:
-                    used[key] = entity_fields[key]
-
+            self.graph.add((parent_uri, JERM.hasPart, uri))
+        self.graph.add((uri, RDF.type, JERM[jerm_class]))
+        self.graph.add((uri, SCHEMA.identifier, Literal(identity)))
+        self.add_values(node, uri, identity)
         for child in node.children:
-            walk(child, path, uri, jerm_class)
+            self.walk(child, path, uri, jerm_class)
 
-    for root in client.get_tree():
-        walk(root, "")
+    def turtle(self) -> str:
+        """Walk the dataset and serialize the graph, property definitions included."""
+        for root in self.client.get_tree():
+            self.walk(root, "")
+        # Property definitions -> SEEK builds Extended Metadata attributes from these.
+        for name, spec in self.used.items():
+            _emit_property_definition(self.graph, self.iris[name], name, spec)
+        serialized: str = self.graph.serialize(format="turtle")
+        return serialized
 
-    # Property definitions -> SEEK builds Extended Metadata attributes from these.
-    for name, spec in used.items():
-        _emit_property_definition(graph, iris[name], name, spec)
 
-    serialized: str = graph.serialize(format="turtle")
-    return serialized
+def to_fair_data_station_rdf(client: MetaseedClient) -> str:
+    """Render a metaseed ISA dataset as FAIR Data Station Turtle RDF.
+
+    Args:
+        client: A MetaseedClient holding an ISA-style dataset (Investigation at
+            the root). An entity is emitted when it resolves to a JERM class —
+            either via a profile-declared SEEK role or the default
+            :data:`_JERM` mapping (the profile role takes precedence).
+
+    Returns:
+        A Turtle string SEEK's "Import from FAIR Data Station" accepts.
+    """
+    return _FairDsExport(client).turtle()
