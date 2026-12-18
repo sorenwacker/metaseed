@@ -20,6 +20,7 @@ from ..helpers import (
     build_breadcrumb,
     build_inline_tables,
     form_field_groups,
+    form_rows,
     get_field_data,
     get_items_store,
     nested_row,
@@ -212,8 +213,21 @@ def register_nested_routes(  # noqa: C901 - a registrar: its count is the sum of
         state = get_state()
         facade = state.get_or_create_facade()
 
-        _, items = get_items_store(state, parent_type, field_name)
-        if idx < 0 or idx >= len(items):
+        # The save is for the form at the top of the stack; its row is in the
+        # rows that form sits in, at whatever depth (#828).
+        stack = state.nested_edit_stack
+        top = stack[-1] if stack else None
+        if top is None or (top.parent_entity_type, top.field_name, top.row_idx) != (
+            parent_type,
+            field_name,
+            idx,
+        ):
+            raise HTTPException(
+                status_code=404,
+                detail=f"No open form edits {parent_type}.{field_name}[{idx}]",
+            )
+        items = form_rows(state, len(stack) - 1).get(field_name, [])
+        if idx >= len(items):
             raise HTTPException(status_code=404, detail=f"Row not found: {idx}")
 
         form_data = await request.form()

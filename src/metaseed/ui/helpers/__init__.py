@@ -51,6 +51,7 @@ from metaseed.ui.helpers.navigation_helpers import (
 # Re-export from table_helpers
 from metaseed.ui.helpers.table_helpers import (
     build_inline_tables,
+    form_rows,
     format_table_rows,
     get_items_store,
     get_table_column_info,
@@ -81,6 +82,7 @@ __all__ = [
     "extract_nested_items",
     "field_errors_from_validation",
     "form_field_groups",
+    "form_rows",
     "format_missing_required",
     "format_table_rows",
     "format_validation_errors",
