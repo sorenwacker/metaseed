@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Self
 from metaseed.api.base import InstanceDataMixin
 from metaseed.api.errors import EntityNotFoundError
 from metaseed.api.schema import ValidationIssue, ValidationResult
+from metaseed.engine.children import data_with_children
 
 if TYPE_CHECKING:
     from metaseed.adapters import AdapterSwitch
@@ -114,41 +115,7 @@ class ValidationMixin(InstanceDataMixin):
         Returns:
             The node's JSON data dict, with children embedded in nested fields.
         """
-        from metaseed.engine.children import data_with_children
-
         return data_with_children(node, self._graph)
-
-    def _nested_document(self: Self, node: Any) -> dict[str, Any]:
-        """A node's data with its whole subtree embedded, each record naming its node.
-
-        The document ``check`` reads from a file, built from the store: children
-        sit in the fields that hold them (ADR 006) at every depth, and every
-        record carries ``_node_id`` so the dataset-level passes can say which
-        node an error belongs to. Built once per root for those passes;
-        :meth:`_data_with_children` stays one level deep for the per-entity ones.
-
-        Args:
-            node: The root of the subtree.
-
-        Returns:
-            The nested JSON document.
-        """
-        data = self._get_instance_data(node.instance)
-        data["_node_id"] = node.id
-        from metaseed.engine.children import field_holding
-
-        helper = self._graph.get_helper(node.entity_type)
-        for child in node.children:
-            target_field = field_holding(child, helper)
-            if target_field is None:
-                continue
-            child_data = self._nested_document(child)
-            existing = data.get(target_field)
-            if isinstance(existing, list):
-                existing.append(child_data)
-            else:
-                data[target_field] = child_data
-        return data
 
     def _supplied_specs(self: Self, entity_type: str) -> dict[str, Any]:
         """The specs this client was composed with, for the validator to use.
@@ -257,7 +224,10 @@ class ValidationMixin(InstanceDataMixin):
                 profile_spec=self._graph.profile_spec,
             )
             records = [
-                (self._nested_document(root), to_snake_case(root.entity_type))
+                (
+                    data_with_children(root, self._graph, nested=True),
+                    to_snake_case(root.entity_type),
+                )
                 for root in roots
             ]
             dataset_level = validator.validate_records(records)
