@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any
 from metaseed.engine.flat_format import reference_value
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from metaseed.facade import ProfileFacade
     from metaseed.session.state import AppState, NestedEditContext
 
@@ -320,44 +322,30 @@ def nested_chain_surviving(
     return stack
 
 
-def collect_entities_by_type(  # noqa: C901 - complexity 20, split in #629
-    state: AppState, facade: ProfileFacade
-) -> dict[str, list[dict[str, Any]]]:
-    """Collect all entities (root and nested) organized by type.
+class _Options:
+    """The picker's options by entity type, each identifier offered once.
 
-    Traverses nodes_by_id and nested items to extract all entities.
-
-    Args:
-        state: Application state containing nodes and nested items.
-        facade: Profile facade for entity metadata.
-
-    Returns:
-        Dictionary mapping entity type to list of entity data:
-        {
-            "ObservationUnit": [
-                {"value": "OU-1", "label": "Obs Unit 1", "data": {...}},
-                ...
-            ],
-            ...
-        }
+    Every entity is present twice over: as a stored node, and as the dict
+    still embedded in its parent's data. Offered both ways, the dropdown
+    listed each row twice. Two options with one value are indistinguishable
+    to whoever is choosing — picking either writes the same identifier — so
+    the second is dropped. (The export could not do this: two rows sharing an
+    identifier can still be two records. See f9efabc.)
     """
-    entities_by_type: dict[str, list[dict[str, Any]]] = {}
-    # Every entity is present twice over: as a stored node, and as the dict
-    # still embedded in its parent's data. Offered both ways, the dropdown
-    # listed each row twice. Two options with one value are indistinguishable
-    # to whoever is choosing — picking either writes the same identifier — so
-    # the second is dropped. (The export could not do this: two rows sharing an
-    # identifier can still be two records. See f9efabc.)
-    seen: set[tuple[str, str]] = set()
 
-    def _extract_label(entity_type: str, data: dict[str, Any]) -> tuple[str, str]:
+    def __init__(self, facade: ProfileFacade) -> None:
+        self.facade = facade
+        self.by_type: dict[str, list[dict[str, Any]]] = {}
+        self.seen: set[tuple[str, str]] = set()
+
+    def identity(self, entity_type: str, data: dict[str, Any]) -> tuple[str, str]:
         """The identifier a reference names this entity by, and its label.
 
         Both from the type's helper (#756): the identifier field is what every
         reference targets, and a list of usual names missed every profile
         keyed otherwise (``occurrenceID``, ``filename``).
         """
-        helper = facade.get_helper(entity_type)
+        helper = self.facade.get_helper(entity_type)
         if helper is None or not data:
             return "", ""
         identifier = reference_value(helper, data) or ""
@@ -380,52 +368,76 @@ def collect_entities_by_type(  # noqa: C901 - complexity 20, split in #629
             )
         return identifier, label
 
-    def add_entity(entity_type: str, data: dict[str, Any]) -> None:
-        """Add an entity to the collection, once."""
-        identifier, label = _extract_label(entity_type, data)
+    def add(self, entity_type: str, data: dict[str, Any]) -> None:
+        """Offer one entity, unless its identifier is already offered."""
+        identifier, label = self.identity(entity_type, data)
         if identifier:
-            if (entity_type, identifier) in seen:
+            if (entity_type, identifier) in self.seen:
                 return
-            seen.add((entity_type, identifier))
-
-        if entity_type not in entities_by_type:
-            entities_by_type[entity_type] = []
-        entities_by_type[entity_type].append(
+            self.seen.add((entity_type, identifier))
+        self.by_type.setdefault(entity_type, []).append(
             {"value": identifier, "label": label, "data": data}
         )
 
-    # Process root nodes and their nested entities
-    for node in state.nodes_by_id.values():
-        data = to_dict(node.instance) or {}
-        add_entity(node.entity_type, data)
-
-        # Add all nested entities using shared walker
+    def add_with_nested(self, entity_type: str, data: dict[str, Any]) -> None:
+        """Offer an entity and every entity nested in its data."""
+        self.add(entity_type, data)
         for nested_type, nested_data in walk_nested_entities(
-            data, node.entity_type, facade
+            data, entity_type, self.facade
         ):
-            add_entity(nested_type, nested_data)
+            self.add(nested_type, nested_data)
 
-    # Process current_nested_items (in-progress edits)
-    if state.editing_node_id:
-        editing_node = state.nodes_by_id.get(state.editing_node_id)
-        if editing_node:
-            helper = facade.get_helper(editing_node.entity_type)
-            if helper:
-                for field_name, items in state.current_nested_items.items():
-                    if field_name in helper.nested_fields:
-                        nested_type = helper.nested_fields[field_name]
-                        for item in items:
-                            item_data = (
-                                to_dict(item) if not isinstance(item, dict) else item
-                            )
-                            if item_data:
-                                add_entity(nested_type, item_data)
-                                for sub_type, sub_data in walk_nested_entities(
-                                    item_data, nested_type, facade
-                                ):
-                                    add_entity(sub_type, sub_data)
 
-    return entities_by_type
+def _items_being_edited(
+    state: AppState, facade: ProfileFacade
+) -> Iterator[tuple[str, dict[str, Any]]]:
+    """The nested rows of the form open now, as (entity type, data)."""
+    if not state.editing_node_id:
+        return
+    editing_node = state.nodes_by_id.get(state.editing_node_id)
+    if editing_node is None:
+        return
+    helper = facade.get_helper(editing_node.entity_type)
+    if helper is None:
+        return
+    for field_name, items in state.current_nested_items.items():
+        nested_type = helper.nested_fields.get(field_name)
+        if nested_type is None:
+            continue
+        for item in items:
+            item_data = item if isinstance(item, dict) else to_dict(item)
+            if item_data:
+                yield nested_type, item_data
+
+
+def collect_entities_by_type(
+    state: AppState, facade: ProfileFacade
+) -> dict[str, list[dict[str, Any]]]:
+    """Collect all entities (root and nested) organized by type.
+
+    Traverses nodes_by_id and nested items to extract all entities.
+
+    Args:
+        state: Application state containing nodes and nested items.
+        facade: Profile facade for entity metadata.
+
+    Returns:
+        Dictionary mapping entity type to list of entity data:
+        {
+            "ObservationUnit": [
+                {"value": "OU-1", "label": "Obs Unit 1", "data": {...}},
+                ...
+            ],
+            ...
+        }
+    """
+    options = _Options(facade)
+    for node in state.nodes_by_id.values():
+        options.add_with_nested(node.entity_type, to_dict(node.instance) or {})
+    # The rows of the form being edited, not yet saved into their parent.
+    for nested_type, item_data in _items_being_edited(state, facade):
+        options.add_with_nested(nested_type, item_data)
+    return options.by_type
 
 
 __all__ = [
