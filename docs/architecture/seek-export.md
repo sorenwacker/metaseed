@@ -103,10 +103,18 @@ JSON:API using the **URL + API key** configured on the Plugins page:
    Types), threading the ids SEEK returns.
 
 ```python
-from metaseed.seek import client_from_settings, provision_profile, sync_dataset_to_seek
+from metaseed.seek import (
+    client_from_settings,
+    provision_profile,
+    sync_dataset_to_seek,
+    target_project_id,
+)
 from metaseed.services.terms import get_term_source
 
 seek = client_from_settings({"url": "http://localhost:3001", "api_key": "<token>"})
+# The project given, else the one saved in the plugin settings, else the
+# instance's first: the rule the CLI and the SEEK page share.
+pid = target_project_id(seek, requested=None, configured=None)
 # The sequence the CLI and the SEEK page run: plan with the configured term
 # sources (CV term IRIs), then create idempotently.
 provisioned = provision_profile(seek, profile, project_id=pid, term_source=get_term_source())

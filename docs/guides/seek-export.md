@@ -44,6 +44,9 @@ The SEEK page is hidden until the adapter is enabled and pointed at an instance.
 4. Pick the **Project** from the list the check returned and save it. Every
    SEEK resource metaseed creates belongs to this project. The SEEK page
    preselects it; you can still override it there for a single action.
+   `metaseed seek provision` and `metaseed seek sync` take `--project` for the
+   same override. Without one, both the page and the CLI use the saved project,
+   and without a saved project the instance's first project.
 
 ## The workflow
 
