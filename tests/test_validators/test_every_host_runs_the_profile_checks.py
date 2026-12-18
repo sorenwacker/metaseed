@@ -202,6 +202,71 @@ def test_validate_of_one_entity_applies_the_same_rules(tmp_path, term_sources) -
     assert "lab_head_name" in result.output, result.output
 
 
+def _check(path: Path):
+    from metaseed.cli.app import app
+
+    return CliRunner().invoke(
+        app, ["check", str(path), "--profile", "pride", "--version", "2.0"]
+    )
+
+
+def test_check_of_a_document_applies_the_submission_rules(
+    tmp_path, term_sources
+) -> None:
+    """``metaseed check`` on a document ran no plugin check (#830)."""
+    term_sources(_Down())
+    path = tmp_path / "dataset.yaml"
+    path.write_text(yaml.safe_dump(_without_a_lab_head()), encoding="utf-8")
+
+    result = _check(path)
+
+    assert result.exit_code != 0, result.output
+    assert "lab_head_name" in result.output, result.output
+
+
+def test_check_of_a_directory_applies_the_submission_rules(
+    tmp_path, term_sources
+) -> None:
+    term_sources(_Down())
+    (tmp_path / "dataset.yaml").write_text(
+        yaml.safe_dump(_without_a_lab_head()), encoding="utf-8"
+    )
+
+    result = _check(tmp_path)
+
+    assert result.exit_code != 0, result.output
+    assert "lab_head_name" in result.output, result.output
+
+
+def test_check_of_a_document_runs_no_check_of_a_disabled_plugin(
+    tmp_path, term_sources
+) -> None:
+    term_sources(_Down())
+    Settings().set_adapter_enabled("pride", False)
+    path = tmp_path / "dataset.yaml"
+    path.write_text(yaml.safe_dump(_without_a_lab_head()), encoding="utf-8")
+
+    result = _check(path)
+
+    assert "lab_head_name" not in result.output, result.output
+
+
+def test_every_command_that_checks_files_runs_the_plugin_checks() -> None:
+    """Gate: a command reading files through DatasetValidator also runs the plugin checks."""
+    offenders = []
+    for path in sorted((_SRC / "cli").rglob("*.py")):
+        calls = {
+            getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            if isinstance(node, ast.Call)
+        }
+        if calls & {"validate_file", "validate_directory"} and (
+            "document_check_findings" not in calls
+        ):
+            offenders.append(str(path.relative_to(_SRC.parent)))
+    assert offenders == []
+
+
 def _validate_action_lookups(path: Path) -> list[str]:
     found = []
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
