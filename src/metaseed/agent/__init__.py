@@ -1,33 +1,5 @@
-"""Metadata extraction agent.
+"""The MCP server that drives metadata extraction and editing.
 
-AI-powered agent that helps users fill in metadata by analyzing source files
-and mapping them to a selected metadata profile.
+The server lives in :mod:`metaseed.agent.mcp`; the extraction library it calls
+is :mod:`metaseed.extraction`.
 """
-
-from metaseed.agent.core import (
-    ExtractionContext,
-    ExtractionResult,
-    ValidationIssue,
-    parse_file,
-)
-from metaseed.agent.mapping import (
-    ColumnMapping,
-    FieldMapping,
-    create_mapping,
-    mapping_from_dict,
-    mapping_to_dict,
-    suggest_mapping,
-)
-
-__all__ = [
-    "ColumnMapping",
-    "ExtractionContext",
-    "ExtractionResult",
-    "FieldMapping",
-    "ValidationIssue",
-    "create_mapping",
-    "mapping_from_dict",
-    "mapping_to_dict",
-    "parse_file",
-    "suggest_mapping",
-]

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from metaseed.agent.core import TypeConverter
+from metaseed.extraction.core import TypeConverter
 
 
 class TestBooleanConversion:
@@ -41,7 +41,7 @@ class TestBooleanConversion:
 def test_a_fractional_value_is_not_an_integer() -> None:
     """``int(float('1.7'))`` stored 1 in an integer field and reported nothing;
     a failed conversion returns None, which the caller reports."""
-    from metaseed.agent.core import TypeConverter
+    from metaseed.extraction.core import TypeConverter
 
     assert TypeConverter.convert("1.7", "integer") is None
     assert TypeConverter.convert("3.0", "integer") == 3

@@ -15,9 +15,9 @@ from typing import Any, Self, cast
 import yaml
 from pydantic import BaseModel
 
-from metaseed.agent.mapping import ColumnMapping, FieldMapping, suggest_mapping
-from metaseed.agent.parsers import ParsedContent, ParserRegistry
-from metaseed.agent.parsers.registry import create_default_registry
+from metaseed.extraction.mapping import ColumnMapping, FieldMapping, suggest_mapping
+from metaseed.extraction.parsers import ParsedContent, ParserRegistry
+from metaseed.extraction.parsers.registry import create_default_registry
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import EntitySpec, FieldSpec, ProfileSpec
 from metaseed.validators.engine import (

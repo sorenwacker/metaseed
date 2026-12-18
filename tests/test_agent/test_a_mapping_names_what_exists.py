@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from metaseed.agent.core import ExtractionContext
-from metaseed.agent.mapping import ColumnMapping, FieldMapping
+from metaseed.extraction.core import ExtractionContext
+from metaseed.extraction.mapping import ColumnMapping, FieldMapping
 
 from .helpers import get_tool
 

@@ -1,9 +1,9 @@
 """`metaseed extract` — reading metadata out of spreadsheets and documents.
 
 The same path the MCP server's extraction tools take: parse a file with
-:func:`metaseed.agent.core.parse_file`, suggest a mapping with
-:func:`metaseed.agent.mapping.suggest_mapping`, then extract rows through an
-:class:`~metaseed.agent.core.ExtractionContext`.
+:func:`metaseed.extraction.core.parse_file`, suggest a mapping with
+:func:`metaseed.extraction.mapping.suggest_mapping`, then extract rows through an
+:class:`~metaseed.extraction.core.ExtractionContext`.
 
 A missing or unreadable file, a ``--table`` index the file does not have, and
 a mapping or records file that is not the expected JSON exit with code 2.
@@ -27,7 +27,7 @@ app = typer.Typer(
 
 
 def _parsed(source: Path) -> Any:
-    from metaseed.agent.core import parse_file
+    from metaseed.extraction.core import parse_file
 
     if not source.exists():
         echo_error(f"No such file: {source}")
@@ -95,7 +95,7 @@ def analyze(
     version: VersionOption = None,
 ) -> None:
     """Suggest which column feeds which field, with a confidence for each."""
-    from metaseed.agent.mapping import suggest_mapping
+    from metaseed.extraction.mapping import suggest_mapping
 
     spec = entity_spec(load_profile_spec(profile, version), entity)
     entity = spec.name
@@ -148,8 +148,8 @@ def run(
     A mapping that names a column the table does not have, or a field the
     entity does not have, is refused before any row is read.
     """
-    from metaseed.agent.core import ExtractionContext
-    from metaseed.agent.mapping import create_mapping, suggest_mapping
+    from metaseed.extraction.core import ExtractionContext
+    from metaseed.extraction.mapping import create_mapping, suggest_mapping
 
     spec_profile = load_profile_spec(profile, version)
     spec = entity_spec(spec_profile, entity)
@@ -193,7 +193,7 @@ def run(
 
 def _mapping_from_file(path: Path) -> list[Any]:
     """The field mappings in a file written by `extract analyze`."""
-    from metaseed.agent.mapping import FieldMapping
+    from metaseed.extraction.mapping import FieldMapping
 
     raw = _read_json(path)
     pairs = raw.get("mappings", raw) if isinstance(raw, dict) else raw
@@ -224,7 +224,7 @@ def validate(
     version: VersionOption = None,
 ) -> None:
     """Check extracted records against the profile before they become entities."""
-    from metaseed.agent.core import ExtractionContext
+    from metaseed.extraction.core import ExtractionContext
 
     spec_profile = load_profile_spec(profile, version)
     entity = entity_spec(spec_profile, entity).name

@@ -7,7 +7,7 @@ from typing import Any, Self
 
 from openpyxl import load_workbook
 
-from metaseed.agent.parsers.registry import ParsedContent, ParsedTable
+from metaseed.extraction.parsers.registry import ParsedContent, ParsedTable
 
 
 class ExcelParser:

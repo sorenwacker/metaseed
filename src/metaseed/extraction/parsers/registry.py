@@ -99,9 +99,9 @@ class ParserRegistry:
 
 def create_default_registry() -> ParserRegistry:
     """Create registry with built-in parsers."""
-    from metaseed.agent.parsers.csv import CSVParser
-    from metaseed.agent.parsers.excel import ExcelParser
-    from metaseed.agent.parsers.json import JSONParser
+    from metaseed.extraction.parsers.csv import CSVParser
+    from metaseed.extraction.parsers.excel import ExcelParser
+    from metaseed.extraction.parsers.json import JSONParser
 
     registry = ParserRegistry()
     registry.register(CSVParser())
