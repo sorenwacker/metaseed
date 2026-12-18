@@ -227,6 +227,8 @@ End-to-end, driving both apps by hand:
 
 ## Importing from SEEK (SEEK → metaseed)
 
+**A library call only.** No web page, CLI command or MCP tool offers this import, by decision (#837). It brings an Investigation back on a profile derived from the instance's Sample Types (`seek-imported`), not on the profile it was pushed with: a control for it would leave a new profile behind for every import, and a dataset that cannot be validated against the standard it was built for. The import a user would reach for, back into the template-bound profile the data was pushed with, is a separate piece of work. `packages/metaseed-seek/tests/test_seek/test_the_seek_import_is_library_only.py` fails when a module other than the importer reaches `import_from_seek` while this page still says it is library-only, and when this paragraph is removed.
+
 The read direction mirrors the export: `import_from_seek(seek_client,
 investigation_id)` walks a SEEK Investigation over the JSON:API
 (Investigation → Study → ObservationUnit → Sample), reads each Sample's
