@@ -211,3 +211,60 @@ def test_a_row_inside_a_row_is_saved_and_its_parent_form_resumes(investigation) 
     saved = _saved_text(data_dir)
     assert STUDY_TITLE in saved
     assert UNIT_ID in saved
+
+
+LEAVE_QUESTION = "This form has changes that are not saved. Leave it and lose them?"
+
+
+def _add_row(driver, field: str) -> str:
+    """Add a row to ``field``'s inline table; the testid of its Edit button."""
+    edits = f'[data-testid^="inline-edit-{field}-"]'
+    _visible(driver, f'[data-testid="inline-add-row-{field}"]')
+    before = len(driver.find_elements(By.CSS_SELECTOR, edits))
+    _click_testid(driver, f"inline-add-row-{field}")
+    return WebDriverWait(driver, 15, ignored_exceptions=_SWAPPED).until(
+        lambda d: (
+            (found := d.find_elements(By.CSS_SELECTOR, edits))[before:]
+            and found[-1].get_attribute("data-testid")
+        )
+    )
+
+
+def test_leaving_a_form_with_typed_values_asks_first(investigation) -> None:
+    """#845: opening a row of a form replaced it and lost what was typed."""
+    driver, _ = investigation
+    _open_new_row(driver, "studies")
+    _type(driver, {"title": STUDY_TITLE})
+
+    # + Add replaces only its table, so it does not ask.
+    unit = _add_row(driver, "observation_units")
+    _click_testid(driver, unit)
+    alert = WebDriverWait(driver, 10).until(ec.alert_is_present())
+    assert alert.text == LEAVE_QUESTION
+
+    alert.dismiss()
+    _heading_is(driver, "Edit Study")
+    assert _visible(driver, '[name="title"]').get_attribute("value") == STUDY_TITLE
+
+    _click_testid(driver, unit)
+    WebDriverWait(driver, 10).until(ec.alert_is_present()).accept()
+    _heading_is(driver, "Edit ObservationUnit")
+
+
+def test_a_saved_form_is_left_without_asking(investigation) -> None:
+    driver, _ = investigation
+    _open_new_row(driver, "studies")
+    _type(
+        driver,
+        {
+            "unique_id": STUDY_ID,
+            "investigation_id": INVESTIGATION_ID,
+            "title": STUDY_TITLE,
+        },
+    )
+    _click_testid(driver, "btn-save")
+    assert _visible(driver, ".notification").text == "Saved"
+
+    _click_testid(driver, _add_row(driver, "observation_units"))
+
+    _heading_is(driver, "Edit ObservationUnit")
