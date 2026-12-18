@@ -10,6 +10,7 @@ not on any web framework, so downstream apps can build forms in any renderer
 
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -228,16 +229,14 @@ def collect_form_values(form_data: dict[str, Any], helper: Any) -> dict[str, Any
         info = helper.field_info(field_name)
         field_type = info["type"]
 
+        # A number that does not parse is kept as typed: the model reports it on
+        # its field. Left out, an edit erased the stored value (#833).
         if field_type == "integer":
-            try:
+            with contextlib.suppress(ValueError):
                 value = int(value)
-            except ValueError:
-                continue
         elif field_type == "float":
-            try:
+            with contextlib.suppress(ValueError):
                 value = float(value)
-            except ValueError:
-                continue
         elif field_type == "boolean":
             value = value.lower() in ("true", "1", "yes", "on")
         elif field_type == "list" and info.get("items") in PRIMITIVE_TYPES:
