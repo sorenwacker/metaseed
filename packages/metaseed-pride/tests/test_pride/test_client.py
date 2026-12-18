@@ -114,12 +114,16 @@ def test_project_live_smoke():
 
 @pytest.mark.network
 @pytest.mark.parametrize("accession", ["PXD013161", "PXD010990", "PXD006035"])
-def test_a_public_project_imports_into_a_valid_dataset(accession):
-    """What PRIDE serves for a public project must pass the pride profile."""
+def test_a_public_partial_project_imports_with_only_the_reason_missing(accession):
+    """What PRIDE serves for a public PARTIAL project passes the pride profile.
+
+    All but ``reason_for_partial``: a PRIDE submission requires it, and PRIDE's
+    archive API does not publish it, so the dataset says so (#825).
+    """
     from metaseed.pride import import_accession
 
     issues = [
-        (i.field, str(i.message)[:120])
-        for i in import_accession(accession).validate().issues
+        (i.field, str(i.message)) for i in import_accession(accession).validate().issues
     ]
-    assert not issues, issues
+    assert [field for field, _ in issues] == ["reason_for_partial"], issues
+    assert "PRIDE does not publish" in issues[0][1]

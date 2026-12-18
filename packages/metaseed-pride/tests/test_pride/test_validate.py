@@ -143,7 +143,10 @@ def test_partial_requires_reason_for_partial():
         {"filename": "b.mgf", "file_type": "SEARCH"},
     ]
     errors = validate_submission(_submission_client(data))
-    assert any(e.field == "reason_for_partial" for e in errors)
+    reasons = [str(e.message) for e in errors if e.field == "reason_for_partial"]
+    # Says why an imported PARTIAL project lacks it: PRIDE does not publish it.
+    assert len(reasons) == 1
+    assert "PRIDE does not publish" in reasons[0]
     data["reason_for_partial"] = "raw + search only"
     assert validate_submission(_submission_client(data)) == []
 
