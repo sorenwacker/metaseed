@@ -313,6 +313,8 @@ references. A field marked `is_label: true` / `is_identifier: true` overrides th
 positional default (see Field Markers) — use the markers when the first field is a
 parent reference or a nested model rather than a scalar identifier.
 
+The identifier rule has one implementation, `metaseed.specs.schema.identifying_field`. Node keys, `profile info`, the MCP profile tools and dataset validation all read it, so a reference that names only an entity (`reference: Source`) resolves against the same field the dataset is keyed by. Validation once registered only a declared identifier, and `profile info` showed none for an entity whose identifier is inferred (#834).
+
 Place the field that best identifies the entity first in the field list (or mark
 it explicitly). This could be `name`, `identifier`, `alias`, `title`, or any other
 field appropriate for the metadata model:
