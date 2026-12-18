@@ -48,19 +48,8 @@ def _require_draft(state: AppState) -> SpecBuilder:
     return SpecBuilder.from_spec(state.spec_draft)
 
 
-def _status(builder: SpecBuilder) -> dict[str, Any]:
-    spec = builder.spec
-    return {
-        "name": spec.name,
-        "version": spec.version,
-        "display_name": spec.display_name,
-        "root_entity": spec.root_entity,
-        "entities": {
-            entity_name: [f.name for f in entity.fields]
-            for entity_name, entity in spec.entities.items()
-        },
-        "validation_rules": [r.name for r in spec.validation_rules],
-    }
+_status = SpecBuilder.summary
+"""Old private name metaseed-hub imports; goes when the hub calls ``summary()`` (hub #404)."""
 
 
 _BUMP_RANK = {"downgrade": -1, "none": 0, "patch": 1, "minor": 2, "major": 3}
@@ -277,7 +266,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             ontology=ontology,
         )
         _set_draft(current_state(), builder)
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_clone(profile: str, version: str) -> str:
@@ -287,7 +276,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
         _set_draft(current_state(), builder)
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_import_yaml(yaml_text: str) -> str:
@@ -297,7 +286,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
         _set_draft(current_state(), builder)
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_status() -> str:
@@ -306,7 +295,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder = _require_draft(current_state())
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_preview_yaml() -> str:
@@ -414,7 +403,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             )
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_set_root_entity(entity: str) -> str:
@@ -424,7 +413,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder.set_root_entity(entity)
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     # ------------------------------------------------------------------
     # Entities
@@ -441,7 +430,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             )
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_update_entity(
@@ -457,7 +446,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             )
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_rename_entity(old_name: str, new_name: str) -> str:
@@ -467,7 +456,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder.rename_entity(old_name, new_name)
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_delete_entity(name: str) -> str:
@@ -477,7 +466,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder.delete_entity(name)
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     # ------------------------------------------------------------------
     # Fields
@@ -594,7 +583,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             )
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_update_field(
@@ -720,7 +709,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
                 )
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(_set_draft(state, builder)), indent=2)
+        return json.dumps(_set_draft(state, builder).summary(), indent=2)
 
     @mcp.tool()
     def spec_delete_field(entity: str, field_name: str) -> str:
@@ -730,7 +719,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder.delete_field(entity, field_name)
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_move_field(entity: str, field_name: str, direction: str) -> str:
@@ -740,7 +729,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder.move_field(entity, field_name, direction)
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     # ------------------------------------------------------------------
     # Validation rules
@@ -788,7 +777,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder.add_rule(name, **_clean(_rule_attributes(locals())))
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_update_rule(
@@ -824,7 +813,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder.update_rule(rule_name, **_clean(_rule_attributes(locals())))
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)
 
     @mcp.tool()
     def spec_delete_rule(rule_name: str) -> str:
@@ -834,4 +823,4 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
             builder.delete_rule(rule_name)
         except ValueError as exc:
             return json.dumps({"error": str(exc)})
-        return json.dumps(_status(builder), indent=2)
+        return json.dumps(builder.summary(), indent=2)

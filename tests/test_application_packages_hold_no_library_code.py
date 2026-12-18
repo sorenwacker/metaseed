@@ -35,8 +35,8 @@ KEPT = {
         "goes when the hub imports the core's (hub #402)"
     ),
     "metaseed.agent.mcp.tools.spec_builder": (
-        "the hub imports its private _status to summarise a draft; the "
-        "summary belongs in the spec builder library (#793)"
+        "keeps _status, an alias of SpecBuilder.summary(), for the hub's old "
+        "import; goes when the hub calls summary() (hub #404)"
     ),
     "metaseed.ui.datasets": (
         "session layer: the open dataset of a session, shared by the web "
