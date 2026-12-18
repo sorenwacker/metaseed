@@ -9,7 +9,6 @@ sorted, so the two could show different examples of one profile version.
 
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -113,12 +112,8 @@ def read_example(profile: str, version: str) -> Example:
     except SpecLoadError as e:
         raise ExampleError(f"Error loading profile: {e}") from e
     root_entity = spec.root_entity or "Investigation"
-    # Kept pristine: building the model coerces the nested dicts into model
-    # instances in place, and a loader only descends into dicts, so loading
-    # the validated copy would stop at depth 1 and drop every grandchild.
-    document = copy.deepcopy(data)
     try:
         get_model(root_entity, version, profile=profile)(**data)
     except (ValidationError, KeyError, TypeError) as e:
         raise ExampleError(f"Error creating entity from example: {e}") from e
-    return Example(profile, version, document, root_entity)
+    return Example(profile, version, data, root_entity)

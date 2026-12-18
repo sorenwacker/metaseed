@@ -330,6 +330,9 @@ class EntityBaseModel(BaseModel):
         """
         if not isinstance(data, dict):
             return data
+        # A copy: the models built below replaced the caller's own nested
+        # dicts, so a caller reusing its input found models in it (#833).
+        data = dict(data)
 
         entity_fields = getattr(cls, "__entity_fields__", {})
         bound_key = getattr(cls, "__model_key__", None)
