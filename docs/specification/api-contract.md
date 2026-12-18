@@ -135,7 +135,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.specs.spec_yaml` | `load_spec_yaml` |
 | `metaseed.specs.taxon` | `export_values`, `is_taxon_field`, `taxon_number`, `taxon_term` |
 | `metaseed.specs.versioning` | `HASH_ALGORITHM`, `PROFILE_VERSION_PATTERN`, `SHORT_HASH_DIGITS`, `bump_satisfies`, `check_profile_version`, `other_spelling`, `parse_profile_version`, `version_sort_key` |
-| `metaseed.ui.assets` | `STATIC_DIR`, `TEMPLATES_DIR` |
+| `metaseed.ui_assets` | `STATIC_DIR`, `TEMPLATES_DIR` |
 | `metaseed.validators.base` | `ValidationError` |
 | `metaseed.validators.cv` | `validate_cv_terms` |
 | `metaseed.workbook.export` | `build_workbook_from_facade` |
@@ -143,7 +143,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 
 `metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification.
 
-`metaseed.ui.assets.STATIC_DIR` and `TEMPLATES_DIR` are the directories of the templates and static files packaged with the web interface, the ones it mounts itself, for a host that serves metaseed's pages and scripts beside its own; the module imports no web framework (#849).
+`metaseed.ui_assets.STATIC_DIR` and `TEMPLATES_DIR` are the directories of the templates and static files packaged with the web interface, the ones it mounts itself, for a host that serves metaseed's pages and scripts beside its own. The module is in the core: it imports neither a web framework nor `metaseed.ui`, so reading the paths does not load the web interface (#849).
 
 `metaseed.session.state.AppState` and `TreeNode` are the editing session a host renders from: its public fields (`profile`, `version`, `facade`, `dataset_name`, the form-editing state) are declared with the class ([ADR 009](../architecture/decisions/009-the-editing-session-is-a-core-layer.md)); underscore fields such as the tree cache are not.
 
@@ -151,7 +151,7 @@ Some imports exist today without being meant to stay. They are listed in `metase
 
 | Module | Names | Why it is imported, and the issue that ends it |
 |--------|-------|------------------------------------------------|
-| `metaseed.ui` | (the package) | the hub's boundary module derives the packaged template and static directories from the package's file; it reads `metaseed.ui.assets` instead once it takes this release (hub #413) |
+| `metaseed.ui` | (the package) | the hub's boundary module derives the packaged template and static directories from the package's file; it reads `metaseed.ui_assets` instead once it takes this release (hub #413) |
 
 `tests/test_integration_surface.py` fails when a plugin under `packages/`, or the hub as recorded in `tests/hub_contract.py`, imports a metaseed module or name that is neither in `__all__` nor in one of these two lists, when a listed name does not resolve, when a pending import is no longer made (its re-export then goes), and when these tables differ from the lists. metaseed-hub's coupling gate reads the same lists from the installed package.
 
