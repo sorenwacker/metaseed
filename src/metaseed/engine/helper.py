@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Any, Self, cast
+from contextlib import suppress
+from typing import Annotated, Any, Self, cast
 
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
+from pydantic import ValidationError as PydanticValidationError
 
 from metaseed.specs.schema import (
     PRIMITIVE_TYPES,
@@ -21,6 +23,17 @@ from metaseed.specs.schema import (
 )
 
 _DESCRIPTION_WIDTH = 70
+
+#: The field types a permissive write converts when the value is accepted (#851).
+_CONVERTED_TYPES = frozenset(
+    {
+        FieldType.DATE,
+        FieldType.DATETIME,
+        FieldType.INTEGER,
+        FieldType.FLOAT,
+        FieldType.BOOLEAN,
+    }
+)
 """Characters of a field description the help shows before cutting it."""
 
 __all__ = ["EntityHelper", "validate_ontology_term"]
@@ -91,6 +104,7 @@ class EntityHelper:
         self._version = version
         self._store_callback = store_callback
         self._identifier_of = identifier_of
+        self._scalar_adapters: dict[str, TypeAdapter[Any]] | None = None
         # Set dynamic docstring for Jupyter ? support
         self.__doc__ = self._build_docstring()
 
@@ -463,6 +477,44 @@ class EntityHelper:
 
         return warnings
 
+    def _converted(self: Self, values: dict[str, Any]) -> dict[str, Any]:
+        """``values`` with each one its scalar field accepts converted to its type (#851).
+
+        A permissive write keeps every value, but a value its field accepts is
+        stored as the validated path stores it: a date as a ``date``, ``"3"``
+        in an integer field as ``3``. A value the field does not accept is kept
+        as typed, for validation to report.
+        """
+        adapters = self._scalar_field_adapters()
+        converted = dict(values)
+        for name, value in values.items():
+            adapter = adapters.get(name)
+            if adapter is None or value is None:
+                continue
+            # A value the field does not accept is kept as typed.
+            with suppress(PydanticValidationError):
+                converted[name] = adapter.validate_python(value)
+        return converted
+
+    def _scalar_field_adapters(self: Self) -> dict[str, TypeAdapter[Any]]:
+        """A validator per date, number and boolean field: the model's own field type."""
+        if self._scalar_adapters is None:
+            typed = {
+                field.name
+                for field in self._spec.fields
+                if field.type in _CONVERTED_TYPES
+            }
+            self._scalar_adapters = {
+                name: TypeAdapter(
+                    Annotated[info.annotation, *info.metadata]
+                    if info.metadata
+                    else info.annotation
+                )
+                for name, info in self._model.model_fields.items()
+                if name in typed
+            }
+        return self._scalar_adapters
+
     def create(self: Self, skip_validation: bool = False, **kwargs: Any) -> BaseModel:
         """Create an instance of this entity.
 
@@ -503,7 +555,7 @@ class EntityHelper:
             # terms against OLS over the network, so running it here made every
             # draft creation do live I/O (and made loading an example with many
             # ontology_term fields issue one request per entity).
-            return self._model.model_construct(**kwargs)
+            return self._model.model_construct(**self._converted(kwargs))
 
         # Deliberately no ontology check here. ``validate_ontology_terms``
         # resolves each term against OLS over the network, so running it as a
