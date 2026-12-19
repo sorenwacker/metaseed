@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.84.0 (261219)
 
 ### Added
 
 - **`metaseed.ui_assets` names the web interface's packaged template and static directories** (#849). `STATIC_DIR` and `TEMPLATES_DIR` are declared integration surface: the web interface mounts them, and a host that serves metaseed's pages and scripts beside its own reads them without importing the web package (`tests/test_modularity.py` holds that). `ui/app.py` and `metaseed.ui.get_templates_dir()` each built these paths themselves; the app now reads the module, and `get_templates_dir`, which nothing called, is removed. The hub's import of `metaseed.ui` stays pending until it reads the module (hub #413).
+
+### Removed
+
+- **`metaseed.ui.get_templates_dir()`** (#849). Nothing called it; `metaseed.ui_assets.TEMPLATES_DIR` names the same directory.
 
 ### Fixed
 
