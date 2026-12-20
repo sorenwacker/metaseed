@@ -85,6 +85,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.services": ("get_ontology_service",),
     "metaseed.services.ontology": ("OntologyServiceError",),
     "metaseed.services.term_check": (
+        "SourceCapabilities",
         "TermSource",
         "TermSourceUnavailableError",
         "check_entity_terms",
@@ -92,6 +93,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
     ),
     "metaseed.services.terms": ("get_term_source",),
     "metaseed.session.state": ("AppState", "TreeNode"),
+    "metaseed.session.spec_builder": ("SpecBuilderState",),
     "metaseed.settings": ("Settings",),
     "metaseed.specs": (
         "compare_specs",

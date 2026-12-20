@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A host can implement the declared ports** (hub #395). `DraftStore.open` returns a `SpecBuilderState` and `TermSource.capabilities` a `SourceCapabilities`, but neither class was declared, so a host implementing either port, as metaseed-hub does for `DraftStore`, could not import what it has to return. Both are declared now, and `tests/test_integration_surface.py` fails when a declared `Protocol` returns an undeclared metaseed type.
+
 ## v0.85.0 (261220)
 
 ### Added
