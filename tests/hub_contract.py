@@ -96,7 +96,7 @@ HUB_IMPORTS: dict[str, list[str]] = {
         "parse_profile_version",
         "version_sort_key",
     ],
-    "metaseed.ui": [],
+    "metaseed.ui_assets": ["STATIC_DIR", "TEMPLATES_DIR"],
     "metaseed.workbook.export": ["build_workbook_from_facade"],
     "metaseed.workbook.reader": ["workbook_to_payload"],
 }
