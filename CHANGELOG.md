@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **No pending integration imports are left** (hub #413). The hub reads the packaged directories from `metaseed.ui_assets` and imports nothing from `metaseed.ui`, so that entry leaves `metaseed.integration_surface.PENDING`, which is now empty. `tests/hub_contract.py` is regenerated from the hub, and `tests/test_integration_surface.py` fails if the hub imports `metaseed.ui` again.
+
 ## v0.84.0 (261219)
 
 ### Added

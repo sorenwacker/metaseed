@@ -155,11 +155,4 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.workbook.reader": ("workbook_to_payload",),
 }
 
-PENDING: dict[str, tuple[tuple[str, ...], str]] = {
-    "metaseed.ui": (
-        (),
-        "the hub's boundary module derives the packaged template and static "
-        "directories from the package's file; it reads metaseed.ui_assets "
-        "instead once it takes this release (hub #413)",
-    ),
-}
+PENDING: dict[str, tuple[tuple[str, ...], str]] = {}
