@@ -31,7 +31,7 @@ Entities are the main data structures in your specification (e.g., Project, Inve
 - **Description**: Human-readable explanation
 - **Fields**: The data fields this entity contains
 
-For a specification whose datasets are pushed to FAIRDOM-SEEK, the entity editor's **SEEK** settings say what the entity becomes there: its **SEEK role** (the ISA object, such as Investigation, Study or Assay), the **ISA template** whose columns its fields are (for the sample-level roles), and the **Extended metadata type** its fields are pushed into (for the Investigation, Study and Assay roles). Each names a template or type installed on the SEEK instance by its title. See [SEEK-ready profiles](seek-ready-profiles.md).
+For a specification whose datasets are pushed to FAIRDOM-SEEK, the entity editor's **SEEK** settings say what the entity becomes there: its **SEEK role** (the ISA object, such as Investigation, Study or Assay), the **ISA template** whose columns its fields are (for the sample-level roles), and the **Extended metadata type** its fields are pushed into (for the Investigation, Study and Assay roles). Each names a template or type installed on the SEEK instance by its title. A role that is not one of the editor's choices, which only a script can send, is refused with the roles there are, and the entity is left as it was. See [SEEK-ready profiles](seek-ready-profiles.md).
 
 An edit the specification cannot hold is refused, and the editor names the reason: a name another entity or field has, a second field marked as the identifier, an unknown ISA tag, a validation rule named like another, a root entity that does not exist, or a version not in `MAJOR.MINOR` or `MAJOR.MINOR.PATCH` form. Nothing changes then.
 
