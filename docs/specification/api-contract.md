@@ -118,9 +118,10 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.seek.templates` | `installed_templates`, `to_isa_template_json` |
 | `metaseed.services` | `get_ontology_service` |
 | `metaseed.services.ontology` | `OntologyServiceError` |
-| `metaseed.services.term_check` | `TermSource`, `TermSourceUnavailableError`, `check_entity_terms`, `ontology_of` |
+| `metaseed.services.term_check` | `SourceCapabilities`, `TermSource`, `TermSourceUnavailableError`, `check_entity_terms`, `ontology_of` |
 | `metaseed.services.terms` | `get_term_source` |
 | `metaseed.session.state` | `AppState`, `TreeNode` |
+| `metaseed.session.spec_builder` | `SpecBuilderState` |
 | `metaseed.settings` | `Settings` |
 | `metaseed.specs` | `compare_specs`, `content_hash`, `declared_bump`, `required_bump`, `short_hash` |
 | `metaseed.specs.builder` | `CONSTRAINT_NAMES`, `FIELD_MARKER_NAMES`, `RULE_ATTRIBUTE_NAMES`, `SpecBuilder`, `normalize_markers`, `validate_constraint_names`, `validate_entity_name`, `validate_field_name`, `validate_marker_values` |
@@ -149,6 +150,8 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 `metaseed.validators.term_finding.term_finding` is the one rule from a term verdict (`check_entity_terms`) to a finding: an error for a value that is not a term it may be, a finding of kind `Kind.NOT_CHECKED` when no source could say, nothing for a valid term. It is declared for a host that checks a record's terms itself, as metaseed-hub's form validation does, so the host reports what metaseed's validators report (hub #393).
 
 `metaseed.web.spec_editor` is the Spec Builder editor as a reusable element: `create_spec_editor_router(templates, store, *, prefix)` returns the editing routes, and `DraftStore` is the port through which the host supplies the draft a request edits and stores each edit ([ADR 010](../architecture/decisions/010-reusable-web-elements.md)). `metaseed.specs.field_form.FieldForm` maps the field editor's form to `FieldSpec` attributes. metaseed-hub mounts the editor with a store on its draft table (hub #395).
+
+A host that implements a declared port builds what the port's methods return, so every metaseed type a declared `Protocol` returns is declared with it: `SpecBuilderState` for `DraftStore.open`, `SourceCapabilities` for `TermSource.capabilities`. `tests/test_integration_surface.py` fails on a port that returns an undeclared type.
 
 `metaseed.ui_assets.STATIC_DIR` and `TEMPLATES_DIR` are the directories of the templates and static files packaged with the web interface, the ones it mounts itself, for a host that serves metaseed's pages and scripts beside its own. The module is in the core: it imports neither a web framework nor `metaseed.ui`, so reading the paths does not load the web interface (#849).
 
