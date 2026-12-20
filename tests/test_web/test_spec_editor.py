@@ -299,6 +299,23 @@ def test_the_entity_editor_sets_the_seek_template_and_extended_metadata() -> Non
     )
 
 
+def test_an_unknown_seek_role_is_refused_and_changes_nothing() -> None:
+    store = _Drafts()
+
+    page = _editor(store).put(
+        "/spec-builder/d1/entity/Study",
+        data={"description": "changed", "seek_role": "Experiment"},
+    )
+
+    assert "role must be one of" in page.text and "Experiment" in page.text
+    assert "errors.pydantic.dev" not in page.text
+    spec = store.states["d1"].spec
+    assert spec is not None
+    assert spec.entities["Study"].seek is None
+    assert spec.entities["Study"].description == ""
+    assert store.commits == []
+
+
 def test_the_entity_editor_shows_the_seek_template_and_extended_metadata() -> None:
     page = _editor(_Drafts()).get("/spec-builder/d1/entity/Study").text
 
