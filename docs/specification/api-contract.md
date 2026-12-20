@@ -147,11 +147,10 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 
 `metaseed.session.state.AppState` and `TreeNode` are the editing session a host renders from: its public fields (`profile`, `version`, `facade`, `dataset_name`, the form-editing state) are declared with the class ([ADR 009](../architecture/decisions/009-the-editing-session-is-a-core-layer.md)); underscore fields such as the tree cache are not.
 
-Some imports exist today without being meant to stay. They are listed in `metaseed.integration_surface.PENDING` with the issue that removes the need, and nothing is added to that list:
+An import that exists without being meant to stay is listed in `metaseed.integration_surface.PENDING` with the issue that removes the need, and nothing is added to that list. It is empty: the last entry, the hub's import of `metaseed.ui` for the packaged directories, ended when the hub moved to `metaseed.ui_assets` (hub #413).
 
 | Module | Names | Why it is imported, and the issue that ends it |
 |--------|-------|------------------------------------------------|
-| `metaseed.ui` | (the package) | the hub's boundary module derives the packaged template and static directories from the package's file; it reads `metaseed.ui_assets` instead once it takes this release (hub #413) |
 
 `tests/test_integration_surface.py` fails when a plugin under `packages/`, or the hub as recorded in `tests/hub_contract.py`, imports a metaseed module or name that is neither in `__all__` nor in one of these two lists, when a listed name does not resolve, when a pending import is no longer made (its re-export then goes), and when these tables differ from the lists. metaseed-hub's coupling gate reads the same lists from the installed package.
 
