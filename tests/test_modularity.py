@@ -337,3 +337,51 @@ def test_the_agent_package_holds_only_the_mcp_server() -> None:
         if p.name not in {"__init__.py", "mcp", "__pycache__"}
     )
     assert beside_the_server == []
+
+
+def _imports_of(prefix: str, path: Path) -> list[str]:
+    """Where ``path`` imports ``prefix`` or a module under it, anywhere in the file."""
+    found: list[str] = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        names: list[str] = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            names = [node.module or ""]
+        found.extend(
+            f"{path.relative_to(SRC_ROOT).as_posix()}:{node.lineno}: {name}"
+            for name in names
+            if name == prefix or name.startswith(prefix + ".")
+        )
+    return found
+
+
+#: The packages that compose ``metaseed.web``'s elements (ADR 010).
+_WEB_COMPOSERS = ("ui", "web")
+
+
+def test_only_an_application_imports_the_reusable_web_elements() -> None:
+    """The core does not import ``metaseed.web``; ADR 004 holds for it as for the UI."""
+    offenders = [
+        hit
+        for path in sorted(SRC_ROOT.rglob("*.py"))
+        if path.relative_to(SRC_ROOT).parts[0] not in _WEB_COMPOSERS
+        for hit in _imports_of("metaseed.web", path)
+    ]
+
+    assert offenders == [], "\n".join(offenders)
+
+
+@pytest.mark.parametrize(
+    "application", ["metaseed.ui", "metaseed.cli", "metaseed.agent"]
+)
+def test_the_reusable_web_elements_import_no_application(application: str) -> None:
+    """An application composes ``metaseed.web``, never the other way round (ADR 010)."""
+    offenders = [
+        hit
+        for path in sorted((SRC_ROOT / "web").rglob("*.py"))
+        for hit in _imports_of(application, path)
+    ]
+
+    assert (SRC_ROOT / "web").is_dir()
+    assert offenders == [], "\n".join(offenders)
