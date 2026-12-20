@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from metaseed.specs.builder import validate_profile_name
 from metaseed.specs.versioning import check_profile_version
 
 from .editor import Editor
@@ -41,7 +42,8 @@ def register_profile_routes(router: APIRouter, editor: Editor) -> None:
         # so an agent's draft stays editable; a form refuses it here, since a
         # stored "v1.0" made the draft fail to load.
         version = text("version")
-        if (problem := check_profile_version(version)) is not None:
+        problem = validate_profile_name(text("name")) or check_profile_version(version)
+        if problem is not None:
             return editor.render(
                 request, _FORM, {"spec": builder.spec, "error": problem}
             )

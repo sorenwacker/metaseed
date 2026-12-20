@@ -14,7 +14,7 @@
             <label class="form-label">Name <span class="required">*</span></label>
             <input type="text" name="name" class="form-input" value="{{ spec.name or '' }}"
                    placeholder="my-profile" required
-                   pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                   pattern="{{ profile_name_pattern }}"
                    title="Lowercase letters, numbers, and hyphens only (e.g., my-profile)"
                    oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')">
         </div>

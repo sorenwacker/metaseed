@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
 
-from metaseed.specs.builder import SpecBuilder
+from metaseed.specs.builder import PROFILE_NAME_PATTERN, SpecBuilder
 from metaseed.specs.schema import ISA_TAGS, SEEK_ROLES, FieldType
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 
@@ -110,6 +110,7 @@ class Editor:
                 "isa_tags": ISA_TAGS,
                 "field_types": [t.value for t in FieldType],
                 # An HTML pattern is anchored implicitly, so the anchors go.
+                "profile_name_pattern": PROFILE_NAME_PATTERN.pattern.strip("^$"),
                 "profile_version_pattern": PROFILE_VERSION_PATTERN.pattern.strip("^$"),
                 **context,
             },
