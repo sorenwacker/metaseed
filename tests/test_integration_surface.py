@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import ast
 import importlib
+import importlib.util
+import inspect
 import re
 from pathlib import Path
 
@@ -115,6 +117,73 @@ def test_every_pending_import_names_the_issue_that_ends_it() -> None:
         m for m, (_n, why) in surface.PENDING.items() if not re.search(r"#\d+", why)
     ]
     assert without == []
+
+
+def _declared_objects() -> set[int]:
+    """The ids of every declared object and of ``metaseed.__all__``."""
+    objects = {id(getattr(metaseed, n)) for n in metaseed.__all__}
+    for module, names in _surface().DECLARED.items():
+        loaded = importlib.import_module(module)
+        objects.update(id(getattr(loaded, n)) for n in names)
+    return objects
+
+
+def _ports() -> list[tuple[str, type]]:
+    """``(dotted name, class)`` per declared ``Protocol``."""
+    found = []
+    for module, names in _surface().DECLARED.items():
+        loaded = importlib.import_module(module)
+        for name in names:
+            value = getattr(loaded, name)
+            if isinstance(value, type) and getattr(value, "_is_protocol", False):
+                found.append((f"{module}.{name}", value))
+    return found
+
+
+def _resolve(module: str, name: str) -> object | None:
+    """What ``name`` means in ``module``, an import under ``TYPE_CHECKING`` included."""
+    loaded = importlib.import_module(module)
+    if hasattr(loaded, name):
+        return getattr(loaded, name)
+    for node in ast.walk(ast.parse(inspect.getsource(loaded))):
+        if not isinstance(node, ast.ImportFrom):
+            continue
+        for alias in node.names:
+            if (alias.asname or alias.name) == name:
+                source = importlib.util.resolve_name(
+                    "." * node.level + (node.module or ""), loaded.__package__
+                )
+                return getattr(importlib.import_module(source), alias.name, None)
+    return None
+
+
+def _returned_metaseed_types(port: type) -> list[tuple[str, type]]:
+    """``(method, type)`` per metaseed class a method of ``port`` returns."""
+    found = []
+    for method, value in vars(port).items():
+        if method.startswith("_") or not callable(value):
+            continue
+        returned = inspect.signature(value).return_annotation
+        if not isinstance(returned, str):
+            continue
+        for node in ast.walk(ast.parse(returned, mode="eval")):
+            if isinstance(node, ast.Name):
+                named = _resolve(port.__module__, node.id)
+                if isinstance(named, type) and named.__module__.startswith("metaseed"):
+                    found.append((method, named))
+    return found
+
+
+def test_a_declared_port_returns_only_declared_types() -> None:
+    """A host that implements a port builds what its methods return (hub #395)."""
+    declared = _declared_objects()
+    undeclared = [
+        f"{port}.{method}: {returned.__module__}.{returned.__name__}"
+        for port, cls in _ports()
+        for method, returned in _returned_metaseed_types(cls)
+        if id(returned) not in declared
+    ]
+    assert undeclared == []
 
 
 def _rows(heading: str) -> dict[str, tuple[str, ...]]:
