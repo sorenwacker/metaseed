@@ -136,12 +136,15 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.specs.taxon` | `export_values`, `is_taxon_field`, `taxon_number`, `taxon_term` |
 | `metaseed.specs.versioning` | `HASH_ALGORITHM`, `PROFILE_VERSION_PATTERN`, `SHORT_HASH_DIGITS`, `bump_satisfies`, `check_profile_version`, `other_spelling`, `parse_profile_version`, `version_sort_key` |
 | `metaseed.ui_assets` | `STATIC_DIR`, `TEMPLATES_DIR` |
-| `metaseed.validators.base` | `ValidationError` |
+| `metaseed.validators.base` | `Kind`, `ValidationError` |
 | `metaseed.validators.cv` | `validate_cv_terms` |
+| `metaseed.validators.term_finding` | `term_finding` |
 | `metaseed.workbook.export` | `build_workbook_from_facade` |
 | `metaseed.workbook.reader` | `workbook_to_payload` |
 
 `metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification.
+
+`metaseed.validators.term_finding.term_finding` is the one rule from a term verdict (`check_entity_terms`) to a finding: an error for a value that is not a term it may be, a finding of kind `Kind.NOT_CHECKED` when no source could say, nothing for a valid term. It is declared for a host that checks a record's terms itself, as metaseed-hub's form validation does, so the host reports what metaseed's validators report (hub #393).
 
 `metaseed.ui_assets.STATIC_DIR` and `TEMPLATES_DIR` are the directories of the templates and static files packaged with the web interface, the ones it mounts itself, for a host that serves metaseed's pages and scripts beside its own. The module is in the core: it imports neither a web framework nor `metaseed.ui`, so reading the paths does not load the web interface (#849).
 
