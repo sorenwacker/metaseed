@@ -1,72 +1,24 @@
-"""Field management routes for the Spec Builder.
-
-Handles CRUD operations for fields within entities.
-"""
+"""The editor's field routes: add, open, change, delete and move a field."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING
-
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 
-from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.field_form import FieldForm
-from metaseed.specs.schema import ISA_TAGS, EntityDefSpec, FieldSpec, FieldType
-from metaseed.ui.spec_builder.access import (
-    entity_editor_response,
-    require_entity,
-    require_spec,
-    spec_in_progress,
-)
+from metaseed.specs.schema import EntityDefSpec, FieldSpec
 
-if TYPE_CHECKING:
-    from metaseed.session.spec_builder import SpecBuilderState
+from .editor import Editor, require_entity, spec_in_progress
 
 
-def register_field_routes(
-    router: APIRouter,
-    templates: Jinja2Templates,
-    get_builder_state: Callable[[], SpecBuilderState],
-    _base_url: str = "",
-) -> None:
-    """Register field management routes.
-
-    Args:
-        router: The APIRouter to add routes to.
-        templates: Jinja2Templates instance.
-        get_builder_state: Callable to get builder state.
-        _base_url: Base URL prefix for all links (no trailing slash).
-    """
-
-    def _require_spec() -> SpecBuilderState:
-        return require_spec(get_builder_state)
-
-    _require_entity = require_entity
-
-    def _spec_builder(state: SpecBuilderState) -> SpecBuilder:
-        """The library builder over the state's spec, which _require_spec set."""
-        spec = spec_in_progress(state)
-        return SpecBuilder(spec)
+def register_field_routes(router: APIRouter, editor: Editor) -> None:
+    """Register the field routes on ``router``."""
 
     def _require_field(entity: EntityDefSpec, idx: int) -> FieldSpec:
-        """Get field by index, raising HTTPException if not found."""
+        """The field at ``idx``, or 404."""
         if idx < 0 or idx >= len(entity.fields):
             raise HTTPException(status_code=404, detail="Field not found")
         return entity.fields[idx]
-
-    def _entity_editor_response(
-        request: Request,
-        builder: SpecBuilderState,
-        entity_name: str,
-        error: str | None = None,
-        success: bool = False,
-    ) -> HTMLResponse:
-        return entity_editor_response(
-            templates, request, builder, entity_name, error, success
-        )
 
     @router.post("/entity/{entity_name}/field", response_class=HTMLResponse)
     async def add_field(
@@ -76,41 +28,35 @@ def register_field_routes(
         field_type: str = Form("string"),
         items: str = Form(""),
     ) -> HTMLResponse:
-        """Add a new field to an entity."""
-        builder = _require_spec()
-        spec = spec_in_progress(builder)
-        _require_entity(builder, entity_name)
+        """Add a field; a nested one also gets its parent identifier and back-reference."""
+        builder = await editor.open(request)
+        require_entity(builder, entity_name)
         name = name.strip()
         try:
-            # add_field also creates the parent identifier and target
-            # back-reference for nested fields.
-            SpecBuilder.from_spec(spec).add_field(
-                entity_name, name, field_type, items=items.strip() or None
-            )
+            with editor.editing(builder) as spec:
+                spec.add_field(
+                    entity_name, name, field_type, items=items.strip() or None
+                )
         except ValueError as error:
-            return _entity_editor_response(
-                request, builder, entity_name, error=str(error)
-            )
+            return editor.entity_editor(request, builder, entity_name, error=str(error))
 
-        entity = spec.entities[entity_name]
+        entity = spec_in_progress(builder).entities[entity_name]
         builder.editing_field_idx = next(
             i for i, f in enumerate(entity.fields) if f.name == name
         )
-        builder.mark_changed()
-
-        return _entity_editor_response(request, builder, entity_name)
+        await editor.commit(request, builder)
+        return editor.entity_editor(request, builder, entity_name)
 
     @router.get("/entity/{entity_name}/field/{idx}", response_class=HTMLResponse)
     async def get_field_form(
         request: Request, entity_name: str, idx: int
     ) -> HTMLResponse:
-        """Get field editor form."""
-        builder = _require_spec()
-        entity = _require_entity(builder, entity_name)
+        """Get the field editor."""
+        builder = await editor.open(request)
+        entity = require_entity(builder, entity_name)
         _require_field(entity, idx)
         builder.editing_field_idx = idx
-
-        return templates.TemplateResponse(
+        return editor.render(
             request,
             "spec_builder/partials/field_form.html",
             {
@@ -118,8 +64,6 @@ def register_field_routes(
                 "entity_name": entity_name,
                 "field": entity.fields[idx],
                 "field_idx": idx,
-                "field_types": [t.value for t in FieldType],
-                "isa_tags": ISA_TAGS,
             },
         )
 
@@ -160,9 +104,9 @@ def register_field_routes(
         options: str = Form(""),
         dcat: str = Form(""),
     ) -> HTMLResponse:
-        """Update a field."""
-        builder = _require_spec()
-        entity = _require_entity(builder, entity_name)
+        """Change a field."""
+        builder = await editor.open(request)
+        entity = require_entity(builder, entity_name)
         field = _require_field(entity, idx)
 
         # Through SpecBuilder.update_field, which checks a rename, rebuilds the
@@ -209,34 +153,31 @@ def register_field_routes(
         )
 
         try:
-            _spec_builder(builder).update_field(
-                entity_name, field.name, **form.attributes()
-            )
+            attributes = form.attributes()
+            with editor.editing(builder) as spec:
+                spec.update_field(entity_name, field.name, **attributes)
         except ValueError as exc:
-            return _entity_editor_response(
+            return editor.entity_editor(
                 request, builder, entity_name, error=f"Field not saved: {exc}"
             )
 
         builder.editing_field_idx = None
-        builder.mark_changed()
-
-        return _entity_editor_response(request, builder, entity_name, success=True)
+        await editor.commit(request, builder)
+        return editor.entity_editor(request, builder, entity_name, success=True)
 
     @router.delete("/entity/{entity_name}/field/{idx}", response_class=HTMLResponse)
     async def delete_field(
         request: Request, entity_name: str, idx: int
     ) -> HTMLResponse:
         """Delete a field from an entity."""
-        builder = _require_spec()
-        entity = _require_entity(builder, entity_name)
+        builder = await editor.open(request)
+        entity = require_entity(builder, entity_name)
         field = _require_field(entity, idx)
-        # Through the library, as add_field already goes: the route deleted
-        # in place while SpecBuilder.delete_field owns the operation.
-        _spec_builder(builder).delete_field(entity_name, field.name)
+        with editor.editing(builder) as spec:
+            spec.delete_field(entity_name, field.name)
         builder.editing_field_idx = None
-        builder.mark_changed()
-
-        return _entity_editor_response(request, builder, entity_name)
+        await editor.commit(request, builder)
+        return editor.entity_editor(request, builder, entity_name)
 
     @router.post(
         "/entity/{entity_name}/field/{idx}/move-up", response_class=HTMLResponse
@@ -245,13 +186,13 @@ def register_field_routes(
         request: Request, entity_name: str, idx: int
     ) -> HTMLResponse:
         """Move a field up in the list."""
-        builder = _require_spec()
-        entity = _require_entity(builder, entity_name)
+        builder = await editor.open(request)
+        entity = require_entity(builder, entity_name)
         field = _require_field(entity, idx)
-        _spec_builder(builder).move_field(entity_name, field.name, "up")
-        builder.mark_changed()
-
-        return _entity_editor_response(request, builder, entity_name)
+        with editor.editing(builder) as spec:
+            spec.move_field(entity_name, field.name, "up")
+        await editor.commit(request, builder)
+        return editor.entity_editor(request, builder, entity_name)
 
     @router.post(
         "/entity/{entity_name}/field/{idx}/move-down", response_class=HTMLResponse
@@ -260,10 +201,10 @@ def register_field_routes(
         request: Request, entity_name: str, idx: int
     ) -> HTMLResponse:
         """Move a field down in the list."""
-        builder = _require_spec()
-        entity = _require_entity(builder, entity_name)
+        builder = await editor.open(request)
+        entity = require_entity(builder, entity_name)
         field = _require_field(entity, idx)
-        _spec_builder(builder).move_field(entity_name, field.name, "down")
-        builder.mark_changed()
-
-        return _entity_editor_response(request, builder, entity_name)
+        with editor.editing(builder) as spec:
+            spec.move_field(entity_name, field.name, "down")
+        await editor.commit(request, builder)
+        return editor.entity_editor(request, builder, entity_name)

@@ -191,11 +191,17 @@ def test_spec_builder_seek_role_serializes_to_yaml(driver):
         )
     )
     Select(role_select).select_by_visible_text("Sample")
+    # The ISA template beside it (#857): the hub's copy of the editor had it,
+    # metaseed's did not, so a host could not mount one editor for both.
+    driver.find_element(
+        By.CSS_SELECTOR, '[data-testid="entity-seek-template"]'
+    ).send_keys("test-template")
     driver.find_element(
         By.CSS_SELECTOR, "#entity-details-form button[type='submit']"
     ).click()
 
-    # The chosen role is serialized into the profile YAML preview.
+    # The chosen role and template are serialized into the profile YAML preview.
     driver.get(f"{BASE_URL}/spec-builder/preview")
     WebDriverWait(driver, 10).until(lambda d: "role: Sample" in d.page_source)
     assert "role: Sample" in driver.page_source
+    assert "template: test-template" in driver.page_source

@@ -135,10 +135,12 @@ def test_a_profile_without_a_version_is_refused(server) -> None:
 
 
 def test_the_web_routes_use_the_library_exporter() -> None:
-    # One exporter: the UI must not keep a copy that drifts from the MCP's.
+    # One exporter: the web pages must not keep a copy that drifts from the MCP's.
     from metaseed.ui.routes import explore
+    from metaseed.web import downloads
 
-    assert explore.documentation_file is documentation_file
+    assert downloads.documentation_file is documentation_file
+    assert explore.documentation_download is downloads.documentation_download
 
 
 def test_a_folder_that_does_not_exist_is_reported(server, tmp_path: Path) -> None:

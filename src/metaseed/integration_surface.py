@@ -112,6 +112,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "validate_marker_values",
     ),
     "metaseed.specs.documentation": ("DOCUMENTATION_FORMATS", "documentation_file"),
+    "metaseed.specs.field_form": ("FieldForm",),
     "metaseed.specs.heading_note": ("heading_note",),
     "metaseed.specs.linkml": ("profile_from_document", "schema_id", "to_linkml_yaml"),
     "metaseed.specs.loader": ("SpecLoadError", "SpecLoader"),
@@ -152,6 +153,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.validators.base": ("Kind", "ValidationError"),
     "metaseed.validators.cv": ("validate_cv_terms",),
     "metaseed.validators.term_finding": ("term_finding",),
+    "metaseed.web.spec_editor": ("DraftStore", "create_spec_editor_router"),
     "metaseed.workbook.export": ("build_workbook_from_facade",),
     "metaseed.workbook.reader": ("workbook_to_payload",),
 }

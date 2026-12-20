@@ -91,7 +91,7 @@ def test_no_reader_decides_coverage_itself() -> None:
     src = Path(__file__).resolve().parents[2] / "src" / "metaseed"
     allowed_files = {
         "adapters.py",
-        "ui/spec_builder/routes_rules.py",
+        "web/spec_editor/routes_rules.py",
         "specs/documentation.py",
     }
     helper = re.compile(r"(?<!\w)(applies_to_entity|rename_in_applies_to)\(")

@@ -1,0 +1,140 @@
+"""What every editing route shares: the store, the copy it edits, the page context.
+
+The editing routes were registered with a ``get_builder_state`` callable that
+took no request, so a host could not tell one draft from another, store an
+edit, or refuse a viewer (#857). Each route now opens its state through the
+host's :class:`~metaseed.web.spec_editor.store.DraftStore`, edits a copy, and
+commits it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+from fastapi import HTTPException
+
+from metaseed.specs.builder import SpecBuilder
+from metaseed.specs.schema import ISA_TAGS, SEEK_ROLES, FieldType
+from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
+
+if TYPE_CHECKING:
+    from fastapi import Request
+    from fastapi.responses import HTMLResponse
+    from fastapi.templating import Jinja2Templates
+
+    from metaseed.session.spec_builder import SpecBuilderState
+    from metaseed.specs.schema import EntityDefSpec, ProfileSpec
+
+    from .store import DraftStore
+
+#: Methods that read; every other one asks the store for a draft to edit.
+_READ_METHODS = frozenset({"GET", "HEAD"})
+
+
+def spec_in_progress(builder: SpecBuilderState) -> ProfileSpec:
+    """The spec being edited, or 400 if none is in progress."""
+    if builder.spec is None:
+        raise HTTPException(status_code=400, detail="No spec in progress")
+    return builder.spec
+
+
+def require_entity(builder: SpecBuilderState, name: str) -> EntityDefSpec:
+    """The named entity, or 404."""
+    spec = spec_in_progress(builder)
+    if name not in spec.entities:
+        raise HTTPException(status_code=404, detail=f"Entity '{name}' not found")
+    return spec.entities[name]
+
+
+@dataclass(frozen=True)
+class Editor:
+    """The templates, the host's store and the prefix the routes are mounted under."""
+
+    templates: Jinja2Templates
+    store: DraftStore
+    prefix: str
+
+    async def open(self, request: Request) -> SpecBuilderState:
+        """The request's state, from the store; 400 when it holds no specification.
+
+        The store is asked for a draft to edit on every method but GET and
+        HEAD, so a host refuses a viewer's change before anything runs.
+        """
+        for_edit = request.method not in _READ_METHODS
+        state = await self.store.open(request, for_edit=for_edit)
+        spec_in_progress(state)
+        return state
+
+    @contextmanager
+    def editing(self, state: SpecBuilderState) -> Iterator[SpecBuilder]:
+        """Edit a copy of the state's specification; it replaces the state's on success.
+
+        A ``ValueError`` the builder raises leaves the specification as it
+        was, so an edit of several steps never half-applies to state a host
+        keeps between requests.
+
+        Yields:
+            The builder over the copy.
+        """
+        working = spec_in_progress(state).model_copy(deep=True)
+        yield SpecBuilder(working)
+        state.spec = working
+
+    async def commit(self, request: Request, state: SpecBuilderState) -> None:
+        """Hand an applied edit to the store, which stores it or raises."""
+        await self.store.commit(request, state)
+
+    def url(self, request: Request) -> str:
+        """Where this draft's editor is mounted: the root path, then the filled prefix."""
+        root = str(request.scope.get("root_path", "")).rstrip("/")
+        return root + self.prefix.format(**request.path_params)
+
+    def render(
+        self,
+        request: Request,
+        template: str,
+        context: dict[str, Any],
+        *,
+        status_code: int = 200,
+    ) -> HTMLResponse:
+        """Render a partial with the editor's own context beside the route's."""
+        return self.templates.TemplateResponse(
+            request,
+            template,
+            {
+                "editor_url": self.url(request),
+                "seek_roles": SEEK_ROLES,
+                "isa_tags": ISA_TAGS,
+                "field_types": [t.value for t in FieldType],
+                # An HTML pattern is anchored implicitly, so the anchors go.
+                "profile_version_pattern": PROFILE_VERSION_PATTERN.pattern.strip("^$"),
+                **context,
+            },
+            status_code=status_code,
+        )
+
+    def entity_editor(
+        self,
+        request: Request,
+        builder: SpecBuilderState,
+        entity_name: str,
+        error: str | None = None,
+        success: bool = False,
+    ) -> HTMLResponse:
+        """The entity editor panel, for the entity and the field routes alike."""
+        spec = spec_in_progress(builder)
+        return self.render(
+            request,
+            "spec_builder/partials/entity_editor.html",
+            {
+                "spec": spec,
+                "entity_name": entity_name,
+                "entity": spec.entities[entity_name],
+                "editing_field_idx": builder.editing_field_idx,
+                "error": error,
+                "success": success,
+            },
+        )

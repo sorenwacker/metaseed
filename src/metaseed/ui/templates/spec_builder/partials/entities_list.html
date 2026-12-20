@@ -5,7 +5,7 @@
 <div class="entity-list-container">
     {% for name, entity in entities.items() %}
     <div class="entity-list-item {% if name == editing_entity %}active{% endif %}"
-         hx-get="/spec-builder/entity/{{ name }}"
+         hx-get="{{ editor_url }}/entity/{{ name }}"
          hx-target="#editor-panel"
          hx-swap="innerHTML">
         <div class="entity-list-item-info">
@@ -16,7 +16,7 @@
             <span class="entity-field-count">{{ entity.fields|length }} fields</span>
         </div>
         <button class="btn-icon danger"
-                hx-delete="/spec-builder/entity/{{ name }}"
+                hx-delete="{{ editor_url }}/entity/{{ name }}"
                 hx-target="#entities-panel"
                 hx-swap="innerHTML"
                 hx-confirm="Delete entity '{{ name }}'? This cannot be undone."
@@ -32,7 +32,7 @@
 </div>
 
 <!-- Add entity form -->
-<form hx-post="/spec-builder/entity"
+<form hx-post="{{ editor_url }}/entity"
       hx-target="#editor-panel"
       hx-swap="innerHTML"
       class="add-entity-form">

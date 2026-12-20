@@ -75,12 +75,12 @@ class FieldForm:
         """
         constraints = Constraints(
             pattern=self.pattern.strip() or None,
-            min_length=_opt_int(self.min_length, "Minimum length"),
-            max_length=_opt_int(self.max_length, "Maximum length"),
-            minimum=_opt_float(self.minimum, "Minimum"),
-            maximum=_opt_float(self.maximum, "Maximum"),
-            min_items=_opt_int(self.min_items, "Minimum items"),
-            max_items=_opt_int(self.max_items, "Maximum items"),
+            min_length=parse_whole_number(self.min_length, "Minimum length"),
+            max_length=parse_whole_number(self.max_length, "Maximum length"),
+            minimum=parse_number(self.minimum, "Minimum"),
+            maximum=parse_number(self.maximum, "Maximum"),
+            min_items=parse_whole_number(self.min_items, "Minimum items"),
+            max_items=parse_whole_number(self.max_items, "Maximum items"),
             enum=[v.strip() for v in self.enum_values.split("\n") if v.strip()] or None,
         )
         if constraints == Constraints():
@@ -141,8 +141,10 @@ class FieldForm:
         }
 
 
-def _opt_int(value: str, label: str) -> int | None:
-    """Parse an optional whole number, None for a blank input.
+def parse_whole_number(value: str, label: str) -> int | None:
+    """Parse an optional whole number from a form, None for a blank input.
+
+    Shared by the field and the rule editor, so both name a typo the same way.
 
     Raises:
         ValueError: The input is not a whole number.
@@ -156,8 +158,10 @@ def _opt_int(value: str, label: str) -> int | None:
         raise ValueError(f"{label} must be a whole number") from None
 
 
-def _opt_float(value: str, label: str) -> float | None:
-    """Parse an optional number, None for a blank input.
+def parse_number(value: str, label: str) -> float | None:
+    """Parse an optional number from a form, None for a blank input.
+
+    Shared by the field and the rule editor, so both name a typo the same way.
 
     Raises:
         ValueError: The input is not a number.

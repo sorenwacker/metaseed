@@ -41,7 +41,8 @@
                        name="ontology_term"
                        class="form-input"
                        value="{{ entity.ontology_term or '' }}"
-                       placeholder="PPEO:entity">
+                       placeholder="PPEO:entity"
+                       data-ontology-autocomplete>
             </div>
             <div class="form-group">
                 <label class="form-label" title="The ISA/JERM object this entity maps to when exported to SEEK, overriding the default name-based mapping. It sets the emitted rdf:type only; it does not move the entity in the hierarchy, which SEEK reads from the tree.">SEEK role</label>
@@ -54,6 +55,18 @@
                 </select>
                 <span class="form-help">Sets this entity's SEEK/ISA <code>rdf:type</code> on export
                     (it does not move it in the ISA hierarchy — SEEK reads that positionally).</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="entity-seek-template" title="For the sample-level roles: the title of the ISA Template installed on the SEEK instance whose columns this entity's fields are.">ISA template</label>
+                <input type="text" name="seek_template" id="entity-seek-template" class="form-input"
+                       value="{{ entity.seek.template or '' if entity.seek else '' }}"
+                       placeholder="e.g. CropXR source" data-testid="entity-seek-template">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="entity-seek-extended-metadata" title="For the Investigation, Study and Assay roles: the title of the Extended Metadata Type on the SEEK instance this entity's fields are pushed into.">Extended metadata type</label>
+                <input type="text" name="seek_extended_metadata" id="entity-seek-extended-metadata" class="form-input"
+                       value="{{ entity.seek.extended_metadata or '' if entity.seek else '' }}"
+                       placeholder="e.g. CropXR phenotyping study" data-testid="entity-seek-extended-metadata">
             </div>
             <button type="submit" class="btn btn-sm btn-secondary">Apply</button>
         </form>
@@ -71,7 +84,7 @@
             <div class="field-card {% if loop.index0 == editing_field_idx %}editing{% endif %}"
                  id="field-card-{{ loop.index0 }}">
                 <div class="field-card-header"
-                     hx-get="/spec-builder/entity/{{ entity_name }}/field/{{ loop.index0 }}"
+                     hx-get="{{ editor_url }}/entity/{{ entity_name }}/field/{{ loop.index0 }}"
                      hx-target="#field-card-{{ loop.index0 }}"
                      hx-swap="innerHTML">
                     <div class="field-card-info">
@@ -83,7 +96,7 @@
                     </div>
                     <div class="field-card-actions">
                         <button class="btn-icon move{% if loop.first %} disabled{% endif %}"
-                                hx-post="/spec-builder/entity/{{ entity_name }}/field/{{ loop.index0 }}/move-up"
+                                hx-post="{{ editor_url }}/entity/{{ entity_name }}/field/{{ loop.index0 }}/move-up"
                                 hx-target="#editor-content"
                                 hx-swap="innerHTML"
                                 onclick="event.stopPropagation();"
@@ -92,7 +105,7 @@
                             &#9650;
                         </button>
                         <button class="btn-icon move{% if loop.last %} disabled{% endif %}"
-                                hx-post="/spec-builder/entity/{{ entity_name }}/field/{{ loop.index0 }}/move-down"
+                                hx-post="{{ editor_url }}/entity/{{ entity_name }}/field/{{ loop.index0 }}/move-down"
                                 hx-target="#editor-content"
                                 hx-swap="innerHTML"
                                 onclick="event.stopPropagation();"
@@ -101,7 +114,7 @@
                             &#9660;
                         </button>
                         <button class="btn-icon danger"
-                                hx-delete="/spec-builder/entity/{{ entity_name }}/field/{{ loop.index0 }}"
+                                hx-delete="{{ editor_url }}/entity/{{ entity_name }}/field/{{ loop.index0 }}"
                                 hx-target="#editor-content"
                                 hx-swap="innerHTML"
                                 hx-confirm="Delete field '{{ field.name }}'?"
@@ -124,7 +137,7 @@
         </div>
 
         <!-- Add field -->
-        <form hx-post="/spec-builder/entity/{{ entity_name }}/field"
+        <form hx-post="{{ editor_url }}/entity/{{ entity_name }}/field"
               hx-target="#editor-content"
               hx-swap="innerHTML"
               class="add-field-inline">

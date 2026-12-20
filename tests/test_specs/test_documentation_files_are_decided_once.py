@@ -18,7 +18,7 @@ from metaseed.agent.mcp.tools.spec_builder import _export
 from metaseed.cli.app import app
 from metaseed.specs import documentation
 from metaseed.specs.loader import SpecLoader
-from metaseed.ui.routes.explore import documentation_download
+from metaseed.web.downloads import documentation_download
 
 
 def documentation_file(spec, format: str):

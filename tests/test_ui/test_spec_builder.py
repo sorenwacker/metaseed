@@ -10,6 +10,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.session.state import AppState
 from metaseed.specs.schema import (
     Constraints,
@@ -27,7 +28,6 @@ from metaseed.ui.helpers.spec_builder_helpers import (
     validate_entity_name,
     validate_field_name,
 )
-from metaseed.ui.spec_builder import SpecBuilderState
 
 
 @pytest.fixture
@@ -1045,8 +1045,8 @@ class TestFieldFormReuse:
         )
         return client.get("/spec-builder/entity/Sample/field/0").text
 
-    def test_cancel_falls_back_to_the_builtin_entity_url(self, client):
-        """With no entity_url supplied the library UI is unchanged."""
+    def test_cancel_returns_to_the_entity_under_spec_builder(self, client):
+        """metaseed's own interface mounts the editor at /spec-builder."""
         assert 'hx-get="/spec-builder/entity/Sample"' in self._field_form(client)
 
     def test_the_template_names_no_other_absolute_url(self, client):
@@ -1059,8 +1059,8 @@ class TestFieldFormReuse:
         literals = re.findall(r'hx-(?:get|post|put|delete)="(/[^"]*)"', html)
         assert literals == ["/spec-builder/entity/Sample"], literals
 
-    def test_a_consumer_can_supply_its_own_entity_url(self):
-        """The cancel target is whatever the caller passes."""
+    def test_a_consumer_renders_it_under_its_own_editor_url(self):
+        """The partial posts under whatever editor_url the editor router fills."""
         from fastapi.templating import Jinja2Templates
 
         from metaseed.ui.app import TEMPLATES_DIR
@@ -1081,7 +1081,7 @@ class TestFieldFormReuse:
             field=field,
             field_idx=0,
             field_types=[t.value for t in FieldType],
-            entity_url="/hub/spec-builder/abc123/entity/Sample",
+            editor_url="/hub/spec-builder/abc123",
         )
         assert 'hx-get="/hub/spec-builder/abc123/entity/Sample"' in html
         assert "/spec-builder/entity/Sample" not in html.replace(

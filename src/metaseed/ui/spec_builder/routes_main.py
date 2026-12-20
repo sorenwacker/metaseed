@@ -5,14 +5,12 @@ Handles the index page, new spec creation, cloning templates, and reset.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING, Annotated, cast
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.loader import SpecLoadError
 from metaseed.specs.schema import FieldType
 from metaseed.specs.stored import (
@@ -24,18 +22,16 @@ from metaseed.specs.stored import (
 from ..helpers.spec_builder_helpers import (
     create_empty_spec,
 )
-from .access import require_spec, spec_in_progress
 
 if TYPE_CHECKING:
-    from metaseed.session.spec_builder import SpecBuilderState
-
     from ..spec_persistence import SpecPersistence
+    from .store import SessionDraftStore
 
 
 def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
     router: APIRouter,
     templates: Jinja2Templates,
-    get_builder_state: Callable[[], SpecBuilderState],
+    store: SessionDraftStore,
     persistence: SpecPersistence | None = None,
     base_url: str = "",
 ) -> None:
@@ -44,7 +40,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
     Args:
         router: The APIRouter to add routes to.
         templates: Jinja2Templates instance.
-        get_builder_state: Callable to get builder state.
+        store: The session's draft, which the editor routes edit too.
         persistence: Optional persistence interface. If not provided, uses
             FilesystemSpecPersistence for backward compatibility.
         base_url: Base URL prefix for all links (no trailing slash).
@@ -54,13 +50,10 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
 
         persistence = FilesystemSpecPersistence()
 
-    def _require_spec() -> SpecBuilderState:
-        return require_spec(get_builder_state)
-
     @router.get("", response_class=HTMLResponse)
     async def spec_builder_index(request: Request) -> HTMLResponse:
         """Render the spec builder main page."""
-        builder = get_builder_state()
+        builder = store.state()
 
         if builder.spec is not None:
             return templates.TemplateResponse(
@@ -73,6 +66,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                     "template_source": builder.template_source,
                     "field_types": [t.value for t in FieldType],
                     "base_url": base_url,
+                    "editor_url": f"{base_url}{router.prefix}",
                 },
             )
 
@@ -91,7 +85,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
     @router.post("/new", response_class=HTMLResponse)
     async def new_spec(request: Request) -> HTMLResponse:
         """Start a new empty spec."""
-        builder = get_builder_state()
+        builder = store.state()
         builder.reset()
         builder.spec = create_empty_spec()
         builder.template_source = None
@@ -106,6 +100,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "template_source": None,
                 "field_types": [t.value for t in FieldType],
                 "base_url": base_url,
+                "editor_url": f"{base_url}{router.prefix}",
             },
         )
 
@@ -120,7 +115,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
         Raises:
             FileNotFoundError: If the store cannot load the profile/version.
         """
-        builder = get_builder_state()
+        builder = store.state()
         spec = await persistence.load_template(profile, version)
         notes = await persistence.load_notes(profile, version)
 
@@ -140,6 +135,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "template_source": builder.template_source,
                 "field_types": [t.value for t in FieldType],
                 "base_url": base_url,
+                "editor_url": f"{base_url}{router.prefix}",
             },
         )
 
@@ -199,7 +195,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
     @router.post("/reset", response_class=HTMLResponse)
     async def reset_builder(request: Request) -> HTMLResponse:
         """Reset the spec builder to start over."""
-        builder = get_builder_state()
+        builder = store.state()
         builder.reset()
 
         available_templates = await persistence.list_templates()
@@ -227,85 +223,4 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "user_specs": user_specs,
                 "base_url": base_url,
             },
-        )
-
-    @router.get("/profile-metadata", response_class=HTMLResponse)
-    async def get_profile_metadata_form(request: Request) -> HTMLResponse:
-        """Get the profile metadata form."""
-        builder = _require_spec()
-        return templates.TemplateResponse(
-            request,
-            "spec_builder/partials/profile_metadata_form.html",
-            {"spec": builder.spec},
-        )
-
-    @router.post("/profile-metadata", response_class=HTMLResponse)
-    async def update_profile_metadata(
-        request: Request,
-    ) -> HTMLResponse:
-        """Update profile metadata."""
-        builder = _require_spec()
-        spec = spec_in_progress(builder)
-        form_data = await request.form()
-
-        def text(field: str) -> str:
-            """The field as text, empty for a file upload.
-
-            `form_data.get` returns an UploadFile for a multipart file part;
-            casting it to str satisfied the checker and raised AttributeError
-            at runtime on `.strip()`.
-            """
-            value = form_data.get(field, "")
-            return value.strip() if isinstance(value, str) else ""
-
-        editor = SpecBuilder(spec)
-        # The root first, through the builder that refuses one naming no
-        # entity: its refusal then returns before any other edit reaches the
-        # draft. It was swallowed, and the form said "Saved" on a root left
-        # as it was (#717). An empty root clears it.
-        try:
-            editor.set_root_entity(text("root_entity"))
-        except ValueError as exc:
-            return templates.TemplateResponse(
-                request,
-                "spec_builder/partials/profile_metadata_form.html",
-                {"spec": builder.spec, "error": str(exc)},
-            )
-        editor.set_metadata(
-            name=text("name"),
-            version=text("version"),
-            display_name=text("display_name") or None,
-            description=text("description"),
-            ontology=text("ontology") or None,
-        )
-        builder.mark_changed()
-
-        return templates.TemplateResponse(
-            request,
-            "spec_builder/partials/profile_metadata_form.html",
-            {"spec": builder.spec, "success": True},
-        )
-
-    @router.get("/notes", response_class=HTMLResponse)
-    async def get_notes(request: Request) -> HTMLResponse:
-        """Get the notes panel."""
-        builder = get_builder_state()
-        return templates.TemplateResponse(
-            request,
-            "spec_builder/partials/notes_panel.html",
-            {"notes": builder.notes, "spec": builder.spec},
-        )
-
-    @router.post("/notes", response_class=HTMLResponse)
-    async def save_notes(request: Request) -> HTMLResponse:
-        """Save notes content."""
-        builder = get_builder_state()
-        form_data = await request.form()
-        builder.notes = cast("str", form_data.get("notes", ""))
-        builder.mark_changed()
-
-        return templates.TemplateResponse(
-            request,
-            "spec_builder/partials/notes_panel.html",
-            {"notes": builder.notes, "spec": builder.spec, "saved": True},
         )

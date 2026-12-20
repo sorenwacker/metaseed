@@ -1,23 +1,17 @@
-"""Validation rules management routes for the Spec Builder.
-
-Handles CRUD operations for validation rules within a specification.
-"""
+"""The editor's validation rule routes: list, add, open, change and delete a rule."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from metaseed.specs.builder import SpecBuilder
+from metaseed.specs.field_form import parse_number, parse_whole_number
 from metaseed.specs.predicates import render_predicate
-from metaseed.specs.schema import ValidationRuleSpec
 
-from .access import require_spec, spec_in_progress
+from .editor import Editor, spec_in_progress
 from .predicate_form import (
     OPERATORS,
     list_field_options,
@@ -27,6 +21,7 @@ from .predicate_form import (
 
 if TYPE_CHECKING:
     from metaseed.session.spec_builder import SpecBuilderState
+    from metaseed.specs.schema import ValidationRuleSpec
 
 
 class RuleUpdateData(BaseModel):
@@ -93,14 +88,14 @@ class RuleUpdateData(BaseModel):
             "field": self.field.strip() or None,
             "condition": self.condition.strip() or None,
             "pattern": self.pattern.strip() or None,
-            "minimum": float(self.minimum) if self.minimum.strip() else None,
-            "maximum": float(self.maximum) if self.maximum.strip() else None,
+            "minimum": parse_number(self.minimum, "Minimum"),
+            "maximum": parse_number(self.maximum, "Maximum"),
             "enum": [v.strip() for v in self.enum_values.split("\n") if v.strip()]
             or None,
             "reference": self.reference.strip() or None,
             "unique_within": self.unique_within.strip() or None,
-            "min_items": int(self.min_items) if self.min_items.strip() else None,
-            "max_items": int(self.max_items) if self.max_items.strip() else None,
+            "min_items": parse_whole_number(self.min_items, "Minimum items"),
+            "max_items": parse_whole_number(self.max_items, "Maximum items"),
             "lat_field": self.lat_field.strip() or None,
             "lon_field": self.lon_field.strip() or None,
             "start_field": self.start_field.strip() or None,
@@ -119,23 +114,8 @@ class RuleUpdateData(BaseModel):
         return attrs
 
 
-def register_rule_routes(
-    router: APIRouter,
-    templates: Jinja2Templates,
-    get_builder_state: Callable[[], SpecBuilderState],
-    _base_url: str = "",
-) -> None:
-    """Register validation rule management routes.
-
-    Args:
-        router: The APIRouter to add routes to.
-        templates: Jinja2Templates instance.
-        get_builder_state: Callable to get builder state.
-        _base_url: Base URL prefix for all links (no trailing slash).
-    """
-
-    def _require_spec() -> SpecBuilderState:
-        return require_spec(get_builder_state)
+def register_rule_routes(router: APIRouter, editor: Editor) -> None:
+    """Register the validation rule routes on ``router``."""
 
     def _require_rule(builder: SpecBuilderState, idx: int) -> ValidationRuleSpec:
         """Get rule by index, raising HTTPException if not found."""
@@ -152,7 +132,7 @@ def register_rule_routes(
     ) -> HTMLResponse:
         """Helper to return rules list template response."""
         spec = spec_in_progress(builder)
-        return templates.TemplateResponse(
+        return editor.render(
             request,
             "spec_builder/partials/validation_rules_list.html",
             {
@@ -187,7 +167,7 @@ def register_rule_routes(
         # to report one bad value would be worse than the mistake.
         editable = typed_rows or rows_from_predicate(rule.where)
         requirement = typed_when or rows_from_predicate(rule.when)
-        return templates.TemplateResponse(
+        return editor.render(
             request,
             "spec_builder/partials/validation_rule_form.html",
             {
@@ -212,48 +192,43 @@ def register_rule_routes(
     @router.get("/validation-rules", response_class=HTMLResponse)
     async def get_validation_rules(request: Request) -> HTMLResponse:
         """Get validation rules list."""
-        builder = _require_spec()
-        return _rules_list_response(request, builder)
+        return _rules_list_response(request, await editor.open(request))
 
     @router.post("/validation-rule", response_class=HTMLResponse)
     async def add_validation_rule(
         request: Request,
         name: str = Form(...),
     ) -> HTMLResponse:
-        """Add a new validation rule."""
-        builder = _require_spec()
+        """Add a validation rule; a name another rule has opens that rule instead."""
+        builder = await editor.open(request)
         spec = spec_in_progress(builder)
 
         name = name.strip()
         if not name:
             return _rules_list_response(request, builder, error="Rule name is required")
 
-        # Through the builder, which refuses a duplicate rule name; appending
-        # directly let the UI create two rules the library would reject.
-        try:
-            SpecBuilder(spec).add_rule(name, description="", applies_to="all")
-        except ValueError:
-            existing = next((r for r in spec.validation_rules if r.name == name), None)
-            if existing is not None:
-                idx = spec.validation_rules.index(existing)
-                return _rule_form_response(
-                    request,
-                    builder,
-                    existing,
-                    idx,
-                    error=f"A validation rule named '{name}' already exists.",
-                )
-            raise
-        new_rule = spec.validation_rules[-1]
-        builder.editing_rule_idx = len(spec.validation_rules) - 1
-        builder.mark_changed()
-
-        return _rule_form_response(request, builder, new_rule, builder.editing_rule_idx)
+        existing = next((r for r in spec.validation_rules if r.name == name), None)
+        if existing is not None:
+            return _rule_form_response(
+                request,
+                builder,
+                existing,
+                spec.validation_rules.index(existing),
+                error=f"A validation rule named '{name}' already exists.",
+            )
+        with editor.editing(builder) as edited:
+            edited.add_rule(name, description="", applies_to="all")
+        rules = spec_in_progress(builder).validation_rules
+        builder.editing_rule_idx = len(rules) - 1
+        await editor.commit(request, builder)
+        return _rule_form_response(
+            request, builder, rules[-1], builder.editing_rule_idx
+        )
 
     @router.get("/validation-rule/{idx}", response_class=HTMLResponse)
     async def get_validation_rule_form(request: Request, idx: int) -> HTMLResponse:
         """Get validation rule editor form."""
-        builder = _require_spec()
+        builder = await editor.open(request)
         rule = _require_rule(builder, idx)
         builder.editing_rule_idx = idx
         return _rule_form_response(request, builder, rule, idx)
@@ -295,7 +270,7 @@ def register_rule_routes(
         require: str = Form(""),
     ) -> HTMLResponse:
         """Update a validation rule."""
-        builder = _require_spec()
+        builder = await editor.open(request)
         rule = _require_rule(builder, idx)
 
         # Use RuleUpdateData to apply changes
@@ -335,9 +310,9 @@ def register_rule_routes(
             # Through the builder, which rebuilds the rule and refuses a name
             # that is empty or another rule's: a failure leaves the stored
             # rule exactly as it was (#717).
-            SpecBuilder(spec_in_progress(builder)).update_rule(
-                rule.name, **update_data.attributes()
-            )
+            attributes = update_data.attributes()
+            with editor.editing(builder) as spec:
+                spec.update_rule(rule.name, **attributes)
         except ValueError as exc:
             # Back to the form with what was typed still in it — both
             # predicates, not only `where`: discarding the typed `when` rows
@@ -378,17 +353,16 @@ def register_rule_routes(
                 ),
             )
         builder.editing_rule_idx = None
-        builder.mark_changed()
-
+        await editor.commit(request, builder)
         return _rules_list_response(request, builder, success=True)
 
     @router.delete("/validation-rule/{idx}", response_class=HTMLResponse)
     async def delete_validation_rule(request: Request, idx: int) -> HTMLResponse:
         """Delete a validation rule."""
-        builder = _require_spec()
+        builder = await editor.open(request)
         rule = _require_rule(builder, idx)
-        SpecBuilder(spec_in_progress(builder)).delete_rule(rule.name)
+        with editor.editing(builder) as spec:
+            spec.delete_rule(rule.name)
         builder.editing_rule_idx = None
-        builder.mark_changed()
-
+        await editor.commit(request, builder)
         return _rules_list_response(request, builder)

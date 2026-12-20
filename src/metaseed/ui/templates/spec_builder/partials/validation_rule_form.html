@@ -1,4 +1,4 @@
-<form hx-put="/spec-builder/validation-rule/{{ rule_idx }}"
+<form hx-put="{{ editor_url }}/validation-rule/{{ rule_idx }}"
       hx-target="#validation-rules-panel"
       hx-swap="innerHTML"
       hx-on::after-request="hideRuleModal()"
