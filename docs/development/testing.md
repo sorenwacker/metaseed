@@ -109,6 +109,10 @@ Integration tests verify component interactions:
 
 The UI is built with HTMX + FastAPI + Jinja2 templates. Two test approaches are used:
 
+### The stylesheet
+
+`style.css` defines each selector once at the top level. Two rules for one selector both apply, merged by the cascade, so a property only the earlier rule sets reaches the place the later rule styles: a `.notes-container` rule left over from a removed notes page drew a card inside the Spec Builder's Notes tab (#861). Vulture cannot see CSS, so `tests/test_ui/test_stylesheet.py` fails on a selector defined twice outside an at-rule. A rule inside `@media` refines its top-level rule and is not counted.
+
 ### HTMX Route Tests (TestClient)
 
 Fast, headless tests using FastAPI's TestClient to verify route behavior and HTML responses.
