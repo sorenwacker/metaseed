@@ -297,16 +297,7 @@ def test_update_entity_keeps_the_seek_settings_it_does_not_set() -> None:
     )
 
 
-# --- the library's own refusals --------------------------------------------------------
-
-
-def test_set_metadata_refuses_a_version_the_loader_refuses() -> None:
-    builder = SpecBuilder.from_spec(_spec())
-
-    with pytest.raises(ValueError, match=r"v2\.0"):
-        builder.set_metadata(version="v2.0")
-
-    assert builder.spec.version == "1.0"
+# --- the field form's refusals --------------------------------------------------------
 
 
 @pytest.mark.parametrize(

@@ -12,7 +12,7 @@
 ### Changed
 
 - **The field editor refuses a number it cannot read** (#857). `FieldForm` dropped an unreadable minimum, maximum or length to nothing, which cleared the constraint without a word; it now raises `ValueError` naming the input (`Minimum must be a number`), and the editor shows it with the field unchanged.
-- **A profile version the loader refuses is refused when it is set** (#857). `SpecBuilder.set_metadata` checks a version with `check_profile_version`. The metadata form stored `v1.0` or `1.2-draft`, and the draft then failed to load.
+- **The metadata form refuses a profile version the loader refuses** (#857). It stored `v1.0` or `1.2-draft`, and the draft then failed to load. The route checks the version with `check_profile_version`; `SpecBuilder.set_metadata` still accepts one and `validate()` reports it, so an agent's draft stays editable.
 - **No pending integration imports are left** (hub #413). The hub reads the packaged directories from `metaseed.ui_assets` and imports nothing from `metaseed.ui`, so that entry leaves `metaseed.integration_surface.PENDING`, which is now empty. `tests/hub_contract.py` is regenerated from the hub, and `tests/test_integration_surface.py` fails if the hub imports `metaseed.ui` again.
 
 ## v0.84.0 (261219)
