@@ -9,6 +9,7 @@
 - **The metadata form refuses a profile name outside lowercase-hyphen form** (hub #395). Only the browser held a name to lowercase letters, digits and single hyphens, so a script could store `My Profile`. The route now checks the name with `metaseed.specs.naming.validate_profile_name`, which reads `PROFILE_NAME_PATTERN`, and the input's `pattern` is that same expression. An empty name still passes; saving asks for one. metaseed-hub converted the name on its own copy of the route, which it drops for this editor.
 
 ### Fixed
+- **The Spec Builder's Notes tab draws no card inside the panel** (#861). `style.css` defined 11 selectors twice at the top level, and the cascade merged each pair: a `.notes-container` rule left from a removed notes page added a background, padding and a shadow to the sidebar's notes. Each selector has one rule now, holding the values that applied before, except that the notes page's 15 unused classes and its `.notes-container` rule are gone. `tests/test_ui/test_stylesheet.py` fails on a selector defined twice.
 
 - **A host can implement the declared ports** (hub #395). `DraftStore.open` returns a `SpecBuilderState` and `TermSource.capabilities` a `SourceCapabilities`, but neither class was declared, so a host implementing either port, as metaseed-hub does for `DraftStore`, could not import what it has to return. Both are declared now, and `tests/test_integration_surface.py` fails when a declared `Protocol` returns an undeclared metaseed type.
 
