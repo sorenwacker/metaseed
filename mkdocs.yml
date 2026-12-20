@@ -129,6 +129,7 @@ nav:
       - Profiles and Adapters Are Plugins (ADR): architecture/decisions/007-profiles-and-adapters-are-plugins.md
       - Engine Behind the Client (ADR): architecture/decisions/008-engine-behind-the-client.md
       - The Editing Session Is a Core Layer (ADR): architecture/decisions/009-the-editing-session-is-a-core-layer.md
+      - Reusable Web Elements Live in metaseed.web (ADR): architecture/decisions/010-reusable-web-elements.md
       - Integration Adapters: architecture/integration-adapters.md
       - Term Sources: architecture/term-sources.md
       - Exceptions: architecture/exceptions.md
