@@ -218,6 +218,34 @@ def test_a_version_the_loader_refuses_changes_nothing() -> None:
     assert store.commits == []
 
 
+@pytest.mark.parametrize(
+    "name", ["Test Editor", "test_editor", "test--editor", "-test"]
+)
+def test_a_profile_name_outside_lowercase_hyphen_form_changes_nothing(
+    name: str,
+) -> None:
+    store = _Drafts()
+
+    page = _editor(store).post(
+        "/spec-builder/d1/profile-metadata",
+        data={"name": name, "version": "1.0", "root_entity": "Study"},
+    )
+
+    assert "lowercase letters, digits and single hyphens" in page.text
+    spec = store.states["d1"].spec
+    assert spec is not None
+    assert spec.name == "test-editor"
+    assert store.commits == []
+
+
+def test_the_name_input_carries_the_rule_the_route_checks() -> None:
+    from metaseed.specs.builder import PROFILE_NAME_PATTERN
+
+    page = _editor(_Drafts()).get("/spec-builder/d1/profile-metadata")
+
+    assert f'pattern="{PROFILE_NAME_PATTERN.pattern.strip("^$")}"' in page.text
+
+
 def test_a_rename_refused_after_the_description_leaves_both_unchanged() -> None:
     """The entity editor applies several edits; a refused one leaves none."""
     store = _Drafts()
