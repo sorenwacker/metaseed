@@ -315,12 +315,11 @@
 
         <div class="field-form-actions">
             <button type="submit" class="btn btn-primary btn-sm">Save Field</button>
-            {# The only URL this template names. A consumer that mounts the spec
-               builder elsewhere (a prefix, a per-draft path) supplies its own
-               entity_url; everything else routes through the JS config.url. #}
+            {# Under editor_url, which the editor router fills for its mount
+               (ADR 010); the form's save goes through the JS config.url. #}
             <button type="button"
                     class="btn btn-secondary btn-sm"
-                    hx-get="{{ entity_url or '/spec-builder/entity/' ~ entity_name }}"
+                    hx-get="{{ editor_url }}/entity/{{ entity_name }}"
                     hx-target="#editor-content"
                     hx-swap="innerHTML">
                 Cancel

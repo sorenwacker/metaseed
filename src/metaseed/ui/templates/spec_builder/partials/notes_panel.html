@@ -8,7 +8,7 @@
     <div class="form-success">Saved</div>
     {% endif %}
 
-    <form hx-post="/spec-builder/notes"
+    <form hx-post="{{ editor_url }}/notes"
           hx-target="#notes-panel-content"
           hx-swap="innerHTML"
           class="notes-form sidebar-notes-form"

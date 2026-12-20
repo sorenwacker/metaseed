@@ -25,6 +25,10 @@ SRC_ROOT = ROOT / "src" / "metaseed"
 #: Packages only the web interface imports; they belong to the `ui` extra.
 WEB_STACK = frozenset({"fastapi", "jinja2", "python-multipart"})
 
+#: The packages that need the `ui` extra: the web interface and the reusable
+#: web elements it and metaseed-hub mount (ADR 010).
+_WEB_PACKAGES = frozenset({"ui", "web"})
+
 #: Import names of the web stack, as code spells them.
 _WEB_IMPORTS = frozenset({"fastapi", "starlette", "jinja2", "multipart"})
 
@@ -74,7 +78,7 @@ def test_only_the_web_interface_imports_the_web_stack() -> None:
     offenders = [
         hit
         for path in sorted(SRC_ROOT.rglob("*.py"))
-        if path.relative_to(SRC_ROOT).parts[0] != "ui"
+        if path.relative_to(SRC_ROOT).parts[0] not in _WEB_PACKAGES
         for hit in _web_imports(path)
     ]
     assert not offenders, (

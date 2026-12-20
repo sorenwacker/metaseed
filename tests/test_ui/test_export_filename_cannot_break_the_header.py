@@ -11,23 +11,23 @@ than restricted at the source.
 
 from __future__ import annotations
 
-from metaseed.ui.spec_builder.routes_export import _safe_filename
+from metaseed.web.spec_editor.routes_export import safe_filename
 
 
 def test_a_quote_cannot_close_the_filename() -> None:
-    assert '"' not in _safe_filename('evil"; drop=1')
+    assert '"' not in safe_filename('evil"; drop=1')
 
 
 def test_a_newline_cannot_split_the_header() -> None:
-    cleaned = _safe_filename("evil\r\nX-Injected: yes")
+    cleaned = safe_filename("evil\r\nX-Injected: yes")
 
     assert "\n" not in cleaned
     assert "\r" not in cleaned
 
 
 def test_an_ordinary_name_survives() -> None:
-    assert _safe_filename("wheat-drought_2024") == "wheat-drought_2024"
+    assert safe_filename("wheat-drought_2024") == "wheat-drought_2024"
 
 
 def test_an_empty_name_still_yields_something() -> None:
-    assert _safe_filename("") == "profile"
+    assert safe_filename("") == "profile"

@@ -7,11 +7,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.templating import Jinja2Templates
 
 from metaseed.session.state import AppState
-from metaseed.specs.documentation import documentation_file
 from metaseed.specs.loader import SpecLoadError
 from metaseed.specs.merge import DiffVisualizer, compare, comparison_report
-from metaseed.specs.schema import ProfileSpec
 from metaseed.ui.spec_provider import SpecProvider
+from metaseed.web.downloads import documentation_download
 
 
 def _parse_profile_specs(
@@ -189,18 +188,3 @@ def register_explore_routes(  # noqa: C901 - a registrar: its count is the sum o
 
         except (ValueError, SpecLoadError) as e:
             return PlainTextResponse(content=f"Error: {e}", status_code=400)
-
-
-def documentation_download(spec: ProfileSpec, format_type: str) -> Response:
-    """A profile's documentation as a download named ``<profile>-<version>``.
-
-    ``xlsx`` is the workbook, ``csv`` its *Fields* sheet, anything else Markdown;
-    the file itself is :func:`metaseed.specs.documentation.documentation_file`.
-    """
-    fmt = format_type if format_type in ("xlsx", "csv") else "markdown"
-    file = documentation_file(spec, fmt)
-    return Response(
-        content=file.content,
-        media_type=file.media_type,
-        headers={"Content-Disposition": f'attachment; filename="{file.filename}"'},
-    )

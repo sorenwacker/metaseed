@@ -5,7 +5,7 @@
             <button type="button" class="btn btn-sm btn-ghost" onclick="copyYamlToClipboard()" title="Copy to clipboard">
                 <span id="copy-icon">Copy</span>
             </button>
-            <a href="/spec-builder/export" class="btn btn-sm btn-ghost" download title="Download">
+            <a href="{{ editor_url }}/export" class="btn btn-sm btn-ghost" download title="Download">
                 Download
             </a>
             <button type="button" class="btn btn-sm btn-ghost" onclick="toggleYamlEdit()" id="edit-yaml-btn">
@@ -82,7 +82,7 @@ function applyYamlEdit() {
     statusEl.textContent = 'Applying...';
     statusEl.className = 'status-text';
 
-    fetch('/spec-builder/apply-yaml', {
+    fetch({{ (editor_url ~ '/apply-yaml') | tojson }}, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-yaml' },
         body: yamlContent

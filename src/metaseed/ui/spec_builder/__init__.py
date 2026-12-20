@@ -1,10 +1,9 @@
-"""Spec Builder package for creating and editing ProfileSpec specifications.
+"""The Spec Builder of metaseed's web interface.
 
-This package provides FastAPI routes organized by resource type:
-- entities: Entity CRUD operations
-- fields: Field CRUD operations
-- rules: Validation rules CRUD
-- export: Preview, export, and save operations
+It mounts the editor of :mod:`metaseed.web.spec_editor` over the session's one
+draft (:class:`~metaseed.ui.spec_builder.store.SessionDraftStore`), and adds
+what a host decides itself: the start page, new, clone, repair, reset, save,
+delete and import.
 """
 
 from __future__ import annotations
@@ -15,20 +14,20 @@ from typing import TYPE_CHECKING
 from fastapi import APIRouter
 from fastapi.templating import Jinja2Templates
 
-from metaseed.session.spec_builder import SpecBuilderState
+from metaseed.web.spec_editor import create_spec_editor_router
 
-from .routes_entities import register_entity_routes
 from .routes_export import register_export_routes
-from .routes_fields import register_field_routes
 from .routes_main import register_main_routes
-from .routes_rules import register_rule_routes
+from .store import SessionDraftStore
 
 if TYPE_CHECKING:
     from metaseed.session.state import AppState
 
     from ..spec_persistence import SpecPersistence
 
-__all__ = ["SpecBuilderState", "create_spec_builder_router"]
+__all__ = ["create_spec_builder_router"]
+
+PREFIX = "/spec-builder"
 
 
 def create_spec_builder_router(
@@ -37,32 +36,25 @@ def create_spec_builder_router(
     persistence: SpecPersistence | None = None,
     base_url: str = "",
 ) -> APIRouter:
-    """Create the spec builder router with all routes.
+    """The Spec Builder's routes: the shared editor, and the draft's lifecycle.
 
     Args:
         templates: Jinja2Templates instance.
-        get_state: Callable to get AppState.
-        persistence: Optional persistence interface. If not provided, uses
-            FilesystemSpecPersistence for backward compatibility.
+        get_state: Returns the interface's ``AppState``, which holds the draft.
+        persistence: Where specs are read and saved; the user's specs
+            directory (``FilesystemSpecPersistence``) when omitted.
         base_url: Base URL prefix for all links (no trailing slash).
 
     Returns:
-        Configured APIRouter with all spec builder routes.
+        A router with every Spec Builder route.
     """
-    router = APIRouter(prefix="/spec-builder", tags=["spec-builder"])
-
-    def get_builder_state() -> SpecBuilderState:
-        """Get or create spec builder state."""
-        state: AppState = get_state()
-        if state.spec_builder is None:
-            state.spec_builder = SpecBuilderState()
-        return state.spec_builder
-
-    # Register all route groups
-    register_main_routes(router, templates, get_builder_state, persistence, base_url)
-    register_entity_routes(router, templates, get_builder_state, base_url)
-    register_field_routes(router, templates, get_builder_state, base_url)
-    register_rule_routes(router, templates, get_builder_state, base_url)
-    register_export_routes(router, templates, get_builder_state, persistence, base_url)
-
+    store = SessionDraftStore(get_state)
+    lifecycle = APIRouter(prefix=PREFIX, tags=["spec-builder"])
+    register_main_routes(lifecycle, templates, store, persistence, base_url)
+    register_export_routes(lifecycle, templates, store, persistence, base_url)
+    # The editor gets the whole prefix, not a place inside the lifecycle
+    # router: its partials post back under the prefix it was given.
+    router = APIRouter()
+    router.include_router(lifecycle)
+    router.include_router(create_spec_editor_router(templates, store, prefix=PREFIX))
     return router

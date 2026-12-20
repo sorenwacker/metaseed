@@ -16,7 +16,7 @@ from fastapi import HTTPException
 
 def test_an_entity_asked_for_with_no_spec_in_progress_is_a_400() -> None:
     from metaseed.session.spec_builder import SpecBuilderState
-    from metaseed.ui.spec_builder.access import require_entity
+    from metaseed.web.spec_editor.editor import require_entity
 
     with pytest.raises(HTTPException) as refused:
         require_entity(SpecBuilderState(), "Investigation")
