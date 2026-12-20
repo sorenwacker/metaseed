@@ -69,19 +69,18 @@ class FieldForm:
     def build_constraints(self) -> Constraints | None:
         """Return a ``Constraints`` from the constraint inputs, or None if none set.
 
-        Numeric inputs are parsed leniently: an unparseable value (a user typo
-        like ``"abc"`` in a length field) is dropped to ``None`` rather than
-        raising, so one bad field cannot crash the whole save. The UI should still
-        constrain these inputs to numbers; this is the safety net.
+        Raises:
+            ValueError: A number cannot be read; the message names the input.
+                Dropping it instead cleared the constraint without a word.
         """
         constraints = Constraints(
             pattern=self.pattern.strip() or None,
-            min_length=_opt_int(self.min_length),
-            max_length=_opt_int(self.max_length),
-            minimum=_opt_float(self.minimum),
-            maximum=_opt_float(self.maximum),
-            min_items=_opt_int(self.min_items),
-            max_items=_opt_int(self.max_items),
+            min_length=_opt_int(self.min_length, "Minimum length"),
+            max_length=_opt_int(self.max_length, "Maximum length"),
+            minimum=_opt_float(self.minimum, "Minimum"),
+            maximum=_opt_float(self.maximum, "Maximum"),
+            min_items=_opt_int(self.min_items, "Minimum items"),
+            max_items=_opt_int(self.max_items, "Maximum items"),
             enum=[v.strip() for v in self.enum_values.split("\n") if v.strip()] or None,
         )
         if constraints == Constraints():
@@ -102,7 +101,8 @@ class FieldForm:
         maps it (#717).
 
         Raises:
-            ValueError: The field type is not one of :class:`FieldType`.
+            ValueError: The field type is not one of :class:`FieldType`, or
+                a number cannot be read.
         """
         # "dataset" is what an absent key already means, so it is not written
         # back: the content hash must not record which way it was said.
@@ -141,23 +141,31 @@ class FieldForm:
         }
 
 
-def _opt_int(value: str) -> int | None:
-    """Parse an int, returning None for blank or unparseable input (no raise)."""
+def _opt_int(value: str, label: str) -> int | None:
+    """Parse an optional whole number, None for a blank input.
+
+    Raises:
+        ValueError: The input is not a whole number.
+    """
     value = value.strip()
     if not value:
         return None
     try:
         return int(value)
     except ValueError:
-        return None
+        raise ValueError(f"{label} must be a whole number") from None
 
 
-def _opt_float(value: str) -> float | None:
-    """Parse a float, returning None for blank or unparseable input (no raise)."""
+def _opt_float(value: str, label: str) -> float | None:
+    """Parse an optional number, None for a blank input.
+
+    Raises:
+        ValueError: The input is not a number.
+    """
     value = value.strip()
     if not value:
         return None
     try:
         return float(value)
     except ValueError:
-        return None
+        raise ValueError(f"{label} must be a number") from None

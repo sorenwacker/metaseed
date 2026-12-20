@@ -1,5 +1,7 @@
 """Tests for the shared field-form -> FieldSpec attributes mapping (FieldForm)."""
 
+import pytest
+
 from metaseed.specs.field_form import FieldForm
 from metaseed.specs.schema import FieldSpec, FieldType
 
@@ -77,18 +79,8 @@ def test_invalid_tier_is_dropped() -> None:
     assert field.tier is None
 
 
-def test_unparseable_numeric_constraint_is_dropped_not_raised() -> None:
-    # A typo in a numeric constraint must not crash the whole field save; the bad
-    # value is dropped while valid ones are kept.
-    field = _field(
-        FieldForm(name="x", min_length="abc", max_length="10", minimum="oops")
-    )
-    assert field.constraints is not None
-    assert field.constraints.min_length is None
-    assert field.constraints.max_length == 10
-    assert field.constraints.minimum is None
-
-
-def test_all_unparseable_constraints_yield_no_constraints() -> None:
-    field = _field(FieldForm(name="x", min_length="abc", minimum="nope"))
-    assert field.constraints is None
+def test_an_unparseable_numeric_constraint_is_refused_and_named() -> None:
+    """Dropping a typo cleared the constraint without a word (#857); the
+    editor shows the refusal and leaves the field as it was."""
+    with pytest.raises(ValueError, match="Minimum length must be a whole number"):
+        FieldForm(name="x", min_length="abc", max_length="10").attributes()

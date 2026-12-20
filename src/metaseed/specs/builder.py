@@ -377,6 +377,8 @@ class SpecBuilder:
         description: str | None = None,
         ontology_term: str | None = None,
         seek_role: str | None | _Unchanged = _UNCHANGED,
+        seek_template: str | None | _Unchanged = _UNCHANGED,
+        seek_extended_metadata: str | None | _Unchanged = _UNCHANGED,
     ) -> None:
         """Update an entity's metadata. Unset arguments are left unchanged.
 
@@ -385,21 +387,40 @@ class SpecBuilder:
             description: Its description.
             ontology_term: Its ontology term; an empty one clears it.
             seek_role: The SEEK object it maps to, one of ``SEEK_ROLES``, or
-                ``None`` for none. The rest of its ``seek`` block is kept, and
-                the block goes when nothing is left in it (#523).
+                ``None`` for none.
+            seek_template: The title of the ISA Template on the SEEK instance
+                whose columns its fields are, or ``None`` for none.
+            seek_extended_metadata: The title of the Extended Metadata Type on
+                the SEEK instance its fields are pushed into, or ``None``.
+
+            The SEEK settings not given are kept, and the entity's ``seek``
+            block goes when nothing is left in it (#523).
 
         Raises:
             ValueError: If the entity is not defined or the role is unknown.
+                Nothing changes then.
         """
         entity = self._require_entity(name)
         seek = entity.seek
-        if not isinstance(seek_role, _Unchanged):
-            updated = SeekEntityConfig.model_validate(
-                {
-                    **(seek.model_dump(exclude_none=True) if seek else {}),
-                    "role": seek_role,
-                }
+        seek_changes = {
+            key: value
+            for key, value in (
+                ("role", seek_role),
+                ("template", seek_template),
+                ("extended_metadata", seek_extended_metadata),
             )
+            if not isinstance(value, _Unchanged)
+        }
+        if seek_changes:
+            try:
+                updated = SeekEntityConfig.model_validate(
+                    {
+                        **(seek.model_dump(exclude_none=True) if seek else {}),
+                        **seek_changes,
+                    }
+                )
+            except ValidationError as exc:
+                raise ValueError(str(exc)) from exc
             seek = updated if updated.model_dump(exclude_none=True) else None
         if description is not None:
             entity.description = description
