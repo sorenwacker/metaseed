@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse
 
-from metaseed.specs.schema import SEEK_ROLES
-
 from .editor import Editor, require_entity, spec_in_progress
 
 if TYPE_CHECKING:
@@ -87,8 +85,9 @@ def register_entity_routes(router: APIRouter, editor: Editor) -> None:  # noqa: 
         posted = await request.form()
         seek: dict[str, str | None] = {}
         if "seek_role" in posted:
-            role = (seek_role or "").strip()
-            seek["seek_role"] = role if role in SEEK_ROLES else None
+            # Passed as sent: the builder refuses a role SEEK does not have,
+            # where mapping it to None cleared the entity's mapping unasked.
+            seek["seek_role"] = (seek_role or "").strip() or None
         if "seek_template" in posted:
             seek["seek_template"] = (seek_template or "").strip() or None
         if "seek_extended_metadata" in posted:
