@@ -20,7 +20,7 @@ from .editor import Editor, spec_in_progress
 _NOTES = "spec_builder/partials/notes_panel.html"
 
 
-def safe_filename(name: str) -> str:
+def _safe_filename(name: str) -> str:
     """A spec name reduced to something safe inside a header.
 
     The name is interpolated into `Content-Disposition: ... filename="{}"`. A
@@ -104,7 +104,7 @@ def register_export_routes(router: APIRouter, editor: Editor) -> None:
         spec = spec_in_progress(await editor.open(request))
         return _download(
             SpecBuilder.from_spec(spec).to_yaml(),
-            f"{safe_filename(spec.name or '')}.yaml",
+            f"{_safe_filename(spec.name or '')}.yaml",
         )
 
     @router.get("/export/linkml")
@@ -112,7 +112,7 @@ def register_export_routes(router: APIRouter, editor: Editor) -> None:
         """Download the draft as a LinkML schema, for LinkML's own tools."""
         spec = spec_in_progress(await editor.open(request))
         return _download(
-            to_linkml_yaml(spec), f"{safe_filename(spec.name or '')}.linkml.yaml"
+            to_linkml_yaml(spec), f"{_safe_filename(spec.name or '')}.linkml.yaml"
         )
 
     @router.get("/export/doc/{format_type}")
