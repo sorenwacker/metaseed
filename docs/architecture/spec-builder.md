@@ -274,17 +274,28 @@ The web interface's Spec Builder reaches stored specs only through the `SpecPers
 
 `save_spec` writes only a profile that loads again (#593). The draft is edited in place, and Pydantic checks a model when it is built, not when an attribute is assigned, so a draft can hold a shape `ProfileSpec` refuses (a `list` field with a `pattern` and no `items`), or a validation rule the loader refuses (a predicate or presence condition naming a field its entity lacks, see [Condition Syntax](../api/schema-specs.md#condition-syntax)). Before anything is written, the text about to be saved is read back as a profile and put through the loader's rule checks (`profile_rule_problems`, the same function the loader calls); a failure is a `ValueError` naming each problem, and no file or directory is created. The web interface's Save, the MCP `spec_save` tool and `metaseed spec save` all go through `save_spec`, so each reports the refusal.
 
+## The editor in a host
+
+The editor is mounted by an application, which supplies a `DraftStore` ([ADR 010](decisions/010-reusable-web-elements.md)):
+
+```python
+class DraftStore(Protocol):
+    async def open(self, request: Request, *, for_edit: bool) -> SpecBuilderState: ...
+    async def commit(self, request: Request, state: SpecBuilderState) -> None: ...
+```
+
+- `open` returns the state the request edits. The router asks with `for_edit=True` for every method but `GET` and `HEAD`, so a host refuses someone who may read the draft but not change it, by raising `HTTPException(403)`. A draft that does not exist is the host's `404`. A state with no specification is the router's `400`.
+- `commit` is called after every edit that changed the state, with the edit already applied to it. The host stores it, or raises; the router does not catch what it raises, so the host's exception handlers render a refusal (metaseed-hub's revision conflict and its check that the stored specification loads back).
+- The router passes every template `editor_url`: the mount's `root_path` followed by the router's `prefix` with its path parameters filled from the request. The partials post to `{{ editor_url }}/entity/...`, so one set of partials serves `/spec-builder` and `/hub/spec-builder/<draft id>`.
+
+metaseed's web interface mounts it at `/spec-builder` with `SessionDraftStore` (`metaseed.ui.spec_builder.store`). It holds the one draft in the session's `AppState`, and its `commit` marks the draft changed, so an edit stays in memory until **Save** writes it through `SpecPersistence`. The start page, new, clone, repair, reset, notes, save, import, apply YAML and deleting a saved specification are metaseed's own pages and stay in `metaseed.ui.spec_builder`. metaseed-hub mounts the same router at `/spec-builder/{draft_id}` with a store on its draft table.
+
+The page around the editor is the host's (`spec_builder/base.html` here). It loads `spec-builder-core.js` and configures it with the same URL (`url(path)`), and renders the partials, giving them `editor_url`.
+
 ## Interface adapters
 
-- **UI**: `routes_*.py` hold an in-progress `ProfileSpec` in
-  `SpecBuilderState.spec` and call `SpecBuilder(state.spec).<op>()` per request,
-  then track edit indices and unsaved-changes flags for rendering. The field
-  editor posts every constraint input on every save, so it goes through
-  `FieldForm.apply_to` and replaces the constraints wholesale — an omitted value
-  there means the user emptied the box, not that the value is unchanged. This is
-  the one place where whole-object replacement is the correct reading of the
-  input.
-  The entity editor attempts a rename before it applies the description, ontology term and SEEK role, so a refused rename (a duplicate or invalid name) leaves the entity unchanged.
-  The SEEK role is the one SEEK setting the entity editor shows, so it is the one a save changes: the entity's SEEK template, Extended Metadata Type and groups, measurement type and technology type stay as they are (#523). Choosing *none* clears the role alone; the entity's `seek` block goes only when nothing is left in it.
+- **Web**: the editor is the reusable element `metaseed.web.spec_editor` ([ADR 010](decisions/010-reusable-web-elements.md)), described in *The editor in a host* below. Each editing route opens the request's `SpecBuilderState` from the host's store, edits a copy of its specification through `SpecBuilder`, and commits the copy; an edit `SpecBuilder` refuses is shown in the form and changes nothing. The field editor posts every input on every save, so its form maps through `FieldForm.attributes()` and `update_field` replaces each attribute, constraints included: an empty box means the user emptied it, not that the value is unchanged. This is the one place where whole-object replacement is the correct reading of the input. `FieldForm` refuses a number it cannot read (`Minimum must be a number`) instead of dropping it, which cleared the constraint without a word.
+  The entity editor sets the description, the ontology term and the SEEK role, template and Extended Metadata type through `update_entity`, then the rename through `rename_entity`, on one copy, so a refused rename (a duplicate or invalid name) leaves the entity unchanged. The entity's other SEEK settings (its Extended Metadata groups, measurement type and technology type) stay as they are (#523). Choosing *none* clears the role alone; the entity's `seek` block goes only when nothing is left in it.
+  The profile metadata form sets the root through `set_root_entity`, which refuses a root naming no entity, and the version through `set_metadata`, which refuses one `check_profile_version` refuses: such a version was stored, and the loader then refused the draft.
 - **MCP**: one `SpecBuilder` draft lives in the MCP session. See
   [Spec Builder MCP Tools](../api/spec-builder-mcp.md) for the tool reference.
