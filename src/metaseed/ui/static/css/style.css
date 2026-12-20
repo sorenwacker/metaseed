@@ -411,26 +411,6 @@ body::before {
     font-size: 0.8125rem;
 }
 
-.btn-icon {
-    padding: var(--space-xs);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: var(--clr-ink-light);
-    border-radius: var(--radius-sm);
-    transition: all var(--transition-fast);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-}
-
-.btn-icon:hover {
-    background: var(--clr-parchment);
-    color: var(--clr-ink);
-}
-
 .btn-icon.danger:hover {
     background: var(--clr-error-bg);
     color: var(--clr-error);
@@ -669,13 +649,6 @@ body::before {
 
 .form-group.has-error .form-label {
     color: #b52b27;
-}
-
-.form-error {
-    font-size: 0.8125rem;
-    color: #b52b27;
-    margin-top: var(--space-xs);
-    line-height: 1.4;
 }
 
 .form-actions {
@@ -1835,13 +1808,8 @@ body::before {
 }
 
 .autocomplete-empty {
-    padding: var(--space-md);
     text-align: center;
-    color: var(--clr-ink-light);
     font-size: 0.875rem;
-}
-
-.autocomplete-empty {
     padding: var(--space-sm) var(--space-md);
     color: var(--clr-ink-light);
     font-style: italic;
@@ -2955,35 +2923,6 @@ body::before {
 }
 
 /* Sidebar Tabs */
-.sidebar-tabs {
-    display: flex;
-    border-bottom: 1px solid var(--clr-parchment);
-    background: white;
-}
-
-.sidebar-tab {
-    flex: 1;
-    padding: var(--space-sm) var(--space-md);
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--clr-ink-light);
-    border-bottom: 2px solid transparent;
-    transition: all var(--transition-fast);
-}
-
-.sidebar-tab:hover {
-    color: var(--clr-ink);
-    background: var(--clr-paper);
-}
-
-.sidebar-tab.active {
-    color: var(--clr-forest);
-    border-bottom-color: var(--clr-forest);
-}
-
 .sidebar-tab .count-badge {
     margin-left: var(--space-xs);
 }
@@ -4683,6 +4622,8 @@ details.sidebar-section summary:hover {
 }
 
 .form-error {
+    margin-top: var(--space-xs);
+    line-height: 1.4;
     padding: var(--space-xs) var(--space-sm);
     background: var(--clr-error-bg);
     color: var(--clr-error);
@@ -5025,11 +4966,6 @@ details.sidebar-section summary:hover {
 /* The full description, instantly, only while the title is hovered, directly
    beneath it. A styled tooltip rather than the title attribute: native
    tooltips appear after a delay, unstyled, and give no hint there is more. */
-.profile-option-header h3 {
-    position: relative;
-    cursor: help;
-}
-
 .profile-option-header h3:hover::after {
     content: attr(data-description);
     position: absolute;
@@ -5060,6 +4996,8 @@ details.sidebar-section summary:hover {
 }
 
 .profile-option-header h3 {
+    position: relative;
+    cursor: help;
     margin: 0 0 var(--space-xs) 0;
     font-family: var(--font-display);
     color: var(--clr-forest);
@@ -5089,164 +5027,6 @@ details.sidebar-section summary:hover {
 /* ============================================
    NOTES
    ============================================ */
-
-.notes-main {
-    padding: var(--space-xl);
-    max-width: 900px;
-    margin: 0 auto;
-}
-
-.notes-container {
-    background: var(--clr-ivory);
-    border-radius: var(--radius-lg);
-    padding: var(--space-xl);
-    box-shadow: var(--shadow-md);
-}
-
-.notes-header {
-    margin-bottom: var(--space-xl);
-    padding-bottom: var(--space-md);
-    border-bottom: 1px solid var(--clr-parchment);
-}
-
-.notes-header h2 {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    color: var(--clr-forest);
-    margin: 0 0 var(--space-xs) 0;
-}
-
-.notes-subtitle {
-    color: var(--clr-ink-light);
-    font-size: 0.9375rem;
-    margin: 0;
-}
-
-.notes-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-}
-
-.note-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    padding: var(--space-md);
-    background: var(--clr-paper);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--clr-parchment);
-    transition: var(--transition-fast);
-}
-
-.note-item:hover {
-    border-color: var(--clr-sage);
-    box-shadow: var(--shadow-sm);
-}
-
-.note-link {
-    flex: 1;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    text-decoration: none;
-    color: inherit;
-}
-
-.note-name {
-    font-weight: 500;
-    color: var(--clr-forest);
-}
-
-.note-meta {
-    font-size: 0.8125rem;
-    color: var(--clr-ink-light);
-}
-
-.note-delete {
-    opacity: 0;
-    transition: var(--transition-fast);
-}
-
-.note-item:hover .note-delete {
-    opacity: 1;
-}
-
-.notes-empty {
-    text-align: center;
-    padding: var(--space-2xl);
-    color: var(--clr-ink-light);
-}
-
-.notes-empty p {
-    margin-bottom: var(--space-md);
-}
-
-/* Notes Editor */
-.notes-editor-main {
-    height: calc(100vh - 60px);
-    padding: var(--space-md);
-}
-
-.notes-editor-form {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    background: var(--clr-ivory);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
-}
-
-.notes-editor-toolbar {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    padding: var(--space-md) var(--space-lg);
-    background: var(--clr-paper);
-    border-bottom: 1px solid var(--clr-parchment);
-}
-
-.notes-name-input {
-    flex: 1;
-    max-width: 400px;
-    padding: var(--space-sm) var(--space-md);
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--clr-forest);
-    background: var(--clr-ivory);
-    border: 1px solid var(--clr-parchment);
-    border-radius: var(--radius-md);
-    transition: var(--transition-fast);
-}
-
-.notes-name-input:focus {
-    outline: none;
-    border-color: var(--clr-moss);
-    box-shadow: 0 0 0 3px rgba(74, 124, 89, 0.15);
-}
-
-.notes-editor-textarea {
-    flex: 1;
-    padding: var(--space-lg);
-    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
-    font-size: 0.9375rem;
-    line-height: 1.7;
-    color: var(--clr-ink);
-    background: var(--clr-ivory);
-    border: none;
-    resize: none;
-}
-
-.notes-editor-textarea:focus {
-    outline: none;
-}
-
-.notes-editor-textarea::placeholder {
-    color: var(--clr-ink-light);
-    opacity: 0.6;
-}
 
 /* Notes textarea for spec builder sidebar */
 .notes-textarea {
@@ -5406,21 +5186,6 @@ details.sidebar-section summary:hover {
 .status-indicator.status-off {
     background-color: var(--clr-ink-light);
     box-shadow: 0 0 0 2px rgba(90, 107, 98, 0.2);
-}
-
-.status-indicator.status-on {
-    background-color: var(--clr-success);
-    box-shadow: 0 0 4px rgba(61, 122, 90, 0.6);
-    animation: pulse-green 2s infinite;
-}
-
-@keyframes pulse-green {
-    0%, 100% {
-        box-shadow: 0 0 4px rgba(61, 122, 90, 0.6);
-    }
-    50% {
-        box-shadow: 0 0 8px rgba(61, 122, 90, 0.9);
-    }
 }
 
 #mcp-toggle {
@@ -5839,6 +5604,7 @@ details.sidebar-section summary:hover {
 }
 
 .btn-icon {
+    padding: var(--space-xs);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -6128,7 +5894,6 @@ details.sidebar-section summary:hover {
     max-width: 100%;
 }
 
-
 /* Inline status blocks, for any page (plugin pages included): the same colour semantics as the
    toasts, but static in the page flow. A toast (.notification) is fixed and
    animated, which made a polled progress bar re-animate every second. */
@@ -6143,7 +5908,6 @@ details.sidebar-section summary:hover {
 .status-block-success { background: var(--clr-success-bg); border-left-color: var(--clr-success); }
 .status-block-warning { background: var(--clr-warning-bg, #fff7e6); border-left-color: #c60; }
 .status-block-error { background: var(--clr-error-bg); border-left-color: var(--clr-error); }
-
 
 /* A field's closed vocabulary in the explorer's entity panel. */
 .field-vocabulary { margin-top: 0.25rem; font-size: 0.8rem; }
