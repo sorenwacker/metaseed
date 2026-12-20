@@ -124,6 +124,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.settings` | `Settings` |
 | `metaseed.specs` | `compare_specs`, `content_hash`, `declared_bump`, `required_bump`, `short_hash` |
 | `metaseed.specs.builder` | `CONSTRAINT_NAMES`, `FIELD_MARKER_NAMES`, `RULE_ATTRIBUTE_NAMES`, `SpecBuilder`, `normalize_markers`, `validate_constraint_names`, `validate_entity_name`, `validate_field_name`, `validate_marker_values` |
+| `metaseed.specs.field_form` | `FieldForm` |
 | `metaseed.specs.documentation` | `DOCUMENTATION_FORMATS`, `documentation_file` |
 | `metaseed.specs.heading_note` | `heading_note` |
 | `metaseed.specs.linkml` | `profile_from_document`, `schema_id`, `to_linkml_yaml` |
@@ -139,12 +140,15 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.validators.base` | `Kind`, `ValidationError` |
 | `metaseed.validators.cv` | `validate_cv_terms` |
 | `metaseed.validators.term_finding` | `term_finding` |
+| `metaseed.web.spec_editor` | `DraftStore`, `create_spec_editor_router` |
 | `metaseed.workbook.export` | `build_workbook_from_facade` |
 | `metaseed.workbook.reader` | `workbook_to_payload` |
 
 `metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification.
 
 `metaseed.validators.term_finding.term_finding` is the one rule from a term verdict (`check_entity_terms`) to a finding: an error for a value that is not a term it may be, a finding of kind `Kind.NOT_CHECKED` when no source could say, nothing for a valid term. It is declared for a host that checks a record's terms itself, as metaseed-hub's form validation does, so the host reports what metaseed's validators report (hub #393).
+
+`metaseed.web.spec_editor` is the Spec Builder editor as a reusable element: `create_spec_editor_router(templates, store, *, prefix)` returns the editing routes, and `DraftStore` is the port through which the host supplies the draft a request edits and stores each edit ([ADR 010](../architecture/decisions/010-reusable-web-elements.md)). `metaseed.specs.field_form.FieldForm` maps the field editor's form to `FieldSpec` attributes. metaseed-hub mounts the editor with a store on its draft table (hub #395).
 
 `metaseed.ui_assets.STATIC_DIR` and `TEMPLATES_DIR` are the directories of the templates and static files packaged with the web interface, the ones it mounts itself, for a host that serves metaseed's pages and scripts beside its own. The module is in the core: it imports neither a web framework nor `metaseed.ui`, so reading the paths does not load the web interface (#849).
 

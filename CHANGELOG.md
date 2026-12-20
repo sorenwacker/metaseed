@@ -6,8 +6,13 @@
 
 - **`term_finding` and `Kind` are declared integration surface** (hub #393). `metaseed.validators.term_finding.term_finding` is the one rule from a term verdict to a finding, which metaseed's validators already use. Declaring it lets the hub's form validation ask it instead of reading `is_problem` itself; `Kind` tells a not-checked finding apart from an error.
 
+- **The Spec Builder editor is a reusable element a host mounts** (#857, ADR 010). `metaseed.web.spec_editor.create_spec_editor_router(templates, store, *, prefix)` returns the editing routes (entities, fields, validation rules, profile metadata, preview, downloads). Through `DraftStore`, the host supplies the draft a request edits (`open`, which may refuse a viewer) and stores each edit (`commit`). The partials post to the `editor_url` the router gives them, instead of naming `/spec-builder` themselves. metaseed's web interface mounts it with `SessionDraftStore`, which keeps edits in memory until **Save** as before. metaseed-hub can now mount the same editor on its draft table and drop its copy, which had drifted (hub #395). Both are declared integration surface, as is `metaseed.specs.field_form.FieldForm`.
+- **The entity editor sets an entity's SEEK template and Extended Metadata type** (#857). `SpecBuilder.update_entity` takes `seek_template` and `seek_extended_metadata` beside `seek_role`; only metaseed-hub's copy of the editor had these inputs.
+
 ### Changed
 
+- **The field editor refuses a number it cannot read** (#857). `FieldForm` dropped an unreadable minimum, maximum or length to nothing, which cleared the constraint without a word; it now raises `ValueError` naming the input (`Minimum must be a number`), and the editor shows it with the field unchanged.
+- **A profile version the loader refuses is refused when it is set** (#857). `SpecBuilder.set_metadata` checks a version with `check_profile_version`. The metadata form stored `v1.0` or `1.2-draft`, and the draft then failed to load.
 - **No pending integration imports are left** (hub #413). The hub reads the packaged directories from `metaseed.ui_assets` and imports nothing from `metaseed.ui`, so that entry leaves `metaseed.integration_surface.PENDING`, which is now empty. `tests/hub_contract.py` is regenerated from the hub, and `tests/test_integration_surface.py` fails if the hub imports `metaseed.ui` again.
 
 ## v0.84.0 (261219)
