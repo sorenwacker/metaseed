@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **`term_finding` and `Kind` are declared integration surface** (hub #393). `metaseed.validators.term_finding.term_finding` is the one rule from a term verdict to a finding, which metaseed's validators already use. Declaring it lets the hub's form validation ask it instead of reading `is_problem` itself; `Kind` tells a not-checked finding apart from an error.
+
 ### Changed
 
 - **No pending integration imports are left** (hub #413). The hub reads the packaged directories from `metaseed.ui_assets` and imports nothing from `metaseed.ui`, so that entry leaves `metaseed.integration_surface.PENDING`, which is now empty. `tests/hub_contract.py` is regenerated from the hub, and `tests/test_integration_surface.py` fails if the hub imports `metaseed.ui` again.

@@ -149,8 +149,9 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "version_sort_key",
     ),
     "metaseed.ui_assets": ("STATIC_DIR", "TEMPLATES_DIR"),
-    "metaseed.validators.base": ("ValidationError",),
+    "metaseed.validators.base": ("Kind", "ValidationError"),
     "metaseed.validators.cv": ("validate_cv_terms",),
+    "metaseed.validators.term_finding": ("term_finding",),
     "metaseed.workbook.export": ("build_workbook_from_facade",),
     "metaseed.workbook.reader": ("workbook_to_payload",),
 }
