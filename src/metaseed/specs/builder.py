@@ -436,15 +436,17 @@ class SpecBuilder:
             if not isinstance(value, _Unchanged)
         }
         if seek_changes:
+            merged = {
+                **(seek.model_dump(exclude_none=True) if seek else {}),
+                **seek_changes,
+            }
             try:
-                updated = SeekEntityConfig.model_validate(
-                    {
-                        **(seek.model_dump(exclude_none=True) if seek else {}),
-                        **seek_changes,
-                    }
-                )
+                updated = SeekEntityConfig.model_validate(merged)
             except ValidationError as exc:
-                raise ValueError(str(exc)) from exc
+                from metaseed.specs.problems import validation_problems
+
+                problems = "; ".join(validation_problems(exc, merged))
+                raise ValueError(f"SEEK settings not saved: {problems}") from exc
             seek = updated if updated.model_dump(exclude_none=True) else None
         if description is not None:
             entity.description = description
