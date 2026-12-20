@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
 
-from metaseed.specs.builder import PROFILE_NAME_PATTERN, SpecBuilder
+from metaseed.specs.builder import SpecBuilder
+from metaseed.specs.naming import PROFILE_NAME_PATTERN
 from metaseed.specs.schema import ISA_TAGS, SEEK_ROLES, FieldType
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 

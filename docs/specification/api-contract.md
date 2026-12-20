@@ -124,7 +124,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.session.spec_builder` | `SpecBuilderState` |
 | `metaseed.settings` | `Settings` |
 | `metaseed.specs` | `compare_specs`, `content_hash`, `declared_bump`, `required_bump`, `short_hash` |
-| `metaseed.specs.builder` | `CONSTRAINT_NAMES`, `FIELD_MARKER_NAMES`, `RULE_ATTRIBUTE_NAMES`, `SpecBuilder`, `normalize_markers`, `validate_constraint_names`, `validate_entity_name`, `validate_field_name`, `validate_marker_values` |
+| `metaseed.specs.builder` | `CONSTRAINT_NAMES`, `FIELD_MARKER_NAMES`, `RULE_ATTRIBUTE_NAMES`, `SpecBuilder`, `normalize_markers`, `validate_constraint_names`, `validate_marker_values` |
 | `metaseed.specs.field_form` | `FieldForm` |
 | `metaseed.specs.documentation` | `DOCUMENTATION_FORMATS`, `documentation_file` |
 | `metaseed.specs.heading_note` | `heading_note` |
@@ -132,6 +132,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.specs.loader` | `SpecLoadError`, `SpecLoader` |
 | `metaseed.specs.merge` | `DiffVisualizer`, `SpecComparator`, `comparison_report` |
 | `metaseed.specs.ordering` | `child_entity_types` |
+| `metaseed.specs.naming` | `validate_entity_name`, `validate_field_name` |
 | `metaseed.specs.persistence` | `list_available_templates` |
 | `metaseed.specs.schema` | `ISA_TAGS`, `SEEK_ROLES`, `Constraints`, `EntityDefSpec`, `FieldSpec`, `FieldType`, `ProfileSpec`, `SeekEntityConfig`, `ValidationRuleSpec`, `applies_to_entity`, `identifying_field` |
 | `metaseed.specs.spec_yaml` | `load_spec_yaml` |

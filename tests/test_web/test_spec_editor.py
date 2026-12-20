@@ -239,7 +239,7 @@ def test_a_profile_name_outside_lowercase_hyphen_form_changes_nothing(
 
 
 def test_the_name_input_carries_the_rule_the_route_checks() -> None:
-    from metaseed.specs.builder import PROFILE_NAME_PATTERN
+    from metaseed.specs.naming import PROFILE_NAME_PATTERN
 
     page = _editor(_Drafts()).get("/spec-builder/d1/profile-metadata")
 

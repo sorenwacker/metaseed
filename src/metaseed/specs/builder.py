@@ -11,7 +11,6 @@ See `docs/architecture/spec-builder.md` for the design.
 from __future__ import annotations
 
 import copy
-import re
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Any, Self
 
@@ -24,6 +23,7 @@ from metaseed.specs.draft_checks import (
     weak_identifier_warnings,
 )
 from metaseed.specs.linkml import profile_condition_issues
+from metaseed.specs.naming import validate_entity_name, validate_field_name
 from metaseed.specs.predicates import profile_predicate_issues
 from metaseed.specs.schema import (
     Constraints,
@@ -166,47 +166,6 @@ def validate_marker_values(values: Mapping[str, Any]) -> str | None:
     return None
 
 
-#: A profile name: lowercase letters and digits, single hyphens between them.
-PROFILE_NAME_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-
-
-def validate_profile_name(name: str) -> str | None:
-    """Validate a profile name against :data:`PROFILE_NAME_PATTERN`.
-
-    An empty name passes: a draft may have none yet, and saving it asks for one.
-
-    Args:
-        name: The profile name to validate.
-
-    Returns:
-        Error message if invalid, None if valid or empty.
-    """
-    if not name or PROFILE_NAME_PATTERN.match(name):
-        return None
-    return (
-        f"Profile name '{name}' may hold only lowercase letters, digits and single "
-        "hyphens between them, such as my-profile"
-    )
-
-
-def validate_entity_name(name: str) -> str | None:
-    """Validate an entity name (PascalCase).
-
-    Args:
-        name: The entity name to validate.
-
-    Returns:
-        Error message if invalid, None if valid.
-    """
-    if not name:
-        return "Entity name is required"
-    if not name[0].isupper():
-        return "Entity name must start with uppercase letter (PascalCase)"
-    if not name.replace("_", "").isalnum():
-        return "Entity name can only contain letters, numbers, and underscores"
-    return None
-
-
 def validate_constraint_names(names: Iterable[str]) -> str | None:
     """Validate names used as constraints (to set or to clear).
 
@@ -228,24 +187,6 @@ def validate_constraint_names(names: Iterable[str]) -> str | None:
         f"Unknown constraint name(s): {', '.join(unknown)}. "
         f"Valid constraint names: {', '.join(CONSTRAINT_NAMES)}"
     )
-
-
-def validate_field_name(name: str) -> str | None:
-    """Validate a field name (snake_case).
-
-    Args:
-        name: The field name to validate.
-
-    Returns:
-        Error message if invalid, None if valid.
-    """
-    if not name:
-        return "Field name is required"
-    if not name[0].islower() and name[0] != "_":
-        return "Field name must start with lowercase letter or underscore"
-    if not name.replace("_", "").replace("-", "").isalnum():
-        return "Field name can only contain letters, numbers, underscores, and hyphens"
-    return None
 
 
 class SpecBuilder:

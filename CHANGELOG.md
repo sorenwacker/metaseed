@@ -4,8 +4,9 @@
 
 ### Changed
 
+- **The name rules live in `metaseed.specs.naming`** (hub #395). `validate_entity_name`, `validate_field_name` and the new `validate_profile_name` with `PROFILE_NAME_PATTERN` moved out of `metaseed.specs.builder`, which passed the 1000-line limit; the two declared ones are declared there now. `metaseed.specs.builder` still imports the first two for its own checks, so an existing import runs, but a type checker reports it as not exported.
 - **The entity editor refuses a SEEK role it does not know** (hub #395). The route turned a role outside `SEEK_ROLES` into none, which cleared the entity's SEEK mapping and saved the rest of the form; it now passes the role to `SpecBuilder.update_entity`, which refuses it, and the entity is left as it was. The refusal names the roles there are, as `SEEK settings not saved: role: role must be one of (...)`, instead of Pydantic's error text. metaseed-hub refused it on its own copy of the route, which it drops for this editor.
-- **The metadata form refuses a profile name outside lowercase-hyphen form** (hub #395). Only the browser held a name to lowercase letters, digits and single hyphens, so a script could store `My Profile`. The route now checks the name with `metaseed.specs.builder.validate_profile_name`, which reads `PROFILE_NAME_PATTERN`, and the input's `pattern` is that same expression. An empty name still passes; saving asks for one. metaseed-hub converted the name on its own copy of the route, which it drops for this editor.
+- **The metadata form refuses a profile name outside lowercase-hyphen form** (hub #395). Only the browser held a name to lowercase letters, digits and single hyphens, so a script could store `My Profile`. The route now checks the name with `metaseed.specs.naming.validate_profile_name`, which reads `PROFILE_NAME_PATTERN`, and the input's `pattern` is that same expression. An empty name still passes; saving asks for one. metaseed-hub converted the name on its own copy of the route, which it drops for this editor.
 
 ### Fixed
 

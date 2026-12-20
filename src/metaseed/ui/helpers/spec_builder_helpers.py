@@ -1,7 +1,8 @@
 """Spec builder helpers (compatibility shim).
 
-The spec authoring logic now lives in :mod:`metaseed.specs.builder` and the
-persistence logic in :mod:`metaseed.specs.persistence`. This module re-exports
+The spec authoring logic now lives in :mod:`metaseed.specs.builder`, the name
+rules in :mod:`metaseed.specs.naming` and the persistence logic in
+:mod:`metaseed.specs.persistence`. This module re-exports
 the functions the UI has historically imported so existing call sites keep
 working, while delegating to the shared engine.
 """
@@ -10,11 +11,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from metaseed.specs.builder import (
-    SpecBuilder,
-    validate_entity_name,
-    validate_field_name,
-)
+from metaseed.specs.builder import SpecBuilder
+from metaseed.specs.naming import validate_entity_name, validate_field_name
 from metaseed.specs.persistence import (
     delete_user_spec,
     get_custom_specs_dir,
