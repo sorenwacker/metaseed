@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from metaseed.specs.builder import validate_profile_name
+from metaseed.specs.naming import validate_profile_name
 from metaseed.specs.versioning import check_profile_version
 
 from .editor import Editor

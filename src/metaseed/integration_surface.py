@@ -109,8 +109,6 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "SpecBuilder",
         "normalize_markers",
         "validate_constraint_names",
-        "validate_entity_name",
-        "validate_field_name",
         "validate_marker_values",
     ),
     "metaseed.specs.documentation": ("DOCUMENTATION_FORMATS", "documentation_file"),
@@ -120,6 +118,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.specs.loader": ("SpecLoadError", "SpecLoader"),
     "metaseed.specs.merge": ("DiffVisualizer", "SpecComparator", "comparison_report"),
     "metaseed.specs.ordering": ("child_entity_types",),
+    "metaseed.specs.naming": ("validate_entity_name", "validate_field_name"),
     "metaseed.specs.persistence": ("list_available_templates",),
     "metaseed.specs.schema": (
         "ISA_TAGS",
