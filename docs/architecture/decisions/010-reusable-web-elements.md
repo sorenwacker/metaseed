@@ -13,14 +13,14 @@ The first element is the Spec Builder editor, `metaseed.web.spec_editor`:
 | Name | What it is |
 |------|------------|
 | `DraftStore` | The port a host implements: `open(request, *, for_edit)` returns the request's `SpecBuilderState`, and `commit(request, state)` stores an edit. |
-| `create_spec_editor_router(templates, store, *, prefix)` | The editing routes: entities, fields, validation rules, the profile metadata, the YAML preview and the downloads. |
+| `create_spec_editor_router(templates, store, *, prefix)` | The editing routes: entities, fields, validation rules, the profile metadata and notes, the diagram data, the YAML preview and its *Apply*, and the downloads. |
 
 `prefix` may hold path parameters (the hub's is `/spec-builder/{draft_id}`). The routes pass every template an `editor_url`: the mount's root path followed by the prefix filled from the request, so the partials post back to the draft they were rendered for.
 
 Rules:
 
 - `metaseed.web` does not import an application package (`metaseed.ui`, `metaseed.cli`, `metaseed.agent`). An application imports `metaseed.web`, never the other way round.
-- The core does not import `metaseed.web`; ADR 004 holds for it as for `metaseed.ui`.
+- The core does not import `metaseed.web`; ADR 004 holds for it as for `metaseed.ui`. Like `metaseed.ui`, it needs the `ui` extra (FastAPI, Jinja2).
 - What a host may import from `metaseed.web` is declared in `metaseed.integration_surface`, under the change policy of the API contract.
 - The templates an element renders stay in the declared asset directory (`metaseed.ui_assets.TEMPLATES_DIR`, `STATIC_DIR`), which every host already loads. They take every URL from the context, and contain none of their own.
 
@@ -53,8 +53,8 @@ The hub could not use metaseed's editor. Its state came from a callable that rec
 
 ## Consequences
 
-- `metaseed.web.spec_editor` holds the editing routes that were in `metaseed.ui.spec_builder` (`routes_entities`, `routes_fields`, `routes_rules`, the profile metadata, the preview and the downloads). `metaseed.ui.spec_builder` keeps metaseed's own pages (start, new, clone, repair, reset, notes, save, import, apply YAML, delete a saved specification). It mounts the editor at `/spec-builder` with `SessionDraftStore`, which holds the one draft in the session's `AppState` and marks it changed on commit, so edits stay in memory until **Save**, as before.
+- `metaseed.web.spec_editor` holds the editing routes that were in `metaseed.ui.spec_builder` (`routes_entities`, `routes_fields`, `routes_rules`, the profile metadata and notes, the diagram data, the preview and its *Apply*, and the downloads). `metaseed.ui.spec_builder` keeps metaseed's own pages, which decide which draft exists and where it is stored (start, new, clone, repair, reset, save, import, delete a saved specification). It mounts the editor at `/spec-builder` with `SessionDraftStore`, which holds the one draft in the session's `AppState` and marks it changed on commit, so edits stay in memory until **Save**, as before.
 - Each editing route edits a copy of the specification through `SpecBuilder` and commits the copy, so an edit `SpecBuilder` refuses changes nothing, and a host's store sees only whole edits.
 - The editor partials post to `{{ editor_url }}`, and a gate fails on a template under `spec_builder/partials/` that names `/spec-builder` itself.
-- `tests/test_modularity.py` fails when `metaseed.web` imports an application package or the core imports `metaseed.web`.
+- `tests/test_modularity.py` fails when `metaseed.web` imports an application package or the core imports `metaseed.web`; `tests/test_ui_is_an_optional_extra.py` lets only `metaseed.ui` and `metaseed.web` import the web stack.
 - metaseed-hub implements `DraftStore` on its draft table, with its revision check and edit roles. It mounts the editor and deletes its own editing routes and their partials.

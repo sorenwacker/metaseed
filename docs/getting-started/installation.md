@@ -15,7 +15,7 @@ uv tool install 'metaseed[all]'           # every profile, the web interface, an
 
 `metaseed` without an extra installs the engine and no profile. The profiles of the standards (MIAPPE, ISA, Darwin Core, DiSSCo, REMBI, Health-RI core) are a separate distribution, `metaseed-profiles`, installed by the `profiles` extra, and the ENA, PRIDE, MetaboLights and FAIRDOM-SEEK profiles come with their adapters' extras (`metaseed[ena]`, `metaseed[pride]`, `metaseed[metabolights]`, `metaseed[seek]`); until the distribution is installed, asking for one of them fails with an error naming `metaseed[profiles]`. A profile you build yourself, or one from another plugin, needs no extra.
 
-In a virtual environment, use `pip install 'metaseed[profiles]'` or `pip install 'metaseed[profiles,ui]'`. The `ui` extra adds FastAPI, Jinja2 and python-multipart; the core does not import them. Run without the extra, `metaseed ui` exits with code 3 and prints the install command for `metaseed[ui]`.
+In a virtual environment, use `pip install 'metaseed[profiles]'` or `pip install 'metaseed[profiles,ui]'`. The `ui` extra adds FastAPI, Jinja2 and python-multipart, which the web interface and the reusable web elements in `metaseed.web` use; the core does not import them. Run without the extra, `metaseed ui` exits with code 3 and prints the install command for `metaseed[ui]`.
 
 ## Install from Source
 
