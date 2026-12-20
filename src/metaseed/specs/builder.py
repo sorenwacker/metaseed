@@ -11,6 +11,7 @@ See `docs/architecture/spec-builder.md` for the design.
 from __future__ import annotations
 
 import copy
+import re
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Any, Self
 
@@ -163,6 +164,29 @@ def validate_marker_values(values: Mapping[str, Any]) -> str | None:
         problems = "; ".join(validation_problems(exc, dict(values)))
         return f"Invalid field marker value(s): {problems}"
     return None
+
+
+#: A profile name: lowercase letters and digits, single hyphens between them.
+PROFILE_NAME_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+def validate_profile_name(name: str) -> str | None:
+    """Validate a profile name against :data:`PROFILE_NAME_PATTERN`.
+
+    An empty name passes: a draft may have none yet, and saving it asks for one.
+
+    Args:
+        name: The profile name to validate.
+
+    Returns:
+        Error message if invalid, None if valid or empty.
+    """
+    if not name or PROFILE_NAME_PATTERN.match(name):
+        return None
+    return (
+        f"Profile name '{name}' may hold only lowercase letters, digits and single "
+        "hyphens between them, such as my-profile"
+    )
 
 
 def validate_entity_name(name: str) -> str | None:
