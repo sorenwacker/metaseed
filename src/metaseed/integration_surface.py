@@ -164,4 +164,31 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.workbook.reader": ("workbook_to_payload",),
 }
 
-PENDING: dict[str, tuple[tuple[str, ...], str]] = {}
+PENDING: dict[str, tuple[tuple[str, ...], str]] = {
+    "metaseed.specs.builder": (
+        ("validate_entity_name", "validate_field_name"),
+        "Moved to metaseed.specs.naming; the hub's own field routes import them "
+        "from the builder until it mounts metaseed's editor (hub #395)",
+    ),
+}
+
+
+def allows(module: str, name: str | None) -> bool:
+    """Whether a consumer may import ``name`` from ``module`` (``None``: the module).
+
+    The rule both metaseed's gate and metaseed-hub's coupling gate apply: a
+    name in ``metaseed.__all__``, a declared module imported by name, a
+    declared name, or a pending one. A module may hold declared names and a
+    pending name that moved out of it.
+    """
+    if module == "metaseed":
+        import metaseed
+
+        # ``from metaseed import adapters`` imports a declared module by name.
+        return (
+            name is None or name in metaseed.__all__ or f"metaseed.{name}" in DECLARED
+        )
+    if module not in DECLARED and module not in PENDING:
+        return False
+    pending = PENDING[module][0] if module in PENDING else ()
+    return name is None or name in DECLARED.get(module, ()) or name in pending

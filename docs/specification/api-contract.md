@@ -165,7 +165,7 @@ An import that exists without being meant to stay is listed in `metaseed.integra
 |--------|-------|------------------------------------------------|
 | `metaseed.specs.builder` | `validate_entity_name`, `validate_field_name` | Moved to `metaseed.specs.naming`; the hub's own field routes import them from the builder until it mounts metaseed's editor (hub #395) |
 
-`tests/test_integration_surface.py` fails when a plugin under `packages/`, or the hub as recorded in `tests/hub_contract.py`, imports a metaseed module or name that is neither in `__all__` nor in one of these two lists, when a listed name does not resolve, when a pending import is no longer made (its re-export then goes), and when these tables differ from the lists. metaseed-hub's coupling gate reads the same lists from the installed package.
+`tests/test_integration_surface.py` fails when a plugin under `packages/`, or the hub as recorded in `tests/hub_contract.py`, imports a metaseed module or name that is neither in `__all__` nor in one of these two lists, when a listed name does not resolve, when a pending import is no longer made (its re-export then goes), and when these tables differ from the lists. Both apply `metaseed.integration_surface.allows(module, name)`, so metaseed's gate and metaseed-hub's coupling gate, which asks it from the installed package, hold one rule: a name in `__all__`, a declared module or name, or a pending name, also in a module that holds declared names.
 
 ## Extras
 
