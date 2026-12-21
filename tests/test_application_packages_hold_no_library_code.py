@@ -29,6 +29,14 @@ COMPOSITION_INTERFACES = {
         "MCPContext, the MCP server's injected dependencies; the web interface "
         "composes the MCP server it hosts (ADR 009)"
     ),
+    "metaseed.agent.mcp.spec_drafts": (
+        "SpecDraftStore, the port the Spec Builder tools edit drafts through; "
+        "metaseed-hub's MCP server supplies its draft table behind it (ADR 011)"
+    ),
+    "metaseed.agent.mcp.tools.spec_builder": (
+        "register_spec_builder_tools, the tool set a host's MCP server registers "
+        "on its own FastMCP, which it types against without importing (ADR 011)"
+    ),
 }
 """An application's injection point, imported by the application that composes it.
 
