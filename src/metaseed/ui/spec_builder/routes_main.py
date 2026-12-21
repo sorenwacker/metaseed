@@ -18,6 +18,7 @@ from metaseed.specs.stored import (
     refused_user_specification,
     repair_user_specification,
 )
+from metaseed.web.spec_editor import editor_url
 
 from ..helpers.spec_builder_helpers import (
     create_empty_spec,
@@ -66,7 +67,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                     "template_source": builder.template_source,
                     "field_types": [t.value for t in FieldType],
                     "base_url": base_url,
-                    "editor_url": f"{base_url}{router.prefix}",
+                    "editor_url": editor_url(request, router.prefix),
                 },
             )
 
@@ -100,7 +101,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "template_source": None,
                 "field_types": [t.value for t in FieldType],
                 "base_url": base_url,
-                "editor_url": f"{base_url}{router.prefix}",
+                "editor_url": editor_url(request, router.prefix),
             },
         )
 
@@ -135,7 +136,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "template_source": builder.template_source,
                 "field_types": [t.value for t in FieldType],
                 "base_url": base_url,
-                "editor_url": f"{base_url}{router.prefix}",
+                "editor_url": editor_url(request, router.prefix),
             },
         )
 
