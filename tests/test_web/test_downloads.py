@@ -27,6 +27,8 @@ EVIL = "x\"; filename*=UTF-8''evil.html"
         ("a\r\nX-Injected: yes.yaml", "a-X-Injected-yes.yaml"),
         ("Müller study.xlsx", "M-ller-study.xlsx"),
         ("miappe-1-2.linkml.yaml", "miappe-1-2.linkml.yaml"),
+        ('my "draft"-1.2.md', "my-draft-1.2.md"),
+        ("a--b.yaml", "a--b.yaml"),
         ('"";', "download"),
     ],
 )
