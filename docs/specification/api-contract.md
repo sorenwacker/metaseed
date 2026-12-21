@@ -159,10 +159,11 @@ A host that implements a declared port builds what the port's methods return, so
 
 `metaseed.session.state.AppState` and `TreeNode` are the editing session a host renders from: its public fields (`profile`, `version`, `facade`, `dataset_name`, the form-editing state) are declared with the class ([ADR 009](../architecture/decisions/009-the-editing-session-is-a-core-layer.md)); underscore fields such as the tree cache are not.
 
-An import that exists without being meant to stay is listed in `metaseed.integration_surface.PENDING` with the issue that removes the need, and nothing is added to that list. It is empty: the last entry, the hub's import of `metaseed.ui` for the packaged directories, ended when the hub moved to `metaseed.ui_assets` (hub #413).
+An import that exists without being meant to stay is listed in `metaseed.integration_surface.PENDING` with the issue that removes the need. A consumer's new need is never added there; it asks for the name to be declared. The one entry that may be added is a declared name metaseed moves while the hub's `main` still imports it from the old module: the name resolves there until the hub follows, and the entry goes when the regenerated contract no longer shows the import.
 
 | Module | Names | Why it is imported, and the issue that ends it |
 |--------|-------|------------------------------------------------|
+| `metaseed.specs.builder` | `validate_entity_name`, `validate_field_name` | Moved to `metaseed.specs.naming`; the hub's own field routes import them from the builder until it mounts metaseed's editor (hub #395) |
 
 `tests/test_integration_surface.py` fails when a plugin under `packages/`, or the hub as recorded in `tests/hub_contract.py`, imports a metaseed module or name that is neither in `__all__` nor in one of these two lists, when a listed name does not resolve, when a pending import is no longer made (its re-export then goes), and when these tables differ from the lists. metaseed-hub's coupling gate reads the same lists from the installed package.
 
