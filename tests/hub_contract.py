@@ -7,7 +7,7 @@ renaming or deleting any of these breaks metaseed's own CI rather than the
 hub's next upgrade (#70).
 """
 
-HUB_COMMIT = "0b7aec38a9a867452cc5a08d9c5837af6430a5da"
+HUB_COMMIT = "d4b9a226f5ec9e0c5bdc02a46a71a48641651930"
 
 HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed": [
@@ -55,6 +55,7 @@ HUB_IMPORTS: dict[str, list[str]] = {
         "ontology_of",
     ],
     "metaseed.services.terms": ["get_term_source"],
+    "metaseed.session.spec_builder": ["SpecBuilderState"],
     "metaseed.session.state": ["AppState", "TreeNode"],
     "metaseed.specs": [
         "compare_specs",
@@ -70,26 +71,18 @@ HUB_IMPORTS: dict[str, list[str]] = {
         "SpecBuilder",
         "normalize_markers",
         "validate_constraint_names",
-        "validate_entity_name",
-        "validate_field_name",
         "validate_marker_values",
     ],
     "metaseed.specs.documentation": ["DOCUMENTATION_FORMATS", "documentation_file"],
     "metaseed.specs.heading_note": ["heading_note"],
-    "metaseed.specs.linkml": ["profile_from_document", "to_linkml_yaml"],
+    "metaseed.specs.linkml": ["profile_from_document"],
     "metaseed.specs.loader": ["SpecLoadError", "SpecLoader"],
     "metaseed.specs.merge": ["DiffVisualizer", "SpecComparator", "comparison_report"],
     "metaseed.specs.persistence": ["list_available_templates"],
     "metaseed.specs.schema": [
         "Constraints",
-        "EntityDefSpec",
-        "FieldSpec",
         "FieldType",
-        "ISA_TAGS",
         "ProfileSpec",
-        "SEEK_ROLES",
-        "SeekEntityConfig",
-        "ValidationRuleSpec",
         "applies_to_entity",
         "identifying_field",
     ],
@@ -104,6 +97,8 @@ HUB_IMPORTS: dict[str, list[str]] = {
         "version_sort_key",
     ],
     "metaseed.ui_assets": ["STATIC_DIR", "TEMPLATES_DIR"],
+    "metaseed.web.downloads": ["attachment_headers"],
+    "metaseed.web.spec_editor": ["create_spec_editor_router", "editor_url"],
     "metaseed.workbook.export": ["build_workbook_from_facade"],
     "metaseed.workbook.reader": ["workbook_to_payload"],
 }
