@@ -591,6 +591,10 @@ class TestSerialization:
         with pytest.raises(ValueError, match=r"Invalid YAML"):
             SpecBuilder.from_yaml("name: [unclosed")
 
+    def test_from_yaml_says_a_list_is_not_a_specification(self):
+        with pytest.raises(ValueError, match=r"not a mapping"):
+            SpecBuilder.from_yaml("- just\n- a list")
+
     def test_from_yaml_reads_a_linkml_schema(self):
         """One reader for a profile handed in: metaseed's format or LinkML."""
         from metaseed.specs.linkml import to_linkml_yaml
