@@ -4,20 +4,20 @@ MCP tools for authoring and editing profile specifications from an MCP client
 (e.g. Claude Desktop). They expose the same operations as the web spec builder,
 backed by the shared [Spec Builder Engine](../architecture/spec-builder.md).
 
-## Session model
+## Drafts
 
-The tools operate on a single **active draft** held in the MCP session — one
-`SpecBuilder` per session. A typical flow:
+The tools edit **drafts** kept in a store the host supplies ([ADR 011](../architecture/decisions/011-spec-tools-on-a-host-store.md)). metaseed's MCP server keeps them by name in the session, until the session ends or `spec_save` writes one to the user specs directory; metaseed-hub keeps them in the caller's account. Every tool that reads or edits a draft takes `draft`, the draft's address: its specification's name, or `name@version` where a store holds two versions of one name. A typical flow:
 
-1. `spec_create` or `spec_clone` or `spec_import_yaml` — start a draft.
+1. `spec_create` or `spec_clone` or `spec_import_yaml` — start a draft; the reply's `draft` is its address.
 2. `spec_add_entity`, `spec_add_field`, `spec_add_rule`, … — edit it.
 3. `spec_validate` — confirm it builds.
 4. `spec_compare` — when the draft revises an existing profile, see whether the
    edits are breaking and which version bump they require.
-5. `spec_save` — persist it.
+5. `spec_save` — persist it (metaseed's own server only).
 
-There is no draft until one is started; editing tools return an error if called
-first. Starting a new draft replaces any unsaved one.
+A draft's name is its specification's name. Starting a draft under a name the store already holds is refused, and so is renaming one onto it. `spec_set_metadata` with a new `name` moves the draft to that address, and the reply carries it. `list_spec_drafts` lists the drafts, and `spec_delete_draft` removes one.
+
+Every edit applies to a copy of the draft and is stored only when it succeeds, so a refused edit leaves the draft as it was.
 
 ## Linking entities
 
@@ -36,15 +36,17 @@ agent can edit without tracking positions. The single exception is
 
 | Tool | Arguments | Description |
 |------|-----------|-------------|
-| `spec_create` | `name`, `version`, `display_name?`, `description?`, `ontology?` | Start an empty draft. |
-| `spec_clone` | `profile`, `version` | Start a draft from a built-in or user spec. |
-| `spec_import_yaml` | `yaml_text` | Start a draft from YAML. |
-| `spec_status` | — | Summary of the draft: name, version, display name, root entity, each entity's field names, and rule names. |
-| `spec_preview_yaml` | — | Current draft serialized to YAML. |
-| `spec_export` | `format`, `profile?`, `version?`, `output_path?` | The specification as documentation: `markdown`, `xlsx` or `csv`. Without `profile` it exports the active draft; with `profile` and `version`, a built-in or saved profile. See [Exporting a specification](#exporting-a-specification). |
-| `spec_validate` | — | Full model build; returns `{"valid": bool, "issues": [...], "warnings": [...]}` (empty issues = valid; warnings never affect `valid`). |
-| `spec_compare` | `profile`, `version` | Compare the draft against a released version of `profile`; returns the classified changes and the required version bump. |
-| `spec_save` | `name?` | Persist the draft to the user specs directory. |
+| `spec_create` | `name`, `version`, `display_name?`, `description?`, `ontology?` | Start an empty draft named `name`. |
+| `spec_clone` | `profile`, `version`, `name?` | Start a draft from a profile the host offers (metaseed's server: a built-in or user spec; the hub: also a published one). Left empty, `name` is the profile's own. |
+| `spec_import_yaml` | `yaml_text`, `name?` | Start a draft from YAML. Left empty, `name` is the document's own. |
+| `list_spec_drafts` | — | The drafts in the store: `[{"draft": ..., "name": ..., "version": ...}]`. |
+| `spec_delete_draft` | `draft` | Remove a draft. The hub refuses while datasets are built on it. |
+| `spec_status` | `draft` | Summary of the draft: name, version, display name, root entity, each entity's field names, and rule names. |
+| `spec_preview_yaml` | `draft` | The draft serialized to YAML. |
+| `spec_export` | `format`, `draft?`, `profile?`, `version?`, `output_path?` | The specification as documentation: `markdown`, `xlsx` or `csv`, of the draft named, or of `profile` at `version`. `output_path` is offered only by metaseed's own server. See [Exporting a specification](#exporting-a-specification). |
+| `spec_validate` | `draft` | Full model build; returns `{"draft": ..., "valid": bool, "issues": [...], "warnings": [...]}` (empty issues = valid; warnings never affect `valid`). |
+| `spec_compare` | `draft`, `profile`, `version` | Compare the draft against a released version of `profile`; returns the classified changes and the required version bump. |
+| `spec_save` | `draft`, `name?` | Persist the draft to the user specs directory. Offered only by metaseed's own server, which runs on the user's machine. |
 
 #### Issues versus warnings
 
@@ -89,7 +91,7 @@ A name that states a *label* (`name`, `title`) is not exempt: an entity's displa
 label is exactly what the markers exist to keep separate from its identity.
 
 `spec_compare` answers "what do my edits imply?" before the draft is saved. It
-loads `profile` at `version` as the *old* side and the active draft as the
+loads `profile` at `version` as the *old* side and the draft as the
 *new* side, then returns:
 
 ```json
@@ -118,26 +120,26 @@ table and the bump rule.
 
 | Tool | Arguments | Description |
 |------|-----------|-------------|
-| `spec_set_metadata` | `name?`, `version?`, `display_name?`, `description?`, `ontology?` | Update profile-level fields. |
-| `spec_set_root_entity` | `entity` | Set the root entity (must already exist). |
+| `spec_set_metadata` | `draft`, `name?`, `version?`, `display_name?`, `description?`, `ontology?` | Update profile-level fields. A new `name` or `version` changes the draft's address. |
+| `spec_set_root_entity` | `draft`, `entity` | Set the root entity (must already exist). |
 
 ### Entities
 
 | Tool | Arguments | Description |
 |------|-----------|-------------|
-| `spec_add_entity` | `name`, `description?`, `ontology_term?` | Add an entity. |
-| `spec_update_entity` | `name`, `description?`, `ontology_term?` | Update an entity's metadata. |
-| `spec_rename_entity` | `old_name`, `new_name` | Rename and cascade all references (`items`, `reference`, `parent_ref`, validation rules). |
-| `spec_delete_entity` | `name` | Remove an entity; clears `root_entity` if it pointed there. |
+| `spec_add_entity` | `draft`, `entity`, `description?`, `ontology_term?` | Add an entity. |
+| `spec_update_entity` | `draft`, `entity`, `description?`, `ontology_term?` | Update an entity's metadata. |
+| `spec_rename_entity` | `draft`, `old_name`, `new_name` | Rename and cascade all references (`items`, `reference`, `parent_ref`, validation rules). |
+| `spec_delete_entity` | `draft`, `entity` | Remove an entity; clears `root_entity` if it pointed there. |
 
 ### Fields
 
 | Tool | Arguments | Description |
 |------|-----------|-------------|
-| `spec_add_field` | `entity`, `name`, `field_type`, `required?`, `description?`, `items?`, `ontology_term?`, `reference?`, `parent_ref?`, constraint fields, marker fields | Add a field. A nested field (`field_type` is `list`/`entity` with `items` naming an existing entity) auto-creates the parent `identifier` and the back-reference on the target. |
-| `spec_update_field` | `entity`, `field_name`, `field_type?`, `required?`, `description?`, `items?`, `ontology_term?`, `reference?`, `parent_ref?`, constraint fields, marker fields, `clear?` | Update a field in place. Unset arguments keep their current value; supplied constraints merge into the field's existing ones, and `clear` names constraints to remove. |
-| `spec_delete_field` | `entity`, `field_name` | Remove a field. |
-| `spec_move_field` | `entity`, `field_name`, `direction` | Reorder a field (`up` / `down`). |
+| `spec_add_field` | `draft`, `entity`, `field`, `field_type`, `required?`, `description?`, `items?`, `ontology_term?`, `reference?`, `parent_ref?`, constraint fields, marker fields | Add a field. A nested field (`field_type` is `list`/`entity` with `items` naming an existing entity) auto-creates the parent `identifier` and the back-reference on the target. |
+| `spec_update_field` | `draft`, `entity`, `field_name`, `field_type?`, `required?`, `description?`, `items?`, `ontology_term?`, `reference?`, `parent_ref?`, constraint fields, marker fields, `clear?` | Update a field in place. Unset arguments keep their current value; supplied constraints merge into the field's existing ones, and `clear` names constraints to remove. |
+| `spec_delete_field` | `draft`, `entity`, `field_name` | Remove a field. |
+| `spec_move_field` | `draft`, `entity`, `field_name`, `direction` | Reorder a field (`up` / `down`). |
 
 `field_type` is one of: `string`, `integer`, `float`, `boolean`, `date`,
 `datetime`, `uri`, `ontology_term`, `list`, `entity`. Constraint fields map to
@@ -163,13 +165,13 @@ cannot express removal; that is what `clear` is for — a list of constraint nam
 to set back to unset.
 
 ```
-spec_update_field(entity="Study", field_name="rating", minimum=1)
+spec_update_field(draft="cinema", entity="Study", field_name="rating", minimum=1)
   # enum, maximum and pattern survive untouched
 
-spec_update_field(entity="Study", field_name="rating", clear=["maximum"])
+spec_update_field(draft="cinema", entity="Study", field_name="rating", clear=["maximum"])
   # removes maximum only
 
-spec_update_field(entity="Study", field_name="rating", minimum=0, clear=["enum"])
+spec_update_field(draft="cinema", entity="Study", field_name="rating", minimum=0, clear=["enum"])
   # set and clear in one call
 ```
 
@@ -191,8 +193,8 @@ presentation decision instead of silently deciding entity identity. The markers
 are read whatever the spec's `spec_version` is.
 
 ```
-spec_add_field(entity="Assay", name="input", field_type="string")
-spec_add_field(entity="Assay", name="file_name", field_type="string",
+spec_add_field(draft="assays", entity="Assay", field="input", field_type="string")
+spec_add_field(draft="assays", entity="Assay", field="file_name", field_type="string",
                required=True, is_identifier=True, is_label=True)
   # identifier is file_name, not the positionally-first `input`
 ```
@@ -200,7 +202,7 @@ spec_add_field(entity="Assay", name="file_name", field_type="string",
 Marking a field already in the draft is one call:
 
 ```
-spec_update_field(entity="Assay", field_name="file_name", is_identifier=True)
+spec_update_field(draft="assays", entity="Assay", field_name="file_name", is_identifier=True)
 ```
 
 At most one field per entity may set each marker. A second one is reported by
@@ -218,7 +220,7 @@ marker unsets it. An unset marker is absent from the YAML rather than written as
 was ever toggled.
 
 ```
-spec_update_field(entity="Assay", field_name="file_name", unit="")
+spec_update_field(draft="assays", entity="Assay", field_name="file_name", unit="")
   # removes the unit; every other marker on the field is untouched
 ```
 
@@ -237,9 +239,9 @@ through `spec_import_yaml`.
 
 | Tool | Arguments | Description |
 |------|-----------|-------------|
-| `spec_add_rule` | `name`, rule fields | Add a validation rule. |
-| `spec_update_rule` | `rule_name`, rule fields | Update a rule. |
-| `spec_delete_rule` | `rule_name` | Remove a rule. |
+| `spec_add_rule` | `draft`, `name`, rule fields | Add a validation rule. |
+| `spec_update_rule` | `draft`, `rule_name`, rule fields | Update a rule. |
+| `spec_delete_rule` | `draft`, `rule_name` | Remove a rule. |
 
 Both tools take every attribute of `ValidationRuleSpec`: `type`, `description`,
 `message`, `applies_to`, `field`, `condition`, `pattern`, `minimum`, `maximum`,
@@ -254,6 +256,7 @@ a mapping:
 
 ```python
 spec_add_rule(
+    draft="seek-sample-types",
     name="exactly_one_display_column",
     type="cardinality",
     applies_to="SampleType",
@@ -283,29 +286,33 @@ The three formats, their media types and the file name, `<profile>-<version>` wi
 
 Where the result goes:
 
-- With `output_path`, the file is written there and the tool returns `{"path": ..., "format": ..., "bytes": ...}`. The path is on the machine the MCP server runs on. It must end in the format's suffix, `.md` for `markdown`, `.xlsx` for `xlsx` and `.csv` for `csv`, and an existing file is not overwritten: the file holds text from the draft, which an agent writes, so the tool cannot create a file another program would run, such as a `.pth` file or a shell profile (#572).
+- With `output_path`, offered only by metaseed's own server, the file is written there and the tool returns `{"path": ..., "format": ..., "bytes": ...}`. The path is on the machine the MCP server runs on. It must end in the format's suffix, `.md` for `markdown`, `.xlsx` for `xlsx` and `.csv` for `csv`, and an existing file is not overwritten: the file holds text from the draft, which an agent writes, so the tool cannot create a file another program would run, such as a `.pth` file or a shell profile (#572).
 - Without it, `markdown` and `csv` return the text, and `xlsx` returns `{"filename": "<profile>-<version>.xlsx", "media_type": ..., "encoding": "base64", "content": ...}`, since a tool result is text.
 
 From the command line, `metaseed spec export` writes the same documentation: `metaseed spec export draft.yaml --format markdown` prints it, `metaseed spec export --profile miappe --version 1.2 --format xlsx --output miappe.xlsx` writes a workbook. A workbook needs `--output`; Markdown and CSV are printed without it. The output file must end in `.md`, `.xlsx` or `.csv` to match the format, and an existing file is not overwritten.
 
 ## Return values and errors
 
-Every tool returns a JSON string. Success returns the affected state (e.g. a
-status summary or the updated entity). Failures return `{"error": "<message>"}`
-— for example editing before a draft exists, naming an entity that does not
-exist, or a name that collides with a built-in profile on save. Errors do not
-raise; the client reads them from the result.
+Every tool returns a JSON string, except `spec_preview_yaml` and a text `spec_export`, which return the text. A new draft and every edit return the draft's address, its summary and the issues `spec_validate` would report:
+
+```json
+{"draft": "my-trait", "name": "my-trait", "version": "0.1", "display_name": "My Trait Profile",
+ "root_entity": "Investigation", "entities": {"Investigation": ["identifier", "studies"], "Study": ["investigation_id"]},
+ "validation_rules": [], "issues": []}
+```
+
+Failures return `{"error": "<message>"}` — for example naming a draft the store does not hold, an entity that does not exist, or a name that collides with a built-in profile on save. Errors do not raise; the client reads them from the result. A host may still fail a call it cannot attribute to a caller, as metaseed-hub does for a call without a valid token.
 
 ## Example session
 
 ```
 spec_create(name="my-trait", version="0.1", display_name="My Trait Profile")
-spec_add_entity(name="Investigation", description="Top-level container")
-spec_set_root_entity(entity="Investigation")
-spec_add_entity(name="Study")
-spec_add_field(entity="Investigation", name="studies", type="list", items="Study")
+spec_add_entity(draft="my-trait", entity="Investigation", description="Top-level container")
+spec_set_root_entity(draft="my-trait", entity="Investigation")
+spec_add_entity(draft="my-trait", entity="Study")
+spec_add_field(draft="my-trait", entity="Investigation", field="studies", field_type="list", items="Study")
   # auto-creates Investigation.identifier and Study.investigation_id back-reference
-spec_add_field(entity="Study", name="title", type="string", required=True)
-spec_validate()            # -> {"valid": true, "issues": []}
-spec_save()                # -> {"status": "saved", "path": "…/profile.yaml"}
+spec_add_field(draft="my-trait", entity="Study", field="title", field_type="string", required=True)
+spec_validate(draft="my-trait")   # -> {"draft": "my-trait", "valid": true, "issues": [], "warnings": []}
+spec_save(draft="my-trait")       # -> {"status": "saved", "path": "…/profile.yaml"}
 ```

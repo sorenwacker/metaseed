@@ -95,6 +95,8 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.adapters` | `Action`, `Plugin` |
 | `metaseed.agent.mcp.caller` | `current_request` |
 | `metaseed.agent.mcp.server` | `SPEC_BUILDING_INSTRUCTIONS` |
+| `metaseed.agent.mcp.spec_drafts` | `DraftEntry`, `SpecDraftStore` |
+| `metaseed.agent.mcp.tools.spec_builder` | `register_spec_builder_tools` |
 | `metaseed.api.client` | `MetaseedClient` |
 | `metaseed.availability` | `service_did_not_answer` |
 | `metaseed.cli.plugin_host` | `ExitCode`, `ProfileOption`, `VersionOption`, `echo_error`, `echo_success`, `emit`, `load_profile_spec`, `open_dataset` |
@@ -147,7 +149,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.workbook.export` | `build_workbook_from_facade` |
 | `metaseed.workbook.reader` | `workbook_to_payload` |
 
-`metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification.
+`metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification. `metaseed.agent.mcp.tools.spec_builder.register_spec_builder_tools(mcp, open_store, *, local_files=False)` registers the Spec Builder tools on such a server, and `metaseed.agent.mcp.spec_drafts.SpecDraftStore` is the port through which the host keeps the drafts they edit; `DraftEntry` is what its `drafts()` lists ([ADR 011](../architecture/decisions/011-spec-tools-on-a-host-store.md)). metaseed-hub registers them with a store on its draft table (hub #423).
 
 `metaseed.validators.term_finding.term_finding` is the one rule from a term verdict (`check_entity_terms`) to a finding: an error for a value that is not a term it may be, a finding of kind `Kind.NOT_CHECKED` when no source could say, nothing for a valid term. It is declared for a host that checks a record's terms itself, as metaseed-hub's form validation does, so the host reports what metaseed's validators report (hub #393).
 

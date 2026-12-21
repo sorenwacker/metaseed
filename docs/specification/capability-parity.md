@@ -6,10 +6,11 @@ The rule is therefore: **everything the MCP server or the web interface can do, 
 
 ## What the gate checks
 
-1. Every tool the MCP server registers appears in the table with a CLI command.
+1. Every tool the MCP server registers appears in the table with a CLI command, or in the exemptions below.
 2. Every CLI command named in the table exists in the Typer application.
 3. Every command the Typer application registers appears in the table.
 4. Every route that changes state (`POST`, `PUT`, `DELETE`) appears in the table or in the exemptions below.
+5. Every tool and route the exemptions name exists.
 
 Read-only `GET` routes are views of a capability rather than capabilities of their own — a form fragment, a rendered page, a progress poll — so they are not enumerated. The capabilities they display are in the table through their MCP tool or their CLI command.
 
@@ -74,6 +75,8 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | Show a draft as YAML | `spec preview` | `spec_preview_yaml` | `GET /spec-builder/preview`, `GET /spec-builder/export` |
 | Export a specification as documentation (Markdown, Excel or the fields as CSV) | `spec export` | `spec_export` | `GET /spec-builder/export/doc/{format_type}`, `GET /explore/report/{format_type}/{profiles:path}` |
 | Check a draft | `spec validate` | `spec_validate` | — |
+| List the drafts in progress | — | `list_spec_drafts` | — |
+| Discard a draft in progress | — | `spec_delete_draft` | — |
 | Save a draft as a profile | `spec save` | `spec_save` | `POST /spec-builder/save` |
 | Delete a saved profile | `spec delete` | — | `DELETE /spec-builder/user-spec/{name}/{version}` |
 | Set profile-level metadata | `spec set-metadata` | `spec_set_metadata` | `POST /spec-builder/profile-metadata` |
@@ -128,12 +131,13 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 
 ## Exemptions
 
-| Route | Why it has no CLI command |
+| Route or tool | Why it has no CLI command |
 |---|---|
 | `POST /reset` | Clears the browser session's in-memory state. The CLI holds no session: each command names the dataset it acts on. |
 | `POST /api/datasets/load` | Loads a dataset into the browser session, for the same reason. `dataset show` reads a dataset out without one. |
 | `POST /spec-builder/repair/{profile}/{version}` | Writes a corrected text into a stored specification file the current rules refuse. At the command line that file is edited in place, and `spec validate` names what is wrong with it. |
 | `POST /spec-builder/reset` | Discards the Spec Builder draft held in the browser session; a CLI command names the specification file it acts on. |
+| `list_spec_drafts`, `spec_delete_draft` | The MCP server keeps several drafts in the session and addresses each by name. A CLI draft is a file each command names, so listing the drafts in progress and discarding one are a directory listing and a file deletion. |
 | `GET /docs`, `GET /docs/oauth2-redirect`, `GET /redoc`, `GET /openapi.json` | FastAPI's own API documentation, not a metaseed capability. |
 
 An exemption is a decision on the record: to add one, write the reason here, or the gate fails.

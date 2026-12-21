@@ -155,8 +155,7 @@ not record whether a marker was ever toggled.
 core authoring attributes the field tools already took as named arguments
 (`name`, `type`, `required`, `description`, `items`, `ontology_term`,
 `reference`, `parent_ref`, `constraints`). It is exported for the same reason as
-`CONSTRAINT_NAMES`: an adapter (the MCP tools here, the metaseed-hub spec tools
-downstream) mirrors the set instead of hardcoding it, and a new `FieldSpec`
+`CONSTRAINT_NAMES`: an adapter (the MCP tools, which metaseed-hub also registers) mirrors the set instead of hardcoding it, and a new `FieldSpec`
 attribute becomes settable without a second edit. A test asserts every name in the
 tuple is a parameter of both field tools, so adding an attribute to the schema
 fails the suite until it is either exposed or deliberately added to the core set.
@@ -200,8 +199,7 @@ cleanly.
 validates datasets; something in it is merely unlikely to be what the author
 meant. It is a second method rather than extra entries in `validate()` for two
 reasons. A non-empty `validate()` means "this spec is broken" to every caller —
-the MCP `spec_validate` tool derives `valid` from it, and metaseed-hub's spec
-tools surface it as `problems` at a dozen call sites — so an advisory placed
+the MCP `spec_validate` tool derives `valid` from it, and every edit tool reports it as `issues` — so an advisory placed
 there would flip valid specs to invalid. And the documented `list[str]` return
 shape stays exactly as it was, so no caller has to change to keep working.
 
@@ -298,5 +296,5 @@ The page around the editor is the host's (`spec_builder/base.html` here). It loa
 - **Web**: the editor is the reusable element `metaseed.web.spec_editor` ([ADR 010](decisions/010-reusable-web-elements.md)), described in *The editor in a host* below. Each editing route opens the request's `SpecBuilderState` from the host's store, edits a copy of its specification through `SpecBuilder`, and commits the copy; an edit `SpecBuilder` refuses is shown in the form and changes nothing. The field editor posts every input on every save, so its form maps through `FieldForm.attributes()` and `update_field` replaces each attribute, constraints included: an empty box means the user emptied it, not that the value is unchanged. This is the one place where whole-object replacement is the correct reading of the input. `FieldForm` refuses a number it cannot read (`Minimum must be a number`) instead of dropping it, which cleared the constraint without a word.
   The entity editor sets the description, the ontology term and the SEEK role, template and Extended Metadata type through `update_entity`, then the rename through `rename_entity`, on one copy, so a refused rename (a duplicate or invalid name) leaves the entity unchanged. The entity's other SEEK settings (its Extended Metadata groups, measurement type and technology type) stay as they are (#523). Choosing *none* clears the role alone; the entity's `seek` block goes only when nothing is left in it.
   The profile metadata form sets the root through `set_root_entity`, which refuses a root naming no entity, and refuses a version `check_profile_version` refuses before it calls `set_metadata`: such a version was stored, and the loader then refused the draft. `set_metadata` itself accepts one, and `validate()` reports it (see *Validation*), so a draft an agent builds stays editable.
-- **MCP**: one `SpecBuilder` draft lives in the MCP session. See
+- **MCP**: the tools are registered with a store the host supplies (`SpecDraftStore`, [ADR 011](decisions/011-spec-tools-on-a-host-store.md)) and address each draft by name. Each edit opens a copy of the draft as a `SpecBuilder`, applies one call and commits the copy, so a refused edit changes nothing. metaseed's server keeps drafts in the session's `AppState.spec_drafts`; metaseed-hub registers the same tools with a store on its draft table. See
   [Spec Builder MCP Tools](../api/spec-builder-mcp.md) for the tool reference.
