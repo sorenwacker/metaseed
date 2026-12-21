@@ -31,19 +31,7 @@ def _surface():
 
 
 def _allowed(module: str, name: str | None) -> bool:
-    surface = _surface()
-    if module == "metaseed":
-        # ``from metaseed import adapters`` imports a declared module by name.
-        return (
-            name is None
-            or name in metaseed.__all__
-            or f"metaseed.{name}" in surface.DECLARED
-        )
-    if module in surface.DECLARED:
-        return name is None or name in surface.DECLARED[module]
-    if module in surface.PENDING:
-        return name is None or name in surface.PENDING[module][0]
-    return False
+    return _surface().allows(module, name)
 
 
 def _own_namespace(path: Path) -> str:
