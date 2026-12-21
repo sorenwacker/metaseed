@@ -260,17 +260,22 @@ class SpecBuilder:
 
     @classmethod
     def from_yaml(cls, text: str) -> SpecBuilder:
-        """Create a builder from a YAML spec document.
+        """Create a builder from a YAML spec document, in metaseed's format or LinkML.
+
+        The document is read by :func:`~metaseed.specs.linkml.profile_from_document`,
+        the one reader for a profile a person hands in.
 
         Raises:
             ValueError: If the YAML is malformed or fails schema validation.
         """
+        from metaseed.specs.linkml import profile_from_document
+
         try:
             data = load_spec_yaml(text)
         except yaml.YAMLError as exc:
             raise ValueError(f"Invalid YAML: {exc}") from exc
         try:
-            return cls(ProfileSpec.model_validate(data))
+            return cls(profile_from_document(data))
         except Exception as exc:  # pydantic ValidationError and friends
             raise ValueError(f"Invalid spec: {exc}") from exc
 
