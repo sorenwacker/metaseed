@@ -189,6 +189,17 @@ def validate_constraint_names(names: Iterable[str]) -> str | None:
     )
 
 
+def _mapping(data: Any) -> dict[str, Any]:
+    """``data`` if a parsed document is a mapping, as every specification is.
+
+    Raises:
+        TypeError: Naming what the document is instead.
+    """
+    if not isinstance(data, dict):
+        raise TypeError(f"the document is a {type(data).__name__}, not a mapping")
+    return data
+
+
 class SpecBuilder:
     """Build and edit a single :class:`ProfileSpec`.
 
@@ -275,7 +286,7 @@ class SpecBuilder:
         except yaml.YAMLError as exc:
             raise ValueError(f"Invalid YAML: {exc}") from exc
         try:
-            return cls(profile_from_document(data))
+            return cls(profile_from_document(_mapping(data)))
         except Exception as exc:  # pydantic ValidationError and friends
             raise ValueError(f"Invalid spec: {exc}") from exc
 
