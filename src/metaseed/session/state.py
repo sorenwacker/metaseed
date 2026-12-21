@@ -135,8 +135,8 @@ class AppState:
     current_nested_items: dict[str, list[Any]] = field(default_factory=dict)
     nested_edit_stack: list[NestedEditContext] = field(default_factory=list)
     spec_builder: SpecBuilderState | None = None
-    # In-progress spec draft for the MCP spec-builder tools (one per session).
-    spec_draft: ProfileSpec | None = None
+    # The MCP Spec Builder tools' drafts in progress, by name (ADR 011).
+    spec_drafts: dict[str, ProfileSpec] = field(default_factory=dict)
     # Explicit dataset-level catalog metadata (DCAT title/description/publisher/…).
     catalog_metadata: CatalogMetadata | None = None
     # The stored entities the last load could not place, each as "Type (why)".

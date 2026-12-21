@@ -29,6 +29,11 @@ _FORBIDDEN_CONTEXT_NAMES = {
     "default_context",
 }
 
+# What a registrar is handed to reach the caller of each call: the session's
+# context, or, for the Spec Builder tools, the caller's draft store, opened per
+# call (ADR 011).
+_PER_CALL_RESOLVERS = {"resolve_context", "open_store"}
+
 # A module with no session-dependent tool. Named rather than inferred, so adding
 # one forces a deliberate answer instead of silently defaulting to "stateless".
 _STATELESS = {"extraction.py"}
@@ -73,7 +78,7 @@ def test_a_tools_module_does_not_reach_for_a_session(path: Path) -> None:
 
 @pytest.mark.parametrize("path", _tools_modules(), ids=lambda p: p.name)
 def test_every_registrar_is_handed_a_resolver(path: Path) -> None:
-    """A registrar without ``resolve_context`` has no way to serve a caller."""
+    """A registrar handed no per-call resolver has no way to serve a caller."""
     tree = ast.parse(path.read_text())
     registrars = [
         node
@@ -85,12 +90,12 @@ def test_every_registrar_is_handed_a_resolver(path: Path) -> None:
     for registrar in registrars:
         params = {arg.arg for arg in registrar.args.args}
         if path.name in _STATELESS:
-            assert "resolve_context" not in params, (
+            assert not params & _PER_CALL_RESOLVERS, (
                 f"{path.name} is listed as stateless but takes a resolver; "
                 "remove it from the allowlist"
             )
         else:
-            assert "resolve_context" in params, (
+            assert params & _PER_CALL_RESOLVERS, (
                 f"{registrar.name} in {path.name} is not handed a resolver, so it "
                 "can only serve a process-wide session"
             )

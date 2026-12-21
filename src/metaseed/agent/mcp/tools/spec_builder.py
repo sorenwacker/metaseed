@@ -1,14 +1,17 @@
 """MCP tools for authoring profile specifications.
 
 These tools expose the shared :class:`~metaseed.specs.builder.SpecBuilder` over
-MCP. They operate on a single active draft held per session (keyed to the
-session :class:`AppState`). Entities, fields, and rules are addressed by name.
+MCP. They edit drafts kept in a store the host supplies
+(:class:`~metaseed.agent.mcp.spec_drafts.SpecDraftStore`, ADR 011), addressed by
+name: metaseed's MCP server keeps them in the session, metaseed-hub in the
+caller's account. Entities, fields and rules are addressed by name too.
 
 See `docs/api/spec-builder-mcp.md`.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 from typing import TYPE_CHECKING, Any
 
@@ -22,46 +25,15 @@ from metaseed.specs.builder import (
 from metaseed.specs.schema import Constraints
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from contextlib import AbstractAsyncContextManager
+
     from mcp.server.fastmcp import FastMCP
 
-    from metaseed.agent.mcp.context import ResolveContext
-    from metaseed.session.state import AppState
+    from metaseed.agent.mcp.spec_drafts import SpecDraftStore
     from metaseed.specs.schema import ProfileSpec
 
-
-# The active draft is held on the session AppState (AppState.spec_draft), so
-# standalone and context-injected modes each get their own draft and it resets
-# with the session.
-
-
-def _set_draft(state: AppState, builder: SpecBuilder) -> SpecBuilder:
-    state.spec_draft = builder.spec
-    return builder
-
-
-def _require_draft(state: AppState) -> SpecBuilder:
-    if state.spec_draft is None:
-        raise ValueError(
-            "No spec draft in progress. Start one with spec_create, "
-            "spec_clone, or spec_import_yaml."
-        )
-    return SpecBuilder.from_spec(state.spec_draft)
-
-
-def _load_released(profile: str, version: str) -> ProfileSpec:
-    """Load a released profile as the 'old' side of a comparison.
-
-    Raises:
-        ValueError: If the profile or version cannot be loaded.
-    """
-    from metaseed.specs.loader import SpecLoader, SpecLoadError
-
-    try:
-        return SpecLoader(profile=profile).load_profile(
-            version=version, profile=profile
-        )
-    except SpecLoadError as exc:
-        raise ValueError(f"Cannot load profile {profile} v{version}: {exc}") from exc
+    OpenStore = Callable[[], AbstractAsyncContextManager[SpecDraftStore]]
 
 
 def _export(spec: ProfileSpec, format: str, output_path: str | None) -> str:
@@ -221,252 +193,441 @@ def _markers(
     )
 
 
+def _check_export_source(draft: str, profile: str, version: str) -> None:
+    """Refuse an export that names neither or both sources, or no version.
+
+    Raises:
+        ValueError: Saying what to name instead.
+    """
+    if bool(draft) == bool(profile):
+        raise ValueError("Name either a draft, or a profile and its version.")
+    if profile and not version:
+        raise ValueError(f"Give the version of {profile} to export.")
+
+
+def _error(exc: ValueError) -> str:
+    return json.dumps({"error": str(exc)})
+
+
+def _reply(address: str, builder: SpecBuilder) -> str:
+    """A new draft's or an edit's result: the address, the summary and the issues."""
+    return json.dumps(
+        {"draft": address, **builder.summary(), "issues": builder.validate()},
+        indent=2,
+    )
+
+
+_EXPORT_DESCRIPTION = """\
+Export a specification as documentation: ``markdown``, ``xlsx`` or ``csv``.
+
+The same documentation the web spec builder and profile explorer download. \
+Name either a draft, or a profile and its version. Markdown and CSV come back \
+as text, a workbook as JSON with the base64 content."""
+
+_EXPORT_TO_FILE = """
+
+With ``output_path`` the file is written there instead, on the machine this \
+server runs on, never over an existing file."""
+
+
+_FIELD_ATTRIBUTE_ARGS = """\
+    field_type: One of string, integer, float, boolean, date, datetime, uri,
+        ontology_term, list, entity.
+    required: Whether a valid dataset must supply it.
+    description: What the field records.
+    items: For list and entity fields, the child entity type the field nests:
+        the link that makes the child reachable.
+    ontology_term: An ontology term identifying the field.
+    reference: A cross-reference target, as "Entity.field".
+    parent_ref: The parent-reference field this one answers.
+    pattern: A regular expression a string value must match.
+    min_length: The shortest a string value may be.
+    max_length: The longest a string value may be.
+    minimum: The smallest a numeric value may be.
+    maximum: The largest a numeric value may be.
+    min_items: The fewest entries a list may hold.
+    max_items: The most entries a list may hold.
+    enum: The values allowed; the one way to restrict a field to a list.
+"""
+
+_MARKER_ARGS = """\
+    codename: A short machine name the field is also known by.
+    ontologies: The ontologies a term for this field may come from.
+    within: An ontology term whose descendants are the values the field
+        takes, e.g. "CO_715:0000006".
+    unique_within: The entity type the field's value is unique within.
+    reference_scope: Whether the field's reference must resolve in the
+        dataset (the default) or may name a record held elsewhere
+        ("external"), such as a GBIF taxon.
+    dcat: The DCAT property the field maps onto.
+    owns: Whether the referenced entity is contained by this one.
+    is_identifier: Whether the field identifies the entity, overriding the
+        positional convention.
+    is_label: Whether the field labels the entity in listings.
+    example: An example value, shown to whoever fills the field in.
+    options: Suggested values, which forms offer and nothing enforces (#776).
+    unit: The unit the value is measured in.
+    label: The human-readable name shown for the field.
+    tier: How strongly the field is expected: required, recommended or
+        optional.
+    isa_tag: The ISA tag the field carries into a SEEK Sample Type attribute.
+    seek_attribute_type: The SEEK attribute type the field maps to, for an
+        entity bound to an installed ISA Template.
+    seek_controlled_vocab: The SEEK controlled vocabulary the attribute draws
+        its values from.
+    seek_cv_free_text: Whether that controlled vocabulary also accepts free
+        text.
+    seek_isa_only: Whether the field reaches SEEK only inside the ISA-JSON
+        export, because SEEK's record has no attribute for it.
+"""
+
+_ADD_FIELD_DESCRIPTION = (
+    """\
+Add a field to an entity of a draft.
+
+A list or entity field whose items names an entity nests it, and creates the
+parent's identifier and the child's back-reference. A marker left unset is
+left out of the specification.
+
+Args:
+    draft: The draft's address.
+    entity: The entity to add the field to.
+    field: The field's name.
+"""
+    + _FIELD_ATTRIBUTE_ARGS
+    + _MARKER_ARGS
+)
+
+_UPDATE_FIELD_DESCRIPTION = (
+    """\
+Update a field in place. Unset arguments keep their current value.
+
+Constraints merge: a supplied constraint overwrites that one value and leaves
+the field's other constraints intact. Because an omitted argument means
+"unchanged", removal needs clear. Naming a constraint in both clear and an
+argument is an error; clearing the last constraint drops the block. A marker
+is assigned whole and needs no clear: pass false, "" or [] to unset one. A
+list marker is replaced, not merged.
+
+Args:
+    draft: The draft's address.
+    entity: The entity the field belongs to.
+    field_name: The field to change.
+"""
+    + _FIELD_ATTRIBUTE_ARGS
+    + _MARKER_ARGS
+    + """\
+    clear: Constraint names to unset: pattern, min_length, max_length,
+        minimum, maximum, min_items, max_items, enum.
+"""
+)
+
+
 def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
-    mcp: FastMCP, resolve_context: ResolveContext
+    mcp: FastMCP, open_store: OpenStore, *, local_files: bool = False
 ) -> None:
-    """Register the spec-builder tools with the MCP server.
+    """Register the spec-builder tools with an MCP server.
 
     Args:
         mcp: FastMCP server instance.
-        resolve_context: Returns the context for the call being served.
+        open_store: Returns, for the call being served, an async context
+            manager yielding that caller's draft store.
+        local_files: Whether the tools may write files on the machine the
+            server runs on: ``spec_export`` then takes ``output_path`` and
+            ``spec_save`` is registered. Only a single-user local server sets it.
     """
 
-    def current_state() -> AppState:
-        """The state of the session this call is serving.
+    async def edit(draft: str, change: Callable[[SpecBuilder], object]) -> str:
+        """Apply one change to a copy of ``draft`` and commit it if it succeeds."""
+        try:
+            async with open_store() as store:
+                builder = await store.open(draft)
+                change(builder)
+                address = await store.commit(draft, builder)
+        except ValueError as exc:
+            return _error(exc)
+        return _reply(address, builder)
 
-        Named to avoid colliding with the ``state`` locals several tools use.
+    async def start(
+        store: SpecDraftStore,
+        builder: SpecBuilder,
+        name: str = "",
+        template_source: tuple[str, str] | None = None,
+    ) -> str:
+        """Store ``builder``'s specification as a new draft, under ``name`` if given.
+
+        A draft's name is its specification's name, so a name given here
+        renames the specification.
         """
-        return resolve_context().state
+        if name and name != builder.spec.name:
+            builder.set_metadata(name=name)
+        address = await store.create(
+            builder.spec.name, builder.spec, template_source=template_source
+        )
+        return _reply(address, builder)
+
+    async def read(draft: str) -> SpecBuilder:
+        """A builder over ``draft``, for a tool that changes nothing."""
+        async with open_store() as store:
+            return await store.open(draft)
 
     # ------------------------------------------------------------------
-    # Draft lifecycle
+    # Drafts
     # ------------------------------------------------------------------
     @mcp.tool()
-    def spec_create(
+    async def spec_create(
         name: str,
         version: str,
         display_name: str | None = None,
         description: str = "",
         ontology: str | None = None,
     ) -> str:
-        """Start a new empty profile draft, replacing any current draft."""
-        builder = SpecBuilder.empty(
-            name,
-            version,
-            display_name=display_name,
-            description=description,
-            ontology=ontology,
-        )
-        _set_draft(current_state(), builder)
-        return json.dumps(builder.summary(), indent=2)
-
-    @mcp.tool()
-    def spec_clone(profile: str, version: str) -> str:
-        """Start a draft from a built-in or user spec, replacing any current draft."""
+        """Start a new empty profile draft named ``name``."""
         try:
-            builder = SpecBuilder.from_template(profile, version)
+            builder = SpecBuilder.empty(
+                name,
+                version,
+                display_name=display_name,
+                description=description,
+                ontology=ontology,
+            )
+            async with open_store() as store:
+                return await start(store, builder)
         except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        _set_draft(current_state(), builder)
-        return json.dumps(builder.summary(), indent=2)
+            return _error(exc)
 
     @mcp.tool()
-    def spec_import_yaml(yaml_text: str) -> str:
-        """Start a draft from a YAML spec document, replacing any current draft."""
-        try:
-            builder = SpecBuilder.from_yaml(yaml_text)
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        _set_draft(current_state(), builder)
-        return json.dumps(builder.summary(), indent=2)
+    async def spec_clone(profile: str, version: str, name: str = "") -> str:
+        """Start a draft from a profile, named ``name`` or the profile's own name.
 
-    @mcp.tool()
-    def spec_status() -> str:
-        """Summarize the current draft (name, version, root, entities, rules)."""
-        try:
-            builder = _require_draft(current_state())
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
-
-    @mcp.tool()
-    def spec_preview_yaml() -> str:
-        """Return the current draft serialized to YAML."""
-        try:
-            builder = _require_draft(current_state())
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return builder.to_yaml()
-
-    @mcp.tool()
-    def spec_export(
-        format: str,
-        profile: str | None = None,
-        version: str | None = None,
-        output_path: str | None = None,
-    ) -> str:
-        """Export a specification as documentation: ``markdown``, ``xlsx`` or ``csv``.
-
-        The same documentation the web spec builder and profile explorer
-        download. Without ``profile`` it exports the active draft; with
-        ``profile`` and ``version``, a built-in or saved profile. With
-        ``output_path`` the file is written there (never over an existing
-        file); without it, Markdown and CSV come back as text and a workbook as base64.
+        Any profile ``list_profiles`` offers: a built-in or saved one, and on a
+        hub also a published specification.
         """
         try:
-            spec = _export_source(profile, version)
-            return _export(spec, format, output_path)
+            async with open_store() as store:
+                source = await store.profile(profile, version)
+                # A copy: a loader hands every caller the same parsed profile.
+                builder = SpecBuilder.from_spec(copy.deepcopy(source))
+                return await start(store, builder, name, (profile, version))
         except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-
-    def _export_source(profile: str | None, version: str | None) -> ProfileSpec:
-        """The draft, or the named profile version."""
-        if profile is None:
-            return _require_draft(current_state()).spec
-        if not version:
-            raise ValueError(f"Give the version of {profile} to export.")
-        return _load_released(profile, version)
+            return _error(exc)
 
     @mcp.tool()
-    def spec_validate() -> str:
-        """Validate the draft via a full model build; returns issues and warnings.
+    async def spec_import_yaml(yaml_text: str, name: str = "") -> str:
+        """Start a draft from a YAML document, metaseed's format or a LinkML schema.
+
+        Named ``name``, or the document's own name.
+        """
+        try:
+            builder = SpecBuilder.from_yaml(yaml_text)
+            async with open_store() as store:
+                return await start(store, builder, name)
+        except ValueError as exc:
+            return _error(exc)
+
+    @mcp.tool()
+    async def list_spec_drafts() -> str:
+        """List the drafts in progress, each with the address the tools take."""
+        async with open_store() as store:
+            entries = await store.drafts()
+        return json.dumps(
+            [
+                {"draft": entry.address, "name": entry.name, "version": entry.version}
+                for entry in entries
+            ]
+        )
+
+    @mcp.tool()
+    async def spec_delete_draft(draft: str) -> str:
+        """Discard a draft. Nothing restores it."""
+        try:
+            async with open_store() as store:
+                await store.delete(draft)
+        except ValueError as exc:
+            return _error(exc)
+        return json.dumps({"deleted": draft})
+
+    @mcp.tool()
+    async def spec_status(draft: str) -> str:
+        """Summarize a draft (name, version, root, entities, rules)."""
+        try:
+            builder = await read(draft)
+        except ValueError as exc:
+            return _error(exc)
+        return json.dumps({"draft": draft, **builder.summary()}, indent=2)
+
+    @mcp.tool()
+    async def spec_preview_yaml(draft: str) -> str:
+        """Return a draft serialized to YAML."""
+        try:
+            builder = await read(draft)
+        except ValueError as exc:
+            return _error(exc)
+        return builder.to_yaml()
+
+    async def export(
+        format: str, draft: str, profile: str, version: str, output_path: str | None
+    ) -> str:
+        try:
+            _check_export_source(draft, profile, version)
+            if draft:
+                spec = (await read(draft)).spec
+            else:
+                async with open_store() as store:
+                    spec = await store.profile(profile, version)
+            return _export(spec, format, output_path)
+        except ValueError as exc:
+            return _error(exc)
+
+    if local_files:
+
+        @mcp.tool(name="spec_export", description=_EXPORT_DESCRIPTION + _EXPORT_TO_FILE)
+        async def spec_export_to_file(
+            format: str,
+            draft: str = "",
+            profile: str = "",
+            version: str = "",
+            output_path: str | None = None,
+        ) -> str:
+            return await export(format, draft, profile, version, output_path)
+
+        @mcp.tool()
+        async def spec_save(draft: str, name: str | None = None) -> str:
+            """Persist a draft to the user specs directory."""
+            from metaseed.specs.persistence import save_spec
+
+            try:
+                path = save_spec((await read(draft)).spec, name)
+            except ValueError as exc:
+                return _error(exc)
+            return json.dumps({"status": "saved", "path": str(path)}, indent=2)
+
+    else:
+
+        @mcp.tool(name="spec_export", description=_EXPORT_DESCRIPTION)
+        async def spec_export(
+            format: str, draft: str = "", profile: str = "", version: str = ""
+        ) -> str:
+            return await export(format, draft, profile, version, None)
+
+    @mcp.tool()
+    async def spec_validate(draft: str) -> str:
+        """Validate a draft via a full model build; returns issues and warnings.
 
         `issues` are defects that make the spec invalid; `warnings` are advisory
         (e.g. an entity whose identifier is inferred onto an optional free-text
         field) and never affect `valid`.
         """
         try:
-            builder = _require_draft(current_state())
+            builder = await read(draft)
         except ValueError as exc:
-            return json.dumps({"error": str(exc)})
+            return _error(exc)
         issues = builder.validate()
         return json.dumps(
-            {"valid": not issues, "issues": issues, "warnings": builder.warnings()},
+            {
+                "draft": draft,
+                "valid": not issues,
+                "issues": issues,
+                "warnings": builder.warnings(),
+            },
             indent=2,
         )
 
     @mcp.tool()
-    def spec_compare(profile: str, version: str) -> str:
-        """Compare the draft against a released version; report the required bump."""
+    async def spec_compare(draft: str, profile: str, version: str) -> str:
+        """Compare a draft against a released version; report the required bump."""
         try:
-            builder = _require_draft(current_state())
-            released = _load_released(profile, version)
+            async with open_store() as store:
+                builder = await store.open(draft)
+                released = await store.profile(profile, version)
             payload = _comparison_payload(profile, released, builder.spec)
         except ValueError as exc:
-            return json.dumps({"error": str(exc)})
+            return _error(exc)
         return json.dumps(payload, indent=2)
-
-    @mcp.tool()
-    def spec_save(name: str | None = None) -> str:
-        """Persist the draft to the user specs directory."""
-        from metaseed.specs.persistence import save_spec
-
-        try:
-            builder = _require_draft(current_state())
-            path = save_spec(builder.spec, name)
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps({"status": "saved", "path": str(path)}, indent=2)
 
     # ------------------------------------------------------------------
     # Profile metadata
     # ------------------------------------------------------------------
     @mcp.tool()
-    def spec_set_metadata(
+    async def spec_set_metadata(
+        draft: str,
         name: str | None = None,
         version: str | None = None,
         display_name: str | None = None,
         description: str | None = None,
         ontology: str | None = None,
     ) -> str:
-        """Update profile-level fields. Unset arguments are left unchanged."""
-        try:
-            builder = _require_draft(current_state())
-            builder.set_metadata(
-                **_clean(
-                    {
-                        "name": name,
-                        "version": version,
-                        "display_name": display_name,
-                        "description": description,
-                        "ontology": ontology,
-                    }
-                )
-            )
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        """Update profile-level fields. Unset arguments are left unchanged.
+
+        A new name moves the draft to that name; the reply's `draft` is its
+        address afterwards.
+        """
+        values = _clean(
+            {
+                "name": name,
+                "version": version,
+                "display_name": display_name,
+                "description": description,
+                "ontology": ontology,
+            }
+        )
+        return await edit(draft, lambda builder: builder.set_metadata(**values))
 
     @mcp.tool()
-    def spec_set_root_entity(entity: str) -> str:
+    async def spec_set_root_entity(draft: str, entity: str) -> str:
         """Set the root entity (must already exist)."""
-        try:
-            builder = _require_draft(current_state())
-            builder.set_root_entity(entity)
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        return await edit(draft, lambda builder: builder.set_root_entity(entity))
 
     # ------------------------------------------------------------------
     # Entities
     # ------------------------------------------------------------------
     @mcp.tool()
-    def spec_add_entity(
-        name: str, description: str = "", ontology_term: str | None = None
+    async def spec_add_entity(
+        draft: str, entity: str, description: str = "", ontology_term: str | None = None
     ) -> str:
-        """Add an entity to the draft."""
-        try:
-            builder = _require_draft(current_state())
-            builder.add_entity(
-                name, description=description, ontology_term=ontology_term
-            )
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        """Add an entity to a draft."""
+        return await edit(
+            draft,
+            lambda builder: builder.add_entity(
+                entity, description=description, ontology_term=ontology_term
+            ),
+        )
 
     @mcp.tool()
-    def spec_update_entity(
-        name: str,
+    async def spec_update_entity(
+        draft: str,
+        entity: str,
         description: str | None = None,
         ontology_term: str | None = None,
     ) -> str:
         """Update an entity's description and/or ontology term."""
-        try:
-            builder = _require_draft(current_state())
-            builder.update_entity(
-                name, description=description, ontology_term=ontology_term
-            )
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        return await edit(
+            draft,
+            lambda builder: builder.update_entity(
+                entity, description=description, ontology_term=ontology_term
+            ),
+        )
 
     @mcp.tool()
-    def spec_rename_entity(old_name: str, new_name: str) -> str:
+    async def spec_rename_entity(draft: str, old_name: str, new_name: str) -> str:
         """Rename an entity, cascading every reference to it."""
-        try:
-            builder = _require_draft(current_state())
-            builder.rename_entity(old_name, new_name)
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        return await edit(
+            draft, lambda builder: builder.rename_entity(old_name, new_name)
+        )
 
     @mcp.tool()
-    def spec_delete_entity(name: str) -> str:
-        """Delete an entity from the draft."""
-        try:
-            builder = _require_draft(current_state())
-            builder.delete_entity(name)
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+    async def spec_delete_entity(draft: str, entity: str) -> str:
+        """Delete an entity from a draft."""
+        return await edit(draft, lambda builder: builder.delete_entity(entity))
 
     # ------------------------------------------------------------------
     # Fields
     # ------------------------------------------------------------------
-    @mcp.tool()
-    def spec_add_field(
+    @mcp.tool(description=_ADD_FIELD_DESCRIPTION)
+    async def spec_add_field(
+        draft: str,
         entity: str,
-        name: str,
+        field: str,
         field_type: str,
         required: bool = False,
         description: str = "",
@@ -502,22 +663,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         seek_cv_free_text: bool | None = None,
         seek_isa_only: bool | None = None,
     ) -> str:
-        """Add a field. Nested fields auto-create the parent id and back-reference.
-
-        Beyond the constraints, the declarative markers can be set here:
-        `is_identifier` / `is_label` declare which field identifies and which
-        labels the entity (overriding the positional convention), `owns` marks a
-        containment relationship, and `codename`, `ontologies`, `unique_within`,
-        `dcat`, `example`, `options`, `unit`, `label` and `tier` carry field
-        metadata. `options` are suggested values, which forms offer and nothing
-        enforces; to restrict the field to a list, pass `enum` (#776).
-        `tier` is one of required/recommended/optional. `seek_attribute_type`,
-        `seek_controlled_vocab` and `seek_cv_free_text` pin the exact SEEK column
-        of an entity bound to an installed ISA Template. `isa_tag`
-        names the ISA tag the field carries into a SEEK Sample Type attribute.
-        `seek_isa_only` marks a field SEEK's record has no attribute for, so it
-        reaches SEEK only inside the ISA-JSON export.
-        """
+        """Add a field; ``_ADD_FIELD_DESCRIPTION`` documents the arguments."""
         markers = _markers(
             codename=codename,
             ontologies=ontologies,
@@ -543,7 +689,6 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         if marker_error:
             return json.dumps({"error": marker_error})
         try:
-            builder = _require_draft(current_state())
             constraints = _constraints(
                 pattern,
                 min_length,
@@ -554,31 +699,35 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
                 max_items,
                 enum,
             )
-            builder.add_field(
+        except ValueError as exc:
+            return _error(exc)
+        attributes = _clean(
+            {
+                "items": items,
+                "ontology_term": ontology_term,
+                "reference": reference,
+                "parent_ref": parent_ref,
+                "constraints": constraints,
+            }
+        )
+        return await edit(
+            draft,
+            lambda builder: builder.add_field(
                 entity,
-                name,
+                field,
                 field_type,
                 required=required,
                 description=description,
-                **_clean(
-                    {
-                        "items": items,
-                        "ontology_term": ontology_term,
-                        "reference": reference,
-                        "parent_ref": parent_ref,
-                        "constraints": constraints,
-                    }
-                ),
+                **attributes,
                 # On a new field an emptied marker and an omitted one are the
                 # same request, so the Nones are dropped rather than assigned.
                 **_clean(markers),
-            )
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+            ),
+        )
 
-    @mcp.tool()
-    def spec_update_field(
+    @mcp.tool(description=_UPDATE_FIELD_DESCRIPTION)
+    async def spec_update_field(
+        draft: str,
         entity: str,
         field_name: str,
         field_type: str | None = None,
@@ -617,21 +766,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         seek_isa_only: bool | None = None,
         clear: list[str] | None = None,
     ) -> str:
-        """Update a field in place. Unset arguments keep their current value.
-
-        Constraints merge: a supplied constraint overwrites that one value and
-        leaves the field's other constraints intact (and creates the constraints
-        block if the field had none). Because an omitted argument means
-        "unchanged", removal needs `clear` -- a list of constraint names
-        (pattern, min_length, max_length, minimum, maximum, min_items, max_items,
-        enum) to unset. Naming a constraint in both `clear` and an argument is an
-        error. Clearing the last constraint drops the block entirely.
-
-        The markers (`is_identifier`, `is_label`, `owns`, `codename`,
-        `ontologies`, `unique_within`, `dcat`, `example`, `options`, `unit`,
-        `label`, `tier`) are assigned whole and need no `clear`: pass `false`,
-        `""` or `[]` to unset one. A list marker is replaced, not merged.
-        """
+        """Update a field; ``_UPDATE_FIELD_DESCRIPTION`` documents the arguments."""
         constraint_values = _clean(
             {
                 "pattern": pattern,
@@ -671,63 +806,52 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         )
         if name_error:
             return json.dumps({"error": name_error})
-        state = current_state()
-        try:
-            # The two steps run on a copy that replaces the draft only when
+        attributes = _clean(
+            {
+                "type": field_type,
+                "required": required,
+                "description": description,
+                "items": items,
+                "ontology_term": ontology_term,
+                "reference": reference,
+                "parent_ref": parent_ref,
+            }
+        )
+
+        def change(builder: SpecBuilder) -> None:
+            # Both steps run on the store's copy, which is committed only when
             # both succeed, so a constraint error leaves nothing half-applied.
-            builder = SpecBuilder.from_spec(
-                _require_draft(state).spec.model_copy(deep=True)
-            )
-            builder.update_field(
-                entity,
-                field_name,
-                **_clean(
-                    {
-                        "type": field_type,
-                        "required": required,
-                        "description": description,
-                        "items": items,
-                        "ontology_term": ontology_term,
-                        "reference": reference,
-                        "parent_ref": parent_ref,
-                    }
-                ),
-                # Not _clean'd: a normalized None here is an explicit "unset".
-                **markers,
-            )
+            # The markers are not _clean'd: a normalized None is an explicit "unset".
+            builder.update_field(entity, field_name, **attributes, **markers)
             if constraint_values or clear:
                 builder.update_field_constraints(
                     entity, field_name, clear=clear or (), **constraint_values
                 )
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(_set_draft(state, builder).summary(), indent=2)
+
+        return await edit(draft, change)
 
     @mcp.tool()
-    def spec_delete_field(entity: str, field_name: str) -> str:
+    async def spec_delete_field(draft: str, entity: str, field_name: str) -> str:
         """Delete a field by name."""
-        try:
-            builder = _require_draft(current_state())
-            builder.delete_field(entity, field_name)
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        return await edit(
+            draft, lambda builder: builder.delete_field(entity, field_name)
+        )
 
     @mcp.tool()
-    def spec_move_field(entity: str, field_name: str, direction: str) -> str:
+    async def spec_move_field(
+        draft: str, entity: str, field_name: str, direction: str
+    ) -> str:
         """Reorder a field one position 'up' or 'down'."""
-        try:
-            builder = _require_draft(current_state())
-            builder.move_field(entity, field_name, direction)
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        return await edit(
+            draft, lambda builder: builder.move_field(entity, field_name, direction)
+        )
 
     # ------------------------------------------------------------------
     # Validation rules
     # ------------------------------------------------------------------
     @mcp.tool()
-    def spec_add_rule(
+    async def spec_add_rule(
+        draft: str,
         name: str,
         type: str | None = None,
         description: str | None = None,
@@ -751,7 +875,7 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         when: dict[str, Any] | None = None,
         require: list[str] | None = None,
     ) -> str:
-        """Add a validation rule to the draft.
+        """Add a validation rule to a draft.
 
         Every attribute of the rule format is settable here. `where` is a
         predicate selecting which items a cardinality rule counts, written as a
@@ -764,15 +888,12 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         predicate selects. It replaces `condition`, which only tests whether a
         field is present; a rule setting both is rejected at load.
         """
-        try:
-            builder = _require_draft(current_state())
-            builder.add_rule(name, **_clean(_rule_attributes(locals())))
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        attributes = _clean(_rule_attributes(locals()))
+        return await edit(draft, lambda builder: builder.add_rule(name, **attributes))
 
     @mcp.tool()
-    def spec_update_rule(
+    async def spec_update_rule(
+        draft: str,
         rule_name: str,
         type: str | None = None,
         description: str | None = None,
@@ -800,19 +921,12 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
 
         See `spec_add_rule` for the shape of `where`.
         """
-        try:
-            builder = _require_draft(current_state())
-            builder.update_rule(rule_name, **_clean(_rule_attributes(locals())))
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        attributes = _clean(_rule_attributes(locals()))
+        return await edit(
+            draft, lambda builder: builder.update_rule(rule_name, **attributes)
+        )
 
     @mcp.tool()
-    def spec_delete_rule(rule_name: str) -> str:
+    async def spec_delete_rule(draft: str, rule_name: str) -> str:
         """Delete a validation rule by name."""
-        try:
-            builder = _require_draft(current_state())
-            builder.delete_rule(rule_name)
-        except ValueError as exc:
-            return json.dumps({"error": str(exc)})
-        return json.dumps(builder.summary(), indent=2)
+        return await edit(draft, lambda builder: builder.delete_rule(rule_name))
