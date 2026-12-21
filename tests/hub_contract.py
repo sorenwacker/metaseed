@@ -7,7 +7,7 @@ renaming or deleting any of these breaks metaseed's own CI rather than the
 hub's next upgrade (#70).
 """
 
-HUB_COMMIT = "d4b9a226f5ec9e0c5bdc02a46a71a48641651930"
+HUB_COMMIT = "32f7fc1ef7a95d8537b049acf1ed94127538ad79"
 
 HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed": [
@@ -21,6 +21,8 @@ HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed.adapters": ["Action"],
     "metaseed.agent.mcp.caller": ["current_request"],
     "metaseed.agent.mcp.server": ["SPEC_BUILDING_INSTRUCTIONS"],
+    "metaseed.agent.mcp.spec_drafts": ["DraftEntry"],
+    "metaseed.agent.mcp.tools.spec_builder": ["register_spec_builder_tools"],
     "metaseed.api.client": ["MetaseedClient"],
     "metaseed.availability": ["service_did_not_answer"],
     "metaseed.dcat": [
@@ -64,15 +66,7 @@ HUB_IMPORTS: dict[str, list[str]] = {
         "required_bump",
         "short_hash",
     ],
-    "metaseed.specs.builder": [
-        "CONSTRAINT_NAMES",
-        "FIELD_MARKER_NAMES",
-        "RULE_ATTRIBUTE_NAMES",
-        "SpecBuilder",
-        "normalize_markers",
-        "validate_constraint_names",
-        "validate_marker_values",
-    ],
+    "metaseed.specs.builder": ["SpecBuilder"],
     "metaseed.specs.documentation": ["DOCUMENTATION_FORMATS", "documentation_file"],
     "metaseed.specs.heading_note": ["heading_note"],
     "metaseed.specs.linkml": ["profile_from_document"],
@@ -80,7 +74,6 @@ HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed.specs.merge": ["DiffVisualizer", "SpecComparator", "comparison_report"],
     "metaseed.specs.persistence": ["list_available_templates"],
     "metaseed.specs.schema": [
-        "Constraints",
         "FieldType",
         "ProfileSpec",
         "applies_to_entity",
