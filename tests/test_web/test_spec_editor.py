@@ -380,3 +380,38 @@ def test_no_editor_partial_names_its_own_url() -> None:
     ]
 
     assert offenders == [], "use {{ editor_url }}: " + ", ".join(offenders)
+
+
+def test_a_host_page_gets_the_address_the_partials_post_to() -> None:
+    from metaseed.web.spec_editor import editor_url
+
+    app = FastAPI()
+
+    @app.get("/spec-builder/{draft_id}")
+    async def page(request: Request) -> dict[str, str]:
+        return {"editor_url": editor_url(request, PREFIX)}
+
+    outer = FastAPI()
+    outer.mount("/hub", app)
+
+    assert TestClient(outer).get("/hub/spec-builder/d1").json() == {
+        "editor_url": "/hub/spec-builder/d1"
+    }
+
+
+SOURCES = Path(__file__).resolve().parents[2] / "src" / "metaseed"
+
+
+def test_no_template_context_builds_the_editor_address_itself() -> None:
+    """A page that works the address out its own way can disagree with the
+    partials it renders; every ``editor_url`` comes from ``editor_url()``."""
+    offenders = [
+        f"{path.relative_to(SOURCES)}:{number}"
+        for path in sorted(SOURCES.rglob("*.py"))
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if '"editor_url":' in line and "editor_url(" not in line
+    ]
+
+    assert offenders == [], "use metaseed.web.spec_editor.editor_url: " + ", ".join(
+        offenders
+    )
