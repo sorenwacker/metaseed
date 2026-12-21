@@ -142,6 +142,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.validators.base` | `Kind`, `ValidationError` |
 | `metaseed.validators.cv` | `validate_cv_terms` |
 | `metaseed.validators.term_finding` | `term_finding` |
+| `metaseed.web.downloads` | `attachment_headers` |
 | `metaseed.web.spec_editor` | `DraftStore`, `create_spec_editor_router`, `editor_url` |
 | `metaseed.workbook.export` | `build_workbook_from_facade` |
 | `metaseed.workbook.reader` | `workbook_to_payload` |
