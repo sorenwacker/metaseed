@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **No integration import is pending** (hub #395). metaseed-hub mounts metaseed's Spec Builder editor and no longer imports `validate_entity_name` and `validate_field_name` from `metaseed.specs.builder`, so their `PENDING` entry is gone; `tests/hub_contract.py` records the hub's `main` at d4b9a226. A consumer imports them from `metaseed.specs.naming`.
+
 ## v0.85.1 (261221)
 
 ### Added
