@@ -35,6 +35,26 @@ if TYPE_CHECKING:
 _READ_METHODS = frozenset({"GET", "HEAD"})
 
 
+def editor_url(request: Request, prefix: str) -> str:
+    """Where the editor mounted at ``prefix`` edits the draft ``request`` names.
+
+    The mount's root path, then ``prefix`` with its path parameters filled
+    from the request. The router's templates post to it, and a host's page
+    around them asks it with the prefix it mounted the router at, so the two
+    cannot address different places.
+
+    Args:
+        request: A request to the editor or to the host's page, whose path
+            parameters fill those of ``prefix``.
+        prefix: The prefix given to ``create_spec_editor_router``.
+
+    Returns:
+        The address, without a trailing slash.
+    """
+    root = str(request.scope.get("root_path", "")).rstrip("/")
+    return root + prefix.format(**request.path_params)
+
+
 def spec_in_progress(builder: SpecBuilderState) -> ProfileSpec:
     """The spec being edited, or 400 if none is in progress."""
     if builder.spec is None:
@@ -88,11 +108,6 @@ class Editor:
         """Hand an applied edit to the store, which stores it or raises."""
         await self.store.commit(request, state)
 
-    def url(self, request: Request) -> str:
-        """Where this draft's editor is mounted: the root path, then the filled prefix."""
-        root = str(request.scope.get("root_path", "")).rstrip("/")
-        return root + self.prefix.format(**request.path_params)
-
     def render(
         self,
         request: Request,
@@ -106,7 +121,7 @@ class Editor:
             request,
             template,
             {
-                "editor_url": self.url(request),
+                "editor_url": editor_url(request, self.prefix),
                 "seek_roles": SEEK_ROLES,
                 "isa_tags": ISA_TAGS,
                 "field_types": [t.value for t in FieldType],
