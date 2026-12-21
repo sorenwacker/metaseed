@@ -48,3 +48,58 @@ def test_the_hub_used_symbol_resolves(module: str, symbol: str | None) -> None:
         "removing it breaks the hub. Change the hub first, then "
         "regenerate tests/hub_contract.py."
     )
+
+
+def test_the_contract_names_the_hub_commit_it_was_read_from() -> None:
+    """Read from a local hub branch, the contract dropped names the deployed
+    hub still imported; it is read from the hub's ``origin/main`` and says
+    which commit."""
+    import re
+
+    from tests import hub_contract
+
+    assert re.fullmatch(r"[0-9a-f]{40}", getattr(hub_contract, "HUB_COMMIT", ""))
+
+
+def test_the_script_reads_the_committed_hub_not_the_checked_out_files(tmp_path) -> None:
+    import importlib.util
+    import subprocess
+    from pathlib import Path
+
+    script = (
+        Path(__file__).resolve().parents[1] / "scripts" / "regenerate_hub_contract.py"
+    )
+    spec = importlib.util.spec_from_file_location("regenerate_hub_contract", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    package = tmp_path / "src" / "metaseed_hub"
+    package.mkdir(parents=True)
+    source = package / "routes.py"
+    source.write_text("from metaseed.specs import committed\n")
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(tmp_path), *args],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    git("init", "-q", "-b", "main")
+    git("add", ".")
+    git(
+        "-c",
+        "user.name=test",
+        "-c",
+        "user.email=test@example.org",
+        "commit",
+        "-qm",
+        "c",
+    )
+    source.write_text("from metaseed.specs import on_a_branch\n")
+
+    commit, imports = module.hub_imports_at(tmp_path, "main")
+
+    assert imports == {"metaseed.specs": {"committed"}}
+    assert commit == git("rev-parse", "main")
