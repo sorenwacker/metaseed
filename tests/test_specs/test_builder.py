@@ -591,6 +591,20 @@ class TestSerialization:
         with pytest.raises(ValueError, match=r"Invalid YAML"):
             SpecBuilder.from_yaml("name: [unclosed")
 
+    def test_from_yaml_reads_a_linkml_schema(self):
+        """One reader for a profile handed in: metaseed's format or LinkML."""
+        from metaseed.specs.linkml import to_linkml_yaml
+
+        builder = SpecBuilder.empty("p", "0.1")
+        builder.add_entity("Study", description="A study")
+        builder.add_field("Study", "title", FieldType.STRING, required=True)
+        builder.set_root_entity("Study")
+
+        restored = SpecBuilder.from_yaml(to_linkml_yaml(builder.spec))
+
+        assert restored.spec.name == "p"
+        assert restored.spec.entities["Study"].fields[0].name == "title"
+
 
 class TestValidation:
     """validate() performs a full model build plus reference checks."""
