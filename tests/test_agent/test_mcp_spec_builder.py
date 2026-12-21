@@ -8,6 +8,7 @@ handling, name-based addressing, JSON contract, and error reporting.
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import json
 
@@ -30,16 +31,21 @@ def server():
     reset_mcp_state()
 
 
-def call(server, tool, **kwargs):
-    """Invoke a registered tool and parse its JSON result."""
+def text(server, tool, **kwargs):
+    """Invoke a registered tool as an MCP client would and return its text."""
     fn = get_tool(server, tool)
     assert fn is not None, f"tool {tool} not registered"
-    return json.loads(fn(**kwargs))
+    return asyncio.run(fn(**kwargs))
+
+
+def call(server, tool, **kwargs):
+    """Invoke a registered tool and parse its JSON result."""
+    return json.loads(text(server, tool, **kwargs))
 
 
 class TestDraftLifecycle:
     def test_edit_before_draft_errors(self, server):
-        result = call(server, "spec_add_entity", name="Study")
+        result = call(server, "spec_add_entity", draft="p", entity="Study")
         assert "error" in result
 
     def test_create_starts_draft(self, server):
@@ -50,8 +56,8 @@ class TestDraftLifecycle:
 
     def test_status_reflects_edits(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
-        status = call(server, "spec_status")
+        call(server, "spec_add_entity", draft="p", entity="Study")
+        status = call(server, "spec_status", draft="p")
         assert "Study" in status["entities"]
 
     def test_clone_unknown_profile_errors(self, server):
@@ -60,11 +66,11 @@ class TestDraftLifecycle:
 
     def test_import_yaml_round_trips(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
-        yaml_text = get_tool(server, "spec_preview_yaml")()
+        call(server, "spec_add_entity", draft="p", entity="Study")
+        yaml_text = text(server, "spec_preview_yaml", draft="p")
 
-        call(server, "spec_import_yaml", yaml_text=yaml_text)
-        status = call(server, "spec_status")
+        call(server, "spec_import_yaml", yaml_text=yaml_text, name="p-copy")
+        status = call(server, "spec_status", draft="p-copy")
         assert "Study" in status["entities"]
 
     def test_import_invalid_yaml_errors(self, server):
@@ -75,14 +81,15 @@ class TestDraftLifecycle:
 class TestEntitiesAndFields:
     def test_add_nested_field_creates_back_reference(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Investigation")
-        call(server, "spec_add_entity", name="Study")
+        call(server, "spec_add_entity", draft="p", entity="Investigation")
+        call(server, "spec_add_entity", draft="p", entity="Study")
 
         status = call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Investigation",
-            name="studies",
+            field="studies",
             field_type="list",
             items="Study",
         )
@@ -93,55 +100,83 @@ class TestEntitiesAndFields:
 
     def test_rename_entity_cascades(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Investigation")
-        call(server, "spec_add_entity", name="Study")
+        call(server, "spec_add_entity", draft="p", entity="Investigation")
+        call(server, "spec_add_entity", draft="p", entity="Study")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Investigation",
-            name="studies",
+            field="studies",
             field_type="list",
             items="Study",
         )
 
-        call(server, "spec_rename_entity", old_name="Study", new_name="Trial")
-        yaml_text = get_tool(server, "spec_preview_yaml")()
+        call(
+            server, "spec_rename_entity", draft="p", old_name="Study", new_name="Trial"
+        )
+        yaml_text = text(server, "spec_preview_yaml", draft="p")
         assert "items: Trial" in yaml_text
         assert "items: Study" not in yaml_text
 
     def test_update_and_delete_field_by_name(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
+        call(server, "spec_add_entity", draft="p", entity="Study")
         call(
-            server, "spec_add_field", entity="Study", name="title", field_type="string"
+            server,
+            "spec_add_field",
+            draft="p",
+            entity="Study",
+            field="title",
+            field_type="string",
         )
 
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="title",
             required=True,
         )
-        call(server, "spec_delete_field", entity="Study", field_name="title")
-        status = call(server, "spec_status")
+        call(server, "spec_delete_field", draft="p", entity="Study", field_name="title")
+        status = call(server, "spec_status", draft="p")
         assert status["entities"]["Study"] == []
 
     def test_move_field(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
-        call(server, "spec_add_field", entity="Study", name="a", field_type="string")
-        call(server, "spec_add_field", entity="Study", name="b", field_type="string")
+        call(server, "spec_add_entity", draft="p", entity="Study")
+        call(
+            server,
+            "spec_add_field",
+            draft="p",
+            entity="Study",
+            field="a",
+            field_type="string",
+        )
+        call(
+            server,
+            "spec_add_field",
+            draft="p",
+            entity="Study",
+            field="b",
+            field_type="string",
+        )
 
         status = call(
-            server, "spec_move_field", entity="Study", field_name="b", direction="up"
+            server,
+            "spec_move_field",
+            draft="p",
+            entity="Study",
+            field_name="b",
+            direction="up",
         )
         assert status["entities"]["Study"] == ["b", "a"]
 
     def test_duplicate_entity_errors(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
-        result = call(server, "spec_add_entity", name="Study")
+        call(server, "spec_add_entity", draft="p", entity="Study")
+        result = call(server, "spec_add_entity", draft="p", entity="Study")
         assert "error" in result
 
 
@@ -156,12 +191,13 @@ class TestFieldConstraintsOverMcp:
     def _constrained_draft(self, server):
         """A draft whose `Study.rating` carries enum, maximum and pattern."""
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
+        call(server, "spec_add_entity", draft="p", entity="Study")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Study",
-            name="rating",
+            field="rating",
             field_type="string",
             enum=["low", "high"],
             maximum=10,
@@ -171,7 +207,7 @@ class TestFieldConstraintsOverMcp:
     @staticmethod
     def _field(server, entity, field_name):
         """Read a field back out of the draft as the client sees it (via YAML)."""
-        spec = yaml.safe_load(get_tool(server, "spec_preview_yaml")())
+        spec = yaml.safe_load(text(server, "spec_preview_yaml", draft="p"))
         return next(
             f for f in spec["entities"][entity]["fields"] if f["name"] == field_name
         )
@@ -183,6 +219,7 @@ class TestFieldConstraintsOverMcp:
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="rating",
             minimum=1,
@@ -200,6 +237,7 @@ class TestFieldConstraintsOverMcp:
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="rating",
             required=True,
@@ -215,6 +253,7 @@ class TestFieldConstraintsOverMcp:
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="rating",
             clear=["maximum"],
@@ -231,6 +270,7 @@ class TestFieldConstraintsOverMcp:
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="rating",
             minimum=0,
@@ -245,12 +285,13 @@ class TestFieldConstraintsOverMcp:
 
     def test_clearing_the_last_constraint_drops_the_block(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
+        call(server, "spec_add_entity", draft="p", entity="Study")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Study",
-            name="rating",
+            field="rating",
             field_type="string",
             maximum=10,
         )
@@ -258,6 +299,7 @@ class TestFieldConstraintsOverMcp:
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="rating",
             clear=["maximum"],
@@ -267,14 +309,20 @@ class TestFieldConstraintsOverMcp:
 
     def test_merging_onto_a_field_without_constraints_creates_them(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
+        call(server, "spec_add_entity", draft="p", entity="Study")
         call(
-            server, "spec_add_field", entity="Study", name="title", field_type="string"
+            server,
+            "spec_add_field",
+            draft="p",
+            entity="Study",
+            field="title",
+            field_type="string",
         )
 
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="title",
             max_length=50,
@@ -288,6 +336,7 @@ class TestFieldConstraintsOverMcp:
         result = call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="rating",
             clear=["maxmium"],
@@ -308,8 +357,8 @@ class TestFieldMarkersOverMcp:
     """
 
     @staticmethod
-    def _field(server, entity, field_name):
-        spec = yaml.safe_load(get_tool(server, "spec_preview_yaml")())
+    def _field(server, entity, field_name, draft="p"):
+        spec = yaml.safe_load(text(server, "spec_preview_yaml", draft=draft))
         return next(
             f for f in spec["entities"][entity]["fields"] if f["name"] == field_name
         )
@@ -317,14 +366,21 @@ class TestFieldMarkersOverMcp:
     @staticmethod
     def _content_hash(server):
         spec = ProfileSpec.model_validate(
-            yaml.safe_load(get_tool(server, "spec_preview_yaml")())
+            yaml.safe_load(text(server, "spec_preview_yaml", draft="p"))
         )
         return spec.content_hash
 
     def _draft(self, server):
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="Assay")
-        call(server, "spec_add_field", entity="Assay", name="f", field_type="string")
+        call(server, "spec_add_entity", draft="p", entity="Assay")
+        call(
+            server,
+            "spec_add_field",
+            draft="p",
+            entity="Assay",
+            field="f",
+            field_type="string",
+        )
 
     def test_every_marker_is_a_parameter_of_both_field_tools(self, server):
         """Drift gate: a new FieldSpec marker must reach the tools, or be excluded."""
@@ -343,26 +399,29 @@ class TestFieldMarkersOverMcp:
 
     def test_a_predicate_authored_over_mcp_survives_a_yaml_round_trip(self, server):
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="SampleType")
-        call(server, "spec_add_entity", name="SampleAttribute")
+        call(server, "spec_add_entity", draft="p", entity="SampleType")
+        call(server, "spec_add_entity", draft="p", entity="SampleAttribute")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="SampleAttribute",
-            name="is_display_column",
+            field="is_display_column",
             field_type="boolean",
         )
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="SampleType",
-            name="attributes",
+            field="attributes",
             field_type="list",
             items="SampleAttribute",
         )
         call(
             server,
             "spec_add_rule",
+            draft="p",
             name="exactly_one_display_column",
             type="cardinality",
             applies_to="SampleType",
@@ -373,7 +432,7 @@ class TestFieldMarkersOverMcp:
         )
 
         spec = ProfileSpec.model_validate(
-            yaml.safe_load(get_tool(server, "spec_preview_yaml")())
+            yaml.safe_load(text(server, "spec_preview_yaml", draft="p"))
         )
 
         assert spec.validation_rules[0].where is not None
@@ -383,19 +442,21 @@ class TestFieldMarkersOverMcp:
         self, server
     ):
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="SampleType")
-        call(server, "spec_add_entity", name="SampleAttribute")
+        call(server, "spec_add_entity", draft="p", entity="SampleType")
+        call(server, "spec_add_entity", draft="p", entity="SampleAttribute")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="SampleType",
-            name="attributes",
+            field="attributes",
             field_type="list",
             items="SampleAttribute",
         )
         call(
             server,
             "spec_add_rule",
+            draft="p",
             name="one",
             type="cardinality",
             applies_to="SampleType",
@@ -404,7 +465,7 @@ class TestFieldMarkersOverMcp:
             where={"field": "is_dispaly_column", "op": "is_set"},
         )
 
-        result = call(server, "spec_validate")
+        result = call(server, "spec_validate", draft="p")
 
         assert any("is_dispaly_column" in issue for issue in result["issues"])
 
@@ -427,12 +488,13 @@ class TestFieldMarkersOverMcp:
     )
     def test_marker_set_on_add_survives_a_yaml_round_trip(self, server, marker, value):
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="Assay")
+        call(server, "spec_add_entity", draft="p", entity="Assay")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Assay",
-            name="f",
+            field="f",
             field_type="string",
             **{marker: value},
         )
@@ -443,9 +505,10 @@ class TestFieldMarkersOverMcp:
         call(
             server,
             "spec_import_yaml",
-            yaml_text=get_tool(server, "spec_preview_yaml")(),
+            yaml_text=text(server, "spec_preview_yaml", draft="p"),
+            name="p-copy",
         )
-        assert self._field(server, "Assay", "f")[marker] == value
+        assert self._field(server, "Assay", "f", draft="p-copy")[marker] == value
 
     def test_marker_can_be_set_by_update(self, server):
         self._draft(server)
@@ -453,6 +516,7 @@ class TestFieldMarkersOverMcp:
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Assay",
             field_name="f",
             is_identifier=True,
@@ -463,19 +527,27 @@ class TestFieldMarkersOverMcp:
     def test_an_unset_marker_is_left_alone_on_update(self, server):
         """The tool's promise: an omitted argument keeps its current value."""
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="Assay")
+        call(server, "spec_add_entity", draft="p", entity="Assay")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Assay",
-            name="f",
+            field="f",
             field_type="string",
             is_identifier=True,
             unit="cm",
             tier="recommended",
         )
 
-        call(server, "spec_update_field", entity="Assay", field_name="f", label="Area")
+        call(
+            server,
+            "spec_update_field",
+            draft="p",
+            entity="Assay",
+            field_name="f",
+            label="Area",
+        )
 
         field = self._field(server, "Assay", "f")
         assert field["is_identifier"] is True
@@ -495,12 +567,13 @@ class TestFieldMarkersOverMcp:
         self, server, marker, initial, empty
     ):
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="Assay")
+        call(server, "spec_add_entity", draft="p", entity="Assay")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Assay",
-            name="f",
+            field="f",
             field_type="string",
             **{marker: initial},
         )
@@ -508,6 +581,7 @@ class TestFieldMarkersOverMcp:
         call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Assay",
             field_name="f",
             **{marker: empty},
@@ -520,7 +594,14 @@ class TestFieldMarkersOverMcp:
         self._draft(server)
         before = self._content_hash(server)
 
-        call(server, "spec_update_field", entity="Assay", field_name="f", unit="cm")
+        call(
+            server,
+            "spec_update_field",
+            draft="p",
+            entity="Assay",
+            field_name="f",
+            unit="cm",
+        )
 
         assert self._content_hash(server) != before
 
@@ -528,7 +609,7 @@ class TestFieldMarkersOverMcp:
         self._draft(server)
         before = self._content_hash(server)
 
-        call(server, "spec_update_field", entity="Assay", field_name="f")
+        call(server, "spec_update_field", draft="p", entity="Assay", field_name="f")
 
         assert self._content_hash(server) == before
 
@@ -539,6 +620,7 @@ class TestFieldMarkersOverMcp:
         result = call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Assay",
             field_name="f",
             tier="mandatory",
@@ -551,22 +633,28 @@ class TestFieldMarkersOverMcp:
     def test_a_declared_identifier_beats_positional_inference(self, server):
         """End to end through the tools: what the facade resolves must follow the mark."""
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="Assay")
-        call(server, "spec_set_root_entity", entity="Assay")
+        call(server, "spec_add_entity", draft="p", entity="Assay")
+        call(server, "spec_set_root_entity", draft="p", entity="Assay")
         call(
-            server, "spec_add_field", entity="Assay", name="input", field_type="string"
+            server,
+            "spec_add_field",
+            draft="p",
+            entity="Assay",
+            field="input",
+            field_type="string",
         )
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Assay",
-            name="file_name",
+            field="file_name",
             field_type="string",
             is_identifier=True,
         )
 
         spec = ProfileSpec.model_validate(
-            yaml.safe_load(get_tool(server, "spec_preview_yaml")())
+            yaml.safe_load(text(server, "spec_preview_yaml", draft="p"))
         )
         facade = ProfileFacade(spec.name, spec.version, spec=spec)
 
@@ -577,38 +665,39 @@ class TestFieldMarkersOverMcp:
 class TestRulesAndValidation:
     def test_rule_lifecycle(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_rule", name="r1", message="hold")
-        call(server, "spec_update_rule", rule_name="r1", message="changed")
-        status = call(server, "spec_status")
+        call(server, "spec_add_rule", draft="p", name="r1", message="hold")
+        call(server, "spec_update_rule", draft="p", rule_name="r1", message="changed")
+        status = call(server, "spec_status", draft="p")
         assert "r1" in status["validation_rules"]
 
-        call(server, "spec_delete_rule", rule_name="r1")
-        status = call(server, "spec_status")
+        call(server, "spec_delete_rule", draft="p", rule_name="r1")
+        status = call(server, "spec_status", draft="p")
         assert status["validation_rules"] == []
 
     def test_set_root_entity_requires_existing(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        result = call(server, "spec_set_root_entity", entity="Ghost")
+        result = call(server, "spec_set_root_entity", draft="p", entity="Ghost")
         assert "error" in result
 
     def test_validate_reports_dangling_reference(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Investigation")
+        call(server, "spec_add_entity", draft="p", entity="Investigation")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Investigation",
-            name="studies",
+            field="studies",
             field_type="list",
             items="Ghost",
         )
-        result = call(server, "spec_validate")
+        result = call(server, "spec_validate", draft="p")
         assert result["valid"] is False
         assert any("Ghost" in issue for issue in result["issues"])
 
     def test_validate_clean_after_real_clone(self, server):
         call(server, "spec_clone", profile="miappe", version="1.2")
-        result = call(server, "spec_validate")
+        result = call(server, "spec_validate", draft="miappe")
         assert result["valid"] is True
         assert result["issues"] == []
 
@@ -616,18 +705,19 @@ class TestRulesAndValidation:
         """#210: inference always yields something, so a meaningless identity
         was reported as simply valid."""
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="Assay")
-        call(server, "spec_set_root_entity", entity="Assay")
+        call(server, "spec_add_entity", draft="p", entity="Assay")
+        call(server, "spec_set_root_entity", draft="p", entity="Assay")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Assay",
-            name="variable_name",
+            field="variable_name",
             field_type="string",
             example="leaf area",
         )
 
-        result = call(server, "spec_validate")
+        result = call(server, "spec_validate", draft="p")
 
         # Advisory, not a defect: the spec still builds.
         assert result["valid"] is True
@@ -637,35 +727,37 @@ class TestRulesAndValidation:
 
     def test_declaring_the_identifier_silences_the_warning(self, server):
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="Assay")
-        call(server, "spec_set_root_entity", entity="Assay")
+        call(server, "spec_add_entity", draft="p", entity="Assay")
+        call(server, "spec_set_root_entity", draft="p", entity="Assay")
         call(
             server,
             "spec_add_field",
+            draft="p",
             entity="Assay",
-            name="variable_name",
+            field="variable_name",
             field_type="string",
             is_identifier=True,
             example="leaf area",
         )
 
-        assert call(server, "spec_validate")["warnings"] == []
+        assert call(server, "spec_validate", draft="p")["warnings"] == []
 
     def test_two_declared_identifiers_are_an_issue_not_a_warning(self, server):
         """Two markers make the spec unloadable, so it is a defect."""
         call(server, "spec_create", name="p", version="1.0")
-        call(server, "spec_add_entity", name="Assay")
+        call(server, "spec_add_entity", draft="p", entity="Assay")
         for name in ("a", "b"):
             call(
                 server,
                 "spec_add_field",
+                draft="p",
                 entity="Assay",
-                name=name,
+                field=name,
                 field_type="string",
                 is_identifier=True,
             )
 
-        result = call(server, "spec_validate")
+        result = call(server, "spec_validate", draft="p")
 
         assert result["valid"] is False
         assert any("is_identifier" in issue for issue in result["issues"])
@@ -679,18 +771,22 @@ class TestSpecCompare:
     """
 
     def test_compare_before_a_draft_errors(self, server):
-        result = call(server, "spec_compare", profile="miappe", version="1.2")
+        result = call(
+            server, "spec_compare", draft="p", profile="miappe", version="1.2"
+        )
         assert "error" in result
 
     def test_compare_against_an_unknown_release_errors(self, server):
         call(server, "spec_create", name="p", version="1.0")
-        result = call(server, "spec_compare", profile="nope", version="9.9")
+        result = call(server, "spec_compare", draft="p", profile="nope", version="9.9")
         assert "error" in result
 
     def test_an_untouched_clone_needs_no_bump(self, server):
         call(server, "spec_clone", profile="miappe", version="1.2")
 
-        result = call(server, "spec_compare", profile="miappe", version="1.2")
+        result = call(
+            server, "spec_compare", draft="miappe", profile="miappe", version="1.2"
+        )
 
         assert result["required_bump"] == "none"
         assert result["breaking"] == []
@@ -702,13 +798,16 @@ class TestSpecCompare:
         call(
             server,
             "spec_add_field",
+            draft="miappe",
             entity="Investigation",
-            name="funding_statement",
+            field="funding_statement",
             field_type="string",
             required=True,
         )
 
-        result = call(server, "spec_compare", profile="miappe", version="1.2")
+        result = call(
+            server, "spec_compare", draft="miappe", profile="miappe", version="1.2"
+        )
 
         assert result["required_bump"] == "major"
         assert result["declared_bump"] == "none"
@@ -723,14 +822,17 @@ class TestSpecCompare:
         call(
             server,
             "spec_add_field",
+            draft="miappe",
             entity="Investigation",
-            name="funding_statement",
+            field="funding_statement",
             field_type="string",
             required=True,
         )
-        call(server, "spec_set_metadata", version="2.0")
+        call(server, "spec_set_metadata", draft="miappe", version="2.0")
 
-        result = call(server, "spec_compare", profile="miappe", version="1.2")
+        result = call(
+            server, "spec_compare", draft="miappe", profile="miappe", version="1.2"
+        )
 
         assert result["required_bump"] == "major"
         assert result["declared_bump"] == "major"
@@ -741,13 +843,16 @@ class TestSpecCompare:
         call(
             server,
             "spec_add_field",
+            draft="miappe",
             entity="Investigation",
-            name="funding_statement",
+            field="funding_statement",
             field_type="string",
         )
-        call(server, "spec_set_metadata", version="1.3")
+        call(server, "spec_set_metadata", draft="miappe", version="1.3")
 
-        result = call(server, "spec_compare", profile="miappe", version="1.2")
+        result = call(
+            server, "spec_compare", draft="miappe", profile="miappe", version="1.2"
+        )
 
         assert result["required_bump"] == "minor"
         assert result["bump_satisfied"] is True
@@ -756,10 +861,16 @@ class TestSpecCompare:
     def test_an_editorial_edit_is_satisfied_by_a_patch_bump(self, server):
         call(server, "spec_clone", profile="miappe", version="1.2")
         call(
-            server, "spec_set_metadata", description="MIAPPE, reworded", version="1.2.1"
+            server,
+            "spec_set_metadata",
+            draft="miappe",
+            description="MIAPPE, reworded",
+            version="1.2.1",
         )
 
-        result = call(server, "spec_compare", profile="miappe", version="1.2")
+        result = call(
+            server, "spec_compare", draft="miappe", profile="miappe", version="1.2"
+        )
 
         assert result["required_bump"] == "patch"
         assert result["declared_bump"] == "patch"
@@ -770,13 +881,16 @@ class TestSpecCompare:
         call(
             server,
             "spec_add_field",
+            draft="miappe",
             entity="Investigation",
-            name="funding_statement",
+            field="funding_statement",
             field_type="string",
         )
-        call(server, "spec_set_metadata", version="1.2.1")
+        call(server, "spec_set_metadata", draft="miappe", version="1.2.1")
 
-        result = call(server, "spec_compare", profile="miappe", version="1.2")
+        result = call(
+            server, "spec_compare", draft="miappe", profile="miappe", version="1.2"
+        )
 
         assert result["required_bump"] == "minor"
         assert result["declared_bump"] == "patch"
@@ -784,9 +898,11 @@ class TestSpecCompare:
 
     def test_a_malformed_draft_version_is_reported(self, server):
         call(server, "spec_clone", profile="miappe", version="1.2")
-        call(server, "spec_set_metadata", version="1.3-dev")
+        call(server, "spec_set_metadata", draft="miappe", version="1.3-dev")
 
-        result = call(server, "spec_compare", profile="miappe", version="1.2")
+        result = call(
+            server, "spec_compare", draft="miappe", profile="miappe", version="1.2"
+        )
 
         assert "MAJOR.MINOR" in result["error"]
 
@@ -821,14 +937,20 @@ class TestUpdateFieldIsAllOrNothing:
 
     def test_a_constraint_error_leaves_the_attributes_unchanged(self, server):
         call(server, "spec_create", name="p", version="0.1")
-        call(server, "spec_add_entity", name="Study")
+        call(server, "spec_add_entity", draft="p", entity="Study")
         call(
-            server, "spec_add_field", entity="Study", name="rating", field_type="string"
+            server,
+            "spec_add_field",
+            draft="p",
+            entity="Study",
+            field="rating",
+            field_type="string",
         )
 
         result = call(
             server,
             "spec_update_field",
+            draft="p",
             entity="Study",
             field_name="rating",
             required=True,
@@ -838,7 +960,7 @@ class TestUpdateFieldIsAllOrNothing:
         )
 
         assert "error" in result
-        spec = yaml.safe_load(get_tool(server, "spec_preview_yaml")())
+        spec = yaml.safe_load(text(server, "spec_preview_yaml", draft="p"))
         (field,) = spec["entities"]["Study"]["fields"]
         assert not field.get("required")
         assert field.get("description") != "changed"

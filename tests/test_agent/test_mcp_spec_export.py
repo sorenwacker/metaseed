@@ -7,6 +7,7 @@ See docs/api/spec-builder-mcp.md, *Exporting a specification*.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import json
@@ -35,18 +36,32 @@ def server():
     reset_mcp_state()
 
 
+def run(server, tool: str, **kwargs) -> str:
+    """Invoke a registered tool as an MCP client would and return its text."""
+    fn = get_tool(server, tool)
+    assert fn is not None, f"{tool} not registered"
+    return asyncio.run(fn(**kwargs))
+
+
 def export(server, **kwargs) -> str:
-    fn = get_tool(server, "spec_export")
-    assert fn is not None, "spec_export not registered"
-    return fn(**kwargs)
+    return run(server, "spec_export", **kwargs)
+
+
+DRAFT = "test-export"
 
 
 def _draft(server) -> None:
-    get_tool(server, "spec_create")(name="test-export", version="0.1")
-    get_tool(server, "spec_add_entity")(name="Study", description="A study.")
-    get_tool(server, "spec_set_root_entity")(entity="Study")
-    get_tool(server, "spec_add_field")(
-        entity="Study", name="title", field_type="string", description="Its title."
+    run(server, "spec_create", name=DRAFT, version="0.1")
+    run(server, "spec_add_entity", draft=DRAFT, entity="Study", description="A study.")
+    run(server, "spec_set_root_entity", draft=DRAFT, entity="Study")
+    run(
+        server,
+        "spec_add_field",
+        draft=DRAFT,
+        entity="Study",
+        field="title",
+        field_type="string",
+        description="Its title.",
     )
 
 
@@ -57,10 +72,10 @@ def _sheets(content: bytes) -> list[str]:
 def test_the_draft_exports_as_the_markdown_the_web_downloads(server) -> None:
     _draft(server)
 
-    text = export(server, format="markdown")
+    text = export(server, format="markdown", draft=DRAFT)
 
     assert "Study" in text and "title" in text and "Its title." in text
-    draft = SpecBuilder.from_yaml(get_tool(server, "spec_preview_yaml")()).spec
+    draft = SpecBuilder.from_yaml(run(server, "spec_preview_yaml", draft=DRAFT)).spec
     assert text == profile_markdown(draft)
 
 
@@ -87,7 +102,9 @@ def test_an_output_path_receives_the_file(server, tmp_path: Path) -> None:
     _draft(server)
     target = tmp_path / "model.xlsx"
 
-    result = json.loads(export(server, format="xlsx", output_path=str(target)))
+    result = json.loads(
+        export(server, format="xlsx", draft=DRAFT, output_path=str(target))
+    )
 
     assert result == {
         "path": str(target),
@@ -102,7 +119,9 @@ def test_an_existing_file_is_not_overwritten(server, tmp_path: Path) -> None:
     target = tmp_path / "model.md"
     target.write_text("keep")
 
-    result = json.loads(export(server, format="markdown", output_path=str(target)))
+    result = json.loads(
+        export(server, format="markdown", draft=DRAFT, output_path=str(target))
+    )
 
     assert "error" in result
     assert target.read_text() == "keep"
@@ -111,13 +130,13 @@ def test_an_existing_file_is_not_overwritten(server, tmp_path: Path) -> None:
 def test_without_a_draft_or_profile_it_says_what_to_do(server) -> None:
     result = json.loads(export(server, format="markdown"))
 
-    assert "error" in result and "spec_create" in result["error"]
+    assert "error" in result and "draft" in result["error"]
 
 
 def test_an_unknown_format_is_refused(server) -> None:
     _draft(server)
 
-    result = json.loads(export(server, format="pdf"))
+    result = json.loads(export(server, format="pdf", draft=DRAFT))
 
     assert "error" in result and "markdown" in result["error"]
 
@@ -147,7 +166,12 @@ def test_a_folder_that_does_not_exist_is_reported(server, tmp_path: Path) -> Non
     _draft(server)
 
     result = json.loads(
-        export(server, format="markdown", output_path=str(tmp_path / "no" / "m.md"))
+        export(
+            server,
+            format="markdown",
+            draft=DRAFT,
+            output_path=str(tmp_path / "no" / "m.md"),
+        )
     )
 
     assert "error" in result and "no" in result["error"]
@@ -159,7 +183,9 @@ def test_a_file_another_program_runs_is_not_written(server, tmp_path: Path) -> N
     _draft(server)
     target = tmp_path / "evil.pth"
 
-    result = json.loads(export(server, format="markdown", output_path=str(target)))
+    result = json.loads(
+        export(server, format="markdown", draft=DRAFT, output_path=str(target))
+    )
 
     assert "error" in result and ".md" in result["error"]
     assert not target.exists()
@@ -169,7 +195,9 @@ def test_a_workbook_needs_the_xlsx_suffix(server, tmp_path: Path) -> None:
     _draft(server)
     target = tmp_path / "model.md"
 
-    result = json.loads(export(server, format="xlsx", output_path=str(target)))
+    result = json.loads(
+        export(server, format="xlsx", draft=DRAFT, output_path=str(target))
+    )
 
     assert "error" in result and ".xlsx" in result["error"]
     assert not target.exists()
