@@ -8,6 +8,7 @@ drafts, and the profile then failed to load.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -119,10 +120,16 @@ def test_the_mcp_save_returns_the_refusal(specs_root: Path) -> None:
     reset_mcp_state()
     try:
         server = create_server("test-save-loads")
-        get_tool(server, "spec_import_yaml")(
-            yaml_text=yaml.safe_dump(_profile(_REFUSED))
+        started = json.loads(
+            asyncio.run(
+                get_tool(server, "spec_import_yaml")(
+                    yaml_text=yaml.safe_dump(_profile(_REFUSED))
+                )
+            )
         )
-        out = json.loads(get_tool(server, "spec_save")())
+        out = json.loads(
+            asyncio.run(get_tool(server, "spec_save")(draft=started["draft"]))
+        )
     finally:
         reset_mcp_state()
 
