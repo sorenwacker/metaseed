@@ -28,6 +28,7 @@ from metaseed.session.datasets import (
     read_dataset_file,
 )
 from metaseed.ui.dataset_access import resolve_dataset_manager
+from metaseed.web.downloads import attachment_headers
 
 from ..services.export import export_to_bytes
 
@@ -169,7 +170,7 @@ def register_export_routes(
         return StreamingResponse(
             output,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+            headers=attachment_headers(filename),
         )
 
     @app.get("/export/adapter/{fmt}")
@@ -235,9 +236,7 @@ def register_export_routes(
             return StreamingResponse(
                 BytesIO(content if isinstance(content, bytes) else content.encode()),
                 media_type=_media_type(name),
-                headers={
-                    "Content-Disposition": f'attachment; filename="{stem}-{name}"'
-                },
+                headers=attachment_headers(f"{stem}-{name}"),
             )
 
         buffer = BytesIO()
@@ -249,7 +248,7 @@ def register_export_routes(
         return StreamingResponse(
             buffer,
             media_type="application/zip",
-            headers={"Content-Disposition": f'attachment; filename="{stem}-{fmt}.zip"'},
+            headers=attachment_headers(f"{stem}-{fmt}.zip"),
         )
 
 

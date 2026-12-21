@@ -13,23 +13,11 @@ from metaseed.specs.linkml import to_linkml_yaml
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.spec_yaml import load_spec_yaml
 
-from ..downloads import documentation_download
+from ..downloads import attachment_headers, documentation_download
 from .diagram import diagram_entities
 from .editor import Editor, spec_in_progress
 
 _NOTES = "spec_builder/partials/notes_panel.html"
-
-
-def _safe_filename(name: str) -> str:
-    """A spec name reduced to something safe inside a header.
-
-    The name is interpolated into `Content-Disposition: ... filename="{}"`. A
-    quote would close the filename and let the rest read as further header
-    content; a newline would split the header. Both are the user's own text, so
-    they are removed here rather than forbidden when the spec is named.
-    """
-    cleaned = "".join(ch for ch in name if ch.isalnum() or ch in "-_.")
-    return cleaned or "profile"
 
 
 def spec_mapping(data: object) -> dict[str, Any]:
@@ -45,7 +33,7 @@ def _download(content: str, filename: str) -> StreamingResponse:
     return StreamingResponse(
         iter([content]),
         media_type="application/x-yaml",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers=attachment_headers(filename),
     )
 
 
@@ -104,16 +92,14 @@ def register_export_routes(router: APIRouter, editor: Editor) -> None:
         spec = spec_in_progress(await editor.open(request))
         return _download(
             SpecBuilder.from_spec(spec).to_yaml(),
-            f"{_safe_filename(spec.name or '')}.yaml",
+            f"{spec.name or 'profile'}.yaml",
         )
 
     @router.get("/export/linkml")
     async def export_linkml(request: Request) -> StreamingResponse:
         """Download the draft as a LinkML schema, for LinkML's own tools."""
         spec = spec_in_progress(await editor.open(request))
-        return _download(
-            to_linkml_yaml(spec), f"{_safe_filename(spec.name or '')}.linkml.yaml"
-        )
+        return _download(to_linkml_yaml(spec), f"{spec.name or 'profile'}.linkml.yaml")
 
     @router.get("/export/doc/{format_type}")
     async def export_documentation(request: Request, format_type: str) -> Response:
