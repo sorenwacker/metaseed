@@ -44,8 +44,8 @@ def _column(index: int) -> set[str]:
     return {name for row in _table_rows() for name in row[index]}
 
 
-def _exempt_routes() -> set[str]:
-    """Routes the page excuses, with a written reason."""
+def _exemptions() -> set[str]:
+    """Routes and tools the page excuses, with a written reason."""
     text = PARITY_DOC.read_text()
     section = text[text.index(EXEMPTIONS_HEADING) :]
     exempt: set[str] = set()
@@ -56,6 +56,16 @@ def _exempt_routes() -> set[str]:
         if reason_column.strip():
             exempt |= set(re.findall(r"`([^`]+)`", route_column))
     return exempt
+
+
+def _exempt_routes() -> set[str]:
+    """The routes among the exemptions: they start with an HTTP method."""
+    return {name for name in _exemptions() if " " in name}
+
+
+def _exempt_tools() -> set[str]:
+    """The MCP tools among the exemptions."""
+    return _exemptions() - _exempt_routes()
 
 
 def _mcp_tools() -> set[str]:
@@ -120,7 +130,9 @@ def test_every_mcp_tool_has_a_cli_command() -> None:
     missing = sorted(_mcp_tools() - documented)
     assert not missing, f"MCP tools with no row in {PARITY_DOC.name}: {missing}"
     rows_without_cli = [
-        sorted(row[2]) for row in _table_rows() if row[2] and not row[1]
+        sorted(row[2])
+        for row in _table_rows()
+        if row[2] and not row[1] and not row[2] <= _exempt_tools()
     ]
     assert not rows_without_cli, (
         f"MCP tools whose row names no CLI command: {rows_without_cli}"
@@ -158,6 +170,11 @@ def test_every_state_changing_route_is_accounted_for() -> None:
 def test_the_table_names_no_route_that_does_not_exist() -> None:
     invented = sorted(_column(3) - _routes())
     assert not invented, f"rows naming routes that do not exist: {invented}"
+
+
+def test_the_exemptions_name_no_tool_that_does_not_exist() -> None:
+    stale = sorted(_exempt_tools() - _mcp_tools())
+    assert not stale, f"exemptions naming tools that do not exist: {stale}"
 
 
 def test_the_exemptions_name_no_route_that_does_not_exist() -> None:
@@ -200,6 +217,24 @@ class TestTheGateCatchesWhatItClaims:
         monkeypatch.setattr("tests.test_capability_parity._routes", lambda: planted)
         with pytest.raises(AssertionError, match="POST /reset"):
             test_the_exemptions_name_no_route_that_does_not_exist()
+
+    def test_it_sees_a_tool_row_with_no_command_and_no_exemption(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(
+            "tests.test_capability_parity._exempt_tools",
+            lambda: {"spec_delete_draft"},
+        )
+        with pytest.raises(AssertionError, match="list_spec_drafts"):
+            test_every_mcp_tool_has_a_cli_command()
+
+    def test_it_sees_a_stale_tool_exemption(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        planted = _mcp_tools() - {"list_spec_drafts"}
+        monkeypatch.setattr("tests.test_capability_parity._mcp_tools", lambda: planted)
+        with pytest.raises(AssertionError, match="list_spec_drafts"):
+            test_the_exemptions_name_no_tool_that_does_not_exist()
 
     def test_the_table_is_not_empty(self) -> None:
         # An empty parse would make every check above vacuously green.

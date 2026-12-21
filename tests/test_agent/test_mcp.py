@@ -51,6 +51,12 @@ class TestMCPServer:
         assert "items" in instructions
         assert "orphan" in instructions
 
+    def test_instructions_say_which_draft_a_spec_tool_edits(self) -> None:
+        """Every spec tool after the first names its draft (ADR 011)."""
+        instructions = create_server().instructions or ""
+
+        assert "draft=" in instructions
+
     def test_list_profiles_tool(self) -> None:
         """List profiles tool returns profile info."""
         server = create_server()
