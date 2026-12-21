@@ -22,6 +22,8 @@ Prompts:
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from mcp.server.fastmcp import FastMCP
 
@@ -104,7 +106,8 @@ The spec_* tools author a new profile (a specification), not a dataset. A \
 profile is a TREE of entities: every entity except the root must be nested \
 under a parent, or datasets built from the profile can never reach it.
 
-1. spec_create - start a draft.
+1. spec_create - start a draft. The tools that follow name the draft they \
+edit: pass draft=<the draft its reply names>.
 2. spec_add_entity - define each entity type.
 3. Link every entity to its parent: on the parent, call spec_add_field with \
 field_type "list" (many children) or "entity" (exactly one child) and \
@@ -213,7 +216,15 @@ def create_server(
     register_extraction_tools(mcp, _parser_registry)
     register_validation_tools(mcp, resolve)
     register_ontology_tools(mcp, resolve)
-    register_spec_builder_tools(mcp, resolve)
+    from metaseed.agent.mcp.spec_drafts import SessionSpecDrafts
+
+    @asynccontextmanager
+    async def session_drafts() -> AsyncIterator[SessionSpecDrafts]:
+        """The drafts of the session the call is serving."""
+        yield SessionSpecDrafts(resolve().state)
+
+    # This server runs on the user's own machine, so it may write files there.
+    register_spec_builder_tools(mcp, session_drafts, local_files=True)
 
     # =========================================================================
     # Prompts - Guided workflows

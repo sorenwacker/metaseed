@@ -21,6 +21,8 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.adapters": ("Action", "Plugin"),
     "metaseed.agent.mcp.caller": ("current_request",),
     "metaseed.agent.mcp.server": ("SPEC_BUILDING_INSTRUCTIONS",),
+    "metaseed.agent.mcp.spec_drafts": ("DraftEntry", "SpecDraftStore"),
+    "metaseed.agent.mcp.tools.spec_builder": ("register_spec_builder_tools",),
     "metaseed.api.client": ("MetaseedClient",),
     "metaseed.availability": ("service_did_not_answer",),
     "metaseed.cli.plugin_host": (
