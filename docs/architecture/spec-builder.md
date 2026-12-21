@@ -291,7 +291,7 @@ class DraftStore(Protocol):
 
 metaseed's web interface mounts it at `/spec-builder` with `SessionDraftStore` (`metaseed.ui.spec_builder.store`). It holds the one draft in the session's `AppState`, and its `commit` marks the draft changed, so an edit stays in memory until **Save** writes it through `SpecPersistence`. The editor's routes are the entities, fields, validation rules, profile metadata and notes, the diagram data, the YAML preview and its *Apply*, and the YAML, LinkML and documentation downloads. The start page, new, clone, repair, reset, save, import and deleting a saved specification decide which draft exists and where it is stored, so they are metaseed's own pages and stay in `metaseed.ui.spec_builder`. metaseed-hub mounts the same router at `/spec-builder/{draft_id}` with a store on its draft table.
 
-The page around the editor is the host's (`spec_builder/base.html` here). It loads `spec-builder-core.js` and configures it with the same URL (`url(path)`), and renders the partials, giving them `editor_url`.
+The page around the editor is the host's (`spec_builder/base.html` here). It loads `spec-builder-core.js` and configures it with the same URL (`url(path)`), and renders the partials, giving them `editor_url`. The page asks `editor_url(request, prefix)` from `metaseed.web.spec_editor` with the prefix it mounted the router at, the function the router's own templates use, so the page and the partials cannot address two places. `tests/test_web/test_spec_editor.py` fails on a template context that builds `editor_url` itself.
 
 ## Interface adapters
 
