@@ -164,13 +164,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.workbook.reader": ("workbook_to_payload",),
 }
 
-PENDING: dict[str, tuple[tuple[str, ...], str]] = {
-    "metaseed.specs.builder": (
-        ("validate_entity_name", "validate_field_name"),
-        "Moved to metaseed.specs.naming; the hub's own field routes import them "
-        "from the builder until it mounts metaseed's editor (hub #395)",
-    ),
-}
+PENDING: dict[str, tuple[tuple[str, ...], str]] = {}
 
 
 def allows(module: str, name: str | None) -> bool:
