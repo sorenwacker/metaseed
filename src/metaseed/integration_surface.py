@@ -154,6 +154,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.validators.base": ("Kind", "ValidationError"),
     "metaseed.validators.cv": ("validate_cv_terms",),
     "metaseed.validators.term_finding": ("term_finding",),
+    "metaseed.web.downloads": ("attachment_headers",),
     "metaseed.web.spec_editor": (
         "DraftStore",
         "create_spec_editor_router",

@@ -20,7 +20,6 @@ from __future__ import annotations
 import functools
 import html
 import json
-import re
 import threading
 from collections import Counter
 from collections.abc import Callable
@@ -33,15 +32,10 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from metaseed.seek.connection import check_connection
+from metaseed.web.downloads import attachment_headers
 
 if TYPE_CHECKING:
     from metaseed.session.state import AppState
-
-
-def _safe_filename(name: str) -> str:
-    """ASCII-slug a dataset name for a Content-Disposition filename (no injection)."""
-    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-")
-    return slug or "dataset"
 
 
 @dataclass
@@ -407,11 +401,10 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         except Exception:
             return HTMLResponse("Could not build the SEEK RDF.", status_code=500)
 
-        stem = _safe_filename(state.dataset_name or "dataset")
         return Response(
             turtle,
             media_type="text/turtle",
-            headers={"Content-Disposition": f'attachment; filename="{stem}-seek.ttl"'},
+            headers=attachment_headers(f"{state.dataset_name or 'dataset'}-seek.ttl"),
         )
 
     @app.get("/seek/isa-templates")
@@ -452,13 +445,11 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
 
         # The version is in the name: two versions' files used to share one
         # name and overwrite each other in a Downloads folder (#531).
-        stem = _safe_filename(
-            f"{spec.name}-isa-templates_{spec.version.replace('.', '_')}"
-        )
+        stem = f"{spec.name}-isa-templates_{spec.version.replace('.', '_')}"
         return Response(
             json.dumps(document, indent=2),
             media_type="application/json",
-            headers={"Content-Disposition": f'attachment; filename="{stem}.json"'},
+            headers=attachment_headers(f"{stem}.json"),
         )
 
     @app.get("/seek/isa-templates/check", response_class=HTMLResponse)
@@ -591,10 +582,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         return Response(
             json.dumps(state.document, indent=2),
             media_type="application/json",
-            headers={
-                "Content-Disposition": "attachment; "
-                f'filename="{_safe_filename(state.definition.filename)}"'
-            },
+            headers=attachment_headers(state.definition.filename),
         )
 
     @app.get("/seek/model-ttl")
@@ -622,9 +610,9 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         except Exception:
             return HTMLResponse("Could not build the model TTL.", status_code=500)
 
-        stem = _safe_filename(profile or get_state().get_or_create_facade().profile)
+        stem = profile or get_state().get_or_create_facade().profile
         return Response(
             turtle,
             media_type="text/turtle",
-            headers={"Content-Disposition": f'attachment; filename="{stem}-model.ttl"'},
+            headers=attachment_headers(f"{stem}-model.ttl"),
         )
