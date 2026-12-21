@@ -17,8 +17,8 @@ from metaseed.specs.documentation import documentation_file
 if TYPE_CHECKING:
     from metaseed.specs.schema import ProfileSpec
 
-#: A run of characters a download's name does not keep.
-_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
+#: A run of characters a download's name does not keep, with the hyphens beside it.
+_UNSAFE = re.compile(r"-*[^A-Za-z0-9._-]+(?:-*[^A-Za-z0-9._-]+)*-*")
 
 
 def attachment_headers(filename: str) -> dict[str, str]:
@@ -28,7 +28,8 @@ def attachment_headers(filename: str) -> dict[str, str]:
     ``unique_id``). A quote in it would end the ``filename`` parameter and let
     the text add parameters of its own, a newline would split the header, and
     a character outside Latin-1 cannot be sent. So only ASCII letters, digits,
-    ``.``, ``_`` and ``-`` are kept; every other run becomes one ``-``.
+    ``.``, ``_`` and ``-`` are kept; every other run, with the hyphens beside
+    it, becomes one ``-``.
 
     Args:
         filename: The name to download the file as, extension included.
