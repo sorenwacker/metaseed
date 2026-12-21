@@ -415,3 +415,16 @@ def test_no_template_context_builds_the_editor_address_itself() -> None:
     assert offenders == [], "use metaseed.web.spec_editor.editor_url: " + ", ".join(
         offenders
     )
+
+
+@pytest.mark.parametrize("path", ["/export", "/export/linkml", "/export/doc/markdown"])
+def test_a_profile_name_cannot_add_a_header_parameter(path: str) -> None:
+    drafts = _Drafts()
+    drafts.states["d1"].spec.name = "x\"; filename*=UTF-8''evil.html"
+
+    disposition = (
+        _editor(drafts).get(f"/spec-builder/d1{path}").headers["content-disposition"]
+    )
+
+    assert "filename*" not in disposition
+    assert disposition.count('"') == 2, disposition
