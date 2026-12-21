@@ -10,6 +10,7 @@ its lines; each interface hands that message to the person who wrote the file.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -203,7 +204,9 @@ class TestEveryInterfaceShowsTheError:
         reset_mcp_state()
         try:
             server = create_server("test-repeated-key")
-            result = json.loads(get_tool(server, "spec_import_yaml")(yaml_text=PROFILE))
+            result = json.loads(
+                asyncio.run(get_tool(server, "spec_import_yaml")(yaml_text=PROFILE))
+            )
         finally:
             reset_mcp_state()
 

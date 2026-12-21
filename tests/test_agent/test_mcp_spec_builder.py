@@ -17,7 +17,11 @@ import yaml
 
 from metaseed.agent.mcp.server import create_server, reset_mcp_state
 from metaseed.facade.core import ProfileFacade
-from metaseed.specs.builder import FIELD_MARKER_NAMES, RULE_ATTRIBUTE_NAMES
+from metaseed.specs.builder import (
+    CONSTRAINT_NAMES,
+    FIELD_MARKER_NAMES,
+    RULE_ATTRIBUTE_NAMES,
+)
 from metaseed.specs.schema import ProfileSpec
 from tests.test_agent.helpers import get_tool
 
@@ -388,6 +392,25 @@ class TestFieldMarkersOverMcp:
             parameters = inspect.signature(get_tool(server, tool)).parameters
             missing = [n for n in FIELD_MARKER_NAMES if n not in parameters]
             assert not missing, f"{tool} does not expose {missing}"
+
+    def test_every_constraint_is_a_parameter_of_both_field_tools(self, server):
+        """A constraint metaseed defines and a tool does not take is unsettable
+        over MCP; metaseed-hub refused such a call at run time (moved from there)."""
+        for tool in ("spec_add_field", "spec_update_field"):
+            parameters = inspect.signature(get_tool(server, tool)).parameters
+            missing = [n for n in CONSTRAINT_NAMES if n not in parameters]
+            assert not missing, f"{tool} does not expose {missing}"
+
+    def test_both_field_tools_document_every_argument(self, server):
+        """An agent learns the arguments from the description; a parameter it
+        does not describe is one the agent cannot use (moved from metaseed-hub)."""
+        for name in ("spec_add_field", "spec_update_field"):
+            tool = server._tool_manager._tools[name]
+            parameters = inspect.signature(tool.fn).parameters
+            undocumented = [
+                p for p in parameters if f"    {p}:" not in tool.description
+            ]
+            assert not undocumented, f"{name} does not document {undocumented}"
 
     def test_every_rule_attribute_is_a_parameter_of_both_rule_tools(self, server):
         """The same gate for rules. Half of them were unauthorable over MCP: an
