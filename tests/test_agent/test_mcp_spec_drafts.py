@@ -148,6 +148,21 @@ class TestDraftsInTheSession:
         assert list(get_mcp_state().spec_drafts) == ["test-one"]
 
 
+class TestALoadedProfileIsNotEditedInPlace:
+    def test_a_named_clone_leaves_the_loaded_profile_its_name(self, server) -> None:
+        """The loader hands every caller the same parsed profile (#311); a clone
+        named on creation renamed the built-in for every later caller in the
+        process (moved from metaseed-hub, where the copy was kept)."""
+        from metaseed.specs.loader import SpecLoader
+
+        reply = call(
+            server, "spec_clone", profile="miappe", version="1.1", name="test-extended"
+        )
+
+        assert reply["draft"] == "test-extended"
+        assert SpecLoader().load_profile("1.1", "miappe").name == "miappe"
+
+
 def _spec(server, draft: str) -> ProfileSpec:
     return SpecBuilder.from_yaml(run(server, "spec_preview_yaml", draft=draft)).spec
 
