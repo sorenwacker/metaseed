@@ -163,6 +163,10 @@ Extraction turns the rows of a table (CSV, Excel and the other parsed formats) i
 
 The web interface MUST NOT wait for an outside service on its event loop. A route that calls a repository importer, the hub or a term source runs that call in a worker thread (`run_in_threadpool`), so one slow or unreachable service delays only its own request. The repository import (#391), the Validate route's term lookups and every hub route (`tests/test_ui/test_hub_routes_wait_off_the_event_loop.py`, #817) do so.
 
+## Downloads in the web interface
+
+A download's name is put into the `Content-Disposition` header, and parts of it are the user's text: a profile name, a dataset name, a record's `unique_id`. A quote in it would end the `filename` parameter and let the text add parameters of its own, such as a `filename*` a browser prefers. Every download MUST therefore build its header with `metaseed.web.downloads.attachment_headers(filename)`, which keeps ASCII letters, digits, `.`, `_` and `-`, replaces every other run of characters with one `-`, trims `-` from both ends, and names the file `download` when nothing is left. metaseed's routes, its plugins' routes and metaseed-hub's use it; `tests/test_web/test_downloads.py` fails on a `Content-Disposition` header written anywhere else (#863).
+
 ## Saving rows in the web interface
 
 A form's **Save** MUST answer *Saved* only when every row it holds is stored and the dataset is written. A row added in a table, and the rows added inside it at any depth, are stored as records under their parent; a row that does not validate is kept in its table, marked, and the save answers *Not saved* with the reason. Blank cells and bookkeeping keys are dropped from a row and from every row inside it before it is checked (`metaseed.forms.row_values`). `tests/test_ui/test_a_nested_row_is_edited_in_the_browser_selenium.py` walks a Study row and an ObservationUnit row inside it to the dataset file (#844). A form with typed values that are not saved MUST ask before anything replaces it or the page is left; the person chooses to stay or to discard them (#845).
