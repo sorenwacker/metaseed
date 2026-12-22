@@ -45,11 +45,6 @@
  *   onNetworkReady(network): void
  *       Called after the network is created and the standard event handlers
  *       are attached; use for extra handlers such as zoom hints.
- *   updateEntityBody(formData, oldName): string
- *       Builds the x-www-form-urlencoded body for PUT /entity/<oldName>.
- *       formData already contains the trimmed 'name'. Default serializes the
- *       whole form. Override when the server expects different parameters
- *       (hub: new_name/description/ontology_term).
  *   afterSidebarTabSwitch(tabName): void
  *       App-specific layout work after a sidebar tab switch (e.g. widening
  *       the sidebar for a notes tab and refitting the network).
@@ -448,13 +443,10 @@ const SpecBuilderGraph = (function() {
             const formData = new FormData(form);
             const newName = (formData.get('name') || '').trim();
             formData.set('name', newName);
-            // Send the whole form (name, description, ontology_term, ...) so
-            // fields added to the editor are posted without touching this
-            // handler; apps whose server expects different parameters override
-            // via config.updateEntityBody.
-            const body = config.updateEntityBody
-                ? config.updateEntityBody(formData, oldName)
-                : new URLSearchParams(formData).toString();
+            // The whole form (name, description, ontology_term, the SEEK
+            // settings, ...), so a field added to the editor is posted without
+            // touching this handler.
+            const body = new URLSearchParams(formData).toString();
 
             fetch(config.url('/entity/' + encodeURIComponent(oldName)), {
                 method: 'PUT',
@@ -803,11 +795,9 @@ const SpecBuilderGraph = (function() {
                 tab.classList.toggle('active', tab.dataset.tab === tabName);
             });
 
-            // Tab content panels are matched by id ('tab-<name>') or data-tab
-            // attribute so both template variants work.
+            // A tab's panel is the .sidebar-tab-content with id 'tab-<name>'.
             document.querySelectorAll('.sidebar-tab-content').forEach(content => {
-                const matches = content.id === `tab-${tabName}` || content.dataset.tab === tabName;
-                content.classList.toggle('active', matches);
+                content.classList.toggle('active', content.id === `tab-${tabName}`);
             });
 
             if (config.afterSidebarTabSwitch) {

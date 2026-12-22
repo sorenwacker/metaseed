@@ -2858,6 +2858,12 @@ body::before {
    ERD LAYOUT
    ============================================ */
 
+/* The editor frame's root (spec_builder/frame.html): it marks where the help
+   markers apply and adds no box of its own. */
+.spec-editor-frame {
+    display: contents;
+}
+
 .erd-layout {
     display: flex;
     height: 100%;

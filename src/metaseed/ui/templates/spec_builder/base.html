@@ -1,15 +1,15 @@
 {% from "partials/header.html" import header with context %}
+{% from "spec_builder/frame.html" import editor_frame, editor_scripts %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Builder - Metaseed</title>
-    <link rel="icon" type="image/svg+xml" href="{{ base_url }}/static/images/metaseed-icon.svg">
-    <link rel="icon" type="image/png" sizes="128x128" href="{{ base_url }}/static/images/metaseed-icon-128.png">
-    <script src="{{ base_url }}/static/vendor/htmx.min.js?v=1.9.12"></script>
-    <script src="{{ base_url }}/static/vendor/vis-network.min.js?v=9.1.9"></script>
-    <link rel="stylesheet" href="{{ base_url }}/static/css/style.css?v=104">
+    <link rel="icon" type="image/svg+xml" href="{{ static_url }}/images/metaseed-icon.svg">
+    <link rel="icon" type="image/png" sizes="128x128" href="{{ static_url }}/images/metaseed-icon-128.png">
+    <script src="{{ static_url }}/vendor/htmx.min.js?v=1.9.12"></script>
+    <link rel="stylesheet" href="{{ static_url }}/css/style.css?v=105">
 </head>
 <body>
     <div class="layout layout-fixed">
@@ -27,238 +27,25 @@
             </div>
         {% endcall %}
 
-        <div class="erd-layout">
-            <!-- Left: Sidebar with tabs -->
-            <aside class="erd-sidebar">
-                <!-- Toolbox - always visible at top -->
-                <div class="erd-toolbox">
-                    <div class="toolbox-item" draggable="true" ondragstart="dragNewEntity(event)" title="Drag to canvas or double-click canvas to add">
-                        <span class="toolbox-icon">+</span>
-                        <span>New Entity</span>
-                    </div>
-                </div>
-
-                <!-- Sidebar Tabs -->
-                <div class="sidebar-tabs">
-                    <button class="sidebar-tab active" onclick="switchSidebarTab('profile')" data-tab="profile">
-                        Profile
-                    </button>
-                    <button class="sidebar-tab" onclick="switchSidebarTab('rules')" data-tab="rules">
-                        Rules
-                        {% if spec.validation_rules %}<span class="count-badge">{{ spec.validation_rules|length }}</span>{% endif %}
-                    </button>
-                    <button class="sidebar-tab" onclick="switchSidebarTab('notes')" data-tab="notes">
-                        Notes
-                    </button>
-                </div>
-
-                <!-- Tab Content -->
-                <div class="sidebar-content">
-                    <!-- Profile Tab -->
-                    <div id="tab-profile" class="sidebar-tab-content active">
-                        <div id="profile-metadata-panel"
-                             hx-get="/spec-builder/profile-metadata"
-                             hx-trigger="load"
-                             hx-swap="innerHTML">
-                            Loading...
-                        </div>
-                    </div>
-
-                    <!-- Rules Tab -->
-                    <div id="tab-rules" class="sidebar-tab-content">
-                        <div id="validation-rules-panel"
-                             hx-get="/spec-builder/validation-rules"
-                             hx-trigger="load"
-                             hx-swap="innerHTML">
-                            Loading...
-                        </div>
-                    </div>
-
-                    <!-- Notes Tab -->
-                    <div id="tab-notes" class="sidebar-tab-content">
-                        <div id="notes-panel-content"
-                             hx-get="/spec-builder/notes"
-                             hx-trigger="load"
-                             hx-swap="innerHTML">
-                            Loading...
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-            <!-- Center: ERD Canvas -->
-            <main class="erd-canvas-container">
-                <div class="erd-canvas-toolbar">
-                    <span class="canvas-info">
-                        <strong>{{ spec.entities|length }}</strong> entities
-                        {% if template_source %}
-                        <span class="template-badge">
-                            Cloned from {{ template_source[0] }} v{{ template_source[1] }}
-                        </span>
-                        {% endif %}
-                    </span>
-                    {# What acts on this spec belongs with the spec, not in the
-                       header shared with every other page. #}
-                    <div class="canvas-controls spec-actions">
-                        <button id="sidebar-toggle-btn" class="btn btn-sm btn-secondary" onclick="toggleSidebar()" title="Hide sidebar (Ctrl+B)">
-                            Sidebar
-                        </button>
-                        <button class="btn btn-sm btn-secondary" onclick="autoLayout()"
-                                title="Arrange entities by force, which reads references well">
-                            Layout
-                        </button>
-                        <button id="btn-hierarchical" class="btn btn-sm btn-secondary" onclick="toggleHierarchicalLayout()"
-                                data-testid="btn-tree-layout"
-                                title="Arrange entities as the containment tree they describe, root at the top">
-                            Tree
-                        </button>
-                        <button class="btn btn-sm btn-secondary"
-                                hx-get="/spec-builder/preview"
-                                hx-target="#preview-content"
-                                hx-swap="innerHTML"
-                                onclick="showPreview()">
-                            Preview
-                        </button>
-                        <span class="toolbar-divider"></span>
-                        <a href="/spec-builder/export" class="btn btn-sm btn-secondary" download>
-                            Export
-                        </a>
-                        <a href="/spec-builder/export/linkml" class="btn btn-sm btn-secondary" download
-                           title="The specification as a LinkML schema, for LinkML's own tools such as gen-shacl and gen-json-schema">LinkML</a>
-                        <a href="/spec-builder/export/doc/markdown" class="btn btn-sm btn-secondary" download
-                           title="The model as Markdown: every entity, root first, with its fields, descriptions, constraints and examples">Docs MD</a>
-                        <a href="/spec-builder/export/doc/xlsx" class="btn btn-sm btn-secondary" download
-                           title="The model as an Excel workbook: Entities, Fields and Rules sheets">Docs XLSX</a>
-                        <button class="btn btn-sm btn-primary" onclick="saveSpec()">
-                            Save
-                        </button>
-                        <span class="toolbar-divider"></span>
-                        <a href="{{ base_url }}/spec-builder/reset" data-post class="btn btn-sm btn-secondary"
-                           onclick="return confirm('Start a new spec? Unsaved changes will be lost.')">
-                            New Spec
-                        </a>
-                    </div>
-                    <div class="canvas-controls">
-                        <button class="btn btn-sm btn-secondary" onclick="zoomIn()">+</button>
-                        <button class="btn btn-sm btn-secondary" onclick="zoomOut()">-</button>
-                        <button class="btn btn-sm btn-secondary" onclick="fitGraph()">Fit</button>
-                        <span class="toolbar-divider"></span>
-                        <span id="hidden-count-badge" class="hidden-badge hidden"></span>
-                        <button class="btn btn-sm btn-secondary" onclick="showAllEntities()" title="Show all hidden entities">Show All</button>
-                    </div>
-                </div>
-                <div class="erd-canvas-wrapper">
-                    <div id="erd-canvas"
-                         ondrop="dropNewEntity(event)"
-                         ondragover="event.preventDefault()"
-                         ondblclick="addEntityAtPosition(event)">
-                    </div>
-                </div>
-                <div class="canvas-legend">
-                    <span class="legend-item"><span class="legend-dot root"></span> Root Entity</span>
-                    <span class="legend-item"><span class="legend-dot entity"></span> Entity</span>
-                    <span class="legend-item"><span class="legend-line"></span> Nested</span>
-                    <span class="legend-item"><span class="legend-line-dashed"></span> Reference</span>
-                    <span class="legend-item legend-hint">Right-click to hide</span>
-                </div>
-
-                <!-- Context Menu for nodes -->
-                <div id="node-context-menu" class="context-menu hidden">
-                    <div class="context-menu-header" id="ctx-node-name"></div>
-                    <button id="ctx-hide-btn" class="context-menu-item" onclick="hideEntity()">Hide</button>
-                    <button id="ctx-show-btn" class="context-menu-item" onclick="showEntity()">Show</button>
-                </div>
-            </main>
-
-            <!-- Right: Entity Editor Panel -->
-            <aside class="erd-editor-panel" id="editor-panel">
-                <div class="editor-panel-header">
-                    <h3 id="editor-title">Entity Editor</h3>
-                    <button class="btn-close" onclick="closeEditorPanel()">&times;</button>
-                </div>
-                <div class="editor-panel-content" id="editor-content">
-                    <div class="editor-placeholder">
-                        <p>Click an entity to edit its fields</p>
-                    </div>
-                </div>
-            </aside>
-
-            <!-- Preview Overlay -->
-            <div class="preview-overlay hidden" id="preview-overlay" onclick="hidePreview(event)">
-                <div class="preview-modal">
-                    <div class="preview-modal-header">
-                        <h3>YAML Preview</h3>
-                        <div class="preview-actions">
-                            <a href="/spec-builder/export" class="btn btn-sm btn-secondary" download>Download</a>
-                            <button class="btn-close" onclick="hidePreview()">&times;</button>
-                        </div>
-                    </div>
-                    <div class="preview-modal-content" id="preview-content">
-                    </div>
-                </div>
-            </div>
-        </div>
+        {% set actions %}
+        <button class="btn btn-sm btn-primary" onclick="saveSpec()">
+            Save
+        </button>
+        <span class="toolbar-divider"></span>
+        <a href="{{ base_url }}/spec-builder/reset" data-post class="btn btn-sm btn-secondary"
+           onclick="return confirm('Start a new spec? Unsaved changes will be lost.')">
+            New Spec
+        </a>
+        {% endset %}
+        {{ editor_frame(spec, editor_url, template_source, actions=actions) }}
     </div>
 
     <div id="notification-container" class="notification-container"></div>
 
-    <!-- Add Entity Modal -->
-    <div class="modal-overlay hidden" id="add-entity-modal">
-        <div class="modal-dialog">
-            <div class="modal-header">
-                <h3>Add Entity</h3>
-                <button class="btn-close" onclick="hideAddEntityModal()">&times;</button>
-            </div>
-            <form id="add-entity-form" onsubmit="return submitAddEntityForm(event)">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label class="form-label">Entity Name <span class="required">*</span></label>
-                        <input type="text"
-                               name="name"
-                               id="new-entity-name"
-                               class="form-input"
-                               placeholder="MyEntity"
-                               pattern="[A-Z][A-Za-z0-9_]*"
-                               required
-                               autofocus>
-                        <span class="form-help">PascalCase (e.g., BiologicalMaterial)</span>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" onclick="hideAddEntityModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Add Entity</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Validation Rule Modal -->
-    <div class="modal-overlay hidden" id="validation-rule-modal">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-header">
-                <h3 id="rule-modal-title">Edit Rule</h3>
-                <button class="btn-close" onclick="hideRuleModal()">&times;</button>
-            </div>
-            <div class="modal-body" id="rule-modal-content">
-                <!-- Rule form loaded via HTMX -->
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // ERD Data - injected from server template
-        const entities = {{ spec | diagram_entities | tojson }};
-        let rootEntity = {{ spec.root_entity | tojson | safe }};
-        const fieldTypes = {{ field_types | tojson | safe }};
-    </script>
     <script>
         const BASE_URL = {{ base_url | tojson }};
     </script>
-    <script src="{{ base_url }}/static/js/escape.js?v=1"></script>
-    <script src="{{ base_url }}/static/js/post-links.js?v=1"></script>
-    <script src="{{ base_url }}/static/js/erd-common.js?v=2"></script>
-    <script src="{{ base_url }}/static/js/spec-builder-core.js?v=2"></script>
-    <script src="{{ base_url }}/static/js/spec-builder.js?v=28"></script>
-    <script src="{{ base_url }}/static/js/help-markers.js?v=1"></script>
+    {{ editor_scripts(diagram, root_entity=spec.root_entity, field_types=field_types,
+                      editor_url=editor_url, static_url=static_url) }}
 </body>
 </html>
