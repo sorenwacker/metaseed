@@ -222,6 +222,10 @@ entities:
         type: string
 ```
 
+## Adding Entities via the UI
+
+Click **New Entity** at the top of the sidebar, drag it onto the canvas, or double-click the canvas, and name the entity in the dialog. Click an entity on the canvas to open it in the entity panel. **Hide** in the panel's header, or right-click on the canvas, hides an entity from the diagram without changing the specification; **Show All** brings every hidden entity back.
+
 ## Adding Fields via the UI
 
 1. Click an entity in the ERD canvas
@@ -312,11 +316,11 @@ The Repair page edits only your own specifications, under the specs folder below
 
 ### Export
 
-Click **Export** to download the specification as a YAML file, or **LinkML** to download it as a LinkML schema, the format the shipped profiles are stored in and LinkML's generators read (see [LinkML](../architecture/linkml.md)). **Import YAML** on the start page reads either file: a LinkML schema written by metaseed comes back as the same specification. **Docs MD** and **Docs XLSX** download its documentation: every entity in containment order with its fields, descriptions, constraints and examples, as described under [Specification Documentation](spec-merge.md#specification-documentation).
+Click **Export** to download the specification as a YAML file, or **LinkML** to download it as a LinkML schema, the format the shipped profiles are stored in and LinkML's generators read (see [LinkML](../architecture/linkml.md)). **Import YAML** on the start page reads either file: a LinkML schema written by metaseed comes back as the same specification. **Docs MD**, **Docs CSV** and **Docs XLSX** download its documentation: every entity in containment order with its fields, descriptions, constraints and examples, as described under [Specification Documentation](spec-merge.md#specification-documentation).
 
 ### Preview
 
-Click **Preview YAML** to see the generated YAML before saving.
+Click **Preview** to see the generated YAML before saving; **Copy** in the preview puts it on the clipboard.
 
 ## Common Patterns
 
