@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import APIRouter
 
-from .editor import Editor, editor_url
+from .editor import Editor, editor_url, page_context
 from .routes_entities import register_entity_routes
 from .routes_export import register_export_routes
 from .routes_fields import register_field_routes
@@ -22,7 +22,7 @@ from .store import DraftStore
 if TYPE_CHECKING:
     from fastapi.templating import Jinja2Templates
 
-__all__ = ["DraftStore", "create_spec_editor_router", "editor_url"]
+__all__ = ["DraftStore", "create_spec_editor_router", "editor_url", "page_context"]
 
 
 def create_spec_editor_router(

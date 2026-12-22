@@ -161,6 +161,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "DraftStore",
         "create_spec_editor_router",
         "editor_url",
+        "page_context",
     ),
     "metaseed.workbook.export": ("build_workbook_from_facade",),
     "metaseed.workbook.reader": ("workbook_to_payload",),
