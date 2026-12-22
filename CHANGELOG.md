@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.87.0 (261222)
+
 ### Added
 
 - **The Spec Builder's page frame is a template a host fills** (hub #426, ADR 012). `spec_builder/frame.html` holds `editor_frame`, the sidebar tabs and panels, the diagram and its toolbar, the entity panel, the preview and the add-entity and rule dialogs, which takes the host's parts as `sidebar_top`, `tabs`, `panels` and `actions`, and `editor_scripts`, the data the scripts read and the scripts. A page renders it with `metaseed.web.spec_editor.page_context(request, prefix, state, *, static_url)`, declared for metaseed-hub, which kept its own copy of the frame; that copy's script left out the editor functions the entity panel calls (hub #429). Every address in the frame comes from `editor_url` and `static_url`: metaseed's page loaded its panels from `/spec-builder/...` whatever its mount. `tests/test_web/test_spec_editor_frame.py` renders the frame under another root path and fails on an address outside it, on an inline handler that calls a function no script of the frame defines, and on a builder template that names `/spec-builder` or `/static` itself.
