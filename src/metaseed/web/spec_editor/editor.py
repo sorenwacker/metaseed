@@ -21,6 +21,8 @@ from metaseed.specs.naming import PROFILE_NAME_PATTERN
 from metaseed.specs.schema import ISA_TAGS, SEEK_ROLES, FieldType
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 
+from .diagram import diagram_entities
+
 if TYPE_CHECKING:
     from fastapi import Request
     from fastapi.responses import HTMLResponse
@@ -53,6 +55,41 @@ def editor_url(request: Request, prefix: str) -> str:
     """
     root = str(request.scope.get("root_path", "")).rstrip("/")
     return root + prefix.format(**request.path_params)
+
+
+def page_context(
+    request: Request, prefix: str, state: SpecBuilderState, *, static_url: str
+) -> dict[str, Any]:
+    """What a page that holds the editor's frame renders with (ADR 012).
+
+    ``spec_builder/frame.html`` reads it: ``editor_frame`` the specification,
+    the clone source and the addresses, ``editor_scripts`` the diagram data,
+    the field types and the addresses. The diagram data is what the refresh
+    route returns, so the page and a refresh draw the same entities.
+
+    Args:
+        request: The request for the host's page.
+        prefix: The prefix the host mounted the editor's router at.
+        state: The draft the page shows; its specification must be set.
+        static_url: Where the host serves metaseed's static files
+            (``metaseed.ui_assets.STATIC_DIR``), without a trailing slash.
+
+    Returns:
+        ``spec``, ``diagram``, ``field_types``, ``template_source``,
+        ``editing_entity``, ``has_unsaved_changes``, ``editor_url`` and
+        ``static_url``.
+    """
+    spec = spec_in_progress(state)
+    return {
+        "spec": spec,
+        "diagram": diagram_entities(spec),
+        "field_types": [t.value for t in FieldType],
+        "template_source": state.template_source,
+        "editing_entity": state.editing_entity,
+        "has_unsaved_changes": state.has_unsaved_changes,
+        "editor_url": editor_url(request, prefix),
+        "static_url": static_url,
+    }
 
 
 def spec_in_progress(builder: SpecBuilderState) -> ProfileSpec:
