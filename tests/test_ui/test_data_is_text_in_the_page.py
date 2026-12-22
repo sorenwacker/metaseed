@@ -31,7 +31,7 @@ ESCAPE_JS = SCRIPTS / "escape.js"
 # before any other script of metaseed's.
 PAGES = [
     "base.html",
-    "spec_builder/base.html",
+    "spec_builder/frame.html",
     "spec_builder/start.html",
     "explore/index.html",
 ]
@@ -56,7 +56,9 @@ def test_escape_html_is_defined_once() -> None:
 @pytest.mark.parametrize("template", PAGES)
 def test_every_page_loads_escape_js_before_its_scripts(template) -> None:
     text = (TEMPLATES / template).read_text(encoding="utf-8")
-    ours = re.findall(r'src="\{\{ base_url \}\}/static/js/([a-z-]+\.js)', text)
+    ours = re.findall(
+        r'src="\{\{ (?:base_url \}\}/static|static_url \}\})/js/([a-z-]+\.js)', text
+    )
 
     assert ours and ours[0] == "escape.js", ours
 

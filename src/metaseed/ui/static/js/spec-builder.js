@@ -1,23 +1,23 @@
 /**
- * Spec Builder - metaseed app wiring.
+ * Spec Builder - the editor frame's wiring, on every page that holds it.
  *
- * Instantiates the shared ERD core (spec-builder-core.js) with metaseed's
- * endpoints and the template-inlined globals, and publishes the returned API
- * as globals for the inline handlers in templates/spec_builder/. The graph
- * logic itself lives in spec-builder-core.js; only metaseed-specific wiring
- * (URL prefix, entity source, sidebar layout) belongs here.
+ * Instantiates the shared ERD core (spec-builder-core.js) against the editor
+ * the page names and the template-inlined globals, and publishes every
+ * function it returns as a global for the inline handlers in
+ * templates/spec_builder/ (ADR 012). The graph logic itself lives in
+ * spec-builder-core.js.
  *
- * Template contract: base.html inlines `const entities` (live entity map),
- * `let rootEntity`, and loads erd-common.js and spec-builder-core.js before
- * this file.
+ * Template contract: spec_builder/frame.html's editor_scripts inlines
+ * `const entities` (live entity map), `let rootEntity` and `const EDITOR_URL`
+ * (where the editor's routes are mounted), and loads erd-common.js and
+ * spec-builder-core.js before this file.
  */
 
 const specBuilder = SpecBuilderGraph.create({
     getEntities: function() { return entities; },
     rootEntity: function() { return rootEntity; },
-    // Navigates to /spec-builder when called with '' (not /new, which resets
-    // state).
-    url: function(path) { return (typeof BASE_URL !== 'undefined' ? BASE_URL : '') + '/spec-builder' + path; },
+    // url('') is the page itself, which a refresh reloads.
+    url: function(path) { return EDITOR_URL + path; },
     afterSidebarTabSwitch: function(tabName) {
         // Widen sidebar for the notes tab, then refit the graph.
         const sidebar = document.querySelector('.erd-sidebar');
@@ -38,7 +38,7 @@ const specBuilder = SpecBuilderGraph.create({
 Object.assign(window, specBuilder);
 
 // =============================================================================
-// Sidebar Toggle (metaseed layout)
+// Sidebar Toggle
 // =============================================================================
 
 function toggleSidebar() {

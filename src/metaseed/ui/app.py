@@ -167,10 +167,6 @@ def create_app(
         return str(value)
 
     templates.env.filters["display"] = format_display
-    # The Spec Builder diagram's data, as its refresh route returns it (#750).
-    from metaseed.web.spec_editor.diagram import diagram_entities
-
-    templates.env.filters["diagram_entities"] = diagram_entities
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 

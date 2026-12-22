@@ -256,7 +256,7 @@ class TestSpecBuilderRoutes:
         assert "Builder" in response.text
         # Should show ERD editor view
         assert "Profile" in response.text
-        assert "Toolbox" in response.text
+        assert 'class="erd-toolbox"' in response.text
 
     def test_clone_spec(self, client):
         """Cloning spec creates copy of existing."""

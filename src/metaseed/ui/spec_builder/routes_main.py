@@ -5,26 +5,27 @@ Handles the index page, new spec creation, cloning templates, and reset.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from metaseed.specs.loader import SpecLoadError
-from metaseed.specs.schema import FieldType
 from metaseed.specs.stored import (
     RefusedSpecification,
     refused_user_specification,
     repair_user_specification,
 )
-from metaseed.web.spec_editor import editor_url
+from metaseed.web.spec_editor import page_context
 
 from ..helpers.spec_builder_helpers import (
     create_empty_spec,
 )
 
 if TYPE_CHECKING:
+    from metaseed.session.spec_builder import SpecBuilderState
+
     from ..spec_persistence import SpecPersistence
     from .store import SessionDraftStore
 
@@ -51,6 +52,14 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
 
         persistence = FilesystemSpecPersistence()
 
+    def _page(request: Request, builder: SpecBuilderState) -> dict[str, Any]:
+        """The builder page's context: the editor frame's, and this app's base URL."""
+        context = page_context(
+            request, router.prefix, builder, static_url=f"{base_url}/static"
+        )
+        context["base_url"] = base_url
+        return context
+
     @router.get("", response_class=HTMLResponse)
     async def spec_builder_index(request: Request) -> HTMLResponse:
         """Render the spec builder main page."""
@@ -60,15 +69,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             return templates.TemplateResponse(
                 request,
                 "spec_builder/base.html",
-                {
-                    "spec": builder.spec,
-                    "editing_entity": builder.editing_entity,
-                    "has_unsaved_changes": builder.has_unsaved_changes,
-                    "template_source": builder.template_source,
-                    "field_types": [t.value for t in FieldType],
-                    "base_url": base_url,
-                    "editor_url": editor_url(request, router.prefix),
-                },
+                _page(request, builder),
             )
 
         available_templates = await persistence.list_templates()
@@ -94,15 +95,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
         return templates.TemplateResponse(
             request,
             "spec_builder/base.html",
-            {
-                "spec": builder.spec,
-                "editing_entity": None,
-                "has_unsaved_changes": False,
-                "template_source": None,
-                "field_types": [t.value for t in FieldType],
-                "base_url": base_url,
-                "editor_url": editor_url(request, router.prefix),
-            },
+            _page(request, builder),
         )
 
     async def _open_in_builder(
@@ -129,15 +122,7 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
         return templates.TemplateResponse(
             request,
             "spec_builder/base.html",
-            {
-                "spec": builder.spec,
-                "editing_entity": None,
-                "has_unsaved_changes": False,
-                "template_source": builder.template_source,
-                "field_types": [t.value for t in FieldType],
-                "base_url": base_url,
-                "editor_url": editor_url(request, router.prefix),
-            },
+            _page(request, builder),
         )
 
     def _repair_page(

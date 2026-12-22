@@ -111,10 +111,10 @@ def test_both_pages_offer_the_documentation() -> None:
     from metaseed.ui.app import TEMPLATES_DIR
 
     explore = (TEMPLATES_DIR / "explore" / "index.html").read_text()
-    builder = (TEMPLATES_DIR / "spec_builder" / "base.html").read_text()
+    builder = (TEMPLATES_DIR / "spec_builder" / "frame.html").read_text()
     assert "exportReport('xlsx')" in explore
-    assert "/spec-builder/export/doc/markdown" in builder
-    assert "/spec-builder/export/doc/xlsx" in builder
+    assert "{{ editor_url }}/export/doc/markdown" in builder
+    assert "{{ editor_url }}/export/doc/xlsx" in builder
 
 
 def test_the_markdown_downloads_as_a_file(client) -> None:

@@ -16,7 +16,7 @@ import pytest
 UI = Path(__file__).resolve().parents[2] / "src" / "metaseed" / "ui"
 SHARED = UI / "static" / "js" / "erd-common.js"
 TOOLBARS = [
-    UI / "templates" / "spec_builder" / "base.html",
+    UI / "templates" / "spec_builder" / "frame.html",
     UI / "templates" / "explore" / "index.html",
 ]
 

@@ -11,17 +11,19 @@ itself; this guards where a page's own actions go.
 
 from __future__ import annotations
 
-from pathlib import Path
+from fastapi.testclient import TestClient
 
-TEMPLATE = (
-    Path(__file__).resolve().parents[2]
-    / "src"
-    / "metaseed"
-    / "ui"
-    / "templates"
-    / "spec_builder"
-    / "base.html"
-)
+from metaseed.session.state import AppState
+from metaseed.ui.app import create_app
+
+
+def _page() -> str:
+    """The builder page metaseed serves for a new spec: its header and the
+    editor frame, as they reach the browser."""
+    response = TestClient(create_app(AppState())).post("/spec-builder/new")
+    assert response.status_code == 200
+    return response.text
+
 
 #: Every control that acts on the open spec.
 ACTIONS = ("toggleSidebar()", "autoLayout()", "showPreview()", "saveSpec()")
@@ -33,21 +35,21 @@ def _toolbar(text: str) -> str:
 
 
 def _header_block(text: str) -> str:
-    start = text.index("{% call header(")
-    return text[start : text.index("{% endcall %}", start)]
+    start = text.index("<header")
+    return text[start : text.index("</header>", start)]
 
 
 def test_the_actions_are_in_the_canvas_toolbar() -> None:
-    toolbar = _toolbar(TEMPLATE.read_text())
+    toolbar = _toolbar(_page())
 
     for action in ACTIONS:
         assert action in toolbar, f"{action} is not with the spec it acts on"
     assert "New Spec" in toolbar
-    assert "/spec-builder/export" in toolbar
+    assert 'href="/spec-builder/export"' in toolbar
 
 
 def test_the_shared_header_carries_none_of_them() -> None:
-    header = _header_block(TEMPLATE.read_text())
+    header = _header_block(_page())
 
     for action in ACTIONS:
         assert action not in header, f"{action} is back in the header every page shares"
@@ -56,7 +58,7 @@ def test_the_shared_header_carries_none_of_them() -> None:
 
 def test_the_entity_count_still_leads_the_toolbar() -> None:
     """The count says what is on the canvas; the actions follow it."""
-    toolbar = _toolbar(TEMPLATE.read_text())
+    toolbar = _toolbar(_page())
 
     assert toolbar.index("canvas-info") < toolbar.index("spec-actions")
     assert "entities" in toolbar
