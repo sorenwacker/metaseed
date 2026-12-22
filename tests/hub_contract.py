@@ -7,7 +7,7 @@ renaming or deleting any of these breaks metaseed's own CI rather than the
 hub's next upgrade (#70).
 """
 
-HUB_COMMIT = "32f7fc1ef7a95d8537b049acf1ed94127538ad79"
+HUB_COMMIT = "634ea3aa54829e594e2fef58db05800d94ee2b19"
 
 HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed": [
@@ -73,12 +73,7 @@ HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed.specs.loader": ["SpecLoadError", "SpecLoader"],
     "metaseed.specs.merge": ["DiffVisualizer", "SpecComparator", "comparison_report"],
     "metaseed.specs.persistence": ["list_available_templates"],
-    "metaseed.specs.schema": [
-        "FieldType",
-        "ProfileSpec",
-        "applies_to_entity",
-        "identifying_field",
-    ],
+    "metaseed.specs.schema": ["ProfileSpec", "applies_to_entity", "identifying_field"],
     "metaseed.specs.versioning": [
         "HASH_ALGORITHM",
         "PROFILE_VERSION_PATTERN",
@@ -91,7 +86,7 @@ HUB_IMPORTS: dict[str, list[str]] = {
     ],
     "metaseed.ui_assets": ["STATIC_DIR", "TEMPLATES_DIR"],
     "metaseed.web.downloads": ["attachment_headers"],
-    "metaseed.web.spec_editor": ["create_spec_editor_router", "editor_url"],
+    "metaseed.web.spec_editor": ["create_spec_editor_router", "page_context"],
     "metaseed.workbook.export": ["build_workbook_from_facade"],
     "metaseed.workbook.reader": ["workbook_to_payload"],
 }
