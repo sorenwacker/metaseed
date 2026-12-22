@@ -9,7 +9,7 @@ Accepted (2026-12-22, metaseed-hub #426)
 [ADR 010](010-reusable-web-elements.md) made the Spec Builder's editing routes and their partials a reusable element, `metaseed.web.spec_editor`, and left the page around them to the host. That page holds more than the host's chrome. It holds the editor's frame: the sidebar tabs and the panels the partials load into, the diagram canvas and its toolbar, the entity panel, the preview overlay, the add-entity and rule dialogs, the data the scripts read, and the scripts themselves. metaseed-hub kept its own copy of that frame (`spec_builder/base.html`, 334 lines against metaseed's 264), and the copy drifted:
 
 - The hub's script published only some of the editor core's functions and rewrote the entity form for its pre-ADR 010 routes, so **Apply** and **Delete Entity** saved nothing in the hub (hub #429).
-- metaseed's YAML preview calls `copyYamlToClipboard`, which only the hub's script defined, so **Copy** did nothing in metaseed.
+- The hub's script defined its own `copyYamlToClipboard`, a second copy of the one metaseed's YAML preview defines.
 - metaseed's page loaded its panels from `/spec-builder/...` instead of `editor_url`, and the hub's from `/hub/...`, so neither page worked under another mount point.
 - The hub built the diagram's data with its own template loop, a second implementation of `diagram_entities`, which the refresh route returns; the two must agree (#750).
 - The editor core accepted two markups for its sidebar tabs and a hub-only form body, one for each copy.
@@ -45,6 +45,6 @@ metaseed's own page (`spec_builder/base.html`) is its header around the frame, w
 ## Consequences
 
 - metaseed-hub's `spec_builder/base.html` holds only what is the hub's, and its `spec-builder.js` is gone; the ontology lookup on the hub's term inputs stays the hub's (`spec-builder-lookup.js`), because it asks a hub endpoint.
-- The hub's builder looks like metaseed's. The **New Entity** box opens the add-entity dialog when clicked as well as when dragged, the entity panel's **Hide** and the preview's **Copy** work on both pages, and the toolbar offers the CSV download on both.
+- The hub's builder looks like metaseed's. The **New Entity** box opens the add-entity dialog when clicked as well as when dragged, the entity panel's **Hide** is on both pages, and the toolbar offers the CSV download on both.
 - The editor core accepts one markup for the sidebar tabs (`tab-<name>`) and posts the entity form whole; `updateEntityBody` is gone.
 - `tests/test_web/test_spec_editor_frame.py` fails on a template under `spec_builder/` that names `/spec-builder` or `/static` itself, and the hub's `tests/test_the_draft_editor_is_metaseed_s.py` fails on a hub page that defines the frame's elements.
