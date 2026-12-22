@@ -131,6 +131,7 @@ nav:
       - The Editing Session Is a Core Layer (ADR): architecture/decisions/009-the-editing-session-is-a-core-layer.md
       - Reusable Web Elements Live in metaseed.web (ADR): architecture/decisions/010-reusable-web-elements.md
       - The Spec Builder MCP Tools Edit Drafts in a Store the Host Supplies (ADR): architecture/decisions/011-spec-tools-on-a-host-store.md
+      - The Editor Page Frame Is Metaseed's (ADR): architecture/decisions/012-the-editor-page-frame-is-metaseed-s.md
       - Integration Adapters: architecture/integration-adapters.md
       - Term Sources: architecture/term-sources.md
       - Exceptions: architecture/exceptions.md

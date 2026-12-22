@@ -145,7 +145,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.validators.cv` | `validate_cv_terms` |
 | `metaseed.validators.term_finding` | `term_finding` |
 | `metaseed.web.downloads` | `attachment_headers` |
-| `metaseed.web.spec_editor` | `DraftStore`, `create_spec_editor_router`, `editor_url` |
+| `metaseed.web.spec_editor` | `DraftStore`, `create_spec_editor_router`, `editor_url`, `page_context` |
 | `metaseed.workbook.export` | `build_workbook_from_facade` |
 | `metaseed.workbook.reader` | `workbook_to_payload` |
 
@@ -153,7 +153,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 
 `metaseed.validators.term_finding.term_finding` is the one rule from a term verdict (`check_entity_terms`) to a finding: an error for a value that is not a term it may be, a finding of kind `Kind.NOT_CHECKED` when no source could say, nothing for a valid term. It is declared for a host that checks a record's terms itself, as metaseed-hub's form validation does, so the host reports what metaseed's validators report (hub #393).
 
-`metaseed.web.spec_editor` is the Spec Builder editor as a reusable element: `create_spec_editor_router(templates, store, *, prefix)` returns the editing routes, `editor_url(request, prefix)` is the address its templates post to, for the host's page around them, and `DraftStore` is the port through which the host supplies the draft a request edits and stores each edit ([ADR 010](../architecture/decisions/010-reusable-web-elements.md)). `metaseed.specs.field_form.FieldForm` maps the field editor's form to `FieldSpec` attributes. metaseed-hub mounts the editor with a store on its draft table (hub #395).
+`metaseed.web.spec_editor` is the Spec Builder editor as a reusable element: `create_spec_editor_router(templates, store, *, prefix)` returns the editing routes, `editor_url(request, prefix)` is the address its templates post to, `page_context(request, prefix, state, *, static_url)` is the context the host's page renders the editor's frame with (`spec_builder/frame.html`, [ADR 012](../architecture/decisions/012-the-editor-page-frame-is-metaseed-s.md)), and `DraftStore` is the port through which the host supplies the draft a request edits and stores each edit ([ADR 010](../architecture/decisions/010-reusable-web-elements.md)). `metaseed.specs.field_form.FieldForm` maps the field editor's form to `FieldSpec` attributes. metaseed-hub mounts the editor with a store on its draft table (hub #395).
 
 A host that implements a declared port builds what the port's methods return, so every metaseed type a declared `Protocol` returns is declared with it: `SpecBuilderState` for `DraftStore.open`, `SourceCapabilities` for `TermSource.capabilities`. `tests/test_integration_surface.py` fails on a port that returns an undeclared type.
 
