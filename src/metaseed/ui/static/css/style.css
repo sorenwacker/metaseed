@@ -3116,10 +3116,15 @@ body::before {
     overflow: hidden;
 }
 
+/* The toolbar wraps rather than run past the canvas, which clips it: a host
+   adds its own actions to it (ADR 012), and on a 1280-pixel window the hub's
+   Show All was cut off and could not be clicked. */
 .erd-canvas-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-xs) var(--space-sm);
     padding: var(--space-sm) var(--space-md);
     background: white;
     border-bottom: 1px solid var(--clr-parchment);
@@ -3128,6 +3133,7 @@ body::before {
 .canvas-info {
     font-size: 0.875rem;
     color: var(--clr-ink-light);
+    white-space: nowrap;
 }
 
 .canvas-info strong {
@@ -3136,8 +3142,15 @@ body::before {
 
 .canvas-controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs);
+}
+
+/* A label that breaks over two lines makes its button twice as tall as the
+   others in the row. */
+.canvas-controls .btn {
+    white-space: nowrap;
 }
 
 /* The exports follow the view controls in the same bar, as in the hub. */
