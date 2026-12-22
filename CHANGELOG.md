@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- **The Spec Builder's page frame is a template a host fills** (hub #426, ADR 012). `spec_builder/frame.html` holds `editor_frame`, the sidebar tabs and panels, the diagram and its toolbar, the entity panel, the preview and the add-entity and rule dialogs, which takes the host's parts as `sidebar_top`, `tabs`, `panels` and `actions`, and `editor_scripts`, the data the scripts read and the scripts. A page renders it with `metaseed.web.spec_editor.page_context(request, prefix, state, *, static_url)`, declared for metaseed-hub, which kept its own copy of the frame; that copy's script left out the editor functions the entity panel calls (hub #429). Every address in the frame comes from `editor_url` and `static_url`: metaseed's page loaded its panels from `/spec-builder/...` whatever its mount. `tests/test_web/test_spec_editor_frame.py` renders the frame under another root path and fails on an address outside it, on an inline handler that calls a function no script of the frame defines, and on a builder template that names `/spec-builder` or `/static` itself.
+
+### Changed
+
+- **The builder's New Entity box opens the add-entity dialog when clicked** (hub #426), not only when dragged onto the canvas; the entity panel has **Hide**, and the toolbar offers **Docs CSV**, which the hub's copy of the frame had.
+- **The editor core takes one markup and one form body** (hub #426). Its sidebar panels are matched by `id="tab-<name>"` alone, and the entity form is always posted whole; the `data-tab` panel variant and `updateEntityBody`, kept for the hub's copy, are gone. The `diagram_entities` template filter is gone too: `page_context` supplies the diagram data.
+
 ## v0.86.0 (261221)
 
 ### Changed
