@@ -8,6 +8,7 @@
 
 ### Changed
 
+- **The builder's toolbar wraps onto a second row** (hub #426) instead of running past the canvas, which clipped it: on a 1024-pixel window Fit and Show All could not be clicked, and with a host's actions added the hub lost Show All at 1280. No button breaks its label over two lines. `TestToolbar` in `tests/test_ui/test_spec_builder_selenium.py` fails on a toolbar control outside the window.
 - **The builder's New Entity box opens the add-entity dialog when clicked** (hub #426), not only when dragged onto the canvas; the entity panel has **Hide**, and the toolbar offers **Docs CSV**, which the hub's copy of the frame had.
 - **The editor core takes one markup and one form body** (hub #426). Its sidebar panels are matched by `id="tab-<name>"` alone, and the entity form is always posted whole; the `data-tab` panel variant and `updateEntityBody`, kept for the hub's copy, are gone. The `diagram_entities` template filter is gone too: `page_context` supplies the diagram data.
 

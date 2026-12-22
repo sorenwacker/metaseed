@@ -640,6 +640,35 @@ class TestEmptyCanvas:
         assert modal.is_displayed()
 
 
+class TestToolbar:
+    """Every control of the editor's toolbar can be reached at any window width."""
+
+    CLIPPED = """
+    const bar = document.querySelector('.erd-canvas-toolbar').getBoundingClientRect();
+    return [...document.querySelectorAll(
+            '.erd-canvas-toolbar button, .erd-canvas-toolbar a, .erd-canvas-toolbar select')]
+        .filter(control => control.offsetParent !== null)
+        .filter(control => {
+            const box = control.getBoundingClientRect();
+            return box.right > Math.min(bar.right, window.innerWidth) + 1
+                || box.bottom > bar.bottom + 1;
+        })
+        .map(control => control.textContent.trim());
+    """
+
+    def test_every_control_is_in_view_on_a_narrow_window(self, driver):
+        """The toolbar is one row that the canvas clips (ADR 012: a host adds
+        its own actions to it). On a 1024-pixel window the zoom controls and
+        Show All ran past its edge and could not be clicked."""
+        driver.set_window_size(1024, 800)
+        reset_spec_builder(driver)
+        WebDriverWait(driver, 10).until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, ".erd-canvas-toolbar"))
+        )
+
+        assert driver.execute_script(self.CLIPPED) == []
+
+
 class TestCloneTemplate:
     """Test cloning templates."""
 
