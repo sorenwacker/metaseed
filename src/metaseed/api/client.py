@@ -41,6 +41,7 @@ from metaseed.api.validation import ValidationMixin
 
 if TYPE_CHECKING:
     from metaseed.engine import EntityGraph
+    from metaseed.engine.link_report import LinkReport
     from metaseed.engine.node import EntityNode as InternalEntityNode
     from metaseed.provenance import ImportOrigin
     from metaseed.specs.schema import ProfileSpec
@@ -557,6 +558,21 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             profile in specification order, for the legend.
         """
         return self._graph.to_graph()
+
+    def link_report(self: Self) -> LinkReport:
+        """The dataset's links: what is left unplaced and what could be linked.
+
+        The report the CLI's ``datasets links`` and the MCP tool
+        ``validate_relationships`` print.
+
+        Returns:
+            ``unplaced``, the entities at the top of the dataset whose type the
+            profile places under a parent; ``warnings``, the links the profile
+            makes possible and the dataset leaves unset, as advice.
+        """
+        from metaseed.engine.link_report import link_report
+
+        return link_report(self._graph)
 
     def export_filename(self: Self, extension: str) -> str:
         """The name a download of this dataset is given.

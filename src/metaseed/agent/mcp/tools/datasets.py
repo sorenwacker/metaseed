@@ -207,7 +207,7 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
                     "version": version,
                     # `_spec` is set only when a caller passes a pre-loaded spec, so
                     # this was null on every real call; the facade knows the answer.
-                    "root_entity": facade._root_entity(),
+                    "root_entity": facade.root_entity(),
                 },
                 indent=2,
             )

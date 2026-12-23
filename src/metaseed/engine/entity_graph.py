@@ -500,10 +500,12 @@ class EntityGraph:
 
     def _document_loader(self: Self) -> DocumentLoader:
         """The loader for documents in this profile."""
-        return DocumentLoader(self, self._root_entity())
+        return DocumentLoader(self, self.root_entity())
 
-    def _root_entity(self: Self) -> str | None:
+    def root_entity(self: Self) -> str | None:
         """The profile's root entity, where the profile names one.
+
+        Public so a host need not read ``_spec`` and ``_loader`` to find it.
 
         Asked of the facade's own injected loader — building a fresh
         ``SpecLoader`` here silently ignored whatever loader the caller
