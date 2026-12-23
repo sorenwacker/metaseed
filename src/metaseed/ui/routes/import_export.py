@@ -280,7 +280,7 @@ def register_import_routes(
                     "A workbook does not record its profile. Open a dataset of "
                     "its profile and choose Import in the dataset's toolbar."
                 )
-            name = import_file_as_new_dataset(
+            name, relinked = import_file_as_new_dataset(
                 resolve_dataset_manager(app, state),
                 file.filename or "",
                 read_dataset_file(raw),
@@ -290,7 +290,10 @@ def register_import_routes(
                 request, templates, "error", f"Import failed: {exc}"
             )
         response = _import_notification(
-            request, templates, "success", f"Imported as dataset {name}"
+            request,
+            templates,
+            "success",
+            _with_relinked(f"Imported as dataset {name}", relinked),
         )
         response.headers["HX-Redirect"] = f"{app.state.base_url}/dataset/{name}/edit"
         return response
@@ -339,7 +342,10 @@ def register_import_routes(
             request,
             templates,
             "success",
-            f"Imported {info['entity_count']} entities into {open_dataset}",
+            _with_relinked(
+                f"Imported {info['entity_count']} entities into {open_dataset}",
+                info["relinked"],
+            ),
         )
         # The records live outside the swapped fragment, so the page reloads.
         response.headers["HX-Trigger"] = "refreshPage"
@@ -510,3 +516,8 @@ def _import_notification(
         {"type": kind, "message": message},
     )
     return response
+
+
+def _with_relinked(message: str, relinked: list[str]) -> str:
+    """An import's message, followed by each parent link it replaced (#879)."""
+    return ". ".join([message, *relinked]) if relinked else message

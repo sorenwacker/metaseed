@@ -167,6 +167,22 @@ def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
     return rows
 
 
+def _parent_links(facade: Any, entity_type: str) -> set[str]:
+    """The columns of ``entity_type`` naming a record that can hold it (#879).
+
+    Each is a parent link under some holder, which the import sets from
+    **Belongs to**.
+    """
+    helper = facade.get_helper(entity_type)
+    if helper is None:
+        return set()
+    return {
+        link
+        for holder in holders(facade, entity_type)
+        for link in helper.parent_links(holder.entity_type)
+    }
+
+
 def _identifier_of(facade: Any, entity_type: str, data: dict[str, Any]) -> str:
     helper = facade.get_helper(entity_type)
     field = getattr(helper, "identifier_field", None) if helper else None
@@ -321,6 +337,7 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
             fields_by_entity[entity_type],
             len(entities),
             _rules_for(spec, entity_type),
+            _parent_links(facade, entity_type),
         )
 
     # A column the specification controls becomes a dropdown, and the terms are

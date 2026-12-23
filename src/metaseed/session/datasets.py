@@ -126,7 +126,7 @@ def import_file_into_dataset(
 
 def import_file_as_new_dataset(
     manager: DatasetManager, file_name: str, payload: dict[str, Any]
-) -> str:
+) -> tuple[str, list[str]]:
     """Save ``payload`` as a new dataset named after ``file_name`` and open it.
 
     The dataset list's Import. The name is the file's stem, numbered when a
@@ -139,7 +139,8 @@ def import_file_as_new_dataset(
         payload: The parsed dataset file, from :func:`read_dataset_file`.
 
     Returns:
-        The new dataset's name.
+        The new dataset's name, and each parent link the import set from the
+        record that holds it (#879).
 
     Raises:
         ValueError: If the file cannot be loaded or saved.
@@ -149,12 +150,12 @@ def import_file_as_new_dataset(
     name = free_dataset_name(_name_part(stem, 40) or "imported", taken)
     previous = manager.current_dataset
     try:
-        import_payload(manager, payload)
+        info = import_payload(manager, payload)
         manager.save_dataset(name)
     except Exception:
         reopen_dataset(manager, previous)
         raise
-    return name
+    return name, info["relinked"]
 
 
 def import_payload(manager: DatasetManager, payload: dict[str, Any]) -> dict[str, Any]:
@@ -162,6 +163,10 @@ def import_payload(manager: DatasetManager, payload: dict[str, Any]) -> dict[str
 
     Shared by the JSON and the Excel import, so both formats load through one
     code path. The session is replaced, not saved: the callers above save it.
+
+    Returns:
+        The imported dataset's info, and under ``relinked`` each parent link
+        the import set from the record that holds it (#879).
     """
     profile = payload.get("profile")
     entities = payload.get("entities")
@@ -174,7 +179,9 @@ def import_payload(manager: DatasetManager, payload: dict[str, Any]) -> dict[str
         payload, name="", profile=profile, version=payload.get("version") or ""
     )
 
-    return asdict(manager.import_data(data))
+    relinked: list[str] = []
+    info = manager.import_data(data, on_relink=lambda r: relinked.append(str(r)))
+    return {**asdict(info), "relinked": relinked}
 
 
 def import_from_source(

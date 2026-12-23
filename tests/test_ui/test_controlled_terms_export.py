@@ -191,8 +191,9 @@ class TestTheSheetIsReadable:
         ws = self._sheet()
         table = next(iter(ws.tables.values()))
 
+        title = [cell.value for cell in ws[1]].index("title") + 1
         assert table.tableStyleInfo.showRowStripes is True
-        assert ws.cell(row=2, column=2).fill.patternType is None
+        assert ws.cell(row=2, column=title).fill.patternType is None
 
 
 class TestTheStructuralColumn:
