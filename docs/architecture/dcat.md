@@ -32,18 +32,19 @@ The DCAT classes are represented by a small intermediate model in
 `DcatAgent`, `DcatContactPoint`, `DcatChecksum`). It has no RDF dependency; the
 serializer consumes it.
 
-## Two profile shapes
+## Three profile shapes
 
 The source of dataset-level metadata depends on the profile's root entity:
 
 - **Container-rooted** (MIAPPE/ISA `Investigation`, ENA `Study`): the root
   entity already carries `title`, `description`, dates, `license`, and contacts,
   so most DCAT-AP Dataset properties are **derived** from root-entity fields.
-  Every shipped container-rooted profile (ISA, MIAPPE, REMBI, ENA, MetaboLights, PRIDE, health-ri-core and the SEEK plugin's profiles) maps at least its root's title and description to `dct:title` and `dct:description`, the two properties DCAT-AP requires of a Dataset; `tests/test_dcat/test_dcat_ap_3_conformance.py` validates each shipped example's export against the DCAT-AP 3 shapes and `tests/test_dcat/test_every_root_maps_a_title.py` checks the annotations (#577).
+  Every shipped container-rooted profile (ISA, MIAPPE, REMBI, ENA, MetaboLights, PRIDE and the SEEK plugin's profiles) maps at least its root's title and description to `dct:title` and `dct:description`, the two properties DCAT-AP requires of a Dataset; `tests/test_dcat/test_dcat_ap_3_conformance.py` validates each shipped example's export against the DCAT-AP 3 shapes and `tests/test_dcat/test_every_root_maps_a_title.py` checks the annotations (#577).
 - **Record-rooted** (Darwin Core `Occurrence`, DiSSCo `DigitalSpecimen`): the
   root entity is a single record, not a dataset, so it provides no dataset-level
   metadata. These rely on explicit `CatalogMetadata` (the same pattern Darwin
   Core Archives use with a separate EML metadata document).
+- **DCAT-native** (health-ri-core): the profile is itself a DCAT application profile, and its root entity's class is `dcat:Catalog`. The dataset already is the catalogue record, so the export is the dataset's own graph rather than a card built from root fields (#575); see [A DCAT-native profile's graph](#a-dcat-native-profiles-graph). The card is still built, from the root's `dcat` annotations, for the `/dcat` page and the mandatory-property check.
 
 ## Sourcing dataset metadata
 
@@ -112,15 +113,27 @@ A value that is none of these, a citation written out as text for example, is le
 
 `metaseed.dcat.serialize` turns the model into RDF — `to_turtle()` and
 `to_jsonld()` — by building an `rdflib.Graph` with the DCAT, Dublin Core Terms,
-FOAF, and vCard vocabularies. This is the only DCAT module that depends on
-`rdflib`; it is imported lazily (never from `metaseed.dcat.__init__`) and
-`rdflib` ships behind the optional extra:
+FOAF, and vCard vocabularies. It and `metaseed.dcat.profile_graph` (below) are
+the DCAT modules that depend on `rdflib`; both are imported lazily (never from
+`metaseed.dcat.__init__`) and `rdflib` ships behind the optional extra:
 
 ```
 pip install 'metaseed[dcat]'
 ```
 
 so the model and resolver remain usable without it.
+
+### A DCAT-native profile's graph
+
+`metaseed.dcat.profile_graph.profile_graph(client)` writes a dataset as RDF in the terms its profile declares. It is the DCAT export of a DCAT-native profile, and it applies to any profile whose root entity's class is `dcat:Catalog`.
+
+- **Each record is a node** typed with its entity's `ontology_term` (`Catalog` is a `dcat:Catalog`, `Kind` a `vcard:Kind`). A record whose identifier field holds an absolute `http`/`https` IRI is named by it; any other record is a blank node.
+- **Each field with an `ontology_term` is a property** of its record. A field without one, such as health-ri-core's local `identifier`, is not written. A nested record is the object of its parent field's property: a Catalog's Dataset is linked by `dcat:dataset`, its contact point by `dcat:contactPoint`.
+- **Values are typed by the field.** A `uri` is an IRI; `date` and `datetime` are `xsd:date` and `xsd:dateTime`; `float` is `xsd:decimal`; `boolean` is `xsd:boolean`; an `integer` is `xsd:nonNegativeInteger` when its constraints set a minimum of 0 or more, otherwise `xsd:integer`; any other value is a plain literal.
+- **Three properties take their range from the vocabulary**, because the field type cannot say it: `dcat:temporalResolution` is an `xsd:duration`, and `foaf:mbox` and `vcard:hasEmail` are `mailto:` IRIs. The email fields hold plain addresses (`info@example.org`); the export adds the scheme, and a value that already carries it is written unchanged.
+- **Prefixes resolve to IRIs** from the profile's `ontologies` where it declares a `uri`, otherwise from the DCAT-AP and HealthDCAT-AP vocabularies `metaseed.dcat.profile_graph.VOCABULARIES` lists: `adms`, `dcat`, `dcatap`, `dct`, `dpv`, `dqv`, `foaf`, `healthdcatap`, `oa`, `prov`, `skos`, `spdx` and `vcard`. A term whose prefix neither names is refused with an error that names the terms, so a class or property is never dropped from the export.
+
+`tests/test_dcat/test_dcat_ap_3_conformance.py` validates the shipped health-ri-core example's export against the recorded Health-RI core 2.0 shapes and the DCAT-AP 3 shapes, and fails on any violation.
 
 ### Typed values
 
@@ -157,13 +170,17 @@ here.
 
 `to_dcat` emits the **dataset**, not a `dcat:Catalog` wrapping it: a catalogue
 serializes to a JSON-LD `@graph`, which is the wrong shape for a consumer asking
-about one dataset and cannot be embedded in a page as-is. An empty dataset
+about one dataset and cannot be embedded in a page as-is. A DCAT-native profile
+is the exception: its dataset is a catalogue, so `to_dcat` emits its graph, with
+the `dcat:Catalog` at the top ([above](#a-dcat-native-profiles-graph)). An empty dataset
 returns an empty mapping, which hosts already report as nothing to export, rather
 than a valid-looking record describing nothing.
 
 `metaseed.dcat.export.build_card` is the shared resolution step, used by both the
 export and metaseed's own `/dcat` page, so the page and the downloaded file
-cannot describe the same dataset differently.
+cannot describe the same dataset differently. For a DCAT-native profile the
+page shows the card and the file holds the whole catalogue, of which the card's
+title, description, dates and licence are the root's.
 
 ## Publishing the record elsewhere
 

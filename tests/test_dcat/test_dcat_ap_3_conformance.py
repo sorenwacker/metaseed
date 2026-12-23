@@ -155,19 +155,6 @@ EXPECTED_EXPORT_VIOLATIONS = {
     "seek-ready-template/5.0": set(),
 }
 
-#: The health-ri-core export against Health-RI's own shapes (#575).
-EXPECTED_HEALTH_RI_VIOLATIONS = {
-    "accessRights",
-    "applicableLegislation",
-    "contactPoint",
-    "creator",
-    "identifier",
-    "issued",
-    "keyword",
-    "publisher",
-    "theme",
-}
-
 
 def _examples() -> list[tuple[str, Path]]:
     found = []
@@ -217,10 +204,25 @@ def test_a_record_rooted_export_conforms_once_catalogue_metadata_is_given(
     assert _violations(graph, DCAT_AP_3) == set()
 
 
-def test_the_health_ri_export_against_health_ri_shapes() -> None:
+def test_the_health_ri_export_conforms_to_health_ri_shapes() -> None:
+    """The catalogue's own graph, not a card built from its root (#575).
+
+    The card was one blank ``dcat:Dataset`` with a title, a description, a date
+    and a licence, and broke the shapes on nine properties.
+    """
     ((key, path),) = [(k, p) for k, p in _examples() if k == "health-ri-core/2.0"]
 
-    assert _violations(_export(key, path), HEALTH_RI) == EXPECTED_HEALTH_RI_VIOLATIONS
+    assert _violations(_export(key, path), HEALTH_RI) == set()
+
+
+def test_the_health_ri_export_is_the_catalogue_with_its_datasets() -> None:
+    ((key, path),) = [(k, p) for k, p in _examples() if k == "health-ri-core/2.0"]
+    graph = _export(key, path)
+
+    (catalogue,) = graph.subjects(rdflib.RDF.type, DCAT.Catalog)
+    datasets = set(graph.objects(catalogue, DCAT.dataset))
+    assert datasets
+    assert all((d, rdflib.RDF.type, DCAT.Dataset) in graph for d in datasets)
 
 
 def _published() -> object:

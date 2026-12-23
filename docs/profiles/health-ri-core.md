@@ -4,6 +4,9 @@ The `health-ri-core` profile is the Health-RI core metadata schema, version 2.0.
 
 A **`Catalog`** is the root. It names its publisher and contact point, and owns its datasets, dataset series and data services. A **`Dataset`** owns its distributions, identifiers, attributions, relationships, quality certificates and retention period, and names the catalogue it belongs to in `catalog_id`; a **`Distribution`** names its dataset in `dataset_id` and owns its checksum. Agents (an organisation or a person), contact details (`Kind`), periods and identifiers are value entities nested where they are used. Most text fields are lists, because DCAT allows a title or a description per language; most controlled values are IRIs from the EU vocabularies, DPV, IANA and SPDX.
 
+
+The dataset's DCAT export (*DCAT record (Turtle)* and *DCAT record (JSON-LD)* in the export menu) is the catalogue itself: the `Catalog` as a `dcat:Catalog`, linked to its datasets, distributions, services and agents, each with the properties its fields name. It conforms to the Health-RI core 2.0 shapes. The email fields hold plain addresses, and the export writes them as the `mailto:` IRIs the shapes require. See [A DCAT-native profile's graph](../architecture/dcat.md#a-dcat-native-profiles-graph).
+
 ## Entities
 
 | Category | Entities |
