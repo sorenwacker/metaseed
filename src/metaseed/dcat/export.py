@@ -86,10 +86,15 @@ def to_dcat(
     catalog_metadata: Any = None,
     identifier: str | None = None,
 ) -> dict[str, str]:
-    """Render the client's dataset as a DCAT card in both serializations.
+    """Render the client's dataset as a DCAT record in both serializations.
+
+    The record is the DCAT card, or for a DCAT-native profile the dataset's
+    own catalogue graph (:func:`metaseed.dcat.profile_graph.profile_graph`).
 
     Args:
         client: A client holding the dataset to describe.
+        catalog_metadata: Explicit dataset-level metadata for the card.
+        identifier: Identity for the card when the profile derives none.
 
     Returns:
         ``{"dcat.jsonld": ..., "dcat.ttl": ...}``, or an empty mapping when the
@@ -98,6 +103,18 @@ def to_dcat(
     Raises:
         ModuleNotFoundError: If the ``metaseed[dcat]`` extra is not installed.
     """
+    from metaseed.dcat.profile_graph import is_dcat_native, profile_graph
+
+    # A DCAT-native profile's dataset is the catalogue record itself (#575).
+    if is_dcat_native(client.profile_spec):
+        if not client.serialize()["entities"]:
+            return {}
+        graph = profile_graph(client)
+        return {
+            "dcat.jsonld": graph.serialize(format="json-ld"),
+            "dcat.ttl": graph.serialize(format="turtle"),
+        }
+
     # The host passes its explicit catalog metadata and dataset name so the
     # downloaded card cannot differ from the /dcat page card built from the
     # same values.

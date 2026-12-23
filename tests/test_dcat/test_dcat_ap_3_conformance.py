@@ -134,7 +134,23 @@ EXPECTED_EXPORT_VIOLATIONS = {
     "darwin-core/1.0": {"title", "description"},
     "dissco/0.4": {"title", "description"},
     "ena/1.0": set(),
-    "health-ri-core/2.0": set(),
+    # The catalogue's own graph (#575). An IRI linked where DCAT-AP 3 wants a
+    # Dataset, Catalog, Distribution, Concept or ConceptScheme is left untyped,
+    # since a node of those classes needs a title or label metaseed has not
+    # read for it; the series is linked by dcat:dataset, as Health-RI links it,
+    # and typed dcat:DatasetSeries only. See dcat.md, A DCAT-native profile's graph.
+    "health-ri-core/2.0": {
+        "catalog",
+        "dataset",
+        "hasPart",
+        "hasVersion",
+        "sample",
+        "source",
+        "status",
+        "theme",
+        "themeTaxonomy",
+        "type",
+    },
     "isa/1.0": set(),
     "metabolights/1.0": set(),
     "metabolights/1.1": set(),
@@ -220,9 +236,13 @@ def test_the_health_ri_export_is_the_catalogue_with_its_datasets() -> None:
     graph = _export(key, path)
 
     (catalogue,) = graph.subjects(rdflib.RDF.type, DCAT.Catalog)
-    datasets = set(graph.objects(catalogue, DCAT.dataset))
-    assert datasets
-    assert all((d, rdflib.RDF.type, DCAT.Dataset) in graph for d in datasets)
+    linked = {
+        kind
+        for dataset in graph.objects(catalogue, DCAT.dataset)
+        for kind in graph.objects(dataset, rdflib.RDF.type)
+    }
+    # A series is linked by dcat:dataset too, as Health-RI links it.
+    assert linked == {DCAT.Dataset, DCAT.DatasetSeries}
 
 
 def _published() -> object:

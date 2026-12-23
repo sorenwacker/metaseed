@@ -156,6 +156,25 @@ def test_a_nested_record_is_linked_by_its_parent_field_s_property() -> None:
     assert (contact, rdflib.RDF.type, VCARD.Kind) in graph
 
 
+def test_an_identifier_that_links_elsewhere_does_not_name_the_record() -> None:
+    """A quality certificate's identifier is its ``oa:hasBody``, another resource."""
+    profile = _profile()
+    profile["entities"]["Kind"]["fields"][0]["is_identifier"] = True
+    profile["entities"]["Kind"]["fields"][0]["ontology_term"] = "foaf:page"
+    client = MetaseedClient.from_spec(profile)
+    client.load_nested(
+        {
+            "identifier": str(CATALOG),
+            "contact_point": {"email": "https://example.org/contact"},
+        }
+    )
+
+    graph = profile_graph(client)
+
+    (contact,) = graph.objects(CATALOG, DCAT.contactPoint)
+    assert isinstance(contact, rdflib.BNode)
+
+
 def test_a_field_without_a_term_is_not_written() -> None:
     graph = profile_graph(_client())
 
