@@ -96,3 +96,19 @@ def test_the_text_is_the_parts_in_import_order() -> None:
     ]
 
     assert stylesheet_text() == "".join(parts)
+
+
+def test_a_host_s_split_stylesheet_is_read_and_stamped(tmp_path) -> None:
+    """A host passes its own entry stylesheet (metaseed-hub splits hub.css)."""
+    from metaseed.ui_assets import stamp_stylesheet
+
+    (tmp_path / "host-b.css").write_text(".b { color: red; }\n")
+    (tmp_path / "host-a.css").write_text(".a { color: blue; }\n")
+    entry = tmp_path / "host.css"
+    entry.write_text('@import url("host-b.css?h=");\n@import url("host-a.css?h=");\n')
+
+    assert stamp_stylesheet(entry) is True
+    assert stamp_stylesheet(entry) is False, "a second run has nothing to change"
+    digest = hashlib.sha256(b".b { color: red; }\n").hexdigest()[:12]
+    assert f'host-b.css?h={digest}"' in entry.read_text()
+    assert stylesheet_text(entry) == ".b { color: red; }\n.a { color: blue; }\n"
