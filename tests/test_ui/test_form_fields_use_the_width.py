@@ -14,22 +14,13 @@ read directly — as tests/test_ui/test_table_rows_stay_readable.py does.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-STYLESHEET = (
-    Path(__file__).resolve().parents[2]
-    / "src"
-    / "metaseed"
-    / "ui"
-    / "static"
-    / "css"
-    / "style.css"
-)
+from metaseed.ui_assets import stylesheet_text
 
 
 def _rule(selector: str) -> str:
     """The declarations of the first rule whose selector list matches exactly."""
-    css = STYLESHEET.read_text()
+    css = stylesheet_text()
     pattern = rf"(?:^|\}}|\*/)\s*{re.escape(selector)}\s*\{{([^}}]*)\}}"
     match = re.search(pattern, css, re.MULTILINE)
     assert match, f"no rule for {selector!r}"

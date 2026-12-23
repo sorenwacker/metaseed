@@ -19,22 +19,13 @@ and tests/test_ui/test_spec_builder.py already do.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-STYLESHEET = (
-    Path(__file__).resolve().parents[2]
-    / "src"
-    / "metaseed"
-    / "ui"
-    / "static"
-    / "css"
-    / "style.css"
-)
+from metaseed.ui_assets import stylesheet_text
 
 
 def _rule(selector: str) -> str:
     """The declarations of the first rule whose selector list matches exactly."""
-    css = STYLESHEET.read_text()
+    css = stylesheet_text()
     # Not `^`: a selector that is the tail of a comma-separated list also
     # starts a line, and would pass for a rule of its own.
     pattern = rf"(?:\A|\}}|\*/)\s*{re.escape(selector)}\s*\{{([^}}]*)\}}"

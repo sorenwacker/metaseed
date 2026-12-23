@@ -58,15 +58,9 @@ def test_the_shared_section_class_is_not_the_grid() -> None:
 
 
 def test_the_stylesheet_targets_that_class() -> None:
-    css = (
-        Path(__file__).resolve().parents[2]
-        / "src"
-        / "metaseed"
-        / "ui"
-        / "static"
-        / "css"
-        / "style.css"
-    ).read_text()
+    from metaseed.ui_assets import stylesheet_text
+
+    css = stylesheet_text()
 
     assert re.search(r"^\.field-grid,\s*$", css, re.MULTILINE), (
         "the grid rule must key on the class the form renders"

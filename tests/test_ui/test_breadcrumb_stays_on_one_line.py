@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from metaseed.ui.app import STATIC_DIR
+from metaseed.ui_assets import stylesheet_text
 
 
 def _rule(css: str, selector: str) -> str:
@@ -18,7 +18,7 @@ def _rule(css: str, selector: str) -> str:
 
 
 def test_crumbs_do_not_wrap_and_shorten_with_an_ellipsis() -> None:
-    css = (STATIC_DIR / "css" / "style.css").read_text()
+    css = stylesheet_text()
 
     item = _rule(css, ".breadcrumb-item")
     assert "white-space: nowrap" in item

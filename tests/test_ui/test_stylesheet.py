@@ -1,19 +1,26 @@
-"""The stylesheet defines each selector once at the top level (#861).
+"""The stylesheet: one entry point importing hashed parts (#632), each
+selector defined once at the top level (#861).
 
 Two rules for one selector both apply, merged by the cascade, so a property
 only the earlier rule sets reaches what the later rule styles: a
 ``.notes-container`` rule from a removed notes page drew a card inside the
 Spec Builder's Notes tab. Vulture cannot see CSS, so this is its vulture.
+
+``style.css`` only imports the parts, each by its content hash: a part a
+browser cached is fetched again once it changes, though only ``style.css``
+carries the release version (docs/architecture/ui-helpers.md).
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Iterator
 
-from metaseed.ui_assets import STATIC_DIR
+from metaseed.ui_assets import STATIC_DIR, stylesheet_text
 
-STYLESHEETS = sorted((STATIC_DIR / "css").glob("*.css"))
+CSS_DIR = STATIC_DIR / "css"
+IMPORT = re.compile(r'@import url\("(?P<part>[^"?]+)\?h=(?P<hash>[0-9a-f]+)"\);')
 
 
 def _top_level_selectors(css: str) -> Iterator[str]:
@@ -44,10 +51,48 @@ def test_the_parser_sees_a_selector_defined_twice() -> None:
 
 
 def test_no_selector_is_defined_twice_at_the_top_level() -> None:
-    assert STYLESHEETS
-    for path in STYLESHEETS:
-        seen: dict[str, int] = {}
-        for selector in _top_level_selectors(path.read_text(encoding="utf-8")):
-            seen[selector] = seen.get(selector, 0) + 1
-        duplicated = sorted(selector for selector, count in seen.items() if count > 1)
-        assert not duplicated, f"defined more than once in {path.name}: {duplicated}"
+    """Across the parts: a rule moved to another part still counts."""
+    seen: dict[str, int] = {}
+    for selector in _top_level_selectors(stylesheet_text()):
+        seen[selector] = seen.get(selector, 0) + 1
+    duplicated = sorted(selector for selector, count in seen.items() if count > 1)
+    assert seen and not duplicated, f"defined more than once: {duplicated}"
+
+
+def _imports() -> list[re.Match[str]]:
+    return list(IMPORT.finditer((CSS_DIR / "style.css").read_text(encoding="utf-8")))
+
+
+def test_style_css_holds_only_the_imports_of_its_parts() -> None:
+    entry = (CSS_DIR / "style.css").read_text(encoding="utf-8")
+    rest = IMPORT.sub("", re.sub(r"/\*.*?\*/", "", entry, flags=re.DOTALL))
+
+    assert _imports(), "style.css imports no part"
+    assert not rest.strip(), f"style.css holds more than imports: {rest.strip()[:80]!r}"
+
+
+def test_every_part_is_imported_once() -> None:
+    imported = [match["part"] for match in _imports()]
+    parts = sorted(path.name for path in CSS_DIR.glob("style-*.css"))
+
+    assert sorted(imported) == parts, "a part is not imported, or imported twice"
+
+
+def test_each_import_names_its_part_s_current_hash() -> None:
+    """Run ``make stylesheet`` when this fails."""
+    stale = [
+        match["part"]
+        for match in _imports()
+        if match["hash"]
+        != hashlib.sha256((CSS_DIR / match["part"]).read_bytes()).hexdigest()[:12]
+    ]
+
+    assert not stale, f"stale hash in style.css, run make stylesheet: {stale}"
+
+
+def test_the_text_is_the_parts_in_import_order() -> None:
+    parts = [
+        (CSS_DIR / match["part"]).read_text(encoding="utf-8") for match in _imports()
+    ]
+
+    assert stylesheet_text() == "".join(parts)

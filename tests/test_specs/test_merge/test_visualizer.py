@@ -705,9 +705,9 @@ def test_the_legend_dots_and_the_canvas_use_the_same_colours() -> None:
     # two are held equal here.
     import re
 
-    from metaseed.ui.app import STATIC_DIR
+    from metaseed.ui_assets import stylesheet_text
 
-    css = (STATIC_DIR / "css" / "style.css").read_text()
+    css = stylesheet_text()
     for diff_type in DiffType:
         state = diff_type.value
         match = re.search(

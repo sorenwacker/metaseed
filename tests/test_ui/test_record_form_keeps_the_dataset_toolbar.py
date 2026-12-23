@@ -56,9 +56,9 @@ def test_the_toolbar_links_carry_the_mount_prefix() -> None:
 
 def test_the_bar_does_not_take_the_row_that_fills_the_screen() -> None:
     """The layout's grid had three rows; the bar became the stretching one."""
-    from metaseed.ui.app import STATIC_DIR
+    from metaseed.ui_assets import stylesheet_text
 
-    css = (STATIC_DIR / "css" / "style.css").read_text()
+    css = stylesheet_text()
     assert (
         ".layout:has(> .dataset-bar) {\n    grid-template-rows: auto auto 1fr auto;"
         in css

@@ -10,8 +10,8 @@ there (ADR 007) the gate kept reading only ``src/metaseed``, and
 ``metaseed/seek/placement.py`` grew to 1044 lines unseen.
 
 Stylesheets, scripts and templates are source as well, and nothing read them:
-``ui/static/css/style.css`` reached 6279 lines. It is the one exception, capped
-at that length until it is split (#632); every other one is held to the limit.
+``ui/static/css/style.css`` reached 6279 lines before it was split into parts
+(#632).
 
 Tests are excluded deliberately. A long test file is a list of cases, which is
 what it should be; a long source file is a module doing several jobs. Profile
@@ -25,8 +25,8 @@ from pathlib import Path
 LIMIT = 1000
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_SUFFIXES = (".py", ".css", ".js", ".html")
-CAPPED = {"src/metaseed/ui/static/css/style.css": 6279}
-"""Files over the limit, each held at its length until it is split (#632)."""
+CAPPED: dict[str, int] = {}
+"""Files over the limit, each held at its length until it is split."""
 
 
 def _source_dirs() -> list[Path]:
