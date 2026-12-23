@@ -8,7 +8,7 @@
 
 ### Added
 
-- **`metaseed.ui_assets.stylesheet_text()`** (#632) returns the stylesheet's rules as a browser applies them, its parts joined in import order. It is declared integration surface, for a host whose stylesheet overrides metaseed's rules; metaseed's own tests read the stylesheet through it.
+- **`metaseed.ui_assets.stylesheet_text()` and `stamp_stylesheet()`** (#632). The first returns a split stylesheet's rules as a browser applies them, its parts joined in import order; the second writes each part's content hash into its import. Both take the entry stylesheet, metaseed's `style.css` by default, and are declared integration surface, for a host that tests its rules against metaseed's or splits its own stylesheet the same way.
 - **A release runs metaseed-hub's suite against itself** (#699). The `hub-suite` job of the release workflow installs the wheels the tag built into the hub's locked environment and runs the hub's tests (without the browser tests), then checks `tests/hub_contract.py` against the hub's imports with `scripts/regenerate_hub_contract.py --check`. Publishing to PyPI waits for it. The contract resolved names only: when `check_entity_terms` made `source` required it passed while the hub's entity form raised `TypeError`, and it had fallen more than 30 names behind.
 - **`metaseed.workbook.export.workbook_bytes` is declared for integrators** (hub #397), so metaseed-hub writes a workbook file with metaseed's function rather than a copy of it.
 
