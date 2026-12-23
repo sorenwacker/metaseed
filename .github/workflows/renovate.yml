@@ -39,7 +39,26 @@ jobs:
         with:
           configurationFile: renovate.json
           token: ${{ secrets.RENOVATE_TOKEN }}
+          # The action's default list plus the two log settings below; it
+          # passes only these into Renovate's container, which mounts /tmp.
+          env-regex: '^(?:RENOVATE_\w+|LOG_LEVEL|LOG_FILE|LOG_FILE_LEVEL|GITHUB_COM_TOKEN|NODE_OPTIONS|(?:HTTPS?|NO)_PROXY|(?:https?|no)_proxy)$'
         env:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_PLATFORM: github
           LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+          LOG_FILE: /tmp/renovate.log
+          LOG_FILE_LEVEL: warn
+      # Renovate logs a branch it could not push and a dashboard it could not
+      # write as warnings and exits 0, so a token without write access passed
+      # every run (sorenwacker/metaseed-hub#386). The run reads its log instead.
+      - name: Fail when Renovate could not write
+        if: always()
+        run: |
+          if [ ! -f /tmp/renovate.log ]; then
+            echo "::error::Renovate wrote no log to /tmp/renovate.log"
+            exit 1
+          fi
+          if grep -E "Error updating branch|Could not ensure issue|status code 403" /tmp/renovate.log; then
+            echo "::error::Renovate could not push a branch or write its dashboard: give RENOVATE_TOKEN write access to Contents, Pull requests, Issues and Workflows (docs/development/contributing.md)."
+            exit 1
+          fi
