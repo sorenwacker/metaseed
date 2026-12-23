@@ -40,38 +40,53 @@ def part_hash(part: Path) -> str:
     return hashlib.sha256(part.read_bytes()).hexdigest()[:12]
 
 
-def stylesheet_parts() -> list[Path]:
-    """The parts ``style.css`` imports, in import order."""
-    entry = STYLESHEET.read_text(encoding="utf-8")
-    return [STYLESHEET.parent / match["part"] for match in _IMPORT.finditer(entry)]
+def stylesheet_parts(entry: Path = STYLESHEET) -> list[Path]:
+    """The parts an entry stylesheet imports, in import order.
 
-
-def stamp_stylesheet() -> bool:
-    """Write each part's current hash into its import in ``style.css``.
+    Args:
+        entry: A stylesheet of ``@import url("part.css?h=<hash>");`` rules,
+            its parts beside it; metaseed's ``style.css`` by default.
 
     Returns:
-        Whether ``style.css`` changed.
+        The paths of the parts.
     """
-    entry = STYLESHEET.read_text(encoding="utf-8")
+    text = entry.read_text(encoding="utf-8")
+    return [entry.parent / match["part"] for match in _IMPORT.finditer(text)]
+
+
+def stamp_stylesheet(entry: Path = STYLESHEET) -> bool:
+    """Write each part's current hash into its import in the entry stylesheet.
+
+    Args:
+        entry: The entry stylesheet; metaseed's ``style.css`` by default. A
+            host that splits its own stylesheet the same way passes its own.
+
+    Returns:
+        Whether the entry stylesheet changed.
+    """
+    text = entry.read_text(encoding="utf-8")
 
     def stamped(match: re.Match[str]) -> str:
-        part = STYLESHEET.parent / match["part"]
+        part = entry.parent / match["part"]
         return f'@import url("{match["part"]}?h={part_hash(part)}");'
 
-    updated = _IMPORT.sub(stamped, entry)
-    if updated == entry:
+    updated = _IMPORT.sub(stamped, text)
+    if updated == text:
         return False
-    STYLESHEET.write_text(updated, encoding="utf-8")
+    entry.write_text(updated, encoding="utf-8")
     return True
 
 
-def stylesheet_text() -> str:
-    """The stylesheet's rules as a browser applies them.
+def stylesheet_text(entry: Path = STYLESHEET) -> str:
+    """A stylesheet's rules as a browser applies them.
 
-    ``style.css`` holds only imports, so a rule is in one of its parts; a
-    test or a host that reads a rule reads this, not one file.
+    The entry stylesheet holds only imports, so a rule is in one of its
+    parts; a test or a host that reads a rule reads this, not one file.
+
+    Args:
+        entry: The entry stylesheet; metaseed's ``style.css`` by default.
 
     Returns:
         The parts' text, joined in import order.
     """
-    return "".join(part.read_text(encoding="utf-8") for part in stylesheet_parts())
+    return "".join(part.read_text(encoding="utf-8") for part in stylesheet_parts(entry))
