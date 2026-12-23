@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.89.0 (261223)
+
 ### Fixed
 
 - **A health-ri-core dataset's DCAT export is its catalogue** (#575). The export was a card built from the root's `dcat` annotations: one blank `dcat:Dataset` with a title, a description, a date and a licence, which broke the Health-RI core shapes on nine properties. A profile whose root entity is a `dcat:Catalog` now exports the dataset as its own graph: each record a node of its entity's class, each field with an ontology term a property, nested records linked by their parent field's property (`metaseed.dcat.profile_graph`). Values are typed by the field and, where the field type cannot say it, by the vocabulary. Plain email addresses are written as `mailto:` IRIs and stay plain in the dataset. IRI values are typed with their DCAT-AP 3 range. The shipped example conforms to the Health-RI core 2.0 shapes. Against DCAT-AP 3 it leaves ten ranges unmet that would need titles or labels metaseed has not read; `tests/test_dcat/test_dcat_ap_3_conformance.py` pins them. The `/dcat` page still shows the card.
