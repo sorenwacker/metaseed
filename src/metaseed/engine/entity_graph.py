@@ -26,7 +26,7 @@ from metaseed.models.factory import (
     register_model,
     set_model_context,
 )
-from metaseed.specs.loader import SpecLoader
+from metaseed.specs.loader import SpecLoader, with_rule_constraints
 from metaseed.specs.ordering import containment_order
 from metaseed.specs.schema import ProfileSpec
 
@@ -60,10 +60,14 @@ class EntityGraph:
                 it is used for all spec loading operations.
             spec: Optional pre-loaded ProfileSpec. If provided, the loader
                 is not used for entity loading. The spec.version takes
-                precedence over the version parameter.
+                precedence over the version parameter. Its rules' pattern,
+                enum and range are copied onto their fields, in a copy of it
+                (:func:`metaseed.specs.loader.with_rule_constraints`).
         """
         self._profile = profile.lower()
-        self._spec = spec
+        # A rule's pattern, enum and range land on their field, as they do for
+        # a profile the loader reads: the engine leaves them to the field (#876).
+        self._spec = with_rule_constraints(spec) if spec is not None else None
         self._custom_loader = loader is not None
 
         # Use provided loader or create default
