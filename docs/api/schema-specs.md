@@ -42,7 +42,7 @@ entities:
         required: true
       - name: project_id
         type: string
-        parent_ref: Project.identifier
+        reference: Project.identifier
 
 validation_rules:
   - name: identifier_format
@@ -207,7 +207,7 @@ A change is **editorial** when it is a `field_metadata_changed`, `entity_metadat
 | `pattern` added or changed | breaking | `pattern_tightened` |
 | Validation rule added or changed | breaking | `validation_rule_added`, `validation_rule_changed` |
 | The entity's effective identifier changed | breaking | `identifier_changed` |
-| Any other semantic field attribute changed (`reference`, `parent_ref`, `unique_within`, `owns`) | breaking | `field_changed` |
+| Any other semantic field attribute changed (`reference`, `unique_within`, `owns`) | breaking | `field_changed` |
 | Entity added | compatible | `entity_added` |
 | Optional field added | compatible | `optional_field_added` |
 | Required field became optional | compatible | `field_became_optional` |
@@ -361,8 +361,7 @@ fields:
 | `ontologies` | no | List of OLS IDs to search for `ontology_term` type fields |
 | `constraints` | no | Validation constraints |
 | `items` | conditional | Element type for `list` or target for `entity` |
-| `reference` | no | Entity reference in format "Entity.field" (see Relationships) |
-| `parent_ref` | no | The same as `reference`, kept for profiles that use it. A reference to the type the record is nested under is its parent link, which metaseed sets from the parent ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)) |
+| `reference` | no | Entity reference in format "Entity.field" (see Relationships). A single-valued reference to the type the record is nested under is its parent link, which metaseed sets from the parent ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)). The former `parent_ref` is read as `reference` |
 | `unique_within` | no | Uniqueness scope: "parent" or "global" |
 | `dcat` | no | DCAT/DCAT-AP property this root-entity field maps to (see DCAT Mapping) |
 | `owns` | no | On a relationship field, marks it the owning-parent/containment relationship (see Field Markers) |

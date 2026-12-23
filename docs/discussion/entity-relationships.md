@@ -44,17 +44,16 @@ In the graph: **Experiment → Study** (dashed line, purple)
 
 MetaboLights has specialized assay types (`NMRAssay`, `LCMSAssay`, `GCMSAssay`) that needed to connect to `Study`.
 
-Initial problem: These entities had `parent_ref` (for auto-fill behavior) but no `reference` (for graph visualization).
+Initial problem: These entities had `parent_ref` (meant for auto-fill) but no `reference` (for graph visualization). Nothing ever read `parent_ref`; it has since been removed from the profile format and is read as `reference` (#877).
 
-Solution: Add both properties:
+Solution: a `reference`, which the graph draws and which metaseed fills from the parent ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)):
 
 ```yaml
 NMRAssay:
   fields:
     - name: study_id
       type: string
-      parent_ref: Study.identifier  # Auto-fill from parent context
-      reference: Study.identifier   # Show edge in graph
+      reference: Study.identifier
 ```
 
 ## Property Meanings
@@ -62,8 +61,7 @@ NMRAssay:
 | Property | Purpose | Used By |
 |----------|---------|---------|
 | `items` | Define nested entity type | Model generation, graph edges |
-| `reference` | Define reference target | Graph visualization, validation |
-| `parent_ref` | Auto-fill from parent | Form UI, nested editing |
+| `reference` | Define reference target; a parent link is filled from the parent | Graph visualization, validation, forms |
 
 ## Why Not Inheritance?
 

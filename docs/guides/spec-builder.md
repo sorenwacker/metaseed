@@ -101,7 +101,7 @@ This embeds Investigation objects inside Project. Data is hierarchical/nested.
 **Auto-created fields**: When you add a list field pointing to another entity, the Spec Builder automatically:
 
 1. Adds an `identifier` field to the parent entity (if missing)
-2. Adds a back-reference field to the child entity (e.g., `project_id` with `parent_ref: Project.identifier`)
+2. Adds a back-reference field to the child entity (e.g., `project_id` with `reference: Project.identifier`)
 
 This ensures children can reference their parent without manual setup.
 
@@ -137,21 +137,21 @@ This stores only the ID, with validation that the referenced Location exists.
 
 **Use when**: Relational-style data where entities exist independently.
 
-### 4. Parent Reference (Auto-filled)
+### 4. Parent link (filled from the parent)
 
-Use `type: string` with the **Parent Ref** field (under Advanced) set to `Entity.field`.
+A child that names its parent carries a `reference` to the parent's identifier:
 
 ```yaml
 Investigation:
   fields:
     - name: project_id
       type: string
-      parent_ref: Project.identifier
+      reference: Project.identifier
 ```
 
-`parent_ref: Project.identifier` means the same as `reference: Project.identifier`: the field names a record of that type. Where the record is nested under a Project, the field is its parent link: metaseed fills it from the parent when the record is added, keeps it in step when the record is saved or the parent's identifier changes, and shows it read-only, marked *(auto)*, in every form and table. Editing the value never moves the record ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)). The Spec Builder creates such a field itself when you nest one entity in another: the child gets `<parent>_id` with `reference` to the parent's identifier.
+Where an Investigation is nested under a Project, `project_id` is its parent link: metaseed fills it from the parent when the record is added, keeps it in step when the record is saved or the parent's identifier changes, and shows it read-only, marked *(auto)*, in every form and table. Editing the value never moves the record ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)). Nesting one entity in another creates this field for you.
 
-**Use when**: Child needs to reference parent, and you want auto-fill behavior.
+**Use when**: the child's records should say which parent they belong to, for example so a table exported per entity type can be joined back.
 
 ## Example: Research Project Structure
 
@@ -268,7 +268,6 @@ Expand the **Advanced** section to access:
 - **Codename**: Alternative name for code generation (camelCase)
 - **Ontology Term**: Semantic reference (e.g., `MIAPPE:DM-1`)
 - **Unique Within**: Enforce uniqueness (`parent` or `global`)
-- **Parent Ref**: Auto-fill from parent (`Entity.field`)
 - **Reference**: Foreign key validation (`Entity.field`)
 
 ## Validation Rules

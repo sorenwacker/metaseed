@@ -129,15 +129,15 @@ table and the bump rule.
 |------|-----------|-------------|
 | `spec_add_entity` | `draft`, `entity`, `description?`, `ontology_term?` | Add an entity. |
 | `spec_update_entity` | `draft`, `entity`, `description?`, `ontology_term?` | Update an entity's metadata. |
-| `spec_rename_entity` | `draft`, `old_name`, `new_name` | Rename and cascade all references (`items`, `reference`, `parent_ref`, validation rules). |
+| `spec_rename_entity` | `draft`, `old_name`, `new_name` | Rename and cascade all references (`items`, `reference`, validation rules). |
 | `spec_delete_entity` | `draft`, `entity` | Remove an entity; clears `root_entity` if it pointed there. |
 
 ### Fields
 
 | Tool | Arguments | Description |
 |------|-----------|-------------|
-| `spec_add_field` | `draft`, `entity`, `field`, `field_type`, `required?`, `description?`, `items?`, `ontology_term?`, `reference?`, `parent_ref?`, constraint fields, marker fields | Add a field. A nested field (`field_type` is `list`/`entity` with `items` naming an existing entity) auto-creates the parent `identifier` and the back-reference on the target. |
-| `spec_update_field` | `draft`, `entity`, `field_name`, `field_type?`, `required?`, `description?`, `items?`, `ontology_term?`, `reference?`, `parent_ref?`, constraint fields, marker fields, `clear?` | Update a field in place. Unset arguments keep their current value; supplied constraints merge into the field's existing ones, and `clear` names constraints to remove. |
+| `spec_add_field` | `draft`, `entity`, `field`, `field_type`, `required?`, `description?`, `items?`, `ontology_term?`, `reference?`, constraint fields, marker fields | Add a field. A nested field (`field_type` is `list`/`entity` with `items` naming an existing entity) auto-creates the parent `identifier` and the back-reference on the target. |
+| `spec_update_field` | `draft`, `entity`, `field_name`, `field_type?`, `required?`, `description?`, `items?`, `ontology_term?`, `reference?`, constraint fields, marker fields, `clear?` | Update a field in place. Unset arguments keep their current value; supplied constraints merge into the field's existing ones, and `clear` names constraints to remove. |
 | `spec_delete_field` | `draft`, `entity`, `field_name` | Remove a field. |
 | `spec_move_field` | `draft`, `entity`, `field_name`, `direction` | Reorder a field (`up` / `down`). |
 
