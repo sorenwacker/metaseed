@@ -111,7 +111,7 @@ The UI is built with HTMX + FastAPI + Jinja2 templates. Two test approaches are 
 
 ### The stylesheet
 
-`style.css` defines each selector once at the top level. Two rules for one selector both apply, merged by the cascade, so a property only the earlier rule sets reaches the place the later rule styles: a `.notes-container` rule left over from a removed notes page drew a card inside the Spec Builder's Notes tab (#861). Vulture cannot see CSS, so `tests/test_ui/test_stylesheet.py` fails on a selector defined twice outside an at-rule. A rule inside `@media` refines its top-level rule and is not counted.
+The stylesheet (`style.css` and the parts it imports, see [the stylesheet](../architecture/ui-helpers.md#the-stylesheet)) defines each selector once at the top level, across all its parts. Two rules for one selector both apply, merged by the cascade, so a property only the earlier rule sets reaches the place the later rule styles: a `.notes-container` rule left over from a removed notes page drew a card inside the Spec Builder's Notes tab (#861). Vulture cannot see CSS, so `tests/test_ui/test_stylesheet.py` fails on a selector defined twice outside an at-rule. A rule inside `@media` refines its top-level rule and is not counted. Tests that read the stylesheet read `metaseed.ui_assets.stylesheet_text()`, never one file.
 
 ### HTMX Route Tests (TestClient)
 
