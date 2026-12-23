@@ -7,7 +7,7 @@ Excel and JSON imports share one loading path.
 
 The tree comes from the **Belongs to type** and **Belongs to** columns the
 export writes (:mod:`metaseed.workbook.belongs_to`): no profile declares
-``parent_ref`` fields, so without them the linkage would not survive the round
+a field naming its parent, so without them the linkage would not survive the round
 trip. A sheet without the type column is read in an earlier layout: **Belongs
 to** holding ``Type: identifier``, or ``_parent`` holding the identifier alone.
 

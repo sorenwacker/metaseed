@@ -177,14 +177,13 @@ class TestRenameCascade:
         )
         assert field.items == "Trial"
 
-    def test_rename_updates_reference_and_parent_ref(self):
+    def test_rename_updates_reference(self):
         builder = self._two_entity_builder()
         builder.add_field(
             "Study",
             "inv_ref",
             FieldType.STRING,
             reference="Investigation.identifier",
-            parent_ref="Investigation.identifier",
         )
 
         builder.rename_entity("Investigation", "Project")
@@ -193,7 +192,6 @@ class TestRenameCascade:
             f for f in builder.spec.entities["Study"].fields if f.name == "inv_ref"
         )
         assert field.reference == "Project.identifier"
-        assert field.parent_ref == "Project.identifier"
 
     def test_rename_updates_validation_rules(self):
         builder = self._two_entity_builder()

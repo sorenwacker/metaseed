@@ -281,7 +281,6 @@ class TestBreaking:
         ("attribute", "value"),
         [
             ("reference", "Credit.person"),
-            ("parent_ref", "Film.title"),
             ("unique_within", "parent"),
             ("owns", True),
         ],

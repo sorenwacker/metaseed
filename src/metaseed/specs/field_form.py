@@ -41,7 +41,6 @@ class FieldForm:
     within: str = ""
     codename: str = ""
     items: str = ""
-    parent_ref: str = ""
     unique_within: str = ""
     reference: str = ""
     reference_scope: str = ""
@@ -122,7 +121,6 @@ class FieldForm:
             "within": self.within.strip() or None,
             "codename": self.codename.strip() or None,
             "items": self.items.strip() or None,
-            "parent_ref": self.parent_ref.strip() or None,
             "unique_within": self.unique_within.strip() or None,
             "reference": self.reference.strip() or None,
             "reference_scope": scope if scope == "external" else None,

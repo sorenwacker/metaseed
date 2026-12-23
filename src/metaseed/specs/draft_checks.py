@@ -166,13 +166,12 @@ def field_issues(spec: ProfileSpec) -> list[str]:
                     f"{entity_name}.{field.name}: items target "
                     f"'{field.items}' is not a defined entity"
                 )
-            for attr in ("reference", "parent_ref"):
-                ref = getattr(field, attr)
-                if ref and ref.split(".")[0] not in defined:
-                    issues.append(
-                        f"{entity_name}.{field.name}: {attr} target "
-                        f"'{ref.split('.')[0]}' is not a defined entity"
-                    )
+            ref = field.reference
+            if ref and ref.split(".")[0] not in defined:
+                issues.append(
+                    f"{entity_name}.{field.name}: reference target "
+                    f"'{ref.split('.')[0]}' is not a defined entity"
+                )
             if field.reference_scope and not field.reference:
                 # Otherwise the marker is decorative: it says how a
                 # reference resolves on a field that declares none.
