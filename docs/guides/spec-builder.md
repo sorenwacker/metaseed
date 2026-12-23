@@ -149,7 +149,7 @@ Investigation:
       parent_ref: Project.identifier
 ```
 
-This field is automatically filled from the parent context when editing nested data. It's hidden in forms since it's automatic.
+`parent_ref: Project.identifier` means the same as `reference: Project.identifier`: the field names a record of that type. Where the record is nested under a Project, the field is its parent link: metaseed fills it from the parent when the record is added, keeps it in step when the record is saved or the parent's identifier changes, and shows it read-only, marked *(auto)*, in every form and table. Editing the value never moves the record ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)). The Spec Builder creates such a field itself when you nest one entity in another: the child gets `<parent>_id` with `reference` to the parent's identifier.
 
 **Use when**: Child needs to reference parent, and you want auto-fill behavior.
 
