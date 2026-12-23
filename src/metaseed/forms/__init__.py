@@ -27,6 +27,7 @@ __all__ = [
     "format_validation_errors",
     "get_field_data",
     "is_nested_field",
+    "mark_auto_fields",
 ]
 
 
@@ -130,14 +131,15 @@ def form_field_groups(
 
 
 def get_field_data(
-    helper: Any, exclude_parent_ref: str | None = None
+    helper: Any, exclude_nesting_of: str | None = None
 ) -> list[dict[str, Any]]:
     """Get field data for template rendering.
 
     Args:
         helper: Entity helper with field info.
-        exclude_parent_ref: If provided, exclude fields that reference this parent type.
-                           Used when creating child entities to hide auto-filled parent refs.
+        exclude_nesting_of: Leave out the fields nesting this entity type: a
+            new SEEK Sample made under a Sample does not offer its own
+            ``derived_from``.
 
     Returns:
         List of field dicts for template rendering.
@@ -145,21 +147,8 @@ def get_field_data(
     fields = []
     for field_name in helper.all_fields:
         info = helper.field_info(field_name)
-
-        # Check if this field references the parent type - if so, skip it.
-        # Which field that is comes from the profile's own `reference:`
-        # declaration, the same map `EntityStore._fill_parent_reference` fills
-        # from. Guessing the name instead (`f"{parent.lower()}_id"`) missed
-        # every multi-word parent — ObservationUnit is `observation_unit_id`,
-        # not `observationunit_id` — and every `_ref` convention, so the form
-        # offered a field the store was about to fill.
-        if exclude_parent_ref:
-            items = info.get("items")
-            if items and items == exclude_parent_ref:
-                continue
-            reference = helper.reference_fields.get(field_name)
-            if reference and reference[0] == exclude_parent_ref:
-                continue
+        if exclude_nesting_of and info.get("items") == exclude_nesting_of:
+            continue
 
         field_data = {
             "name": field_name,
@@ -181,6 +170,42 @@ def get_field_data(
         field_data["nested"] = is_nested_field(field_data)
         fields.append(field_data)
     return fields
+
+
+def mark_auto_fields(
+    facade: Any,
+    helper: Any,
+    values: dict[str, Any],
+    parent_type: str | None = None,
+    parent_data: dict[str, Any] | None = None,
+) -> set[str]:
+    """Put the values metaseed sets into ``values`` and name their fields.
+
+    A form shows these read-only, marked *(auto)*: ``miappe_version``, the
+    profile version, and each parent link of a record under ``parent_type``,
+    the parent's value (#879), which the engine sets whatever is sent.
+
+    Args:
+        facade: The open profile.
+        helper: The record's entity helper.
+        values: The form's values, updated in place.
+        parent_type: The type the record sits under, if any.
+        parent_data: The parent's values; without them a link keeps the value
+            the record holds.
+
+    Returns:
+        The names of the fields shown as *(auto)*.
+    """
+    auto: set[str] = set()
+    if "miappe_version" in helper.all_fields:
+        values["miappe_version"] = facade.version
+        auto.add("miappe_version")
+    if parent_type:
+        for link, target in helper.parent_links(parent_type).items():
+            if parent_data and parent_data.get(target) not in (None, ""):
+                values[link] = parent_data[target]
+            auto.add(link)
+    return auto
 
 
 def is_nested_field(field: dict[str, Any]) -> bool:

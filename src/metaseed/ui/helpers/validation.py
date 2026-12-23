@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from metaseed.engine.linking import holds_exactly_one
 from metaseed.forms import row_values
+from metaseed.web.tables import parent_reference_values
 
 if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
@@ -136,26 +137,23 @@ def _find_existing_child_node(
 def _clean_item_for_child_entity(
     item: dict[str, Any],
     child_helper: Any,
-    parent_ref_field: str | None,
-    parent_identifier: str | None,
+    parent_links: dict[str, str],
 ) -> dict[str, Any]:
     """Clean and prepare an item dict for creating/updating a child entity.
 
     Args:
         item: The raw item dict from the form.
         child_helper: The child entity's helper.
-        parent_ref_field: Field name that references the parent.
-        parent_identifier: Parent's identifier value.
+        parent_links: The row's parent links with the parent's values
+            (:func:`metaseed.web.tables.parent_reference_values`), set before
+            the row is validated, as the engine sets them when it stores it.
 
     Returns:
-        Cleaned dict with only valid fields and parent reference set.
+        Cleaned dict with only valid fields and the parent links set.
     """
     valid_fields = set(child_helper.all_fields)
     cleaned = {k: v for k, v in row_values(item).items() if k in valid_fields}
-
-    if parent_ref_field and parent_identifier:
-        cleaned[parent_ref_field] = parent_identifier
-
+    cleaned.update(parent_links)
     return cleaned
 
 
@@ -164,7 +162,6 @@ def materialize_nested_children(
     facade: ProfileFacade,
     node_id: str,
     entity_type: str,
-    parent_identifier: str | None,
 ) -> ValidationResult:
     """Materialize nested items as standalone child entity nodes.
 
@@ -186,7 +183,6 @@ def materialize_nested_children(
         facade: Profile facade for entity helpers.
         node_id: ID of the parent node being updated.
         entity_type: Parent entity type (e.g., "Run").
-        parent_identifier: Parent's alias or unique_id.
 
     Returns:
         ValidationResult with any errors and failed items.
@@ -197,7 +193,6 @@ def materialize_nested_children(
         facade,
         node_id,
         entity_type,
-        parent_identifier,
         state.current_nested_items,
         result,
         own_rows=False,
@@ -232,14 +227,12 @@ def store_rows_under(
         The rows that could not be stored and why.
     """
     node = state.nodes_by_id[node_id]
-    data = node.instance.model_dump() if node.instance else {}
     result = ValidationResult()
     _store_rows(
         state,
         facade,
         node_id,
         node.entity_type,
-        data.get("alias") or data.get("unique_id"),
         rows_by_field,
         result,
         own_rows=True,
@@ -252,7 +245,6 @@ def _store_rows(
     facade: ProfileFacade,
     node_id: str,
     entity_type: str,
-    parent_identifier: str | None,
     rows_by_field: dict[str, list[Any]],
     result: ValidationResult,
     *,
@@ -287,12 +279,12 @@ def _store_rows(
             )
             continue
 
-        # Find the reference field that points back to parent
-        parent_ref_field = None
-        for ref_field, (target_type, _) in child_helper.reference_fields.items():
-            if target_type == entity_type:
-                parent_ref_field = ref_field
-                break
+        holder = state.nodes_by_id.get(node_id)
+        holder_data = (
+            holder.instance.model_dump()
+            if holder is not None and holder.instance is not None
+            else {}
+        )
 
         _process_child_items(
             state=state,
@@ -300,8 +292,9 @@ def _store_rows(
             items=items,
             child_type=child_type,
             child_helper=child_helper,
-            parent_ref_field=parent_ref_field,
-            parent_identifier=parent_identifier,
+            parent_links=parent_reference_values(
+                facade, entity_type, holder_data, child_type
+            ),
             node_id=node_id,
             field_name=field_name,
             result=result,
@@ -371,8 +364,7 @@ def _process_child_items(
     items: list[Any],
     child_type: str,
     child_helper: Any,
-    parent_ref_field: str | None,
-    parent_identifier: str | None,
+    parent_links: dict[str, str],
     node_id: str,
     field_name: str,
     result: ValidationResult,
@@ -392,8 +384,7 @@ def _process_child_items(
         items: List of item dicts to process.
         child_type: Child entity type.
         child_helper: Child entity's helper.
-        parent_ref_field: Field referencing parent.
-        parent_identifier: Parent's identifier.
+        parent_links: The rows' parent links with the parent's values.
         node_id: Parent node ID.
         field_name: Field name for error tracking.
         result: ValidationResult to update.
@@ -408,9 +399,7 @@ def _process_child_items(
         item_id = item.get("_node_id") or item.get("alias") or item.get("unique_id")
         existing_node = _find_existing_child_node(state, child_type, item_id, node_id)
 
-        cleaned = _clean_item_for_child_entity(
-            item, child_helper, parent_ref_field, parent_identifier
-        )
+        cleaned = _clean_item_for_child_entity(item, child_helper, parent_links)
         rows_inside = (
             {
                 name: rows
@@ -455,7 +444,6 @@ def _process_child_items(
                 facade,
                 stored,
                 child_type,
-                cleaned.get("alias") or cleaned.get("unique_id"),
                 rows_inside,
                 result,
                 own_rows=True,
@@ -623,15 +611,11 @@ def store_children_and_save(
     state = manager.state
     node = state.nodes_by_id[node_id]
     helper = getattr(facade, node.entity_type)
-    parent_data = (
-        node.instance.model_dump() if hasattr(node.instance, "model_dump") else {}
-    )
     result = materialize_nested_children(
         state=state,
         facade=facade,
         node_id=node_id,
         entity_type=node.entity_type,
-        parent_identifier=parent_data.get("alias") or parent_data.get("unique_id"),
     )
     if form_rows is not None:
         row, rows_by_field = form_rows

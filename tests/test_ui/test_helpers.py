@@ -264,7 +264,7 @@ class TestCleanItemForChildEntity:
         from metaseed.ui.helpers.validation import _clean_item_for_child_entity
 
         item = {"count": 0, "active": False, "label": "x", "_meta": "skip"}
-        cleaned = _clean_item_for_child_entity(item, self._helper(), None, None)
+        cleaned = _clean_item_for_child_entity(item, self._helper(), {})
 
         assert cleaned == {"count": 0, "active": False, "label": "x"}
 
@@ -273,7 +273,7 @@ class TestCleanItemForChildEntity:
         from metaseed.ui.helpers.validation import _clean_item_for_child_entity
 
         item = {"count": None, "active": "", "label": "x"}
-        cleaned = _clean_item_for_child_entity(item, self._helper(), None, None)
+        cleaned = _clean_item_for_child_entity(item, self._helper(), {})
 
         assert cleaned == {"label": "x"}
 
@@ -486,10 +486,11 @@ class TestParentIdFields:
     def test_person_investigation_id_detected(self) -> None:
         """Person.investigation_id should be detected as parent ref field."""
         from metaseed.facade import ProfileFacade
-        from metaseed.web.tables import get_parent_id_fields, reference_targets
+        from metaseed.web.tables import get_parent_id_fields
 
-        ref_fields = reference_targets(ProfileFacade("isa", "1.0"), "Person")
-        parent_fields = get_parent_id_fields(ref_fields, "Investigation")
+        parent_fields = get_parent_id_fields(
+            ProfileFacade("isa", "1.0"), "Person", "Investigation"
+        )
 
         assert "investigation_id" in parent_fields
         assert parent_fields["investigation_id"] == "identifier"
@@ -497,10 +498,11 @@ class TestParentIdFields:
     def test_person_study_id_detected(self) -> None:
         """Person.study_id should be detected as parent ref field."""
         from metaseed.facade import ProfileFacade
-        from metaseed.web.tables import get_parent_id_fields, reference_targets
+        from metaseed.web.tables import get_parent_id_fields
 
-        ref_fields = reference_targets(ProfileFacade("isa", "1.0"), "Person")
-        parent_fields = get_parent_id_fields(ref_fields, "Study")
+        parent_fields = get_parent_id_fields(
+            ProfileFacade("isa", "1.0"), "Person", "Study"
+        )
 
         assert "study_id" in parent_fields
         assert parent_fields["study_id"] == "identifier"
@@ -508,9 +510,10 @@ class TestParentIdFields:
     def test_sample_study_id_detected(self) -> None:
         """Sample.study_id should be detected as parent ref field."""
         from metaseed.facade import ProfileFacade
-        from metaseed.web.tables import get_parent_id_fields, reference_targets
+        from metaseed.web.tables import get_parent_id_fields
 
-        ref_fields = reference_targets(ProfileFacade("isa", "1.0"), "Sample")
-        parent_fields = get_parent_id_fields(ref_fields, "Study")
+        parent_fields = get_parent_id_fields(
+            ProfileFacade("isa", "1.0"), "Sample", "Study"
+        )
 
         assert "study_id" in parent_fields

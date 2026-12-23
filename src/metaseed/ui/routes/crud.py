@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from starlette.requests import Request
 
+from metaseed.forms import mark_auto_fields
 from metaseed.ui.dataset_access import resolve_dataset_manager
 from metaseed.web.tables import field_notes
 
@@ -359,10 +360,20 @@ def _build_form_context(
     Returns:
         Populated FormContext instance.
     """
-    auto_fields: set[str] = set()
-    if "miappe_version" in helper.all_fields:
-        values["miappe_version"] = facade.version
-        auto_fields.add("miappe_version")
+    node = state.nodes_by_id.get(node_id) if state and node_id else None
+    parent = (
+        state.nodes_by_id.get(node.parent_id)
+        if state and node and node.parent_id
+        else None
+    )
+    parent_instance = parent.instance if parent is not None else None
+    auto_fields = mark_auto_fields(
+        facade,
+        helper,
+        values,
+        parent.entity_type if parent else None,
+        parent_instance.model_dump(exclude_none=True) if parent_instance else None,
+    )
 
     inline_tables: dict[str, Any] = {}
     if state:

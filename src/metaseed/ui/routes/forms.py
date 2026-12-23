@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
+from metaseed.forms import mark_auto_fields
 from metaseed.profiles import ProfileFactory
 from metaseed.web.tables import field_notes
 
@@ -55,6 +56,11 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         base_url: The prefix the app is mounted under.
     """
 
+    def _data_of(node: Any) -> dict[str, Any]:
+        """A node's stored values; none for no node."""
+        instance = node.instance if node is not None else None
+        return instance.model_dump(exclude_none=True) if instance is not None else {}
+
     def render_new_form(request: Request, entity_type: str) -> HTMLResponse:
         """The empty form for a new ``entity_type`` of the open session's profile."""
         state = get_state()
@@ -73,8 +79,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         fields = get_field_data(helper)
 
         auto_values: dict[str, Any] = {}
-        if "miappe_version" in helper.all_fields:
-            auto_values["miappe_version"] = facade.version
+        auto_fields = mark_auto_fields(facade, helper, auto_values)
 
         from metaseed.examples import example_exists as _example_exists
 
@@ -92,7 +97,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "ontology_term": helper.ontology_term,
                 **form_field_groups(fields),
                 "values": auto_values,
-                "auto_fields": set(auto_values.keys()),
+                "auto_fields": auto_fields,
                 "current_profile": state.profile,
                 "current_version": facade.version,
                 "example_available": example_available,
@@ -198,14 +203,16 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         state.editing_node_id = None
         state.current_nested_items = {}
 
-        fields = get_field_data(helper, exclude_parent_ref=parent_node.entity_type)
+        fields = get_field_data(helper, exclude_nesting_of=parent_node.entity_type)
 
         auto_values: dict[str, Any] = {}
-        auto_fields: set[str] = set()
-
-        if "miappe_version" in helper.all_fields:
-            auto_values["miappe_version"] = facade.version
-            auto_fields.add("miappe_version")
+        auto_fields = mark_auto_fields(
+            facade,
+            helper,
+            auto_values,
+            parent_node.entity_type,
+            _data_of(parent_node),
+        )
 
         return templates.TemplateResponse(
             request,
@@ -262,10 +269,14 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             if items:
                 values[field_name] = items
 
-        auto_fields: set[str] = set()
-        if "miappe_version" in helper.all_fields:
-            values["miappe_version"] = facade.version
-            auto_fields.add("miappe_version")
+        parent = state.nodes_by_id.get(node.parent_id) if node.parent_id else None
+        auto_fields = mark_auto_fields(
+            facade,
+            helper,
+            values,
+            parent.entity_type if parent else None,
+            _data_of(parent),
+        )
 
         inline_tables = editor_inline_tables(state, facade, entity_type)
 
