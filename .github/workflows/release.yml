@@ -110,12 +110,71 @@ jobs:
     needs: release
     uses: ./.github/workflows/fresh-install-smoke.yml
 
+  hub-suite:
+    # metaseed-hub's suite against the wheels this release built, and the
+    # contract checked against the hub's imports (#699). tests/hub_contract.py
+    # resolves the names the hub imports, but a name that resolves can be
+    # called the wrong way, and nothing kept the list current. Publishing
+    # waits for this job. See docs/specification/api-contract.md.
+    needs: release
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: metaseed
+          POSTGRES_PASSWORD: metaseed_dev
+          POSTGRES_DB: metaseed_hub_test
+        ports:
+          - 7432:5432
+        options: >-
+          --health-cmd "pg_isready -U metaseed -d metaseed_hub_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check out metaseed-hub's main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: sorenwacker/metaseed-hub
+          ref: main
+          path: hub
+          fetch-depth: 0  # the contract check reads origin/main from git
+
+      - name: Download the built distributions
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
+
+      - name: Install the hub with this release's metaseed
+        # The hub's lockfile pins the previous metaseed; the wheels built from
+        # this tag replace it and its plugins.
+        working-directory: hub
+        run: |
+          uv python install 3.13
+          uv sync --frozen --all-extras
+          uv pip install ../dist/*.whl
+
+      - name: Run the hub's suite
+        # --no-sync: uv run would put the locked metaseed back.
+        working-directory: hub
+        run: uv run --no-sync pytest tests/ -q -m "not selenium"
+
+      - name: Check the hub contract is current
+        run: python3 scripts/regenerate_hub_contract.py hub --check
+
   publish:
     # Publishes to PyPI via Trusted Publishing (OIDC): no API token is stored in
     # the repo. Requires a matching publisher on PyPI for this repo + workflow +
     # environment. Runs only after the release job's tests and build succeed AND
     # the wheel survives a fresh-resolution install (fresh-install-smoke).
-    needs: [release, fresh-install-smoke]
+    needs: [release, fresh-install-smoke, hub-suite]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -157,7 +216,7 @@ jobs:
     # publishes"). SEEK is not a public service, so its leg starts a throwaway
     # instance and tests against that (packages/metaseed-seek/tests/
     # seek_instance); tests/test_repo/test_plugins_are_published_only_when_proven.py.
-    needs: [release, fresh-install-smoke]
+    needs: [release, fresh-install-smoke, hub-suite]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
