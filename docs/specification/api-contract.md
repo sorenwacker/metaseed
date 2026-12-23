@@ -146,7 +146,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.validators.term_finding` | `term_finding` |
 | `metaseed.web.downloads` | `attachment_headers` |
 | `metaseed.web.spec_editor` | `DraftStore`, `create_spec_editor_router`, `editor_url`, `page_context` |
-| `metaseed.workbook.export` | `build_workbook_from_facade` |
+| `metaseed.workbook.export` | `build_workbook_from_facade`, `workbook_bytes` |
 | `metaseed.workbook.reader` | `workbook_to_payload` |
 
 `metaseed.agent.mcp.caller.current_request` and `metaseed.agent.mcp.server.SPEC_BUILDING_INSTRUCTIONS` are declared for a host that builds its own MCP server, as metaseed-hub does: the request of the tool call being served, and the instructions for authoring a specification. `metaseed.agent.mcp.tools.spec_builder.register_spec_builder_tools(mcp, open_store, *, local_files=False)` registers the Spec Builder tools on such a server, and `metaseed.agent.mcp.spec_drafts.SpecDraftStore` is the port through which the host keeps the drafts they edit; `DraftEntry` is what its `drafts()` lists ([ADR 011](../architecture/decisions/011-spec-tools-on-a-host-store.md)). metaseed-hub registers them with a store on its draft table (hub #423).

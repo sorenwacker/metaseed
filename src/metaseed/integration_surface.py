@@ -163,7 +163,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "editor_url",
         "page_context",
     ),
-    "metaseed.workbook.export": ("build_workbook_from_facade",),
+    "metaseed.workbook.export": ("build_workbook_from_facade", "workbook_bytes"),
     "metaseed.workbook.reader": ("workbook_to_payload",),
 }
 
