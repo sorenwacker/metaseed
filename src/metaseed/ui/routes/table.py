@@ -32,6 +32,37 @@ if TYPE_CHECKING:
     from metaseed.session.state import AppState
 
 
+def _writable_fields(
+    facade: Any, parent_entity_type: str, field_name: str
+) -> set[str] | None:
+    """The fields a cell, a bulk edit or a paste may write in a row of ``field_name``.
+
+    The row type's fields without the columns naming the parent: those are
+    filled from the parent and are the row's link to it, so writing one would
+    move the row to another parent. The three routes mutate the same rows and
+    share this one answer.
+
+    Args:
+        facade: The open profile.
+        parent_entity_type: The type holding the list field.
+        field_name: The list field.
+
+    Returns:
+        The writable field names, or ``None`` when the field's row type is not
+        known, which leaves the rows' keys unchecked as before.
+    """
+    entity_type = infer_entity_type_from_field(facade, parent_entity_type, field_name)
+    if entity_type is None:
+        return None
+    child_helper = facade.get_helper(entity_type)
+    if child_helper is None:
+        return None
+    parent_columns = table_columns(facade, entity_type, parent_entity_type)[
+        "parent_id_fields"
+    ]
+    return set(child_helper.all_fields) - set(parent_columns)
+
+
 def _refuse_a_second_entity(
     facade: Any, parent_entity_type: str, field_name: str, items: list[Any]
 ) -> None:
@@ -199,16 +230,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         state = get_state()
         facade = state.get_or_create_facade()
         _, items = get_items_store(state, parent_entity_type, field_name)
-
-        # Get valid fields for the child entity type
-        entity_type = infer_entity_type_from_field(
-            facade, parent_entity_type, field_name
-        )
-        valid_fields: set[str] = set()
-        if entity_type:
-            child_helper = facade.get_helper(entity_type)
-            if child_helper:
-                valid_fields = set(child_helper.all_fields)
+        writable = _writable_fields(facade, parent_entity_type, field_name)
 
         if 0 <= idx < len(items):
             form_data = await request.form()
@@ -220,7 +242,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                     if (
                         isinstance(value, str)
                         and not key.startswith("_")
-                        and (not valid_fields or key in valid_fields)
+                        and (writable is None or key in writable)
                     ):
                         item[key] = value
 
@@ -266,16 +288,15 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                 detail=f"'{field_name}' is not a nested field of {parent_entity_type}",
             )
 
-        # Same valid-field gate as the cell editor: all three routes mutate
-        # the same items store, so a bulk edit must not write a field name
-        # the cell editor would refuse.
-        child_helper = facade.get_helper(nested_entity_type)
-        valid_fields = set(child_helper.all_fields) if child_helper else set()
-        if field.startswith("_") or (valid_fields and field not in valid_fields):
+        # The cell editor's gate: all three routes mutate the same items
+        # store, so a bulk edit must not write a field the cell editor
+        # refuses, the columns naming the parent among them.
+        writable = _writable_fields(facade, parent_entity_type, field_name)
+        if field.startswith("_") or (writable is not None and field not in writable):
             return error_response(
                 request,
                 templates,
-                f"'{field}' is not a field of {nested_entity_type}",
+                f"'{field}' is not a field of {nested_entity_type} a table can write",
             )
 
         _, items = get_items_store(state, parent_entity_type, field_name)
@@ -330,17 +351,10 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
 
         _, items = get_items_store(state, parent_entity_type, field_name)
 
-        # Same valid-field gate as the cell editor: a pasted bogus field name
-        # (or the internal '_idx' marker) must not pollute the rows, and a
-        # malformed entry is skipped, not a 500.
-        entity_type = infer_entity_type_from_field(
-            facade, parent_entity_type, field_name
-        )
-        valid_fields: set[str] = set()
-        if entity_type:
-            child_helper = facade.get_helper(entity_type)
-            if child_helper:
-                valid_fields = set(child_helper.all_fields)
+        # The cell editor's gate: a pasted bogus field name, the internal
+        # '_idx' marker or a column naming the parent must not change the
+        # rows, and a malformed entry is skipped, not a 500.
+        writable = _writable_fields(facade, parent_entity_type, field_name)
 
         updated_count = 0
         for change in changes:
@@ -354,7 +368,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                 continue
             if not isinstance(field, str) or field.startswith("_"):
                 continue
-            if valid_fields and field not in valid_fields:
+            if writable is not None and field not in writable:
                 continue
 
             if 0 <= idx < len(items):

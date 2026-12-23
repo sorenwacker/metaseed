@@ -699,21 +699,15 @@
     background: var(--clr-success-bg);
 }
 
-/* Read-only cells (auto-filled parent references) */
-.editable-cell.readonly-cell {
+/* Read-only cells: the columns naming the parent, filled from it */
+.readonly-cell {
     cursor: default;
     background: var(--clr-paper);
 }
 
-.editable-cell.readonly-cell .cell-display {
+.readonly-cell .cell-display {
     color: var(--clr-ink-light);
     font-style: italic;
-}
-
-.editable-cell.readonly-cell .cell-input {
-    background: var(--clr-paper);
-    color: var(--clr-ink-light);
-    cursor: not-allowed;
 }
 
 /* Bulk edit toolbar */

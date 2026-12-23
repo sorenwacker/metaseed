@@ -6,22 +6,28 @@
                data-testid="row-select-{{ row._idx }}">
     </td>
     {% for col in columns %}
-    {% set is_parent_id = parent_id_fields and col in parent_id_fields %}
-    <td class="editable-cell{% if is_parent_id %} readonly-cell{% endif %}" data-col="{{ col }}" data-row="{{ row._idx }}">
+    {% if parent_id_fields and col in parent_id_fields %}
+    {# The column naming the parent: shown, filled from it, never edited. Not
+       an editable cell, so neither a click, a paste nor a block fill writes it. #}
+    <td class="readonly-cell" data-col="{{ col }}" data-row="{{ row._idx }}" title="Filled from the parent">
+        <span class="cell-display inherited" data-testid="cell-display-{{ row._idx }}-{{ col }}">{{ row.get(col, '')|display }}</span>
+    </td>
+    {% else %}
+    <td class="editable-cell" data-col="{{ col }}" data-row="{{ row._idx }}">
         {% set col_type = column_types.get(col, 'string') if column_types else 'string' %}
         {% set constraints = column_constraints.get(col, {}) if column_constraints else {} %}
         {% set ontologies = column_ontologies.get(col, []) if column_ontologies else [] %}
         {% set ref_info = reference_fields.get(col, {}) if reference_fields else {} %}
         {% set options = column_allowed.get(col) if column_allowed else None %}
-        {% set suggestions = column_suggestions.get(col) if column_suggestions and not is_parent_id else None %}
+        {% set suggestions = column_suggestions.get(col) if column_suggestions else None %}
         {% set is_ontology = col_type == 'ontology_term' %}
-        {% set show_lookup = (ref_info and not is_parent_id) or is_ontology %}
+        {% set show_lookup = ref_info or is_ontology %}
         <span class="cell-display" data-testid="cell-display-{{ row._idx }}-{{ col }}">{{ row.get(col, '')|display }}</span>
         <div class="cell-input-wrapper{% if show_lookup %} has-lookup{% endif %}">
             {# Allowed values: the dropdown the entity form offers (#539), with
                an empty first choice and a stored value outside the list kept
                and marked, so editing the row does not drop it. #}
-            {% if options and not is_parent_id %}
+            {% if options %}
             {% set cell_value = row.get(col, '')|display %}
             <select class="form-input form-select cell-input"
                     name="{{ col }}"
@@ -44,10 +50,7 @@
                    class="form-input cell-input{% if show_lookup %} lookup-input{% endif %}"
                    name="{{ col }}"
                    value="{{ row.get(col, '')|display }}"
-                   {% if is_parent_id %}
-                   readonly
-                   title="Auto-filled from parent"
-                   {% elif is_ontology %}
+                   {% if is_ontology %}
                    data-lookup-type="ontology"
                    {% if ontologies %}data-ontologies="{{ ontologies|join(',') }}"{% endif %}
                    autocomplete="off"
@@ -96,7 +99,7 @@
                     data-testid="ontology-btn-{{ row._idx }}-{{ col }}">
                 &#128269;
             </button>
-            {% elif ref_info and not is_parent_id %}
+            {% elif ref_info %}
             <button type="button"
                     class="lookup-btn"
                     data-lookup="{{ ref_info.target_entity }}"
@@ -108,6 +111,7 @@
             {% endif %}
         </div>
     </td>
+    {% endif %}
     {% endfor %}
     <td class="row-actions">
         <button class="btn btn-sm btn-secondary"
