@@ -1,0 +1,920 @@
+/* ============================================
+   SPEC BUILDER
+   ============================================ */
+
+/* Header enhancements */
+.header-sep {
+    opacity: 0.5;
+    margin: 0 0.5rem;
+}
+
+.spec-name {
+    font-weight: 400;
+    opacity: 0.9;
+}
+
+.btn-save {
+    background: rgba(74, 124, 89, 0.3) !important;
+    border-color: var(--clr-moss) !important;
+}
+
+.btn-save:hover {
+    background: rgba(74, 124, 89, 0.5) !important;
+}
+
+/* Start page */
+.spec-builder-start {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: var(--space-xl);
+}
+
+.start-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-xl);
+    margin-top: var(--space-xl);
+}
+
+.start-option {
+    background: white;
+    border: 2px solid var(--clr-parchment);
+    border-radius: var(--radius-lg);
+    padding: var(--space-xl);
+    cursor: pointer;
+    transition: all var(--transition-med);
+    text-decoration: none;
+    color: inherit;
+}
+
+.start-option:hover {
+    border-color: var(--clr-moss);
+    box-shadow: var(--shadow-md);
+}
+
+.start-option-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--clr-paper);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--clr-moss);
+    margin-bottom: var(--space-md);
+}
+
+.start-option h3 {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--clr-forest);
+    margin-bottom: var(--space-sm);
+}
+
+.start-option p {
+    color: var(--clr-ink-light);
+    font-size: 0.9375rem;
+    margin: 0;
+}
+
+.start-option-clone,
+.start-option-import {
+    cursor: default;
+}
+
+.import-form {
+    margin-top: var(--space-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    align-items: flex-start;
+}
+
+.import-form label {
+    cursor: pointer;
+}
+
+.template-list {
+    margin-top: var(--space-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.template-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-sm) var(--space-md);
+    background: var(--clr-paper);
+    border-radius: var(--radius-md);
+    gap: var(--space-md);
+}
+
+.template-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.template-name {
+    font-weight: 500;
+    color: var(--clr-ink);
+}
+
+.template-desc {
+    font-size: 0.8125rem;
+    color: var(--clr-ink-light);
+}
+
+.template-versions {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+/* User Specs Section */
+.user-specs-section {
+    margin-bottom: var(--space-xl);
+    padding-bottom: var(--space-xl);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.user-specs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-lg);
+}
+
+.user-specs-header h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: var(--clr-ink);
+}
+
+.user-specs-empty {
+    color: var(--clr-ink-light);
+    font-size: 0.95rem;
+}
+
+.user-specs-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.user-spec-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-md) var(--space-lg);
+    background: white;
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    transition: border-color var(--transition-fast);
+}
+
+.user-spec-item:hover {
+    border-color: var(--clr-forest);
+}
+
+.user-spec-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.user-spec-name {
+    font-weight: 600;
+    color: var(--clr-ink);
+}
+
+.user-spec-desc {
+    font-size: 0.8125rem;
+    color: var(--clr-ink-light);
+}
+
+.user-spec-actions {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+/* New Spec Dropdown */
+.new-spec-dropdown {
+    position: relative;
+}
+
+.new-spec-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: var(--space-xs);
+    background: white;
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    min-width: 220px;
+    z-index: 100;
+    overflow: hidden;
+}
+
+.new-spec-menu.hidden {
+    display: none;
+}
+
+.new-spec-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+    cursor: pointer;
+    color: var(--clr-ink);
+    text-decoration: none;
+    transition: background var(--transition-fast);
+}
+
+.new-spec-option:hover {
+    background: var(--clr-parchment-light);
+}
+
+.new-spec-option-icon {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--clr-parchment-light);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    color: var(--clr-forest);
+    flex-shrink: 0;
+}
+
+.new-spec-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.new-spec-option-text strong {
+    font-size: 0.875rem;
+    color: var(--clr-ink);
+}
+
+.new-spec-option-text small {
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+}
+
+/* ============================================
+   ERD LAYOUT
+   ============================================ */
+
+/* The editor frame's root (spec_builder/frame.html): it marks where the help
+   markers apply and adds no box of its own. */
+.spec-editor-frame {
+    display: contents;
+}
+
+.erd-layout {
+    display: flex;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+/* ERD Sidebar */
+.erd-sidebar {
+    background: var(--clr-paper);
+    border-right: 1px solid var(--clr-parchment);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    width: 280px;
+    flex-shrink: 0;
+    transition: width 0.2s ease, border-right 0.2s ease;
+}
+
+.erd-sidebar.collapsed {
+    width: 0;
+    border-right: none;
+    overflow: hidden;
+}
+
+.erd-sidebar.collapsed > * {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.erd-sidebar.notes-active {
+    width: 450px;
+}
+
+.erd-toolbox {
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--clr-parchment);
+    background: white;
+}
+
+.toolbox-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    background: var(--clr-paper);
+    border: 2px dashed var(--clr-sage);
+    border-radius: var(--radius-md);
+    cursor: grab;
+    transition: all var(--transition-fast);
+    font-weight: 500;
+    font-size: 0.875rem;
+    color: var(--clr-moss);
+}
+
+.toolbox-item:hover {
+    background: var(--clr-success-bg);
+    border-style: solid;
+}
+
+.toolbox-item:active {
+    cursor: grabbing;
+}
+
+/* Sidebar Tabs */
+.sidebar-tab .count-badge {
+    margin-left: var(--space-xs);
+}
+
+.sidebar-tab-content {
+    display: none;
+}
+
+.sidebar-tab-content.active {
+    display: block;
+}
+
+.toolbox-icon {
+    width: 22px;
+    height: 22px;
+    background: var(--clr-moss);
+    color: white;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+/* Sidebar Tabs */
+.sidebar-tabs {
+    display: flex;
+    background: white;
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.sidebar-tab {
+    flex: 1;
+    padding: var(--space-sm) var(--space-md);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--clr-ink-light);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+}
+
+.sidebar-tab:hover {
+    color: var(--clr-forest);
+    background: var(--clr-paper);
+}
+
+.sidebar-tab.active {
+    color: var(--clr-forest);
+    border-bottom-color: var(--clr-moss);
+    background: var(--clr-paper);
+}
+
+.tab-badge {
+    background: var(--clr-moss);
+    color: white;
+    font-size: 0.6875rem;
+    padding: 1px 5px;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.sidebar-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    padding: var(--space-md);
+}
+
+/* The compare action, the export buttons and the filters, kept together and
+   above the rules list. Pinning them to the foot of the sidebar was the wrong
+   answer: it made a long rules list push them down rather than keeping them
+   where they are looked for. */
+.sidebar-actions {
+    margin-bottom: var(--space-md);
+    padding-bottom: var(--space-sm);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+/* Prevent form inputs from overflowing sidebar */
+.sidebar-content .form-input {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.count-badge {
+    background: var(--clr-moss);
+    color: white;
+    font-size: 0.6875rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-weight: 500;
+}
+
+/* ERD Main Area - contains canvas and notes split */
+.erd-main-area {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.erd-main-area.notes-visible .erd-canvas-container {
+    flex: 1;
+}
+
+.erd-main-area.notes-visible .erd-notes-panel {
+    flex: 1;
+}
+
+/* ERD Canvas */
+.erd-canvas-container {
+    background: #f8f9fa;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-height: 0; /* Allow flex child to shrink */
+    overflow: hidden;
+    flex: 1; /* Fill remaining space when sidebar collapses */
+}
+
+/* Notes Panel - spec builder */
+.erd-notes-panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--clr-ivory);
+    border-left: 1px solid var(--clr-parchment);
+    min-width: 0;
+}
+
+.erd-notes-panel.hidden {
+    display: none;
+}
+
+.notes-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-sm) var(--space-md);
+    background: white;
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.notes-panel-header h3 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--clr-forest);
+}
+
+.notes-panel-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-md);
+    overflow: hidden;
+}
+
+.notes-panel-content .notes-form {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.notes-panel-content .notes-textarea {
+    flex: 1;
+    min-height: 200px;
+    resize: none;
+}
+
+/* Wrapper needed to constrain vis.js canvas */
+.erd-canvas-wrapper {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* The toolbar wraps rather than run past the canvas, which clips it: a host
+   adds its own actions to it (ADR 012), and on a 1280-pixel window the hub's
+   Show All was cut off and could not be clicked. */
+.erd-canvas-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    background: white;
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.canvas-info {
+    font-size: 0.875rem;
+    color: var(--clr-ink-light);
+    white-space: nowrap;
+}
+
+.canvas-info strong {
+    color: var(--clr-forest);
+}
+
+.canvas-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+/* A label that breaks over two lines makes its button twice as tall as the
+   others in the row. */
+.canvas-controls .btn {
+    white-space: nowrap;
+}
+
+/* The exports follow the view controls in the same bar, as in the hub. */
+.canvas-exports {
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.toolbar-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--clr-parchment);
+    margin: 0 var(--space-xs);
+}
+
+.empty-canvas-message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--clr-ink-light);
+    font-style: italic;
+    font-size: 1rem;
+}
+
+#erd-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background:
+        linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px),
+        linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px);
+    background-size: 20px 20px;
+    cursor: crosshair;
+    overflow: hidden;
+}
+
+.erd-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.erd-line-label {
+    font-size: 11px;
+    fill: #5a6b62;
+    font-family: var(--font-body);
+}
+
+.erd-entities {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+}
+
+/* ERD Table Nodes */
+.erd-table {
+    position: absolute;
+    background: white;
+    border: 2px solid var(--clr-moss);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    min-width: 180px;
+    max-width: 280px;
+    font-size: 0.8125rem;
+    cursor: default;
+    transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.erd-table:hover {
+    box-shadow: var(--shadow-lg);
+    border-color: var(--clr-forest);
+}
+
+.erd-table.dragging {
+    opacity: 0.9;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    z-index: 100;
+}
+
+.erd-table.root {
+    border-color: var(--clr-forest);
+    border-width: 3px;
+}
+
+.erd-table.root .erd-table-header {
+    background: var(--clr-forest);
+}
+
+.erd-table-header {
+    background: var(--clr-moss);
+    color: white;
+    padding: 8px 12px;
+    font-weight: 600;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.erd-table-header:active {
+    cursor: grabbing;
+}
+
+.erd-table-name {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+}
+
+.erd-root-badge {
+    font-size: 0.625rem;
+    background: rgba(255,255,255,0.25);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.erd-table-body {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.erd-table-row {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: center;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--clr-parchment);
+    font-family: var(--font-body);
+    gap: 4px;
+}
+
+.erd-table-row:last-child {
+    border-bottom: none;
+}
+
+.erd-table-row:hover {
+    background: var(--clr-paper);
+}
+
+.field-icons {
+    display: flex;
+    gap: 2px;
+    font-size: 0.6875rem;
+}
+
+.field-icon {
+    padding: 1px 3px;
+    border-radius: 2px;
+    font-weight: 600;
+}
+
+.field-icon.pk {
+    color: var(--clr-accent);
+}
+
+.field-icon.fk {
+    background: var(--clr-moss);
+    color: white;
+    font-size: 0.5625rem;
+}
+
+.erd-table-row .field-name {
+    font-weight: 500;
+    color: var(--clr-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.erd-table-row .field-type {
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.erd-table-empty {
+    padding: 12px;
+    color: var(--clr-ink-light);
+    font-style: italic;
+    text-align: center;
+}
+
+.canvas-legend {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
+    padding: var(--space-sm) var(--space-md);
+    background: white;
+    border-top: 1px solid var(--clr-parchment);
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 2px solid;
+}
+
+.legend-dot.root {
+    background: var(--clr-moss);
+    border-color: var(--clr-forest);
+}
+
+.legend-dot.entity {
+    background: white;
+    border-color: var(--clr-moss);
+}
+
+.legend-line {
+    width: 20px;
+    height: 2px;
+    background: var(--clr-sage);
+    position: relative;
+}
+
+.legend-line::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -3px;
+    border: 4px solid transparent;
+    border-left-color: var(--clr-sage);
+}
+
+.legend-line-dashed {
+    width: 20px;
+    height: 2px;
+    background: repeating-linear-gradient(
+        to right,
+        #7c4a6b 0px,
+        #7c4a6b 4px,
+        transparent 4px,
+        transparent 8px
+    );
+    position: relative;
+}
+
+.legend-line-dashed::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -3px;
+    border: 4px solid transparent;
+    border-left-color: #7c4a6b;
+}
+
+.legend-line-rule {
+    width: 20px;
+    height: 2px;
+    background: repeating-linear-gradient(
+        to right,
+        #b26a00 0px,
+        #b26a00 3px,
+        transparent 3px,
+        transparent 6px
+    );
+    position: relative;
+}
+
+.legend-line-rule::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -3px;
+    border: 4px solid transparent;
+    border-left-color: #b26a00;
+}
+
+.legend-hint {
+    margin-left: auto;
+    font-style: italic;
+    opacity: 0.7;
+}
+
+/* Context Menu for hiding entities */
+.context-menu {
+    position: fixed;
+    background: white;
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    z-index: 1000;
+    min-width: 120px;
+    overflow: hidden;
+}
+
+.context-menu.hidden {
+    display: none;
+}
+
+.context-menu-header {
+    padding: var(--space-sm) var(--space-md);
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--clr-forest);
+    background: var(--clr-paper);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.context-menu-item {
+    display: block;
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--clr-ink);
+    transition: background var(--transition-fast);
+}
+
+.context-menu-item:hover {
+    background: var(--clr-paper);
+}
+
+/* Hidden count badge */
+.hidden-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--clr-warning-bg);
+    color: var(--clr-warning);
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.hidden-badge.hidden {
+    display: none;
+}
