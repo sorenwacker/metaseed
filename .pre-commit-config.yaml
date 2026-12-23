@@ -54,6 +54,12 @@ repos:
 
   - repo: local
     hooks:
+      - id: stylesheet
+        name: stamp stylesheet part hashes into style.css (docs/architecture/ui-helpers.md)
+        entry: uv run python scripts/stamp_stylesheet.py
+        language: system
+        files: ^src/metaseed/ui/static/css/.*\.css$
+        pass_filenames: false
       - id: duplicate-code
         name: duplicate code (single source of truth)
         entry: uv run pylint --disable=all --enable=duplicate-code --min-similarity-lines=8 -j 4 src/metaseed

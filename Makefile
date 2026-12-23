@@ -1,4 +1,4 @@
-.PHONY: install setup test seek-live test-ui test-cov demo test-export test-validation lint typecheck format docs docs-build cli-reference ui dev clean help
+.PHONY: install setup test seek-live test-ui test-cov demo test-export test-validation lint typecheck format stylesheet docs docs-build cli-reference ui dev clean help
 
 help:
 	@echo "Available targets:"
@@ -60,6 +60,9 @@ typecheck:
 format:
 	uv run ruff format src tests
 	uv run ruff check --fix src tests
+
+stylesheet: ## Write each stylesheet part's content hash into its import in style.css
+	uv run python scripts/stamp_stylesheet.py || true
 
 docs:
 	uv run python -m mkdocs serve --livereload

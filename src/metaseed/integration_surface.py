@@ -152,7 +152,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "parse_profile_version",
         "version_sort_key",
     ),
-    "metaseed.ui_assets": ("STATIC_DIR", "TEMPLATES_DIR"),
+    "metaseed.ui_assets": ("STATIC_DIR", "TEMPLATES_DIR", "stylesheet_text"),
     "metaseed.validators.base": ("Kind", "ValidationError"),
     "metaseed.validators.cv": ("validate_cv_terms",),
     "metaseed.validators.term_finding": ("term_finding",),
