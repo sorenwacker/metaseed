@@ -103,3 +103,27 @@ def test_the_script_reads_the_committed_hub_not_the_checked_out_files(tmp_path) 
 
     assert imports == {"metaseed.specs": {"committed"}}
     assert commit == git("rev-parse", "main")
+
+
+def test_the_check_names_what_the_committed_contract_misses() -> None:
+    """A release compares the hub's imports with the contract (#699): any newer
+    hub commit is fine, a missing or extra name is not."""
+    import importlib.util
+    from pathlib import Path
+
+    script = (
+        Path(__file__).resolve().parents[1] / "scripts" / "regenerate_hub_contract.py"
+    )
+    spec = importlib.util.spec_from_file_location("regenerate_hub_contract", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    committed = {"metaseed.specs": ["kept", "dropped"]}
+
+    assert module.differences(committed, {"metaseed.specs": {"kept", "dropped"}}) == []
+    assert module.differences(
+        committed, {"metaseed.specs": {"kept", "added"}, "metaseed.dcat": {"new"}}
+    ) == [
+        "not in the contract: metaseed.dcat.new",
+        "not in the contract: metaseed.specs.added",
+        "no longer imported: metaseed.specs.dropped",
+    ]
