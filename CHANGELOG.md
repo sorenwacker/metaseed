@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.90.0 (261223)
+
 ### Changed
 
 - **A record's parent link follows the record it sits under** (#879). A single-valued reference to the type a record is nested under, such as a MIAPPE 1.2 Study's `investigation_id`, is its parent link. The Study form and its row form showed it as a text box and saved what was typed, so a Study could name one Investigation while it sat under another. The engine now sets the link from the parent when a record is added or saved, whatever the caller sent, and updates the children's links when the parent's identifier changes. A load or import sets it from the tree and reports each value it replaced: `MetaseedClient.load(..., on_relink=...)`, and the web and CLI imports list them in their result. An Excel import takes the parent from **Belongs to**; the workbook greys the link's column, with a note in its heading. Every form and table shows the link read-only, marked *(auto)*. One resolver decides which fields are links, `EntityHelper.parent_links`, used by the engine, the forms, the tables and the workbook. A list reference is never a link, so MIAPPE's `Event.observation_unit_ids` can be edited in the Event table again. `metaseed.web.tables.get_parent_id_fields` now takes the facade and the two entity types.
