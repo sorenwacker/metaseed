@@ -14,11 +14,11 @@ from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
 from metaseed.profiles import ProfileFactory
-from metaseed.ui.services.heading_note import field_notes
+from metaseed.web.tables import field_notes
 
 from ..helpers import (
     build_ancestor_breadcrumb,
-    build_inline_tables,
+    editor_inline_tables,
     form_field_groups,
     get_field_data,
     get_nested_items_for_edit,
@@ -84,7 +84,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             request,
             "partials/form.html",
             {
-                "field_notes": field_notes(helper, facade.profile_spec),
+                "field_notes": field_notes(facade, helper.name),
                 "entity_type": entity_type,
                 "is_edit": False,
                 "node_id": None,
@@ -211,7 +211,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             request,
             "partials/form.html",
             {
-                "field_notes": field_notes(helper, facade.profile_spec),
+                "field_notes": field_notes(facade, helper.name),
                 "entity_type": child_entity_type,
                 "is_edit": False,
                 "node_id": None,
@@ -267,7 +267,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             values["miappe_version"] = facade.version
             auto_fields.add("miappe_version")
 
-        inline_tables = build_inline_tables(state, facade, entity_type)
+        inline_tables = editor_inline_tables(state, facade, entity_type)
 
         child_entity_fields = list(helper.child_fields.items())
 
@@ -275,7 +275,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             request,
             "partials/form.html",
             {
-                "field_notes": field_notes(helper, facade.profile_spec),
+                "field_notes": field_notes(facade, helper.name),
                 "entity_type": entity_type,
                 "is_edit": True,
                 "node_id": node_id,

@@ -84,7 +84,9 @@ def _profile() -> ProfileFacade:
 
 
 def test_the_rows_are_the_hosts() -> None:
-    tables = build_inline_tables(_profile(), "Project", {"samples": [{"name": "S1"}]})
+    tables = build_inline_tables(
+        _profile(), "Project", {"samples": table_rows([{"name": "S1"}])}
+    )
 
     assert list(tables) == ["samples"]
     assert tables["samples"]["rows"] == [{"name": "S1", "_idx": 0}]

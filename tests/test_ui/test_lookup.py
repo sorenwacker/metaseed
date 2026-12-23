@@ -10,7 +10,8 @@ from metaseed.facade import ProfileFacade
 from metaseed.repositories.helpers import normalize_reference_fields
 from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
-from metaseed.ui.helpers import collect_entities_by_type, reference_targets
+from metaseed.ui.helpers import collect_entities_by_type
+from metaseed.web.tables import reference_targets
 from tests.builtin_specs import example_dir
 
 

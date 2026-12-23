@@ -10,14 +10,12 @@ from metaseed.session.state import AppState, NestedEditContext
 from metaseed.ui.helpers import (
     build_breadcrumb,
     collect_form_values,
-    format_table_rows,
     format_validation_errors,
     get_field_data,
     get_items_store,
-    get_table_column_info,
-    get_table_columns,
     is_nested_field,
 )
+from metaseed.web.tables import table_columns, table_rows
 
 
 class TestIsNestedField:
@@ -234,13 +232,13 @@ class TestFormatValidationErrors:
         assert "Invalid format" in result
 
 
-class TestGetTableColumns:
-    """Tests for get_table_columns function."""
+class TestTableColumnNames:
+    """The column names of table_columns."""
 
     def test_get_columns_for_entity(self):
         """Get columns for a known entity type."""
         facade = ProfileFacade("miappe")
-        columns = get_table_columns(facade, "Study")
+        columns = table_columns(facade, "Study")["columns"]
         assert "unique_id" in columns
         assert "title" in columns
         # Nested fields should be excluded
@@ -249,7 +247,7 @@ class TestGetTableColumns:
     def test_get_columns_for_unknown_entity(self):
         """Get default columns for unknown entity type."""
         facade = ProfileFacade("miappe")
-        columns = get_table_columns(facade, "UnknownEntity")
+        columns = table_columns(facade, "UnknownEntity")["columns"]
         assert columns == ["value"]
 
 
@@ -280,13 +278,13 @@ class TestCleanItemForChildEntity:
         assert cleaned == {"label": "x"}
 
 
-class TestGetTableColumnInfo:
-    """Tests for get_table_column_info function."""
+class TestTableColumns:
+    """Tests for table_columns function."""
 
     def test_get_info_for_entity(self):
         """Get column info for a known entity type."""
         facade = ProfileFacade("miappe")
-        info = get_table_column_info(facade, "Study")
+        info = table_columns(facade, "Study")
 
         assert "columns" in info
         assert "column_types" in info
@@ -301,7 +299,7 @@ class TestGetTableColumnInfo:
     def test_get_info_for_unknown_entity(self):
         """Get default info for unknown entity type."""
         facade = ProfileFacade("miappe")
-        info = get_table_column_info(facade, "UnknownEntity")
+        info = table_columns(facade, "UnknownEntity")
 
         assert info["columns"] == ["value"]
         assert info["column_types"] == {"value": "string"}
@@ -310,8 +308,8 @@ class TestGetTableColumnInfo:
     def test_unknown_entity_fallback_includes_all_keys(self):
         """Fallback returns the same keys as the success path (callers index them)."""
         facade = ProfileFacade("miappe")
-        known = get_table_column_info(facade, "Study")
-        unknown = get_table_column_info(facade, "UnknownEntity")
+        known = table_columns(facade, "Study")
+        unknown = table_columns(facade, "UnknownEntity")
 
         assert set(unknown.keys()) == set(known.keys())
         assert unknown["column_ontologies"] == {}
@@ -358,13 +356,13 @@ class TestGetItemsStore:
         assert items == [{"name": "John"}]
 
 
-class TestFormatTableRows:
-    """Tests for format_table_rows function."""
+class TestTableRows:
+    """Tests for table_rows function."""
 
     def test_format_dict_items(self):
         """Format dictionary items."""
         items = [{"name": "Item 1"}, {"name": "Item 2"}]
-        rows = format_table_rows(items)
+        rows = table_rows(items)
 
         assert len(rows) == 2
         assert rows[0]["name"] == "Item 1"
@@ -379,7 +377,7 @@ class TestFormatTableRows:
         )
         items = [study]
 
-        rows = format_table_rows(items)
+        rows = table_rows(items)
 
         assert len(rows) == 1
         assert rows[0]["unique_id"] == "STU-001"
@@ -388,7 +386,7 @@ class TestFormatTableRows:
     def test_format_string_items(self):
         """Format string items as value dict."""
         items = ["item1", "item2"]
-        rows = format_table_rows(items)
+        rows = table_rows(items)
 
         assert len(rows) == 2
         assert rows[0]["value"] == "item1"
@@ -488,7 +486,7 @@ class TestParentIdFields:
     def test_person_investigation_id_detected(self) -> None:
         """Person.investigation_id should be detected as parent ref field."""
         from metaseed.facade import ProfileFacade
-        from metaseed.ui.helpers import get_parent_id_fields, reference_targets
+        from metaseed.web.tables import get_parent_id_fields, reference_targets
 
         ref_fields = reference_targets(ProfileFacade("isa", "1.0"), "Person")
         parent_fields = get_parent_id_fields(ref_fields, "Investigation")
@@ -499,7 +497,7 @@ class TestParentIdFields:
     def test_person_study_id_detected(self) -> None:
         """Person.study_id should be detected as parent ref field."""
         from metaseed.facade import ProfileFacade
-        from metaseed.ui.helpers import get_parent_id_fields, reference_targets
+        from metaseed.web.tables import get_parent_id_fields, reference_targets
 
         ref_fields = reference_targets(ProfileFacade("isa", "1.0"), "Person")
         parent_fields = get_parent_id_fields(ref_fields, "Study")
@@ -510,7 +508,7 @@ class TestParentIdFields:
     def test_sample_study_id_detected(self) -> None:
         """Sample.study_id should be detected as parent ref field."""
         from metaseed.facade import ProfileFacade
-        from metaseed.ui.helpers import get_parent_id_fields, reference_targets
+        from metaseed.web.tables import get_parent_id_fields, reference_targets
 
         ref_fields = reference_targets(ProfileFacade("isa", "1.0"), "Sample")
         parent_fields = get_parent_id_fields(ref_fields, "Study")

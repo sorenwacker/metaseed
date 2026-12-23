@@ -14,15 +14,13 @@ from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
 from metaseed.engine.linking import holds_exactly_one
+from metaseed.web.tables import parent_reference_values, table_columns
 
 from ..helpers import (
     error_response,
     get_items_store,
-    get_parent_id_fields,
-    get_table_column_info,
     infer_entity_type_from_field,
     nested_row,
-    reference_targets,
     table_context,
 )
 
@@ -125,39 +123,30 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                 detail=f"'{field_name}' is not a nested field of {parent_entity_type}",
             )
         _refuse_a_second_entity(facade, parent_entity_type, field_name, items)
-        col_info = get_table_column_info(facade, entity_type)
+        columns = table_columns(facade, entity_type, parent_entity_type)
 
-        reference_fields = reference_targets(facade, entity_type)
-        parent_id_fields = get_parent_id_fields(reference_fields, parent_entity_type)
+        # The parent's values, for the new row's columns naming it: the open
+        # record, or the nested form's row it sits in (#744).
+        parent_data: dict[str, Any] = {}
+        node = state.nodes_by_id.get(state.editing_node_id or "")
+        if columns["parent_id_fields"] and node is not None:
+            if node.entity_type == parent_entity_type:
+                if hasattr(node.instance, "model_dump"):
+                    parent_data = node.instance.model_dump(exclude_none=True)
+            elif state.nested_edit_stack:
+                stack = state.nested_edit_stack
+                for depth in range(len(stack) - 1, -1, -1):
+                    if stack[depth].entity_type == parent_entity_type:
+                        parent_data = nested_row(state, depth) or {}
+                        break
 
-        parent_identifier = ""
-        if parent_id_fields and state.editing_node_id:
-            node = state.nodes_by_id.get(state.editing_node_id)
-            if node:
-                parent_data = None
-                if node.entity_type == parent_entity_type:
-                    if hasattr(node.instance, "model_dump"):
-                        parent_data = node.instance.model_dump(exclude_none=True)
-                elif state.nested_edit_stack:
-                    stack = state.nested_edit_stack
-                    for depth in range(len(stack) - 1, -1, -1):
-                        if stack[depth].entity_type == parent_entity_type:
-                            parent_data = nested_row(state, depth)
-                            break
-
-                if parent_data:
-                    for target_field in parent_id_fields.values():
-                        if target_field in parent_data:
-                            parent_identifier = str(parent_data[target_field])
-                            break
-
-        new_row: dict[str, Any] = dict.fromkeys(col_info["columns"], "")
+        new_row: dict[str, Any] = dict.fromkeys(columns["columns"], "")
+        new_row.update(
+            parent_reference_values(
+                facade, parent_entity_type, parent_data, entity_type
+            )
+        )
         new_row["_idx"] = len(items)
-
-        for field_name_ref in parent_id_fields:
-            if field_name_ref in new_row:
-                new_row[field_name_ref] = parent_identifier
-
         items.append(new_row)
 
         hx_target = request.headers.get("hx-target", "")
@@ -167,26 +156,16 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
             "partials/inline_table_row.html" if is_inline else "partials/table_row.html"
         )
 
-        display_columns = [c for c in col_info["columns"] if c not in parent_id_fields]
-
         return templates.TemplateResponse(
             request,
             template_name,
             {
+                **columns,
                 "row": new_row,
-                "columns": display_columns,
-                "column_types": col_info["column_types"],
-                "column_constraints": col_info["column_constraints"],
-                "column_ontologies": col_info["column_ontologies"],
-                "column_allowed": col_info["column_allowed"],
-                "column_suggestions": col_info["column_suggestions"],
-                "reference_fields": reference_fields,
-                "parent_id_fields": parent_id_fields,
                 "field_name": field_name,
                 "parent_entity_type": parent_entity_type,
                 "entity_type": entity_type,
                 "nested_entity_type": entity_type,
-                "has_nested_children": col_info["has_nested_children"],
             },
         )
 

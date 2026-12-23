@@ -15,11 +15,11 @@ from starlette.requests import Request
 
 from metaseed.session.state import NestedEditContext
 from metaseed.ui.dataset_access import resolve_dataset_manager
-from metaseed.ui.services.heading_note import field_notes
+from metaseed.web.tables import field_notes
 
 from ..helpers import (
     build_breadcrumb,
-    build_inline_tables,
+    editor_inline_tables,
     form_field_groups,
     form_rows,
     get_field_data,
@@ -179,13 +179,11 @@ def _row_form(
     if state.nested_edit_stack:
         ctx = state.nested_edit_stack[-1]
         values.update(ctx.nested_items)
-        inline_tables = build_inline_tables(
+        inline_tables = editor_inline_tables(
             state, facade, nested_type or "", items_source=ctx.nested_items
         )
     return {
-        "field_notes": field_notes(nested_helper, facade.profile_spec)
-        if nested_helper
-        else {},
+        "field_notes": field_notes(facade, nested_helper.name) if nested_helper else {},
         "entity_type": nested_type,
         "parent_entity_type": parent_type,
         "field_name": field_name,
