@@ -168,6 +168,16 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "editor_url",
         "page_context",
     ),
+    "metaseed.web.tables": (
+        "build_inline_tables",
+        "field_notes",
+        "inline_table",
+        "parent_reference_values",
+        "stored_rows",
+        "table_columns",
+        "table_rows",
+        "values_table",
+    ),
     "metaseed.workbook.export": ("build_workbook_from_facade", "workbook_bytes"),
     "metaseed.workbook.reader": ("workbook_to_payload",),
 }

@@ -28,7 +28,7 @@ _FALLBACK = re.compile(
 _READS_SUGGESTIONS = {
     "src/metaseed/specs/schema.py",
     "src/metaseed/forms/__init__.py",
-    "src/metaseed/ui/helpers/table_helpers.py",
+    "src/metaseed/web/tables.py",
     "src/metaseed/specs/heading_note.py",
     "src/metaseed/workbook/controlled_terms.py",
     "src/metaseed/specs/field_form.py",

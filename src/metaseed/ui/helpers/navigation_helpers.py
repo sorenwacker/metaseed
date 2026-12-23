@@ -1,7 +1,7 @@
 """Navigation helper functions for UI routes.
 
-Contains utility functions for breadcrumb building, error responses,
-and reference field handling.
+Contains utility functions for breadcrumb building and error responses. The
+reference fields are read by :mod:`metaseed.web.tables`.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ from metaseed.specs.schema import comparable_entity_name
 from .table_helpers import nested_row
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
     from metaseed.session.state import AppState
 
 
@@ -33,53 +32,6 @@ def error_response(
             "message": message,
         },
     )
-
-
-def reference_targets(
-    facade: ProfileFacade, entity_type: str
-) -> dict[str, dict[str, str]]:
-    """The reference fields of ``entity_type``, each with what it targets.
-
-    ``EntityHelper.reference_fields`` of the open profile, the engine's one
-    reference resolver (#756), in the shape the tables and
-    ``/api/reference-fields`` give it: ``{field: {"target_entity": ...,
-    "target_field": ...}}``.
-
-    Args:
-        facade: The open profile.
-        entity_type: The entity type; unknown or empty gives no fields.
-
-    Returns:
-        The reference fields by name.
-    """
-    helper = facade.get_helper(entity_type) if entity_type else None
-    references = helper.reference_fields if helper else {}
-    return {
-        field: {"target_entity": target_type, "target_field": target_field}
-        for field, (target_type, target_field) in references.items()
-    }
-
-
-def get_parent_id_fields(
-    reference_fields: dict[str, dict[str, str]], parent_entity_type: str
-) -> dict[str, str]:
-    """Of ``reference_fields``, those that reference the parent's type.
-
-    A nested row names its parent by nesting, so these columns are hidden
-    from its table and filled from the parent.
-
-    Args:
-        reference_fields: ``reference_targets`` of the nested type.
-        parent_entity_type: The type it is nested in.
-
-    Returns:
-        ``{field: target_field}``, e.g. ``{"study_id": "unique_id"}``.
-    """
-    return {
-        field: target["target_field"]
-        for field, target in reference_fields.items()
-        if target["target_entity"] == parent_entity_type
-    }
 
 
 def short_label(value: str) -> str:
@@ -234,6 +186,4 @@ __all__ = [
     "build_ancestor_breadcrumb",
     "build_breadcrumb",
     "error_response",
-    "get_parent_id_fields",
-    "reference_targets",
 ]

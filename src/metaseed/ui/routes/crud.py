@@ -13,12 +13,12 @@ from pydantic import ValidationError
 from starlette.requests import Request
 
 from metaseed.ui.dataset_access import resolve_dataset_manager
-from metaseed.ui.services.heading_note import field_notes
+from metaseed.web.tables import field_notes
 
 from ..helpers import (
     FormContext,
-    build_inline_tables,
     collect_form_values,
+    editor_inline_tables,
     extract_nested_items,
     field_errors_from_validation,
     format_missing_required,
@@ -366,7 +366,7 @@ def _build_form_context(
 
     inline_tables: dict[str, Any] = {}
     if state:
-        inline_tables = build_inline_tables(state, facade, entity_type)
+        inline_tables = editor_inline_tables(state, facade, entity_type)
 
     return FormContext(
         entity_type=entity_type,
@@ -418,7 +418,7 @@ def render_entity_form(
         request,
         "partials/form.html",
         {
-            "field_notes": field_notes(helper, facade.profile_spec),
+            "field_notes": field_notes(facade, helper.name),
             "entity_type": ctx.entity_type,
             "is_edit": ctx.is_edit,
             "node_id": ctx.node_id,

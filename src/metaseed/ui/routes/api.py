@@ -15,8 +15,9 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from metaseed.ui.dataset_access import resolve_dataset_manager
+from metaseed.web.tables import reference_targets
 
-from ..helpers import collect_entities_by_type, reference_targets
+from ..helpers import collect_entities_by_type
 from ..websocket import manager
 
 logger = logging.getLogger(__name__)
