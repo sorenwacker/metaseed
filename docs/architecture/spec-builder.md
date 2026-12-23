@@ -23,7 +23,7 @@ handlers:
 
 - the entity-rename cascade (`_update_entity_references` in
   `ui/spec_builder/routes_entities.py`), which rewrites `field.items`,
-  `field.reference`, `field.parent_ref`, and validation-rule `applies_to` /
+  `field.reference`, and validation-rule `applies_to` /
   `reference` when an entity is renamed; and
 - auto back-reference creation (`_auto_create_back_reference` in
   `ui/spec_builder/routes_fields.py`), which inserts an `identifier` field on the
@@ -92,13 +92,13 @@ Each operation refuses what would leave the draft unable to address what it hold
 `delete_entity` removes what names the entity, so no interface leaves a draft pointing at an entity that is gone (#719):
 
 - a `list` or `entity` field whose `items` is the entity is removed: it nests nothing once the entity is gone, and with `items` cleared it would hold anything (`validate()` reports such a field);
-- a field's `reference` or `parent_ref` naming the entity is cleared; the field keeps its values;
+- a field's `reference` naming the entity is cleared; the field keeps its values;
 - a rule's `applies_to` loses the entity, a rule that applied only to it is removed, and a rule `reference` naming it is cleared;
 - the root is cleared when the entity was the root.
 
 The hub's spec builder had this cascade in a copy of its own, while the library left every reference dangling.
 
-`rename_entity` performs the reference cascade, and renaming a field through `update_field` rewrites every `Entity.field` reference to it (`reference`, `parent_ref`, rule `reference`). `add_field` performs auto
+`rename_entity` performs the reference cascade, and renaming a field through `update_field` rewrites every `Entity.field` reference to it (`reference`, rule `reference`). `add_field` performs auto
 back-reference creation when the new field is nested (`type` is `list` or
 `entity` and `items` names an existing entity). Both behaviors are identical to
 the pre-extraction UI behavior.
@@ -154,7 +154,7 @@ not record whether a marker was ever toggled.
 `FIELD_MARKER_NAMES` is derived from `FieldSpec.model_fields` by subtracting the
 core authoring attributes the field tools already took as named arguments
 (`name`, `type`, `required`, `description`, `items`, `ontology_term`,
-`reference`, `parent_ref`, `constraints`). It is exported for the same reason as
+`reference`, `constraints`). It is exported for the same reason as
 `CONSTRAINT_NAMES`: an adapter (the MCP tools, which metaseed-hub also registers) mirrors the set instead of hardcoding it, and a new `FieldSpec`
 attribute becomes settable without a second edit. A test asserts every name in the
 tuple is a parameter of both field tools, so adding an attribute to the schema

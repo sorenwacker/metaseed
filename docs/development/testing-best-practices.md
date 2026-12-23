@@ -128,7 +128,7 @@ def test_orphan_cleanup(self):
     """Deleting parent should clean up child references."""
     delete_parent(parent_id)
     # Assert the expected (correct) behavior
-    assert child.parent_ref is None
+    assert child.study_id is None
 ```
 
 ### Verify Mock Calls

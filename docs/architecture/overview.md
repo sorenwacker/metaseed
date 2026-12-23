@@ -219,4 +219,4 @@ Investigation
 | Environment | `study_id` | Study |
 | Location | `study_id` | Study |
 
-These references are required fields, ensuring every entity can be linked back to its parent for tabular export and validation.
+These references are required fields, ensuring every entity can be linked back to its parent for tabular export and validation. Each is the record's parent link: metaseed sets it from the record the entity is nested under and shows it read-only ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)).

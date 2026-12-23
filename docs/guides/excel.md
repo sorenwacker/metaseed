@@ -48,6 +48,8 @@ study_persons = sheets["Person"].query("`Belongs to type` == 'Study'")
 
 Leave **Belongs to** empty only for the top-level record (for example the Investigation) and for records that are placed by a reference field of their own.
 
+A sheet can also have a column that names the parent by a field of the record, such as `investigation_id` on the Study sheet. It is greyed out and its heading note says *set from Belongs to*: leave it as it is or empty. The import sets it from **Belongs to**, and if a typed value differs, it is replaced and the import's result lists it, for example *Study STU-2: investigation_id INV-9 replaced by INV-1, the record that holds it* ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)).
+
 To add a new branch of the tree, add the parent first and then its children: for example a Study row with identifier `STU-2`, then ObservationUnit rows with **Belongs to type** `Study` and **Belongs to** `STU-2`.
 
 ## Import
@@ -60,7 +62,7 @@ The workbook is read as a whole. If any row cannot be placed, nothing is importe
 - a type that cannot hold the row (`Study does not hold Sample`), with the values that are allowed;
 - an identifier that matches no record in the workbook.
 
-Correct the listed rows and import again. After a successful import, run **Validate** to see required fields that are still empty.
+Correct the listed rows and import again. After a successful import, the message also lists each parent link the import replaced, as described in [Add a row](#add-a-row); run **Validate** to see required fields that are still empty.
 
 ## Rules
 
