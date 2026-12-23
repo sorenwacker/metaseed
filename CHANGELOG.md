@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **The development requirement on linkml starts at 1.11** (was 1.9). A docutils update made the lockfile give Python 3.11 and 3.12 linkml 1.9.1, which fails to import against the current linkml-runtime, so every LinkML check failed there (#870). `tests/test_dependencies_are_declared_and_bounded.py` now fails when the lockfile holds two versions of a package a `pyproject.toml` here names. The lockfile takes docutils 0.23.2 on Python 3.13 and later.
+
 ## v0.87.0 (261222)
 
 ### Added
