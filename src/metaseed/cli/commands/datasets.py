@@ -164,12 +164,14 @@ def import_dataset(
     # and stayed one entity for every later command (#500).
     client = MetaseedClient(profile_name, profile_version)
     unplaced: list[str] = []
+    relinked: list[str] = []
     try:
         client.load(
             {"entities": entities},
             on_skip=lambda skip: unplaced.append(
                 f"{skip.entity_type or 'an entity'} ({skip.reason})"
             ),
+            on_relink=lambda replaced: relinked.append(str(replaced)),
         )
     except ValueError as exc:
         echo_error(f"{source}: {exc}")
@@ -195,6 +197,9 @@ def import_dataset(
         echo_error(str(exc))
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc
     echo_success(f"Wrote {info.entity_count} entities into '{name}'.")
+    # Each parent link the file contradicted, set from the record holding it (#879).
+    for line in relinked:
+        typer.echo(line)
 
 
 @app.command("import-record")

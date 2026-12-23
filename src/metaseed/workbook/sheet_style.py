@@ -19,7 +19,7 @@ documentation.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import TYPE_CHECKING, Any
 
 from openpyxl.comments import Comment
@@ -74,6 +74,12 @@ SYSTEM_HEADER_FONT = Font(name="Calibri", size=11, italic=True, color="C9D3C6")
 SYSTEM_FONT = Font(name="Calibri", size=11, italic=True, color="6B7A70")
 SYSTEM_COLUMNS = frozenset({BELONGS_TO_TYPE, BELONGS_TO})
 
+#: The note heading a parent link's column (#879).
+PARENT_LINK_NOTE = (
+    "Set from Belongs to: the import replaces an edited value with the "
+    "identifier of the record the row belongs to."
+)
+
 #: One empty row is kept inside the table when an entity has no data: a table
 #: cannot be a header alone, and it gives the person a row to type into that is
 #: already part of the table.
@@ -109,6 +115,7 @@ def style_sheet(
     fields: dict[str, Any],
     row_count: int,
     rules: Sequence[Any] = (),
+    parent_links: Collection[str] = (),
 ) -> None:
     """Lay out one entity sheet: headings, widths, wrapping, frozen panes.
 
@@ -122,6 +129,9 @@ def style_sheet(
             what is actually in them.
         rules: The profile's validation rules that apply to this entity, for
             the constraints and rule descriptions in each heading's note.
+        parent_links: The columns naming the record that holds the row, set
+            from **Belongs to** on import (#879): greyed like the structural
+            columns, their notes saying so.
     """
     for index, column in enumerate(columns, start=1):
         letter = get_column_letter(index)
@@ -129,7 +139,7 @@ def style_sheet(
         cell = ws.cell(row=1, column=index)
 
         required = bool(getattr(field, "required", False))
-        if column in SYSTEM_COLUMNS:
+        if column in SYSTEM_COLUMNS or column in parent_links:
             cell.font = SYSTEM_HEADER_FONT
         else:
             cell.font = REQUIRED_FONT if required else OPTIONAL_FONT
@@ -137,6 +147,8 @@ def style_sheet(
         cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
 
         note = heading_note(column, field, rules)
+        if column in parent_links:
+            note = "\n\n".join(filter(None, [PARENT_LINK_NOTE, note]))
         if note:
             # A comment, not a second row: the import reads everything below the
             # heading as data.
@@ -158,7 +170,7 @@ def style_sheet(
     system_columns = {
         index
         for index, column in enumerate(columns, start=1)
-        if column in SYSTEM_COLUMNS
+        if column in SYSTEM_COLUMNS or column in parent_links
     }
 
     last_row = max(row_count + 1, 1 + EMPTY_TABLE_ROWS)

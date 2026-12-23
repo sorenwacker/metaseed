@@ -41,6 +41,7 @@ from metaseed.session.nested_items import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from metaseed.engine.parent_links import ParentLinkReplaced, RelinkSink
     from metaseed.session.state import AppState
 
 logger = logging.getLogger(__name__)
@@ -49,6 +50,10 @@ logger = logging.getLogger(__name__)
 def _unplaced_label(entity: dict[str, Any], reason: str) -> str:
     """``Type (why)`` for a stored entity a load could not place."""
     return f"{entity.get('_type') or 'an entity'} ({reason})"
+
+
+def _ignore_relink(_replaced: ParentLinkReplaced) -> None:
+    """The sink of a load whose parent-link replacements another load reports."""
 
 
 def refuse_unplaced(data: DatasetData) -> None:
@@ -69,6 +74,8 @@ def refuse_unplaced(data: DatasetData) -> None:
         on_skip=lambda skip: unplaced.append(
             f"{skip.entity_type or 'an entity'} ({skip.reason})"
         ),
+        # The import that follows reports these; this load only checks placing.
+        on_relink=_ignore_relink,
     )
     if unplaced:
         raise ValueError(
@@ -160,7 +167,10 @@ class DatasetManager:
         )
 
     def _restore_state_from_data(
-        self: Self, data: DatasetData, keep_edit: bool = False
+        self: Self,
+        data: DatasetData,
+        keep_edit: bool = False,
+        on_relink: RelinkSink | None = None,
     ) -> int:
         """Restore state from DatasetData, returns loaded count.
 
@@ -178,6 +188,9 @@ class DatasetManager:
                 edit is kept as long as the record still exists in the reloaded
                 data; its nested rows are reconciled with the reloaded children
                 and the nested-edit chain survives only where its row did.
+            on_relink: Receives each parent link the load set from the record
+                that holds it (#879). A reload of the open dataset passes
+                none and reports nothing, as its opening already did.
         """
         from metaseed.facade import ProfileFacade
 
@@ -193,6 +206,7 @@ class DatasetManager:
         loaded_count = facade.load_from_dict(
             data.entities,
             lambda entity, reason: unplaced.append(_unplaced_label(entity, reason)),
+            on_relink=on_relink or (_ignore_relink if keep_edit else None),
         )
         # The same dataset stays open: the polling routes restore on every
         # tick, and a cleared name sent the next auto-save to another file.
@@ -228,7 +242,9 @@ class DatasetManager:
             return {}
         return get_nested_items_for_edit(node, helper, facade)
 
-    def import_data(self: Self, data: DatasetData) -> DatasetInfo:
+    def import_data(
+        self: Self, data: DatasetData, on_relink: RelinkSink | None = None
+    ) -> DatasetInfo:
         """Restore state from in-memory dataset data, e.g. an uploaded file.
 
         Unlike load_dataset, the data does not originate from the repository
@@ -236,12 +252,14 @@ class DatasetManager:
 
         Args:
             data: Parsed dataset contents to load into the state.
+            on_relink: Receives each parent link the import set from the
+                record that holds it (#879).
 
         Returns:
             DatasetInfo summarizing the imported dataset.
         """
         refuse_unplaced(data)
-        loaded_count = self._restore_state_from_data(data)
+        loaded_count = self._restore_state_from_data(data, on_relink=on_relink)
         return DatasetInfo(
             name=data.name,
             profile=data.profile,
