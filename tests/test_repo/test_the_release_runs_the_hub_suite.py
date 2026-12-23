@@ -68,7 +68,7 @@ def test_the_contract_is_regenerated_and_compared() -> None:
     runs = "\n".join(_runs(_jobs()["hub-suite"]))
 
     assert "scripts/regenerate_hub_contract.py" in runs
-    assert "git diff --exit-code tests/hub_contract.py" in runs
+    assert "--check" in runs, "the job must compare the names, not rewrite the file"
 
 
 def test_nothing_is_published_before_the_hub_suite_passes() -> None:
