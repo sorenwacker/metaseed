@@ -427,6 +427,7 @@ client.load_nested(document)                      # root values with children em
 data = client.get_entity_data(entity_id)          # one entity's values
 full = client.get_entity_data(entity_id, with_children=True)  # and its children's, one level
 graph = client.to_graph()                         # {"nodes": [...], "edges": [...], "entity_types": [...]}
+links = client.link_report()                      # .unplaced fails a dataset, .warnings are advice
 name = client.export_filename("xlsx")             # "261217-miappe-1-2-INV-1.xlsx"
 spec = client.profile_spec                        # a copy of the profile it validates against
 ```
