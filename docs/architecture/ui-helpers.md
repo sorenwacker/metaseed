@@ -62,7 +62,7 @@ A field with allowed values is a dropdown in the entity form and in the cells of
 
 ### Field notes
 
-Hovering over a field's label in the entity form, required or optional, opens its note: the description, whether it is required, its type, an example, and its pattern, length or range, allowed values and the validation rules that name it. `field_notes(helper, spec)` in `metaseed.ui.services.heading_note` builds the notes for one entity type from `heading_note`, the builder the exported Excel headings use, so the form and the workbook describe a field in the same words. The label carries the note as `data-note`; `static/js/field-notes.js` draws it in one box attached to the page body, which stays open while the pointer is on it so a long note can be scrolled. metaseed-hub loads the same script and builds its notes with the same function.
+Hovering over a field's label in the entity form, required or optional, opens its note: the description, whether it is required, its type, an example, and its pattern, length or range, allowed values and the validation rules that name it. `field_notes(facade, entity_type)` in `metaseed.web.tables` builds the notes for one entity type from `heading_note`, the builder the exported Excel headings use, so the form and the workbook describe a field in the same words. The label carries the note as `data-note`; `static/js/field-notes.js` draws it in one box attached to the page body, which stays open while the pointer is on it so a long note can be scrolled. metaseed-hub loads the same script and builds its notes with the same function.
 
 | Property | Description |
 |----------|-------------|
@@ -113,37 +113,58 @@ for entity_type, data in walk_nested_entities(investigation_data, "Investigation
 # ObservationUnit: ...
 ```
 
-## table_helpers
+## The inline tables (`metaseed.web.tables`)
 
-Handles inline table building for nested entity display.
-
-### Functions
+A record's form shows each nested field as a table under **Related Entities**. The table's context is built by `metaseed.web.tables`, a reusable element that metaseed's editor and metaseed-hub both use; each passes its own rows ([ADR 013](decisions/013-inline-tables-take-their-rows-from-the-host.md)). metaseed's editor passes the rows held in the session until **Save** (`AppState.current_nested_items`, or a nested form's rows); the hub passes the record's stored children (`stored_rows`), whose cells save themselves.
 
 | Function | Purpose |
 |----------|---------|
-| `get_table_columns(facade, entity_type)` | Get column names for table (excludes nested fields) |
-| `get_table_column_info(facade, entity_type)` | Get complete column metadata (types, constraints, required) |
-| `build_inline_tables(state, facade, entity_type)` | Build table data for all nested fields of an entity |
-| `get_items_store(state, parent_type, field_name)` | The rows of the shown form's table: the top nested form's rows when it is `parent_type`, else the open record's |
-| `form_rows(state, depth)` | The rows the nested form at `depth` sits in: the form above it's, or the open record's at depth 0 |
-| `format_table_rows(items)` | Format items list for table row rendering |
-| `table_context(state, facade, parent_type, field_name, items)` | The whole context `partials/table.html` renders with: columns without the parent's identifier, their metadata, rows, breadcrumb and the nested-edit context |
+| `build_inline_tables(facade, entity_type, rows_by_field)` | One table per field named in `rows_by_field`, with the rows given for it |
+| `inline_table(facade, parent_entity_type, field_name, rows)` | One field's table: `kind` is `"values"` for a list of plain values, `"entities"` otherwise; `required`, `single` (ADR 006), and `error` for an item type the profile does not define |
+| `values_table(field_name, item_type, rows)` | The table of a list of plain values: one `value` column of the item type |
+| `table_columns(facade, entity_type, parent_entity_type)` | The column metadata (below) |
+| `table_rows(items)` | Rows from records or values, each with its position `_idx`; a plain value becomes `{"value": ...}` |
+| `stored_rows(parent, field_name, entity_type)` | Rows from the stored children of `parent` in one field, each with its node id `_node_id` |
+| `reference_targets(facade, entity_type)` | The reference columns of a type, with the entity and field each names |
+| `get_parent_id_fields(reference_fields, parent_entity_type)` | Of those, the columns naming the parent's type, by the field they target |
+| `parent_reference_values(facade, parent_entity_type, parent_data, entity_type)` | The values a new row takes for its columns naming the parent: each such column's target field, read from the parent |
+| `field_notes(facade, entity_type)` | The note each field's label and column heading show |
 
-### One table context
-
-The nested-list table (`partials/table.html`) is rendered by three routes: opening it (`GET /table/...`), a bulk edit (`POST /table/.../bulk`) and **Save & Back** from a nested form (`POST /nested/...` with `_action=back`). All three take their context from `table_context`, so the table looks the same however it was reached: allowed-value columns are dropdowns, ontology and reference columns have their lookup, required columns are marked, and **Back** returns to the nested form one level up. Save & Back once built a context of its own without the column metadata and the nested-edit context, so the table it showed had plain text cells, no required markers and a Back button to the root form (#822). `tests/test_ui/test_one_table_context.py` fails when a route renders the table with a context of its own.
-
-### Table Column Info
-
-`get_table_column_info` returns a dictionary with:
+`table_columns` returns:
 
 | Key | Type | Description |
 |-----|------|-------------|
-| `columns` | `list[str]` | Column names to display |
+| `columns` | `list[str]` | The fields that hold a value, required first; nested fields have tables of their own |
 | `column_types` | `dict[str, str]` | Field type per column |
 | `column_constraints` | `dict[str, dict]` | Constraints per column |
-| `required_columns` | `set[str]` | Required field names |
-| `has_nested_children` | `bool` | Whether entity has nested children |
+| `column_ontologies` | `dict[str, list[str]]` | The ontologies an `ontology_term` column searches, for the columns that name some |
+| `column_allowed` | `dict[str, list]` | `FieldSpec.allowed_values()` of a string column: its cells are a dropdown |
+| `column_suggestions` | `dict[str, list]` | A string column's suggested values (`options`) where it has no allowed values |
+| `column_notes` | `dict[str, str]` | `field_notes` of the row type |
+| `required_columns` | `list[str]` | Required fields |
+| `reference_fields` | `dict[str, dict]` | `reference_targets` of the row type |
+| `parent_id_fields` | `dict[str, str]` | The columns naming the parent's type, with the field they target |
+| `has_nested_children` | `bool` | Whether the row type has nested fields |
+
+The columns naming the parent are shown read-only and greyed out, and a new row gets their values from the parent (`parent_reference_values`). They are the reference columns whose target is the parent's type, not the columns of some name: a child naming its Study in `study_ref` is read as one naming it in `study_id`. metaseed's editor used to leave these columns out, and the hub took the name `<parent type>_id` and guessed a new row's parent reference from the parent's `unique_id`, `id`, `identifier` or `name` (#397).
+
+A column's allowed values include a validation rule's `enum` on its field, because every profile gets a rule's `enum`, `pattern`, `minimum` and `maximum` copied onto the field the rule names, loaded or passed in memory (#876); no table reads a rule. A note is built from the profile however it was given (`facade.resolve_profile_spec()`). For a profile loaded by name `facade.profile_spec` is `None`, and the notes of metaseed's own MIAPPE form left out the profile's rules on 61 fields.
+
+## table_helpers
+
+What is metaseed's own about its tables: where a form's rows are, and the nested-list table's page.
+
+| Function | Purpose |
+|----------|---------|
+| `get_items_store(state, parent_type, field_name)` | The rows of the shown form's table: the top nested form's rows when it is `parent_type`, else the open record's |
+| `form_rows(state, depth)` | The rows the nested form at `depth` sits in: the form above it's, or the open record's at depth 0 |
+| `nested_row(state, depth)` | The row the nested form at `depth` edits |
+| `editor_inline_tables(state, facade, entity_type, items_source)` | The inline tables of metaseed's form: `build_inline_tables` with the session's rows, each row carrying the node id of its stored record when every row has one |
+| `table_context(state, facade, parent_type, field_name, items)` | The whole context `partials/table.html` renders with: `table_columns`, rows, breadcrumb and the nested-edit context |
+
+### One table context
+
+The nested-list table (`partials/table.html`) is rendered by three routes: opening it (`GET /table/...`), a bulk edit (`POST /table/.../bulk`) and **Save & Back** from a nested form (`POST /nested/...` with `_action=back`). All three take their context from `table_context`, so the table looks the same however it was reached: allowed-value columns are dropdowns, ontology and reference columns have their lookup, required columns are marked, the columns naming the parent are read-only, and **Back** returns to the nested form one level up. Save & Back once built a context of its own without the column metadata and the nested-edit context, so the table it showed had plain text cells, no required markers and a Back button to the root form (#822). `tests/test_ui/test_one_table_context.py` fails when a route renders the table with a context of its own.
 
 ## navigation_helpers
 
@@ -156,7 +177,6 @@ Handles breadcrumb building and reference field resolution.
 | `build_breadcrumb(state)` | Build breadcrumb navigation from nested edit stack |
 | `build_ancestor_breadcrumb(state, node)` | Build breadcrumb from a node's containment chain (`parent_id` and `parent_field`, ADR 006), so an entity opened directly for editing still shows its ancestors and the field it sits in |
 | `error_response(request, templates, message)` | Create error response with notification template |
-| `get_parent_id_fields(reference_fields, parent_type)` | Of `EntityHelper.reference_fields`, the fields that reference the parent type, by the field they target |
 | `get_parent_identifier(state, parent_type, target_field)` | Get parent entity's identifier value |
 
 ### Reference Field Resolution
@@ -169,8 +189,8 @@ The lookup that fills a reference field, `/api/lookup/{entity_type}`, offers eac
 
 ```
 session.nested_items (standalone)
-table_helpers       --> navigation_helpers (for the parent's reference fields)
-navigation_helpers  --> engine (EntityHelper.reference_fields, through the facade)
+table_helpers       --> metaseed.web.tables (columns, rows, the parent's reference fields)
+metaseed.web.tables --> engine (EntityHelper.reference_fields, through the facade)
 ```
 
 `FormContext` is defined in `metaseed.forms` and re-exported from
