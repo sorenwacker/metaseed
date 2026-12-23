@@ -71,18 +71,74 @@ def hub_imports_at(hub: Path, ref: str) -> tuple[str, dict[str, set[str]]]:
     return commit, imports
 
 
+CONTRACT = Path(__file__).parent.parent / "tests" / "hub_contract.py"
+
+
+def differences(
+    committed: dict[str, list[str]], imports: dict[str, set[str]]
+) -> list[str]:
+    """What the contract lacks, then what it lists that the hub no longer imports.
+
+    Args:
+        committed: ``HUB_IMPORTS`` as the contract file holds it.
+        imports: What the hub imports now, as :func:`hub_imports_at` reads it.
+
+    Returns:
+        One line per name, empty when the two agree.
+    """
+    listed = {
+        f"{module}.{name}" for module, names in committed.items() for name in names
+    }
+    found = {f"{module}.{name}" for module, names in imports.items() for name in names}
+    return [f"not in the contract: {name}" for name in sorted(found - listed)] + [
+        f"no longer imported: {name}" for name in sorted(listed - found)
+    ]
+
+
+def _committed_imports() -> dict[str, list[str]]:
+    """``HUB_IMPORTS`` from the committed contract file, without importing tests."""
+    tree = ast.parse(CONTRACT.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if (
+            isinstance(node, ast.AnnAssign)
+            and getattr(node.target, "id", "") == "HUB_IMPORTS"
+        ):
+            value: dict[str, list[str]] = ast.literal_eval(node.value)  # type: ignore[arg-type]
+            return value
+    raise SystemExit(f"{CONTRACT} holds no HUB_IMPORTS")
+
+
 def main() -> None:
-    """Write tests/hub_contract.py from the hub's ``origin/main`` (or the ref given)."""
+    """Write tests/hub_contract.py from the hub's ``origin/main`` (or the ref given).
+
+    With ``--check``, write nothing: compare the hub's imports with the
+    committed contract and exit 1, listing the names, when they differ. A
+    release runs this (#699); the hub commit the file names may be older.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("hub", nargs="?", default="../metaseed-hub", type=Path)
     parser.add_argument("ref", nargs="?", default="origin/main")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="compare with the committed contract, write nothing",
+    )
     arguments = parser.parse_args()
     hub, ref = arguments.hub, arguments.ref
     if not (hub / ".git").exists():
         raise SystemExit(f"not a metaseed-hub checkout: {hub}")
 
     commit, imports = hub_imports_at(hub, ref)
-    out = Path(__file__).parent.parent / "tests" / "hub_contract.py"
+    if arguments.check:
+        stale = differences(_committed_imports(), imports)
+        if stale:
+            print(f"tests/hub_contract.py is stale against hub {commit[:12]}:")
+            print("\n".join(f"  {line}" for line in stale))
+            print("Run scripts/regenerate_hub_contract.py and commit the result.")
+            raise SystemExit(1)
+        print(f"tests/hub_contract.py matches hub {commit[:12]}")
+        return
+    out = CONTRACT
     lines = [
         '"""What metaseed-hub imports from metaseed — the frozen consumer contract.',
         "",
