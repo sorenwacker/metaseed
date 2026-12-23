@@ -1,0 +1,967 @@
+
+/* ============================================
+   FONTS & VARIABLES
+   ============================================ */
+/* Both faces are served from this application rather than fetched from Google.
+   The import this replaces was blocked wherever a Content-Security-Policy with
+   `style-src 'self'` applies -- the hub serves this stylesheet under exactly
+   such a policy -- so it produced a console error and no fonts. Relative URLs,
+   because this stylesheet is mounted under different prefixes depending on the
+   application serving it. */
+@font-face {
+    font-family: 'Fraunces';
+    src: url('../fonts/fraunces-variable.woff2') format('woff2-variations');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'DM Sans';
+    src: url('../fonts/dm-sans-variable.woff2') format('woff2-variations');
+    font-weight: 100 1000;
+    font-display: swap;
+}
+
+:root {
+    /* Botanical palette */
+    --clr-forest: #1a3a2f;
+    --clr-forest-light: #2d5a4a;
+    --clr-moss: #4a7c59;
+    --clr-sage: #87a878;
+    --clr-ivory: #faf8f5;
+    --clr-paper: #f5f2ed;
+    --clr-parchment: #ebe6df;
+    --clr-ink: #2c3e35;
+    --clr-ink-light: #5a6b62;
+    --clr-accent: #c17f59;
+    --clr-accent-light: #d9a882;
+    --clr-error: #b54848;
+    --clr-error-bg: #fdf2f2;
+    --clr-success: #3d7a5a;
+    --clr-success-bg: #f0f7f3;
+    --clr-warning: #a67c3d;
+    --clr-warning-bg: #fdf8f0;
+
+    /* Typography */
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+    /* Spacing */
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: 2rem;
+    --space-2xl: 3rem;
+
+    /* Sticky header height (space-md padding top+bottom + 32px logo row) */
+    --header-height: 64px;
+
+    /* Borders & Shadows */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --shadow-sm: 0 1px 2px rgba(26, 58, 47, 0.06);
+    --shadow-md: 0 4px 12px rgba(26, 58, 47, 0.08);
+    --shadow-lg: 0 8px 24px rgba(26, 58, 47, 0.12);
+
+    /* Transitions */
+    --transition-fast: 150ms ease;
+    --transition-med: 250ms ease;
+    --transition-slow: 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: 15px;
+    scroll-behavior: smooth;
+    height: 100%;
+}
+
+body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--clr-ink);
+    background: var(--clr-paper);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    height: 100%;
+}
+
+/* Subtle paper texture overlay */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    opacity: 0.02;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+::selection {
+    background: var(--clr-sage);
+    color: white;
+}
+
+/* ============================================
+   LAYOUT
+   ============================================ */
+.layout {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100vh;
+}
+
+/* With a dataset open its bar is a row of its own under the header; without
+   this the bar took the row that fills the screen. */
+.layout:has(> .dataset-bar) {
+    grid-template-rows: auto auto 1fr auto;
+}
+
+/* Footer */
+.footer {
+    padding: var(--space-sm) var(--space-xl);
+    background: var(--clr-parchment);
+    border-top: 1px solid var(--clr-sage);
+    text-align: right;
+}
+
+.footer-version {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+}
+
+/* Full-height layout that prevents scrolling (for ERD pages) */
+.layout.layout-fixed {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* ============================================
+   HEADER
+   ============================================ */
+/* Proportions taken from the hub's header, so the two applications read as one
+   product: a fixed bar rather than one that grows with its contents, and a
+   wider gap between the logo and the navigation. */
+.header {
+    background: var(--clr-forest);
+    padding: 0 var(--space-xl);
+    display: flex;
+    align-items: center;
+    gap: var(--space-lg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(26, 58, 47, 0.2);
+    height: 56px;
+    box-sizing: border-box;
+}
+
+.header::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--clr-sage), transparent);
+    opacity: 0.3;
+}
+
+.header-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--clr-ivory);
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.header-logo {
+    height: 32px;
+    width: auto;
+}
+
+.header-title::before {
+    content: none;
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--clr-sage) 0%, var(--clr-moss) 100%);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-left: auto;
+}
+
+.btn-header {
+    font-family: var(--font-body);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--clr-ivory);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    backdrop-filter: blur(4px);
+}
+
+.btn-header:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.25);
+    transform: translateY(-1px);
+}
+
+.btn-header:active {
+    transform: translateY(0);
+}
+
+.btn-header.active {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.header-divider {
+    width: 1px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.2);
+    margin: 0 var(--space-sm);
+}
+
+.btn-file {
+    cursor: pointer;
+}
+
+.btn-file input[type="file"] {
+    display: none;
+}
+
+/* Header Navigation */
+.header-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: var(--space-lg);
+    padding: 4px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: var(--radius-md);
+}
+
+/* Header Breadcrumb */
+.header-breadcrumb {
+    display: flex;
+    align-items: center;
+    margin-left: var(--space-md);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.header-breadcrumb .header-sep {
+    opacity: 0.5;
+    margin: 0 0.5rem;
+}
+
+.header-breadcrumb .spec-name {
+    color: var(--clr-ivory);
+}
+
+.header-breadcrumb a {
+    color: rgba(255, 255, 255, 0.8);
+    text-decoration: none;
+}
+
+.header-breadcrumb a:hover {
+    color: var(--clr-ivory);
+}
+
+.nav-btn {
+    font-family: var(--font-body);
+    padding: 6px 14px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    text-decoration: none;
+}
+
+.nav-btn:hover {
+    color: var(--clr-ivory);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-btn.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--clr-ivory);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* ============================================
+   MAIN CONTENT
+   ============================================ */
+.main {
+    padding: var(--space-xl);
+    background: var(--clr-ivory);
+    overflow-y: auto;
+}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-lg);
+    border: none;
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    text-decoration: none;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--clr-forest) 0%, var(--clr-forest-light) 100%);
+    color: white;
+    box-shadow: 0 2px 8px rgba(26, 58, 47, 0.25);
+}
+
+.btn-primary:hover:not(:disabled) {
+    box-shadow: 0 4px 16px rgba(26, 58, 47, 0.35);
+    transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.btn-secondary {
+    background: var(--clr-parchment);
+    color: var(--clr-ink);
+    border: 1px solid rgba(26, 58, 47, 0.1);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: var(--clr-paper);
+    border-color: rgba(26, 58, 47, 0.2);
+}
+
+.btn-outline-secondary {
+    background: transparent;
+    color: var(--clr-moss);
+    border: 1px solid var(--clr-moss);
+    text-decoration: none;
+}
+
+.btn-outline-secondary:hover:not(:disabled) {
+    background: var(--clr-moss);
+    color: white;
+}
+
+.btn-danger {
+    background: var(--clr-error);
+    color: white;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: #a03c3c;
+}
+
+.btn-sm {
+    padding: var(--space-xs) var(--space-sm);
+    font-size: 0.8125rem;
+}
+
+.btn-icon.danger:hover {
+    background: var(--clr-error-bg);
+    color: var(--clr-error);
+}
+
+/* ============================================
+   CARDS
+   ============================================ */
+.card {
+    background: white;
+    border: 1px solid rgba(26, 58, 47, 0.08);
+    border-radius: var(--radius-lg);
+    padding: var(--space-xl);
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    animation: cardEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes cardEnter {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--space-lg);
+    right: var(--space-lg);
+    height: 3px;
+    background: linear-gradient(90deg, var(--clr-moss), var(--clr-sage), var(--clr-accent-light));
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.card-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--clr-forest);
+    letter-spacing: -0.02em;
+    margin-bottom: var(--space-sm);
+}
+
+.card-subtitle {
+    color: var(--clr-ink-light);
+    font-size: 0.9375rem;
+    margin-bottom: var(--space-lg);
+    line-height: 1.5;
+}
+
+/* ============================================
+   FORMS
+   ============================================ */
+.form-section {
+    margin-bottom: var(--space-xl);
+}
+
+/* Markers sit on one row and wrap, so the boxes line up instead of each label
+   starting at a different offset. */
+.form-checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
+    align-items: center;
+}
+
+.form-section-title {
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 500;
+    color: var(--clr-forest);
+    margin-bottom: var(--space-md);
+    padding-bottom: var(--space-sm);
+    border-bottom: 2px solid var(--clr-parchment);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
+.form-section-title::before {
+    content: '';
+    width: 4px;
+    height: 16px;
+    background: var(--clr-moss);
+    border-radius: 2px;
+}
+
+/* Fields fill the width they are given. As inline-block at a 220px minimum
+   they flowed at their own width: a row of three left a gap wide enough for a
+   fourth, and a long URI was truncated in a narrow box while the space beside
+   it sat empty. The grid gives every field an equal column and lets a column
+   grow with the window. */
+.field-grid,
+.collapsible-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+    gap: var(--space-md) var(--space-xl);
+    align-items: start;
+}
+
+/* Anything that is not a field spans the whole row: the section heading, the
+   filter, and a child table, which has its own width and must not be squeezed
+   into one column. */
+.field-grid > h3,
+.field-grid > .inline-table-section,
+.field-grid > .add-child-section,
+.collapsible-content > .optional-filter,
+.collapsible-content > .inline-table-section {
+    grid-column: 1 / -1;
+}
+
+.form-group {
+    min-width: 0;
+    margin-bottom: var(--space-md);
+}
+
+.form-group .form-input,
+.form-group .form-textarea {
+    width: 100%;
+}
+
+/* A value is usually one line; the box no longer reserves five. */
+.form-group .form-textarea {
+    min-height: 4.5rem;
+}
+
+.form-label {
+    display: block;
+    font-weight: 500;
+    margin-bottom: var(--space-xs);
+    color: var(--clr-ink);
+    font-size: 0.875rem;
+}
+
+.form-label .required {
+    color: var(--clr-error);
+    margin-left: 2px;
+}
+
+.form-input {
+    width: 100%;
+    /* No fixed cap: the column decides the width now, so a long URI uses the
+       space its field was given instead of stopping at 380px with the rest of
+       the row empty. */
+    max-width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    color: var(--clr-ink);
+    background: white;
+    transition: all var(--transition-fast);
+}
+
+.form-input::placeholder {
+    color: var(--clr-ink-light);
+    opacity: 0.5;
+}
+
+.form-input:hover {
+    border-color: var(--clr-sage);
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--clr-moss);
+    box-shadow: 0 0 0 3px rgba(74, 124, 89, 0.12);
+}
+
+.form-input:invalid:not(:placeholder-shown) {
+    border-color: var(--clr-error);
+}
+
+.form-input-readonly {
+    background-color: var(--clr-paper);
+    color: var(--clr-ink-light);
+    cursor: not-allowed;
+    border-style: dashed;
+}
+
+.form-input-readonly:hover,
+.form-input-readonly:focus {
+    border-color: var(--clr-parchment);
+    box-shadow: none;
+}
+
+.auto-field {
+    font-size: 0.75rem;
+    color: var(--clr-moss);
+    font-weight: 400;
+    margin-left: var(--space-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.form-textarea {
+    min-height: 100px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    cursor: pointer;
+}
+
+.form-checkbox input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--clr-moss);
+    cursor: pointer;
+}
+
+.form-help {
+    font-size: 0.8125rem;
+    color: var(--clr-ink-light);
+    margin-top: var(--space-xs);
+    line-height: 1.4;
+}
+
+/* Inline per-field validation feedback (non-blocking draft save). */
+.form-group.has-error .form-input,
+.form-group.has-error .form-textarea {
+    border-color: #d9534f;
+    background-color: #fdf3f2;
+}
+
+.form-group.has-error .form-label {
+    color: #b52b27;
+}
+
+.form-actions {
+    display: flex;
+    gap: var(--space-md);
+    margin-top: var(--space-xl);
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--clr-parchment);
+}
+
+/* ============================================
+   COLLAPSIBLE SECTIONS
+   ============================================ */
+.collapsible {
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: var(--space-lg);
+    background: white;
+}
+
+.collapsible-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+    background: var(--clr-paper);
+    cursor: pointer;
+    user-select: none;
+    transition: background var(--transition-fast);
+    font-weight: 500;
+    color: var(--clr-ink);
+}
+
+.collapsible-header:hover {
+    background: var(--clr-parchment);
+}
+
+.collapsible-icon {
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+    transition: transform var(--transition-med);
+}
+
+.collapsible.open .collapsible-icon {
+    transform: rotate(90deg);
+}
+
+.collapsible-content {
+    padding: var(--space-lg);
+    display: none;
+    border-top: 1px solid var(--clr-parchment);
+}
+
+.collapsible.open .collapsible-content {
+    display: block;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ============================================
+   NESTED FIELD BUTTONS
+   ============================================ */
+.nested-field-btn {
+    width: 100%;
+    justify-content: flex-start;
+    background: var(--clr-paper);
+    border: 2px dashed var(--clr-parchment);
+    color: var(--clr-ink);
+    padding: var(--space-md);
+    border-radius: var(--radius-md);
+    transition: all var(--transition-fast);
+}
+
+.nested-field-btn:hover {
+    background: var(--clr-parchment);
+    border-color: var(--clr-sage);
+    border-style: solid;
+}
+
+/* ============================================
+   TABLES
+   ============================================ */
+.data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.9375rem;
+}
+
+.data-table th,
+.data-table td {
+    border: 1px solid var(--clr-parchment);
+    text-align: left;
+}
+
+.data-table th {
+    background: var(--clr-paper);
+    font-weight: 500;
+    font-size: 0.8125rem;
+    color: var(--clr-ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: var(--space-sm) var(--space-md);
+}
+
+.data-table th:first-child {
+    border-top-left-radius: var(--radius-md);
+}
+
+.data-table th:last-child {
+    border-top-right-radius: var(--radius-md);
+}
+
+.data-table td {
+    padding: 0;
+    background: white;
+}
+
+.data-table td .form-input {
+    border: none;
+    border-radius: 0;
+    padding: var(--space-sm) var(--space-md);
+    max-width: none;
+    background: transparent;
+}
+
+.data-table td .form-input:focus {
+    outline: 2px solid var(--clr-moss);
+    outline-offset: -2px;
+    box-shadow: none;
+    background: var(--clr-success-bg);
+}
+
+.data-table td .form-input:invalid,
+.data-table td .form-input.invalid {
+    background-color: var(--clr-error-bg);
+}
+
+.data-table td .form-input.invalid:focus {
+    outline-color: var(--clr-error);
+}
+
+.data-table tbody tr {
+    transition: background var(--transition-fast);
+}
+
+.data-table tbody tr:hover {
+    background: var(--clr-paper);
+}
+
+.data-table tbody tr:last-child td:first-child {
+    border-bottom-left-radius: var(--radius-md);
+}
+
+.data-table tbody tr:last-child td:last-child {
+    border-bottom-right-radius: var(--radius-md);
+}
+
+.table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-md);
+}
+
+.table-actions {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+/* A table cell, not a flex box: `display: flex` takes the cell out of table
+   layout, so it stopped at its own content height and left the rest of a tall
+   row empty beneath the buttons. */
+.row-actions {
+    vertical-align: middle;
+    text-align: center;
+    white-space: nowrap;
+    padding: var(--space-xs) !important;
+    background: var(--clr-paper);
+}
+
+.row-actions .btn,
+.row-actions .btn-icon {
+    vertical-align: middle;
+}
+
+.row-actions .btn + .btn,
+.row-actions .btn + .btn-icon,
+.row-actions .btn-icon + .btn-icon {
+    margin-left: var(--space-xs);
+}
+
+/* ============================================
+   BREADCRUMB
+   ============================================ */
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    font-size: 0.875rem;
+    padding: var(--space-sm) var(--space-md);
+    background: var(--clr-paper);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--clr-parchment);
+}
+
+.breadcrumb-item {
+    color: var(--clr-ink-light);
+    /* One line: a long label is shortened rather than wrapped, and its full
+       text is the item's title. */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 3em;
+}
+
+.breadcrumb-item a {
+    color: var(--clr-moss);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color var(--transition-fast);
+}
+
+.breadcrumb-item a:hover {
+    color: var(--clr-forest);
+}
+
+.breadcrumb-item.active {
+    color: var(--clr-ink);
+    font-weight: 500;
+    /* The record being edited is shown whole; the path before it gives way. */
+    flex-shrink: 0;
+    max-width: 50%;
+}
+
+.breadcrumb-separator,
+.breadcrumb-sep {
+    color: var(--clr-ink-light);
+    opacity: 0.5;
+    flex-shrink: 0;
+}
+
+/* ============================================
+   NOTIFICATIONS
+   ============================================ */
+.notification-container {
+    position: fixed;
+    bottom: var(--space-lg);
+    right: var(--space-lg);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--space-sm);
+}
+
+.notification {
+    padding: var(--space-md) var(--space-lg);
+    border-radius: var(--radius-md);
+    max-width: 400px;
+    font-size: 0.9375rem;
+    box-shadow: var(--shadow-lg);
+    animation: notificationSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    border-left: 4px solid;
+}
+
+@keyframes notificationSlide {
+    from {
+        transform: translateX(120%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.notification-success {
+    background: var(--clr-success-bg);
+    color: var(--clr-success);
+    border-left-color: var(--clr-success);
+}
+
+.notification-error {
+    background: var(--clr-error-bg);
+    color: var(--clr-error);
+    border-left-color: var(--clr-error);
+}
+
+/* Field validation error highlight */
+.field-error,
+.field-error .form-input,
+.field-error input,
+.field-error select,
+.field-error textarea {
+    border-color: var(--clr-error) !important;
+    background-color: var(--clr-error-bg) !important;
+}
+
+.field-error label {
+    color: var(--clr-error);
+}
+
+.notification-warning {
+    background: var(--clr-warning-bg);
+    color: var(--clr-warning);
+    border-left-color: var(--clr-warning);
+}

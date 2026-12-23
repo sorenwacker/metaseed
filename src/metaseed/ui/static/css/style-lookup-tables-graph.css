@@ -1,0 +1,734 @@
+/* ============================================
+   LOOKUP MODAL
+   ============================================ */
+
+.lookup-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1002;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lookup-modal.hidden {
+    display: none;
+}
+
+.lookup-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(26, 58, 47, 0.6);
+    backdrop-filter: blur(4px);
+    animation: overlayFade 0.2s ease;
+}
+
+.lookup-modal-content {
+    position: relative;
+    background: white;
+    border-radius: var(--radius-lg);
+    width: 90%;
+    max-width: 500px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+    animation: dialogSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lookup-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-lg);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.lookup-modal-header h3 {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--clr-forest);
+    margin: 0;
+}
+
+.lookup-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--clr-ink-light);
+    cursor: pointer;
+    padding: var(--space-xs);
+    line-height: 1;
+    border-radius: var(--radius-sm);
+    transition: all var(--transition-fast);
+}
+
+.lookup-modal-close:hover {
+    background: var(--clr-parchment);
+    color: var(--clr-ink);
+}
+
+.lookup-modal-body {
+    padding: var(--space-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    overflow: hidden;
+}
+
+.lookup-modal-body .form-input {
+    max-width: none;
+}
+
+.lookup-modal-results {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 300px;
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+}
+
+.lookup-modal-item {
+    padding: var(--space-sm) var(--space-md);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    border-bottom: 1px solid var(--clr-paper);
+    transition: background var(--transition-fast);
+}
+
+.lookup-modal-item:last-child {
+    border-bottom: none;
+}
+
+.lookup-modal-item:hover {
+    background: var(--clr-paper);
+}
+
+.lookup-modal-item-value {
+    font-weight: 500;
+    color: var(--clr-ink);
+}
+
+.lookup-modal-item-label {
+    font-size: 0.875rem;
+    color: var(--clr-ink-light);
+    margin-left: var(--space-xs);
+}
+
+.lookup-modal-loading,
+.lookup-modal-empty,
+.lookup-modal-error {
+    padding: var(--space-xl);
+    text-align: center;
+    color: var(--clr-ink-light);
+}
+
+.lookup-modal-error {
+    color: var(--clr-error);
+}
+
+/* Modal controls row */
+.lookup-modal-controls {
+    display: flex;
+    gap: var(--space-md);
+    align-items: center;
+}
+
+.lookup-modal-controls .form-input {
+    flex: 1;
+}
+
+.lookup-modal-multiselect-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: 0.875rem;
+    color: var(--clr-ink-light);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.lookup-modal-multiselect-toggle input {
+    cursor: pointer;
+}
+
+/* Multi-select checkbox in items */
+.lookup-modal-item-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    cursor: pointer;
+    width: 100%;
+}
+
+.lookup-modal-item-checkbox input[type="checkbox"] {
+    margin-top: 2px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.lookup-modal-item-checkbox .lookup-modal-item-value,
+.lookup-modal-item-checkbox .lookup-modal-item-label {
+    display: block;
+}
+
+/* Selection count */
+.lookup-modal-selection {
+    padding: var(--space-sm) var(--space-md);
+    background: var(--clr-success-bg);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    color: var(--clr-success);
+    font-weight: 500;
+}
+
+.lookup-modal-selection.hidden {
+    display: none;
+}
+
+/* Modal footer */
+.lookup-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border-top: 1px solid var(--clr-parchment);
+    background: var(--clr-paper);
+}
+
+.lookup-modal-footer.hidden {
+    display: none;
+}
+
+/* Selected items as chips */
+.lookup-modal-selected {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    padding: 0 var(--space-md);
+    margin-bottom: var(--space-sm);
+    min-height: 0;
+}
+
+.lookup-modal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    background: var(--clr-sky);
+    color: var(--clr-ink);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+}
+
+.lookup-modal-chip-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    background: var(--clr-ink);
+    color: var(--clr-paper);
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.lookup-modal-chip-remove:hover {
+    background: var(--clr-rust);
+}
+
+/* Add button on result items */
+.lookup-modal-item-add {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: var(--clr-moss);
+    color: var(--clr-paper);
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.lookup-modal-item-add:hover {
+    background: var(--clr-forest);
+}
+
+.lookup-modal-item-add.hidden {
+    display: none;
+}
+
+/* ============================================
+   ONTOLOGY LOOKUP STYLES
+   ============================================ */
+
+/* Ontology term display (used in modal) */
+.ontology-term-id {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--clr-forest);
+    background: var(--clr-success-bg);
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+}
+
+.ontology-term-label {
+    font-weight: 500;
+    color: var(--clr-ink);
+    font-size: 0.9rem;
+}
+
+.ontology-source {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--clr-moss);
+    background: var(--clr-paper);
+    padding: 1px 4px;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+}
+
+.ontology-description {
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+    line-height: 1.3;
+}
+
+/* Ontology modal specific styles */
+.ontology-modal-content {
+    max-width: 640px;
+    width: 90vw;
+}
+
+/* Ontology modal search input - prominent styling */
+#ontology-modal-search {
+    display: block;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    padding: var(--space-md) var(--space-lg);
+    font-size: 1.1rem;
+    border: 2px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    background: var(--clr-paper);
+    transition: all var(--transition-fast);
+}
+
+#ontology-modal-search:focus {
+    outline: none;
+    border-color: var(--clr-forest);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(26, 58, 47, 0.1);
+}
+
+#ontology-modal-search::placeholder {
+    color: var(--clr-ink-light);
+}
+
+.ontology-results {
+    max-height: 350px;
+    margin-top: var(--space-md);
+}
+
+.ontology-modal-item {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-md);
+    gap: var(--space-sm);
+    border-radius: var(--radius-sm);
+}
+
+.ontology-modal-item:hover {
+    background: var(--clr-success-bg);
+}
+
+.ontology-modal-item-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.ontology-modal-item-header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+}
+
+.ontology-modal-item-meta {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+}
+
+.ontology-source-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: white;
+    background: var(--clr-moss);
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+
+/* Ontology chip styling */
+.ontology-chip {
+    background: var(--clr-success-bg);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+}
+
+/* Input with lookup button container */
+.input-with-lookup {
+    display: flex;
+    gap: var(--space-xs);
+    align-items: stretch;
+}
+
+.input-with-lookup .form-input {
+    flex: 1;
+}
+
+.ontology-lookup-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    background: var(--clr-paper);
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all var(--transition-fast);
+}
+
+.ontology-lookup-btn:hover {
+    background: var(--clr-sky);
+    border-color: var(--clr-sky);
+}
+
+/* ============================================
+   INLINE TABLES
+   ============================================ */
+
+.inline-table-section {
+    background: var(--clr-paper);
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-md);
+    overflow: hidden;
+}
+
+.inline-table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-sm) var(--space-md);
+    background: var(--clr-parchment);
+    cursor: pointer;
+    user-select: none;
+}
+
+.inline-table-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    flex: 1;
+}
+
+.inline-table-title h4 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--clr-ink);
+}
+
+.inline-table-icon {
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+    transition: transform 0.2s ease;
+}
+
+.inline-table-section.collapsed .inline-table-icon {
+    transform: rotate(-90deg);
+}
+
+.inline-table-count {
+    font-size: 0.875rem;
+    color: var(--clr-ink-light);
+}
+
+.inline-table-content {
+    max-height: 600px;
+    overflow: auto;
+    transition: max-height 0.3s ease;
+}
+
+.inline-table-section.collapsed .inline-table-content {
+    max-height: 0;
+    overflow: hidden;
+}
+
+.inline-data-table {
+    margin: 0;
+    border-radius: 0;
+    /* A table with nineteen columns is not made to fit the card: squeezed to
+       its width every value became "http://publi…". It takes the width it
+       needs and the card scrolls sideways, with the actions column pinned. */
+    width: max-content;
+    min-width: 100%;
+}
+
+.inline-data-table th,
+.inline-data-table td {
+    padding: var(--space-xs) var(--space-sm);
+    font-size: 0.875rem;
+    /* Enough for a readable fragment of a URI rather than a few characters and
+       an ellipsis; below this a column says nothing at all. */
+    min-width: 18ch;
+    max-width: 32ch;
+}
+
+.inline-data-table thead th {
+    background: var(--clr-ivory);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.inline-data-table .row-actions {
+    white-space: nowrap;
+}
+
+.inline-data-table .row-actions .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+}
+
+/* A row is as tall as its longest value: one 70-character note turned every
+   row into a seven-line block, while a narrow column wrapped a name into a
+   vertical ribbon. Two lines, then ellipsis; the value stays editable in full
+   once the cell is clicked. */
+.inline-data-table .cell-display {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    /* The clamp alone decides the height: it stops at exactly two lines. A
+       max-height here measured the content box while the cell also has 7.5px
+       of padding, so the second line was cut through the middle of its
+       letters -- worse than the sliver it was meant to remove. */
+    line-height: 1.4;
+}
+
+/* The actions stay reachable when the table is wider than the card and has to
+   be scrolled sideways. The readable minimum for data cells does not apply:
+   two small buttons need no 18ch, and the strip of blank paper the minimum
+   left beside them read as wasted space. */
+.inline-data-table th:last-child,
+.inline-data-table td.row-actions {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    background: var(--clr-paper);
+    min-width: 0;
+    width: 1%;
+}
+
+/* A later rule makes .btn-icon a block-level flex box for toolbars; in a row
+   that dropped the delete icon under the Edit button. */
+.row-actions .btn-icon {
+    display: inline-flex;
+}
+
+/* ============================================
+   GRAPH VISUALIZATION
+   ============================================ */
+
+.graph-container {
+    height: calc(100vh - 80px);
+    background: var(--clr-paper);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.graph-container.hidden {
+    display: none;
+}
+
+.graph-controls {
+    padding: var(--space-sm) var(--space-lg);
+    background: var(--clr-ivory);
+    border-bottom: 1px solid var(--clr-parchment);
+    display: flex;
+    gap: var(--space-lg);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.graph-control-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+    cursor: default;
+}
+
+.graph-control-label input[type="range"] {
+    width: 80px;
+    accent-color: var(--clr-moss);
+    cursor: pointer;
+}
+
+.graph-view {
+    flex: 1;
+    min-height: 500px;
+    background: var(--clr-ivory);
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    margin: var(--space-sm) var(--space-lg) var(--space-lg);
+}
+
+.graph-empty,
+.graph-loading,
+.graph-error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--clr-ink-light);
+    font-size: 1rem;
+    text-align: center;
+    padding: var(--space-xl);
+}
+
+.graph-error {
+    color: var(--clr-danger, #dc2626);
+}
+
+.graph-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    padding: 0 var(--space-lg);
+    margin-bottom: var(--space-xs);
+    font-size: 0.75rem;
+}
+
+.graph-legend:empty {
+    display: none;
+}
+
+.graph-legend-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    transition: opacity 0.15s;
+}
+
+.graph-legend-item:hover {
+    background: var(--clr-parchment);
+}
+
+.graph-legend-item.legend-hidden {
+    opacity: 0.4;
+}
+
+.graph-legend-item.legend-empty {
+    opacity: 0.5;
+}
+
+.graph-legend-item.legend-empty .graph-legend-label {
+    font-style: italic;
+}
+
+.graph-legend-item input[type="checkbox"] {
+    cursor: pointer;
+    accent-color: var(--clr-moss);
+    margin: 0;
+}
+
+.graph-legend-shape {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border: 2px solid;
+}
+
+/* Shape variants for legend */
+.graph-shape-dot {
+    border-radius: 50%;
+}
+
+.graph-shape-square {
+    border-radius: 2px;
+}
+
+.graph-shape-diamond {
+    width: 10px;
+    height: 10px;
+    transform: rotate(45deg);
+    border-radius: 2px;
+}
+
+.graph-shape-triangle {
+    width: 0;
+    height: 0;
+    background: transparent !important;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 12px solid;
+}
+
+.graph-shape-triangleDown {
+    width: 0;
+    height: 0;
+    background: transparent !important;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 12px solid;
+}
+
+.graph-shape-star {
+    width: 12px;
+    height: 12px;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.graph-shape-hexagon {
+    width: 12px;
+    height: 12px;
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+}
+
+.graph-legend-label {
+    font-size: 0.7rem;
+    color: var(--clr-ink);
+    white-space: nowrap;
+}

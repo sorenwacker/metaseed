@@ -1,0 +1,878 @@
+/* ============================================
+   WELCOME SCREEN
+   ============================================ */
+.welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    text-align: center;
+    padding: var(--space-2xl);
+    animation: welcomeFade 0.6s ease;
+}
+
+@keyframes welcomeFade {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.welcome::before {
+    content: '';
+    width: 100px;
+    height: 100px;
+    margin-bottom: var(--space-xl);
+    background: url('/static/images/metaseed-icon.svg') center/contain no-repeat;
+    border-radius: 0;
+    box-shadow: none;
+    animation: logoFloat 3s ease-in-out infinite;
+}
+
+@keyframes logoFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-8px) rotate(2deg); }
+}
+
+.welcome h2 {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 500;
+    color: var(--clr-forest);
+    margin-bottom: var(--space-sm);
+    letter-spacing: -0.02em;
+}
+
+.welcome p {
+    color: var(--clr-ink-light);
+    font-size: 1.0625rem;
+    max-width: 400px;
+}
+
+/* ============================================
+   PROFILE SELECTION
+   ============================================ */
+.profile-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-lg);
+    margin-top: var(--space-xl);
+}
+
+.profile-option {
+    padding: var(--space-xl);
+    border: 2px solid var(--clr-parchment);
+    border-radius: var(--radius-lg);
+    background: white;
+    text-align: left;
+    cursor: pointer;
+    transition: all var(--transition-med);
+    position: relative;
+    overflow: hidden;
+}
+
+.profile-option::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--clr-moss), var(--clr-sage));
+    transform: scaleX(0);
+    transition: transform var(--transition-med);
+}
+
+.profile-option:hover {
+    border-color: var(--clr-moss);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.profile-option:hover::before {
+    transform: scaleX(1);
+}
+
+.profile-option h3 {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--clr-forest);
+    margin-bottom: var(--space-sm);
+}
+
+.profile-option p {
+    font-size: 0.9375rem;
+    color: var(--clr-ink-light);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* ============================================
+   DIALOG / MODAL
+   ============================================ */
+.dialog-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26, 58, 47, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1001;
+    animation: overlayFade 0.2s ease;
+}
+
+@keyframes overlayFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.dialog {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: var(--space-xl);
+    max-width: 440px;
+    width: 90%;
+    box-shadow: var(--shadow-lg);
+    animation: dialogSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dialogSlide {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.dialog-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--clr-forest);
+    margin-bottom: var(--space-sm);
+}
+
+.dialog-content {
+    margin-bottom: var(--space-lg);
+    color: var(--clr-ink-light);
+    line-height: 1.6;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-sm);
+}
+
+/* ============================================
+   VALIDATION ERRORS
+   ============================================ */
+.validation-errors {
+    margin-top: var(--space-lg);
+}
+
+.validation-error-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.validation-error-item {
+    padding: var(--space-sm) var(--space-md);
+    border-left: 3px solid var(--clr-error);
+    background: var(--clr-error-bg);
+    margin-bottom: var(--space-sm);
+    font-size: 0.9375rem;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    color: var(--clr-error);
+}
+
+.validation-rules-summary {
+    margin-top: var(--space-md);
+    font-size: 0.875rem;
+}
+
+.validation-rules-summary summary {
+    cursor: pointer;
+    padding: var(--space-sm);
+    border-radius: var(--radius-sm);
+}
+
+.validation-rules-summary summary:hover {
+    background: var(--clr-bg-alt);
+}
+
+.validation-rules-list {
+    list-style: none;
+    padding: 0;
+    margin: var(--space-sm) 0 0 0;
+}
+
+.validation-rule-item {
+    padding: var(--space-xs) var(--space-md);
+    border-left: 2px solid var(--clr-border);
+    margin-bottom: var(--space-xs);
+    font-size: 0.8125rem;
+}
+
+.validation-rule-item strong {
+    color: var(--clr-ink);
+}
+
+/* Validation Checks Display */
+.validation-checks-summary {
+    margin-top: var(--space-md);
+    font-size: 0.875rem;
+}
+
+.validation-checks-summary summary {
+    cursor: pointer;
+    padding: var(--space-sm);
+    border-radius: var(--radius-sm);
+}
+
+.validation-checks-summary summary:hover {
+    background: var(--clr-bg-alt);
+}
+
+.validation-checks-list {
+    list-style: none;
+    padding: 0;
+    margin: var(--space-sm) 0 0 0;
+}
+
+.validation-checks-detail {
+    margin-top: var(--space-md);
+}
+
+.validation-field-group {
+    margin-bottom: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    background: var(--clr-bg-alt);
+    border-radius: var(--radius-sm);
+}
+
+.validation-field-group > strong {
+    display: block;
+    margin-bottom: var(--space-xs);
+    color: var(--clr-ink);
+    font-size: 0.9375rem;
+}
+
+.validation-field-checks {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.validation-check-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-xs) 0;
+    font-size: 0.8125rem;
+}
+
+.check-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    height: 1.25em;
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+.check-icon.check-passed {
+    color: var(--clr-success);
+}
+
+.check-icon.check-failed {
+    color: var(--clr-error);
+}
+
+.check-name {
+    color: var(--clr-ink);
+}
+
+.validation-check-failed .check-name {
+    font-weight: 500;
+}
+
+.check-message {
+    font-size: 0.75rem;
+}
+
+/* Validation Panel (full dataset validation) */
+.validation-panel {
+    position: fixed;
+    top: var(--header-height);
+    right: 0;
+    width: 400px;
+    max-width: 90vw;
+    height: calc(100vh - var(--header-height));
+    background: var(--clr-bg);
+    border-left: 1px solid var(--clr-border);
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(0);
+    transition: transform 0.2s ease;
+}
+
+.validation-panel.hidden {
+    transform: translateX(100%);
+    display: flex;
+}
+
+.validation-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-md);
+    border-bottom: 1px solid var(--clr-border);
+    background: var(--clr-bg-alt);
+}
+
+.validation-panel-header h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.validation-panel-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--clr-ink-light);
+    padding: 0;
+    line-height: 1;
+}
+
+.validation-panel-close:hover {
+    color: var(--clr-ink);
+}
+
+.validation-panel-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-md);
+}
+
+.validation-summary {
+    display: flex;
+    gap: var(--space-md);
+    padding: var(--space-md);
+    background: var(--clr-bg-alt);
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-md);
+    font-weight: 500;
+}
+
+.validation-total {
+    color: var(--clr-ink);
+}
+
+.validation-valid {
+    color: var(--clr-success);
+}
+
+.validation-invalid {
+    color: var(--clr-error);
+}
+
+.validation-success {
+    padding: var(--space-md);
+    background: var(--clr-success-bg, rgba(16, 185, 129, 0.1));
+    color: var(--clr-success);
+    border-radius: var(--radius-sm);
+    text-align: center;
+    font-weight: 500;
+}
+
+.validation-item {
+    padding: var(--space-sm) var(--space-md);
+    margin-bottom: var(--space-sm);
+    border-radius: var(--radius-sm);
+}
+
+.validation-item.invalid {
+    background: var(--clr-error-bg);
+    border-left: 3px solid var(--clr-error);
+}
+
+.validation-item strong {
+    display: block;
+    margin-bottom: var(--space-xs);
+    color: var(--clr-ink);
+}
+
+.validation-item ul {
+    margin: 0;
+    padding-left: var(--space-md);
+    font-size: 0.875rem;
+}
+
+.validation-item li {
+    margin-bottom: var(--space-xs);
+    color: var(--clr-error);
+}
+
+.validation-item code {
+    background: rgba(0, 0, 0, 0.05);
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    font-size: 0.85em;
+}
+
+/* ============================================
+   UTILITIES
+   ============================================ */
+.text-muted { color: var(--clr-ink-light); }
+.text-small { font-size: 0.8125rem; }
+.text-danger { color: var(--clr-error); }
+.text-success { color: var(--clr-success); }
+
+.mt-1 { margin-top: var(--space-xs); }
+.mt-2 { margin-top: var(--space-sm); }
+.mt-4 { margin-top: var(--space-md); }
+.mb-1 { margin-bottom: var(--space-xs); }
+.mb-2 { margin-bottom: var(--space-sm); }
+.mb-4 { margin-bottom: var(--space-md); }
+
+.hidden { display: none; }
+
+/* ============================================
+   HTMX STATES
+   ============================================ */
+.htmx-request .htmx-indicator {
+    opacity: 1;
+}
+
+.htmx-indicator {
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+/* Loading state for buttons */
+.htmx-request.btn {
+    position: relative;
+    color: transparent;
+}
+
+.htmx-request.btn::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 768px) {
+    html {
+        font-size: 14px;
+    }
+
+    .header {
+        padding: var(--space-md);
+        flex-wrap: wrap;
+        gap: var(--space-sm);
+    }
+
+    .header-actions {
+        flex-wrap: wrap;
+    }
+
+    .main {
+        padding: var(--space-md);
+    }
+
+    .card {
+        padding: var(--space-lg);
+    }
+
+    .form-group {
+        display: block;
+        margin-right: 0;
+        min-width: auto;
+    }
+
+    .form-input {
+        max-width: none;
+    }
+
+    .form-actions {
+        flex-wrap: wrap;
+    }
+
+    .welcome::before {
+        width: 80px;
+        height: 80px;
+    }
+
+    .welcome h2 {
+        font-size: 1.5rem;
+    }
+}
+
+/* ============================================
+   ENTITY LIST (after import)
+   ============================================ */
+.entity-list {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: var(--space-xl);
+}
+
+.entity-list h2 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--clr-forest);
+    margin-bottom: var(--space-lg);
+}
+
+.entity-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-sm);
+}
+
+.entity-item.child {
+    /* Indentation now handled by .entity-children wrapper */
+}
+
+.btn-entity {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    background: var(--clr-paper);
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+}
+
+.btn-entity:hover {
+    background: var(--clr-ivory);
+    border-color: var(--clr-sage);
+    box-shadow: var(--shadow-sm);
+}
+
+.entity-type {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--clr-moss);
+    background: var(--clr-success-bg);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+}
+
+.entity-label {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    color: var(--clr-ink);
+    flex: 1;
+    text-align: left;
+}
+
+.btn-delete {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--clr-ink-light);
+    cursor: pointer;
+    font-size: 1.25rem;
+    transition: all 0.2s ease;
+}
+
+.btn-delete:hover {
+    background: var(--clr-error-bg);
+    border-color: var(--clr-error);
+    color: var(--clr-error);
+}
+
+.entity-children {
+    margin-top: var(--space-xs);
+    margin-bottom: var(--space-md);
+    padding-left: var(--space-xl);
+    border-left: 2px solid var(--clr-sage);
+    margin-left: var(--space-md);
+}
+
+/* ============================================
+   BULK EDIT / EXCEL-STYLE EDITING
+   ============================================ */
+
+/* Selection column */
+.select-header,
+.select-cell {
+    width: 40px;
+    text-align: center;
+    padding: var(--space-xs) !important;
+}
+
+.select-header input[type="checkbox"],
+.select-cell input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--clr-moss);
+    cursor: pointer;
+}
+
+/* Selected row highlight */
+.data-table tbody tr.selected {
+    background: var(--clr-success-bg);
+}
+
+.data-table tbody tr.selected:hover {
+    background: #e5f0e9;
+}
+
+/* Editable cell structure */
+.editable-cell {
+    position: relative;
+    cursor: pointer;
+}
+
+.editable-cell .cell-display {
+    display: block;
+    padding: var(--space-sm) var(--space-md);
+    min-height: 1.4em;
+}
+
+.editable-cell .cell-input {
+    display: none;
+}
+
+.editable-cell.editing .cell-display {
+    display: none;
+}
+
+.editable-cell.editing .cell-input {
+    display: block;
+    /* Fill the cell. Without a width the browser gives a text input its
+       default twenty characters, so editing a wide column meant typing into a
+       small box floating in the middle of it. */
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.editable-cell.editing .cell-input-wrapper {
+    width: 100%;
+}
+
+.editable-cell.editing {
+    outline: 2px solid var(--clr-moss);
+    outline-offset: -2px;
+    background: var(--clr-success-bg);
+}
+
+/* Read-only cells (auto-filled parent references) */
+.editable-cell.readonly-cell {
+    cursor: default;
+    background: var(--clr-paper);
+}
+
+.editable-cell.readonly-cell .cell-display {
+    color: var(--clr-ink-light);
+    font-style: italic;
+}
+
+.editable-cell.readonly-cell .cell-input {
+    background: var(--clr-paper);
+    color: var(--clr-ink-light);
+    cursor: not-allowed;
+}
+
+/* Bulk edit toolbar */
+.bulk-edit-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md);
+    background: var(--clr-paper);
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-md);
+}
+
+.bulk-edit-toolbar.hidden {
+    display: none;
+}
+
+.bulk-edit-count {
+    font-weight: 500;
+    color: var(--clr-ink);
+    white-space: nowrap;
+}
+
+.bulk-edit-field {
+    width: 180px;
+}
+
+.bulk-edit-value {
+    flex: 1;
+    max-width: 300px;
+}
+
+/* ============================================
+   LOOKUP / AUTOCOMPLETE
+   ============================================ */
+
+/* Cell input wrapper for lookup fields */
+.cell-input-wrapper {
+    display: flex;
+    align-items: stretch;
+    position: relative;
+}
+
+.cell-input-wrapper .cell-input {
+    flex: 1;
+}
+
+.cell-input-wrapper.has-lookup .cell-input {
+    padding-right: var(--space-xl);
+}
+
+/* Lookup button */
+.lookup-btn {
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: var(--space-xs);
+    color: var(--clr-ink-light);
+    font-size: 0.875rem;
+    border-radius: var(--radius-sm);
+    transition: all var(--transition-fast);
+    display: none;
+}
+
+.cell-input-wrapper:hover .lookup-btn,
+.editable-cell.editing .lookup-btn {
+    display: block;
+}
+
+.lookup-btn:hover {
+    background: var(--clr-parchment);
+    color: var(--clr-moss);
+}
+
+/* Autocomplete dropdown */
+.autocomplete-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    z-index: 100;
+    max-height: 280px;
+    display: flex;
+    flex-direction: column;
+    margin-top: 2px;
+}
+
+.autocomplete-search-wrapper {
+    padding: var(--space-sm);
+    border-bottom: 1px solid var(--clr-parchment);
+    flex-shrink: 0;
+}
+
+.autocomplete-search {
+    width: 100%;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-family: var(--font-body);
+}
+
+.autocomplete-search:focus {
+    outline: none;
+    border-color: var(--clr-moss);
+}
+
+.autocomplete-results {
+    overflow-y: auto;
+    flex: 1;
+}
+
+.autocomplete-empty {
+    text-align: center;
+    font-size: 0.875rem;
+    padding: var(--space-sm) var(--space-md);
+    color: var(--clr-ink-light);
+    font-style: italic;
+}
+
+.autocomplete-item {
+    padding: var(--space-sm) var(--space-md);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-bottom: 1px solid var(--clr-paper);
+    transition: background var(--transition-fast);
+}
+
+.autocomplete-item:last-child {
+    border-bottom: none;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item.active {
+    background: var(--clr-paper);
+}
+
+.autocomplete-item.active {
+    background: var(--clr-success-bg);
+}
+
+.autocomplete-value {
+    font-weight: 500;
+    color: var(--clr-ink);
+    font-size: 0.875rem;
+}
+
+.autocomplete-label {
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+}

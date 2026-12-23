@@ -1,0 +1,209 @@
+/* Help markers -------------------------------------------------------------
+   A native `title` renders nothing on some machines and never on touch, so the
+   guidance a specification carries is drawn here instead. See
+   static/js/help-markers.js, which converts `title` into these. */
+.help-marker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    margin-left: 4px;
+    border-radius: 50%;
+    border: 1px solid var(--clr-parchment, #c9c9c9);
+    background: var(--clr-paper, #fafafa);
+    color: var(--clr-ink-light, #666);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: help;
+    vertical-align: middle;
+    flex: none;
+}
+
+.help-marker:hover,
+.help-marker:focus {
+    border-color: var(--clr-moss, #6b8e5a);
+    color: var(--clr-moss, #6b8e5a);
+    outline: none;
+}
+
+/* On <body>: every panel in the builder clips its overflow, which cut the
+   bubble off at the edge of the section its marker belonged to. */
+.help-bubble {
+    position: fixed;
+    z-index: 2000;
+    max-width: 280px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: #2b2b2b;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    text-align: left;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 80ms ease;
+}
+
+.help-bubble.visible {
+    opacity: 1;
+}
+
+/* The optional-fields filter takes a full grid row above the fields, so it
+   reads as a control over the list rather than as one more field. */
+.collapsible-content .optional-filter {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: 20rem;
+    max-width: 100%;
+}
+
+/* Inline status blocks, for any page (plugin pages included): the same colour semantics as the
+   toasts, but static in the page flow. A toast (.notification) is fixed and
+   animated, which made a polled progress bar re-animate every second. */
+.status-block,
+.hub-status {
+    border: 1px solid var(--border, #ddd);
+    border-left: 4px solid var(--clr-muted, #999);
+    border-radius: var(--radius-md, 6px);
+    padding: 0.9rem 1rem;
+    margin: 1rem 0;
+}
+.status-block-success { background: var(--clr-success-bg); border-left-color: var(--clr-success); }
+.status-block-warning { background: var(--clr-warning-bg, #fff7e6); border-left-color: #c60; }
+.status-block-error { background: var(--clr-error-bg); border-left-color: var(--clr-error); }
+
+/* A field's closed vocabulary in the explorer's entity panel. */
+.field-vocabulary { margin-top: 0.25rem; font-size: 0.8rem; }
+.field-vocabulary summary { cursor: pointer; color: var(--clr-ink-light); }
+.field-vocabulary ul { margin: 0.25rem 0 0 1rem; padding: 0; max-height: 12rem; overflow: auto; }
+
+/* Hub push/pull outcomes */
+.hub-panel:empty { display: none; }
+.hub-panel { margin: var(--space-md) 0; }
+.hub-status-ok { border-left: 3px solid var(--clr-success, #2e7d32); }
+.hub-status-warn { border-left: 3px solid var(--clr-warning, #b26a00); }
+.hub-status-error { border-left: 3px solid var(--clr-error, #b00020); }
+.hub-plan { border-collapse: collapse; margin: var(--space-sm) 0; font-size: 0.9em; }
+.hub-plan th, .hub-plan td { padding: 2px var(--space-sm); text-align: left; border-bottom: 1px solid var(--clr-parchment); }
+.hub-plan-entities { list-style: none; padding: 0; margin: var(--space-sm) 0; font-family: monospace; font-size: 0.85em; }
+.hub-plan-added { color: var(--clr-success, #2e7d32); }
+.hub-plan-changed { color: var(--clr-warning, #b26a00); }
+.hub-plan-removed { color: var(--clr-error, #b00020); }
+
+/* Explorer: field details and validation rules */
+.entity-about p { margin: 0 0 var(--space-xs); }
+.entity-about .term { font-size: 0.85em; }
+.field-details { margin: 2px 0 var(--space-xs); font-size: 0.85em; }
+.field-detail { display: flex; gap: var(--space-xs); }
+.field-detail-key { color: var(--clr-ink-muted, #666); min-width: 9em; }
+.rules-list { font-size: 0.85rem; }
+.explore-rule {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-xs) 0 var(--space-sm);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+.explore-rule-header { display: flex; align-items: baseline; gap: var(--space-xs); flex-wrap: wrap; }
+.explore-rule-header code { font-size: 0.75rem; color: var(--clr-ink-muted, #666); }
+.explore-rule-description { color: var(--clr-ink); }
+.explore-rule-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--space-sm);
+    color: var(--clr-ink-muted, #666);
+    font-size: 0.8em;
+}
+.explore-rule-param { font-family: monospace; overflow-wrap: anywhere; }
+.explore-rule-message { font-style: italic; color: var(--clr-ink-muted, #666); }
+.rule-message { font-style: italic; }
+.explore-rule-diff { padding: var(--space-xs) 0 var(--space-sm); border-bottom: 1px solid var(--clr-parchment); }
+.explore-rule-variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(10em, 1fr)); gap: var(--space-sm); }
+.explore-rule-variant .explore-rule { border-bottom: none; padding-bottom: 0; }
+.explore-rule-absent { color: var(--clr-ink-muted, #666); padding: var(--space-xs) 0; }
+
+/* Explorer: the profile block reads as a heading, a subtitle and a paragraph */
+#profile-meta { display: block; }
+.profile-title { font-weight: 600; font-size: 1.05em; }
+.profile-subtitle { color: var(--clr-ink-muted, #666); font-size: 0.85em; margin-bottom: var(--space-xs); }
+.profile-description { margin: 0 0 var(--space-xs); font-size: 0.9em; line-height: 1.45; }
+.profile-facts { font-size: 0.85em; color: var(--clr-ink-muted, #666); }
+
+/* Field notes: the box field-notes.js opens over a [data-note]. */
+.note-tooltip {
+    position: fixed;
+    z-index: 2000;
+    width: max-content;
+    max-width: 380px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: var(--space-sm) var(--space-md);
+    background: #2b2b2b;
+    color: #f4f1ea;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 400;
+}
+
+.note-tooltip-description {
+    margin: 0 0 var(--space-sm);
+    color: white;
+}
+
+.note-tooltip dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px var(--space-sm);
+    margin: 0;
+    padding-top: var(--space-sm);
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.note-tooltip dt {
+    color: #b9b3a6;
+    white-space: nowrap;
+}
+
+.note-tooltip dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.note-tooltip ul {
+    margin: 0;
+    padding-left: 1.1em;
+}
+
+.note-tooltip-chip {
+    display: inline-block;
+    margin: 0 4px 4px 0;
+    padding: 0 6px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.12);
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+}
+
+label[data-note] {
+    cursor: help;
+    text-decoration: underline dotted rgba(0, 0, 0, 0.35);
+    text-underline-offset: 3px;
+}
+
+/* The open dataset's bar under the page header (partials/dataset_toolbar.html). */
+.dataset-bar {
+    margin: 0;
+    padding: var(--space-md) var(--space-xl);
+    background: var(--clr-paper);
+}
+
+th[data-note] {
+    cursor: help;
+}

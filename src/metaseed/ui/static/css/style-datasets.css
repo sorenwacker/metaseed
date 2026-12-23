@@ -1,0 +1,619 @@
+/* ============================================
+   DATASET MANAGEMENT
+   ============================================ */
+
+.dataset-dropdown {
+    position: relative;
+}
+
+.dataset-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 280px;
+    background: var(--clr-paper);
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    z-index: 100;
+    margin-top: var(--space-xs);
+}
+
+.dataset-menu.hidden {
+    display: none;
+}
+
+.dataset-menu-section {
+    padding: var(--space-sm);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.dataset-menu-section:last-child {
+    border-bottom: none;
+}
+
+.dataset-menu-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--clr-ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: var(--space-xs);
+}
+
+.dataset-save-form {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+.dataset-save-form input {
+    flex: 1;
+    min-width: 0;
+}
+
+.dataset-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.dataset-list-empty {
+    font-size: 0.85rem;
+    color: var(--clr-ink-light);
+    font-style: italic;
+    padding: var(--space-sm);
+    text-align: center;
+}
+
+.dataset-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    transition: var(--transition-fast);
+}
+
+.dataset-item:hover {
+    background: var(--clr-parchment);
+}
+
+.dataset-item.active {
+    background: var(--clr-sage);
+    color: white;
+}
+
+.dataset-item.active .dataset-item-meta {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.dataset-item-main {
+    flex: 1;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.dataset-item-name {
+    font-weight: 500;
+    font-size: 0.9rem;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dataset-item-meta {
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+}
+
+.btn-dataset-delete {
+    background: transparent;
+    border: none;
+    color: var(--clr-ink-light);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0 var(--space-xs);
+    opacity: 0.5;
+    transition: var(--transition-fast);
+}
+
+.btn-dataset-delete:hover {
+    color: var(--clr-error);
+    opacity: 1;
+}
+
+.dataset-item.active .btn-dataset-delete {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.dataset-item.active .btn-dataset-delete:hover {
+    color: white;
+}
+
+/* Dataset name input on profile select */
+.dataset-name-input {
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-lg);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.dataset-name-input .form-input {
+    max-width: none;
+    width: 100%;
+}
+
+.dataset-name-input .form-hint {
+    font-size: 0.8rem;
+    color: var(--clr-ink-light);
+    margin-top: var(--space-xs);
+}
+
+/* New Dataset, From a repository */
+[data-testid="missing-profile-note"] {
+    margin-bottom: var(--space-md);
+}
+
+.import-new-form .form-input {
+    width: 100%;
+    max-width: none;
+}
+
+/* A button and what it wants, side by side: the shared version row pushes its
+   second item to the far edge, which put the hint out of sight. */
+.import-new-options {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-sm) var(--space-md);
+    align-items: center;
+    margin-top: var(--space-md);
+}
+
+.import-new-option {
+    display: contents;
+}
+
+.import-new-option .btn {
+    justify-self: stretch;
+}
+
+.import-new-option .form-hint {
+    margin: 0;
+}
+
+.import-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin: var(--space-lg) 0 var(--space-sm);
+}
+
+.import-progress progress {
+    flex: 1;
+    height: 0.5rem;
+    accent-color: var(--clr-forest);
+}
+
+.import-progress .form-hint {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.import-results-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.import-results-table th,
+.import-results-table td {
+    padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+    text-align: left;
+    vertical-align: top;
+}
+
+.import-results-table .form-hint {
+    display: block;
+    margin: 0;
+}
+
+/* Datasets Page */
+.datasets-page {
+    padding: var(--space-xl) var(--space-lg);
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.datasets-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: var(--space-xl);
+    padding-bottom: var(--space-lg);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.datasets-title h2 {
+    margin: 0 0 var(--space-xs) 0;
+    font-size: 1.75rem;
+    color: var(--clr-ink);
+    font-weight: 600;
+}
+
+.datasets-subtitle {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--clr-ink-light);
+}
+
+.datasets-actions {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+.datasets-filter {
+    margin-bottom: var(--space-md);
+}
+
+.datasets-filter-input {
+    width: 100%;
+    max-width: 400px;
+    padding: var(--space-sm) var(--space-md);
+    font-size: 0.95rem;
+}
+
+.datasets-pager {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+}
+
+.datasets-pager-status {
+    color: var(--clr-ink-light);
+    font-size: 0.9rem;
+}
+
+.dataset-name-form .btn {
+    margin-top: var(--space-sm);
+}
+
+.dataset-name-choice {
+    font-weight: 600;
+}
+
+.datasets-filter-empty {
+    padding: var(--space-xl);
+    text-align: center;
+    color: var(--clr-ink-light);
+    font-style: italic;
+}
+
+.datasets-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.dataset-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    background: white;
+    border: 1px solid var(--clr-parchment);
+    border-radius: var(--radius-md);
+    padding: var(--space-md) var(--space-lg);
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.15s ease;
+    position: relative;
+}
+
+.dataset-card:hover {
+    border-color: var(--clr-sage);
+    background: var(--clr-paper);
+}
+
+.dataset-card.active {
+    border-color: var(--clr-sage);
+    border-left: 3px solid var(--clr-sage);
+}
+
+.dataset-card-icon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--clr-paper);
+    border-radius: var(--radius-sm);
+    color: var(--clr-sage);
+}
+
+.dataset-card-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.dataset-card-name {
+    margin: 0 0 var(--space-xs) 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--clr-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dataset-card-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: 0.85rem;
+    color: var(--clr-ink-light);
+}
+
+.dataset-card-dot {
+    width: 3px;
+    height: 3px;
+    background: var(--clr-ink-lighter);
+    border-radius: 50%;
+}
+
+.dataset-card-modified {
+    font-size: 0.8rem;
+    color: var(--clr-ink-lighter);
+    margin-top: var(--space-xs);
+}
+
+.dataset-card-actions {
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.dataset-card:hover .dataset-card-actions {
+    opacity: 1;
+}
+
+.dataset-card-badge {
+    position: absolute;
+    top: var(--space-sm);
+    right: var(--space-sm);
+    background: var(--clr-sage);
+    color: white;
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.btn-icon {
+    padding: var(--space-xs);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--clr-ink-light);
+    transition: all 0.15s ease;
+}
+
+.btn-icon:hover {
+    background: var(--clr-parchment);
+    color: var(--clr-ink);
+}
+
+.btn-icon-danger:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.datasets-empty {
+    text-align: center;
+    padding: var(--space-xxl) var(--space-lg);
+    color: var(--clr-ink-light);
+}
+
+.datasets-empty-icon {
+    margin-bottom: var(--space-lg);
+    color: var(--clr-parchment);
+}
+
+.datasets-empty h3 {
+    margin: 0 0 var(--space-sm) 0;
+    font-size: 1.25rem;
+    color: var(--clr-ink);
+    font-weight: 600;
+}
+
+.datasets-empty p {
+    margin: 0 auto;
+    font-size: 0.95rem;
+    /* Centred text across the full page width is unreadable once the copy runs
+       to more than a line. */
+    max-width: 56ch;
+}
+
+/* Where to go when no standard is the obvious one: comparing them, or writing
+   one. Quieter than the description, since the primary action is the New
+   Dataset button in the header above. */
+.datasets-empty .datasets-empty-more {
+    margin-top: var(--space-md);
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+/* Entity Overview (Dataset Edit Page) */
+.entity-overview {
+    padding: var(--space-lg);
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.entity-overview-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-md);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.entity-overview-title h2 {
+    margin: 0 0 var(--space-xs) 0;
+    font-size: 1.5rem;
+    color: var(--clr-ink);
+    font-weight: 600;
+}
+
+.entity-overview-meta {
+    font-size: 0.85rem;
+    color: var(--clr-ink-light);
+}
+
+/* The dataset toolbar: actions on the open dataset, grouped by separators,
+   the way back at the far end. Wraps on a narrow screen instead of squeezing
+   the title. */
+.entity-overview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.toolbar-sep {
+    width: 1px;
+    height: 1.4rem;
+    background: var(--clr-parchment);
+    margin: 0 var(--space-xs);
+}
+
+.toolbar-end {
+    margin-left: auto;
+}
+
+/* Graph and list share the workspace: whichever views are on split the
+   full width between them and nothing overflows it. */
+.workspace {
+    display: flex;
+    min-height: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.workspace > .main {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.workspace.show-graph > .graph-container {
+    flex: 1 1 0;
+    min-width: 0;
+    position: sticky;
+    top: 0;
+    order: 2;
+}
+
+.workspace.show-graph.show-list > .graph-container {
+    border-left: 1px solid var(--clr-parchment);
+}
+
+.graph-container:fullscreen {
+    display: flex;
+    flex-direction: column;
+    background: var(--clr-ivory);
+}
+
+.graph-container:fullscreen .graph-view {
+    flex: 1 1 auto;
+    height: auto;
+}
+
+.view-toggles {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.view-toggle[aria-pressed="true"] {
+    background: var(--clr-ink, #222);
+    color: var(--clr-ivory, #fff);
+    border-color: var(--clr-ink, #222);
+}
+
+.workspace-standalone > .graph-container {
+    flex: 1 1 auto;
+    height: 100vh;
+}
+
+.graph-panel-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-lg);
+    background: var(--clr-ivory);
+    border-bottom: 1px solid var(--clr-parchment);
+}
+
+.welcome-actions {
+    margin-top: var(--space-lg);
+}
+
+/* Import a public record by accession (adapter import actions) */
+.import-source {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+    margin-top: var(--space-md);
+}
+
+.import-source-input {
+    flex: 1 1 auto;
+    max-width: 28rem;
+}
+
+/* DCAT card panel */
+.dcat-card-hint {
+    color: var(--text-secondary, #555);
+    font-size: 0.85rem;
+    margin: 0 0 0.75rem;
+}
+.dcat-card-missing {
+    color: var(--clr-warning);
+    font-size: 0.85rem;
+    margin: 0 0 0.75rem;
+}
+.dcat-card-pre {
+    background: #f5f5f7;
+    color: #1d1d1f;
+    padding: 0.75rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-x: auto;
+    max-height: 40vh;
+    overflow-y: auto;
+}
+.dcat-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 1rem;
+}
+.dcat-card-meta { margin: 0 0 1rem; font-size: 0.85rem; }
+.dcat-card-meta summary { cursor: pointer; color: var(--text-secondary, #555); }
+.dcat-meta-form { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.6rem; }
+.dcat-meta-form label { display: flex; flex-direction: column; gap: 0.2rem; }
+.dcat-meta-form input, .dcat-meta-form textarea {
+    padding: 0.35rem 0.5rem; border: 1px solid var(--clr-border, #ccc);
+    border-radius: 6px; font: inherit; width: 100%; box-sizing: border-box;
+}
+.dcat-meta-hint { color: #888; font-weight: normal; }
