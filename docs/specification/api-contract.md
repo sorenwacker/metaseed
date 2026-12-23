@@ -140,7 +140,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.specs.spec_yaml` | `load_spec_yaml` |
 | `metaseed.specs.taxon` | `export_values`, `is_taxon_field`, `taxon_number`, `taxon_term` |
 | `metaseed.specs.versioning` | `HASH_ALGORITHM`, `PROFILE_VERSION_PATTERN`, `SHORT_HASH_DIGITS`, `bump_satisfies`, `check_profile_version`, `other_spelling`, `parse_profile_version`, `version_sort_key` |
-| `metaseed.ui_assets` | `STATIC_DIR`, `TEMPLATES_DIR`, `stylesheet_text` |
+| `metaseed.ui_assets` | `STATIC_DIR`, `TEMPLATES_DIR`, `stamp_stylesheet`, `stylesheet_text` |
 | `metaseed.validators.base` | `Kind`, `ValidationError` |
 | `metaseed.validators.cv` | `validate_cv_terms` |
 | `metaseed.validators.term_finding` | `term_finding` |
@@ -157,7 +157,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 
 A host that implements a declared port builds what the port's methods return, so every metaseed type a declared `Protocol` returns is declared with it: `SpecBuilderState` for `DraftStore.open`, `SourceCapabilities` for `TermSource.capabilities`. `tests/test_integration_surface.py` fails on a port that returns an undeclared type.
 
-`metaseed.ui_assets.STATIC_DIR` and `TEMPLATES_DIR` are the directories of the templates and static files packaged with the web interface, the ones it mounts itself, for a host that serves metaseed's pages and scripts beside its own. The module is in the core: it imports neither a web framework nor `metaseed.ui`, so reading the paths does not load the web interface (#849). `stylesheet_text()` is the stylesheet's rules as a browser applies them, its parts joined in import order, for a host whose own stylesheet overrides metaseed's rules and is tested against them.
+`metaseed.ui_assets.STATIC_DIR` and `TEMPLATES_DIR` are the directories of the templates and static files packaged with the web interface, the ones it mounts itself, for a host that serves metaseed's pages and scripts beside its own. The module is in the core: it imports neither a web framework nor `metaseed.ui`, so reading the paths does not load the web interface (#849). `stylesheet_text()` is the stylesheet's rules as a browser applies them, its parts joined in import order, for a host whose own stylesheet overrides metaseed's rules and is tested against them. Both it and `stamp_stylesheet()`, which writes each part's content hash into its import, take the entry stylesheet as an argument, so a host that splits its own stylesheet the same way uses them on it ([the stylesheet](../architecture/ui-helpers.md#the-stylesheet)).
 
 `metaseed.session.state.AppState` and `TreeNode` are the editing session a host renders from: its public fields (`profile`, `version`, `facade`, `dataset_name`, the form-editing state) are declared with the class ([ADR 009](../architecture/decisions/009-the-editing-session-is-a-core-layer.md)); underscore fields such as the tree cache are not.
 
