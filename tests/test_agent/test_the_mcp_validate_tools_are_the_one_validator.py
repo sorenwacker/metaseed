@@ -60,7 +60,7 @@ def test_validate_dataset_reports_a_dangling_reference(ask) -> None:
     report = ask(ProfileFacade("miappe", "1.2"), "validate_dataset")
 
     messages = [m for found in _by_record(report).values() for m in found]
-    assert any("STU-9" in message for message in messages), report
+    assert any("BM-9" in message for message in messages), report
 
 
 def test_validate_dataset_reports_what_validate_reports(ask) -> None:
@@ -79,7 +79,7 @@ def test_validate_entity_reports_its_dangling_reference(ask) -> None:
         ProfileFacade("miappe", "1.2"), "validate_entity", node_type="ObservationUnit"
     )
 
-    assert any("STU-9" in e["message"] for e in report["errors"]), report
+    assert any("BM-9" in e["message"] for e in report["errors"]), report
 
 
 def test_a_facade_over_a_supplied_spec_is_checked_against_that_spec(ask) -> None:

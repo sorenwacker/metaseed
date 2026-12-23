@@ -36,15 +36,17 @@ def test_validate_reports_a_reference_to_a_record_that_does_not_exist() -> None:
     _inv, study = _investigation(client)
     unit = client.create_entity(
         "ObservationUnit",
-        {"unique_id": "OU-1", "study_id": "STU-9"},
+        {"unique_id": "OU-1", "study_id": "STU-1", "biological_material_id": "BM-9"},
         parent_id=study.id,
         skip_validation=True,
     )
 
     broken = [i for i in client.validate().issues if i.rule == "reference_integrity"]
 
-    assert [(i.entity_id, i.field) for i in broken] == [(unit.id, "study_id")]
-    assert "STU-9" in broken[0].message
+    assert [(i.entity_id, i.field) for i in broken] == [
+        (unit.id, "biological_material_id")
+    ]
+    assert "BM-9" in broken[0].message
 
 
 def test_a_reference_that_resolves_is_not_reported() -> None:
@@ -103,9 +105,10 @@ def test_a_client_built_from_a_supplied_spec_checks_references_too() -> None:
         },
     }
     client = MetaseedClient.from_spec(spec)
-    sample = client.create_entity("Sample", {"unique_id": "S1"})
+    client.create_entity("Sample", {"unique_id": "S1"})
+    # Not placed under S1: under a Sample its sample_ref would be the parent's.
     measurement = client.create_entity(
-        "Measurement", {"unique_id": "M1", "sample_ref": "S2"}, parent_id=sample.id
+        "Measurement", {"unique_id": "M1", "sample_ref": "S2"}
     )
 
     broken = [i for i in client.validate().issues if i.rule == "reference_integrity"]
@@ -148,7 +151,7 @@ def test_validate_and_check_report_the_same_issues(tmp_path: Path) -> None:
         )
     client.create_entity(
         "ObservationUnit",
-        {"unique_id": "OU-1", "study_id": "STU-9"},
+        {"unique_id": "OU-1", "study_id": "STU-1", "biological_material_id": "BM-9"},
         parent_id=study.id,
         skip_validation=True,
     )

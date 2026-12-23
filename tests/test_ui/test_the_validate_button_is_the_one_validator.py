@@ -45,7 +45,7 @@ def _investigation_with_a_dangling_reference(state: AppState) -> None:
     )
     state.add_node(
         "ObservationUnit",
-        {"unique_id": "OU-1", "study_id": "STU-9"},
+        {"unique_id": "OU-1", "study_id": "STU-1", "biological_material_id": "BM-9"},
         parent_id=study.id,
         skip_validation=True,
     )
@@ -64,7 +64,7 @@ def test_a_reference_to_a_record_that_does_not_exist_is_reported() -> None:
     )
 
     unit = _messages(report)["ObservationUnit"]
-    assert any("STU-9" in message for message in unit), unit
+    assert any("BM-9" in message for message in unit), unit
 
 
 def test_the_button_reports_what_validate_reports() -> None:

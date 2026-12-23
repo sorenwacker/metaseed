@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Self
 
 from metaseed.api.base import InstanceDataMixin
+from metaseed.engine.parent_links import RelinkSink, log_replaced_link
 
 if TYPE_CHECKING:
     from metaseed.engine import EntityGraph
@@ -159,6 +160,7 @@ class SerializationMixin(InstanceDataMixin):
         data: dict[str, Any],
         *,
         on_skip: Callable[[SkippedNode], None] | None = None,
+        on_relink: RelinkSink | None = None,
     ) -> int:
         """Load entities from serialized data.
 
@@ -182,6 +184,10 @@ class SerializationMixin(InstanceDataMixin):
             data: Serialized data from serialize() or entity list directly.
             on_skip: Called once per dropped node with a :class:`SkippedNode`.
                 Omit it to keep the strict behavior.
+            on_relink: Called with each parent link the load set from the
+                record that holds it, where the payload said otherwise, as a
+                :class:`~metaseed.engine.parent_links.ParentLinkReplaced`
+                (#879). Omit it and each is logged.
 
         Returns:
             Number of entities loaded.
@@ -193,8 +199,9 @@ class SerializationMixin(InstanceDataMixin):
             >>> skipped = []
             >>> client.load(data, on_skip=skipped.append)  # permissive
         """
+        report = on_relink or log_replaced_link
         if "tree" in data:
-            return self._load_tree(data["tree"], on_skip)
+            return self._load_tree(data["tree"], on_skip, report)
 
         if "entities" in data:
             entities = data["entities"]
@@ -210,23 +217,26 @@ class SerializationMixin(InstanceDataMixin):
             )
 
         if on_skip is None:
-            return self._graph.load_from_dict(entities)
-        report = on_skip
+            return self._graph.load_from_dict(entities, on_relink=report)
+        skipped = on_skip
         return self._graph.load_from_dict(
             entities,
-            lambda entity, reason: _report_unplaced(report, entity, reason),
+            lambda entity, reason: _report_unplaced(skipped, entity, reason),
+            on_relink=report,
         )
 
     def _load_tree(
         self: Self,
         tree: list[dict[str, Any]],
         on_skip: Callable[[SkippedNode], None] | None = None,
+        on_relink: RelinkSink | None = None,
     ) -> int:
         """Load entities from nested tree format.
 
         Args:
             tree: The payload's root nodes.
             on_skip: Report sink enabling permissive loading, see :meth:`load`.
+            on_relink: Receives each parent link replaced, see :meth:`load`.
 
         Returns:
             Number of entities loaded.
@@ -255,6 +265,7 @@ class SerializationMixin(InstanceDataMixin):
                     parent_id=parent_id,
                     skip_validation=True,
                     parent_field=node.get("parent_field"),
+                    on_relink=on_relink,
                 )
             except Exception as exc:
                 if on_skip is None:

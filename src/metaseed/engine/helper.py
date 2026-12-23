@@ -262,6 +262,27 @@ class EntityHelper:
                     refs[f.name] = (entity, identifier or "")
         return refs
 
+    def parent_links(self: Self, parent_type: str) -> dict[str, str]:
+        """The fields naming a parent of ``parent_type``, each with what it names.
+
+        A record's parent link is a single-valued reference to the type it is
+        nested under (#879). Chosen by what the field references, never by its
+        name. A list-valued reference names a selection of records, as MIAPPE's
+        ``Event.observation_unit_ids`` does, and is never one.
+
+        Args:
+            parent_type: The entity type the record sits under.
+
+        Returns:
+            ``{field: target_field}``, e.g. ``{"investigation_id": "unique_id"}``.
+        """
+        lists = {f.name for f in self._spec.fields if f.type == FieldType.LIST}
+        return {
+            field: target_field
+            for field, (target_type, target_field) in self.reference_fields.items()
+            if target_type == parent_type and field not in lists
+        }
+
     @property
     def external_reference_fields(self: Self) -> set[str]:
         """Reference fields whose target may live outside the dataset.

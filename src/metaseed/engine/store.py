@@ -21,6 +21,7 @@ from metaseed.engine.flat_format import (
 )
 from metaseed.engine.linking import link_child, unlink_child
 from metaseed.engine.node import IDENTIFIER_FIELDS, EntityNode
+from metaseed.engine.parent_links import ParentLinkReplaced, RelinkSink
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +91,7 @@ class EntityStore(FlatFormatReader):
         parent_id: str | None = None,
         skip_validation: bool = False,
         parent_field: str | None = None,
+        on_relink: RelinkSink | None = None,
     ) -> EntityNode:
         """Add an entity instance and auto-link to parent via reference fields.
 
@@ -123,9 +125,9 @@ class EntityStore(FlatFormatReader):
             >>> store.add_entity("Sample", {"alias": "sam1", "study_ref": "s1", ...})
             >>> # Sample is auto-linked to Study via study_ref
         """
-        # When created under an explicit parent, fill the child's parent-reference
-        # field (e.g. investigation_id) from the parent so the caller need not
-        # repeat it -- otherwise a required reference fails validation below.
+        # Under an explicit parent the child's parent link (e.g. investigation_id)
+        # is the parent's value, whatever the caller sent (#879); set before
+        # validation, so a required link is not reported missing.
         # Decide the parent field before anything is stored: an ambiguous or
         # wrong field must not leave a half-linked node behind (ADR 006).
         chosen_field = (
@@ -133,8 +135,10 @@ class EntityStore(FlatFormatReader):
             if parent_id is not None
             else None
         )
-        if parent_id is not None:
-            data = self._fill_parent_reference(entity_type, data, parent_id)
+        if parent_id is not None and parent_id in self._instances:
+            data = self._with_parent_links(
+                entity_type, data, self._instances[parent_id], on_relink
+            )
 
         instance = self._create_instance(entity_type, data, skip_validation)
 
@@ -288,53 +292,74 @@ class EntityStore(FlatFormatReader):
 
         return None
 
-    def _fill_parent_reference(
+    def _with_parent_links(
         self: Self,
         entity_type: str,
         data: dict[str, Any],
-        parent_id: str,
+        parent: EntityNode,
+        on_relink: RelinkSink | None = None,
     ) -> dict[str, Any]:
-        """Populate a child's parent-reference field from its explicit parent.
+        """``data`` with its parent links set from ``parent`` (#879).
 
-        The inverse of :meth:`parent_from_references`: when a child is created under an
-        explicit ``parent_id``, set its reference to the parent (e.g. a Study's
-        ``investigation_id``, or an ENA Sample's ``study_ref``) so callers need
-        not repeat it. The field name and the parent value to copy both come from
-        the helper's parsed ``reference_fields`` map
-        (``{field_name: (target_entity_type, target_field)}``) -- matching the
-        parent's entity type -- rather than a name convention, so it works for any
-        reference field regardless of naming (``_id``, ``_ref``, etc.).
-        Conservative: fills only a reference field the caller left unset, and only
-        when the parent actually carries the referenced value; never overrides
-        provided data.
+        The inverse of :meth:`parent_from_references`: the link fields and the
+        parent value each copies come from
+        :meth:`~metaseed.engine.helper.EntityHelper.parent_links`, chosen by
+        what a field references, never by its name. A link the parent has no
+        value for is left as it is.
 
         Args:
-            entity_type: Type of the child being created.
-            data: The child's field values.
-            parent_id: The explicit parent node id.
+            entity_type: The record's type.
+            data: The record's values.
+            parent: The node the record sits under.
+            on_relink: Receives each value the parent's replaced.
 
         Returns:
-            ``data`` (a copy with the reference filled, or unchanged).
+            ``data``, or a copy with the links set.
         """
-        parent_node = self._instances.get(parent_id)
-        if parent_node is None:
-            return data
         try:
             helper = self._get_helper(entity_type)
         except (KeyError, AttributeError):
             return data
-
-        for ref_field, (
-            target_entity_type,
-            target_field,
-        ) in helper.reference_fields.items():
-            if target_entity_type != parent_node.entity_type or data.get(ref_field):
+        updated = dict(data)
+        for field, target in helper.parent_links(parent.entity_type).items():
+            value = getattr(parent.instance, target, None)
+            if value in (None, ""):
                 continue
-            parent_value = getattr(parent_node.instance, target_field, None)
-            if parent_value is not None:
-                return {**data, ref_field: parent_value}
+            old = updated.get(field)
+            if (
+                on_relink is not None
+                and old not in (None, "")
+                and str(old) != str(value)
+            ):
+                record = next(
+                    (
+                        str(updated[f])
+                        for f in self._get_identifier_fields(entity_type)
+                        if updated.get(f)
+                    ),
+                    entity_type,
+                )
+                on_relink(ParentLinkReplaced(entity_type, record, field, old, value))
+            updated[field] = value
+        return updated
 
-        return data
+    def relink(
+        self: Self, node: EntityNode, on_relink: RelinkSink | None = None
+    ) -> None:
+        """Set ``node``'s parent links from the node it sits under (#879).
+
+        Args:
+            node: The record; one without a parent is left as it is.
+            on_relink: Receives each value the parent's replaced.
+        """
+        parent = self._instances.get(node.parent_id) if node.parent_id else None
+        if parent is None or node.instance is None:
+            return
+        data = instance_data(node.instance)
+        updated = self._with_parent_links(node.entity_type, data, parent, on_relink)
+        changed = {k: v for k, v in updated.items() if data.get(k) != v}
+        if changed:
+            node.instance = node.instance.model_copy(update=changed)
 
     def _get_identifier_fields(self: Self, entity_type: str) -> list[str]:
         """Get all identifier fields for an entity type.
@@ -416,6 +441,12 @@ class EntityStore(FlatFormatReader):
 
         id_fields_to_check = self._get_identifier_fields(node.entity_type)
 
+        # A placed record's parent link is its parent's value, whatever the
+        # caller sent (#879).
+        parent = self._instances.get(node.parent_id) if node.parent_id else None
+        if parent is not None:
+            data = self._with_parent_links(node.entity_type, data, parent)
+
         # Validate before touching the index: a refused update must leave the
         # entity reachable by the identifiers it still has.
         new_instance = self._create_instance(node.entity_type, data, skip_validation)
@@ -436,6 +467,10 @@ class EntityStore(FlatFormatReader):
             new_value = data.get(id_field)
             if new_value:
                 self._index_identifier(node.entity_type, str(new_value), node_id)
+
+        # The children's links follow a renamed parent.
+        for child in node.children:
+            self.relink(child)
 
         return node
 

@@ -18,6 +18,7 @@ from metaseed.engine.documents import DocumentLoader, is_serialized, read_yaml
 from metaseed.engine.flat_format import UnplacedSink
 from metaseed.engine.helper import EntityHelper
 from metaseed.engine.node import EntityNode
+from metaseed.engine.parent_links import RelinkSink, log_replaced_link
 from metaseed.engine.store import EntityStore
 from metaseed.engine.views import get_tree, to_graph
 from metaseed.models import get_model
@@ -217,6 +218,7 @@ class EntityGraph:
         parent_id: str | None = None,
         skip_validation: bool = False,
         parent_field: str | None = None,
+        on_relink: RelinkSink | None = None,
     ) -> EntityNode:
         """Add an entity instance and auto-link to parent via reference fields.
 
@@ -235,6 +237,8 @@ class EntityGraph:
                 progressive editing where entities are saved with incomplete data.
             parent_field: The parent field the entity goes into. Required when
                 the parent holds this entity type in several fields (ADR 006).
+            on_relink: Receives each value of the entity's parent links the
+                parent's replaced (#879); without it the replacement is silent.
 
         Returns:
             The created EntityNode.
@@ -249,7 +253,13 @@ class EntityGraph:
             >>> # Sample is auto-linked to Study via study_ref
         """
         return self._store.add_entity(
-            entity_type, data, node_id, parent_id, skip_validation, parent_field
+            entity_type,
+            data,
+            node_id,
+            parent_id,
+            skip_validation,
+            parent_field,
+            on_relink,
         )
 
     def parent_from_references(
@@ -403,6 +413,7 @@ class EntityGraph:
         self: Self,
         entities: list[dict[str, Any]],
         on_skip: UnplacedSink | None = None,
+        on_relink: RelinkSink | None = None,
     ) -> int:
         """Load entities from serialized data.
 
@@ -421,12 +432,19 @@ class EntityGraph:
             entities: List of entity dictionaries with _type metadata.
             on_skip: Called with each entity that cannot be placed and why
                 (#513); without it the drop is only logged.
+            on_relink: Called with each parent link the load replaced, once
+                every entity is placed (#879); without it the replacement is
+                only logged.
 
         Returns:
             Number of entities loaded.
         """
         loaded = self._store.load_from_dict(entities, on_skip)
-        return loaded + self._load_embedded_children()
+        added = self._load_embedded_children()
+        report = on_relink or log_replaced_link
+        for node in list(self._store._instances.values()):
+            self._store.relink(node, report)
+        return loaded + added
 
     def _load_embedded_children(self: Self) -> int:
         """Make entities of the children embedded in loaded records.

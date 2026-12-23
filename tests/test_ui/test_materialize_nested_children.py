@@ -41,7 +41,6 @@ class TestNestedEntityItemsBecomeChildNodes:
             facade=facade,
             node_id=run_node.id,
             entity_type="Run",
-            parent_identifier="run1",
         )
 
         files = [n for n in state.nodes_by_id.values() if n.entity_type == "File"]
@@ -68,7 +67,6 @@ class TestNestedEntityItemsBecomeChildNodes:
             facade=facade,
             node_id=run_node.id,
             entity_type="Run",
-            parent_identifier="run1",
         )
 
         items = get_nested_items_for_edit(
@@ -799,23 +797,6 @@ class TestParentIdFillsReference:
                 version="1.2",
             )
         )
-
-    def test_caller_supplied_reference_is_not_overridden(self) -> None:
-        import yaml
-
-        from metaseed import MetaseedClient
-
-        client = MetaseedClient("miappe", "1.2")
-        inv = client.create_entity(
-            "Investigation", {"unique_id": "INV-1", "title": "T"}
-        )
-        inv_id = inv["id"] if isinstance(inv, dict) else inv.id
-        client.create_entity(
-            "Study",
-            {"unique_id": "STU-1", "title": "S", "investigation_id": "OTHER"},
-            parent_id=inv_id,
-        )
-        assert "investigation_id: OTHER" in yaml.safe_dump(client.serialize())
 
     def test_reference_field_not_named_by_id_convention_is_filled(self) -> None:
         """The fill must follow the reference map, not a ``<parent>_id`` guess.
