@@ -112,7 +112,7 @@ class AppState:
     for entity data, usable across UI, CLI, MCP, and JupyterLab.
 
     Storage delegation:
-    - Entity instances are stored in facade._instances (EntityNode objects)
+    - Entity instances are stored in the facade (EntityNode objects)
     - nodes_by_id and entity_tree provide TreeNode wrappers for backward compat
     - Parent-child relationships are managed by facade
 
@@ -171,9 +171,6 @@ class AppState:
         self._nodes_cache = {}
 
         facade = self.get_or_create_facade()
-        if not facade._instances:
-            self._cache_valid = True
-            return
 
         # Build TreeNodes from EntityNodes
         for root_entity_node in facade.get_roots():
@@ -235,29 +232,14 @@ class AppState:
     def get_root_entity_types(self: Self) -> list[str]:
         """Get entity types that can be created at root level.
 
-        Returns the profile's declared root_entity (typically Investigation).
-        Uses the facade's injected spec if available, otherwise loads from disk.
+        Returns the profile's declared root_entity (typically Investigation),
+        as the facade's ``root_entity()`` reads it: from the supplied spec, or
+        from its loader.
         """
-        from metaseed.specs.loader import SpecLoadError
-
         facade = self.get_or_create_facade()
-
-        # Use injected spec from facade if available
-        if facade._spec is not None:
-            root = facade._spec.root_entity
-            if root and root in facade.entities:
-                return [root]
-        else:
-            # Fall back to loading from disk
-            try:
-                spec = facade._loader.load_profile(
-                    version=facade.version, profile=self.profile
-                )
-                root = spec.root_entity
-                if root and root in facade.entities:
-                    return [root]
-            except SpecLoadError:
-                pass
+        root = facade.root_entity()
+        if root and root in facade.entities:
+            return [root]
 
         # Fallback to Investigation if available
         if "Investigation" in facade.entities:

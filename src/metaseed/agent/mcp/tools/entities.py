@@ -91,11 +91,11 @@ def _get_entity_field_info(state: AppState, entity_type: str) -> dict[str, Any] 
     if not helper:
         return None
 
-    valid_fields = [f.name for f in helper._spec.fields]
-    required_fields = [f.name for f in helper._spec.fields if f.required]
+    valid_fields = [f.name for f in helper.spec.fields]
+    required_fields = [f.name for f in helper.spec.fields if f.required]
     field_types = {
         f.name: (f.type.value if hasattr(f.type, "value") else str(f.type))
-        for f in helper._spec.fields
+        for f in helper.spec.fields
     }
 
     return {

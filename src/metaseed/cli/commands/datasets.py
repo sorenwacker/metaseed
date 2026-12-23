@@ -294,10 +294,8 @@ def validate_links(name: Annotated[str, typer.Argument(help="Dataset name")]) ->
     no child); they are advice. The MCP tool `validate_relationships` prints
     the same report.
     """
-    from metaseed.engine.link_report import link_report
-
     client, _ = open_dataset(name)
-    report = link_report(client._graph)
+    report = client.link_report()
     emit({"dataset": name, **report.to_dict()})
     if report.unplaced:
         raise typer.Exit(ExitCode.VALIDATION_ERROR)
