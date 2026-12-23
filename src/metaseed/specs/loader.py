@@ -154,6 +154,36 @@ def _merge_rule_constraints_into_fields(profile: ProfileSpec) -> None:
                 field.constraints = None
 
 
+def with_rule_constraints(profile: ProfileSpec) -> ProfileSpec:
+    """The profile with each rule's pattern, enum and range on the field it names.
+
+    What the loader does to every profile it reads, for a profile that was
+    passed in memory (``MetaseedClient.from_spec``, ``ProfileFacade(name,
+    spec=...)``). The copying is applied to a copy, so the caller's object, a
+    Spec Builder draft say, does not gain constraints its author did not
+    declare; a profile none of whose rules declares one is returned as it is.
+    Without this, such a rule was enforced nowhere on metaseed-hub, which
+    builds every dataset on a stored profile this way (#876).
+
+    Args:
+        profile: The profile as given.
+
+    Returns:
+        A profile whose fields carry their rules' constraints.
+    """
+    if not any(
+        rule.pattern is not None
+        or rule.enum is not None
+        or rule.minimum is not None
+        or rule.maximum is not None
+        for rule in profile.validation_rules
+    ):
+        return profile
+    copied = profile.model_copy(deep=True)
+    _merge_rule_constraints_into_fields(copied)
+    return copied
+
+
 #: A profile in metaseed's own format.
 YAML_PROFILE = "profile.yaml"
 #: A profile stored as a LinkML schema (docs/architecture/linkml.md).
