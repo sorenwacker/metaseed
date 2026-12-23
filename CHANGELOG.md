@@ -8,6 +8,7 @@
 
 ### Added
 
+- **A release runs metaseed-hub's suite against itself** (#699). The `hub-suite` job of the release workflow installs the wheels the tag built into the hub's locked environment and runs the hub's tests (without the browser tests), then checks `tests/hub_contract.py` against the hub's imports with `scripts/regenerate_hub_contract.py --check`. Publishing to PyPI waits for it. The contract resolved names only: when `check_entity_terms` made `source` required it passed while the hub's entity form raised `TypeError`, and it had fallen more than 30 names behind.
 - **`metaseed.workbook.export.workbook_bytes` is declared for integrators** (hub #397), so metaseed-hub writes a workbook file with metaseed's function rather than a copy of it.
 
 ### Changed
