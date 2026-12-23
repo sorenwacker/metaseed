@@ -192,3 +192,63 @@ def test_the_all_extra_installs_every_adapter() -> None:
 
     assert requirements, "pyproject declares no `all` extra"
     assert not missing, f"`all` does not install the adapter extras {sorted(missing)}"
+
+
+LOCKFILE = PYPROJECT.parent / "uv.lock"
+
+
+def _declared_names() -> set[str]:
+    """Every package a ``pyproject.toml`` here names, development extras included."""
+    names: set[str] = set()
+    for path in [
+        PYPROJECT,
+        *sorted(PYPROJECT.parent.glob("packages/*/pyproject.toml")),
+    ]:
+        config = tomllib.loads(path.read_text())
+        project = config["project"]
+        requirements = list(project.get("dependencies", []))
+        for extra in project.get("optional-dependencies", {}).values():
+            requirements += extra
+        requirements += (
+            config.get("tool", {})
+            .get("hatch", {})
+            .get("metadata", {})
+            .get("hooks", {})
+            .get("custom", {})
+            .get("dependencies", [])
+        )
+        names |= {_canonical(_requirement_name(r)) for r in requirements}
+    return names
+
+
+def _canonical(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _declared_packages_locked_twice(lockfile: Path) -> dict[str, list[str]]:
+    """Declared packages the lockfile resolves to more than one version."""
+    versions: dict[str, set[str]] = {}
+    for package in tomllib.loads(lockfile.read_text())["package"]:
+        if "version" in package:  # workspace members carry none
+            versions.setdefault(_canonical(package["name"]), set()).add(
+                package["version"]
+            )
+    declared = _declared_names()
+    return {
+        name: sorted(found)
+        for name, found in versions.items()
+        if len(found) > 1 and name in declared
+    }
+
+
+def test_every_declared_package_is_locked_at_one_version() -> None:
+    """A lower bound older than the code works with is reached on some Python.
+
+    A docutils update left Python 3.11 and 3.12 unable to install the sphinx
+    that linkml 1.11 needs, so the resolver gave them linkml 1.9.1, which
+    ``linkml>=1.9`` allowed and which fails to import against the current
+    linkml-runtime; Python 3.13 kept 1.11.1. Two locked versions of a declared
+    package mean each Python runs one the others never tested. See
+    docs/development/contributing.md, *Declaring a dependency*.
+    """
+    assert _declared_packages_locked_twice(LOCKFILE) == {}, "raise the lower bound"
