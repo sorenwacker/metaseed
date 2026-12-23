@@ -159,12 +159,12 @@ def test_a_row_saved_in_its_form_is_shown_and_written(investigation) -> None:
 
     _type(
         driver,
-        {
-            "unique_id": STUDY_ID,
-            "investigation_id": INVESTIGATION_ID,
-            "title": STUDY_TITLE,
-        },
+        {"unique_id": STUDY_ID, "title": STUDY_TITLE},
     )
+    # The parent link is the Investigation's, shown and not typed (#879).
+    link = _visible(driver, '[name="investigation_id"]')
+    assert link.get_attribute("readonly") is not None
+    assert link.get_attribute("value") == INVESTIGATION_ID
     _click_testid(driver, "btn-save")
 
     assert _visible(driver, ".notification").text == "Saved"
@@ -180,11 +180,7 @@ def test_a_row_inside_a_row_is_saved_and_its_parent_form_resumes(investigation) 
     _open_new_row(driver, "studies")
     _type(
         driver,
-        {
-            "unique_id": STUDY_ID,
-            "investigation_id": INVESTIGATION_ID,
-            "title": STUDY_TITLE,
-        },
+        {"unique_id": STUDY_ID, "title": STUDY_TITLE},
     )
     # Saved first: what is typed and not saved is lost on opening a row (#845).
     _click_testid(driver, "btn-save")
@@ -194,7 +190,7 @@ def test_a_row_inside_a_row_is_saved_and_its_parent_form_resumes(investigation) 
     crumbs = _visible(driver, '[data-testid="breadcrumb"]').text
     assert "Investigation" in crumbs and "Study" in crumbs, crumbs
 
-    _type(driver, {"unique_id": UNIT_ID, "study_id": STUDY_ID})
+    _type(driver, {"unique_id": UNIT_ID})
     _click_testid(driver, "btn-save-back")
 
     # The Study's table of observation units, holding the saved row.
@@ -256,11 +252,7 @@ def test_a_saved_form_is_left_without_asking(investigation) -> None:
     _open_new_row(driver, "studies")
     _type(
         driver,
-        {
-            "unique_id": STUDY_ID,
-            "investigation_id": INVESTIGATION_ID,
-            "title": STUDY_TITLE,
-        },
+        {"unique_id": STUDY_ID, "title": STUDY_TITLE},
     )
     _click_testid(driver, "btn-save")
     assert _visible(driver, ".notification").text == "Saved"
