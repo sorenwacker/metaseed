@@ -1,7 +1,7 @@
 # ADR 008: The Engine Sits Behind MetaseedClient; ProfileFacade Is Built on the Client
 
 **Date:** 261201
-**Status:** Accepted (261201), amended 261201 (schema contract, order of work)
+**Status:** Accepted (261201), amended 261201 (schema contract, order of work) and 261223 (progress, the private-access gate first)
 **Context:** Issue #484; supersedes the layering of [ADR 001](001-facade-as-entity-storage.md), whose single source of truth for the entity graph it keeps
 
 ## Decision
@@ -68,6 +68,15 @@ Each step keeps the suite green and is released only together with the last one,
 4. Rebuild `ProfileFacade` on the client. Amended order: the hosts move first, because while they use `ProfileFacade` as the engine, rebuilding it first would break every one of them at once.
 5. Move metaseed-hub to the client, in a pull request released with this metaseed release.
 6. Turn on the gates.
+
+### Progress (measured 2026-12-23)
+
+- Step 1 is done: the engine is `metaseed.engine.EntityGraph`, and `tests/test_engine_layers.py` fails when the engine imports a layer above it.
+- Step 2 is done: the client has the contracts of both tables (`get_entity_schema`, `holds_exactly_one`, `choose_parent_field`, `get_entity_data`, `load_nested`, `to_graph`).
+- Step 3 has not started. Outside `metaseed.engine` and `metaseed.api`, 11 metaseed modules import the engine and 39 use `ProfileFacade` as the engine. Seven reads of a private engine member remain, in four modules: `session/state.py` (`facade._instances`, `facade._spec`, `facade._loader`), `agent/mcp/tools/datasets.py` (`facade._root_entity()`), `agent/mcp/tools/entities.py` (`helper._spec`) and `cli/commands/datasets.py` (`client._graph`).
+- metaseed-hub imports no engine module and reads no private member; 17 of its modules use `ProfileFacade`.
+
+The private-access gate (the second gate below) is turned on before step 3, since it needs only those seven reads replaced by the public members the client and the helper already have, and from then on no new one can be written while the hosts move.
 
 ## Gates
 
