@@ -103,27 +103,26 @@ def reference_targets(
 
 
 def get_parent_id_fields(
-    reference_fields: dict[str, dict[str, str]], parent_entity_type: str
+    facade: ProfileFacade, entity_type: str, parent_entity_type: str
 ) -> dict[str, str]:
-    """Of ``reference_fields``, those that reference the parent's type.
+    """The columns a nested ``entity_type`` row names its parent in.
 
-    The columns a nested row names its parent in: read-only in its table and
-    filled from the parent. Taken by what they reference, not by their name, so
-    a child naming its Study in ``study_ref`` is read as one naming it in
-    ``study_id``.
+    Its parent links (:meth:`~metaseed.engine.helper.EntityHelper.parent_links`,
+    #879): read-only in its table and filled from the parent. Taken by what
+    they reference, not by their name, so a child naming its Study in
+    ``study_ref`` is read as one naming it in ``study_id``; a list reference,
+    such as MIAPPE's ``Event.observation_unit_ids``, is not one.
 
     Args:
-        reference_fields: ``reference_targets`` of the nested type.
+        facade: The open profile.
+        entity_type: The nested type.
         parent_entity_type: The type it is nested in.
 
     Returns:
         ``{field: target_field}``, e.g. ``{"study_id": "unique_id"}``.
     """
-    return {
-        field: target["target_field"]
-        for field, target in reference_fields.items()
-        if target["target_entity"] == parent_entity_type
-    }
+    helper = facade.get_helper(entity_type) if entity_type else None
+    return helper.parent_links(parent_entity_type) if helper else {}
 
 
 def table_columns(
@@ -190,7 +189,9 @@ def table_columns(
         "column_notes": field_notes(facade, entity_type),
         "required_columns": list(helper.required_fields),
         "reference_fields": references,
-        "parent_id_fields": get_parent_id_fields(references, parent_entity_type)
+        "parent_id_fields": get_parent_id_fields(
+            facade, entity_type, parent_entity_type
+        )
         if parent_entity_type
         else {},
         "has_nested_children": bool(nested),
@@ -375,9 +376,7 @@ def parent_reference_values(
     Returns:
         ``{column: value}``.
     """
-    columns = get_parent_id_fields(
-        reference_targets(facade, entity_type), parent_entity_type
-    )
+    columns = get_parent_id_fields(facade, entity_type, parent_entity_type)
     return {
         column: str(parent_data[target])
         for column, target in columns.items()

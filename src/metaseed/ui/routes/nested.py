@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
+from metaseed.forms import mark_auto_fields
 from metaseed.session.state import NestedEditContext
 from metaseed.ui.dataset_access import resolve_dataset_manager
 from metaseed.web.tables import field_notes
@@ -175,6 +176,26 @@ def _row_form(
     """
     fields = get_field_data(nested_helper) if nested_helper else []
     values = dict(row)
+    # A row directly in the open record takes the record's values for its
+    # links; one deeper keeps those it holds, which the save sets (#879).
+    holder = (
+        state.nodes_by_id.get(state.editing_node_id)
+        if state.editing_node_id and not state.nested_edit_stack
+        else None
+    )
+    auto_fields = (
+        mark_auto_fields(
+            facade,
+            nested_helper,
+            values,
+            parent_type,
+            holder.instance.model_dump(exclude_none=True)
+            if holder is not None and holder.instance is not None
+            else None,
+        )
+        if nested_helper
+        else set()
+    )
     inline_tables = {}
     if state.nested_edit_stack:
         ctx = state.nested_edit_stack[-1]
@@ -192,7 +213,7 @@ def _row_form(
         "ontology_term": nested_helper.ontology_term if nested_helper else "",
         **form_field_groups(fields),
         "values": values,
-        "auto_fields": set(),
+        "auto_fields": auto_fields,
         "editing_node_id": state.editing_node_id,
         "breadcrumb": build_breadcrumb(state),
         "inline_tables": inline_tables,

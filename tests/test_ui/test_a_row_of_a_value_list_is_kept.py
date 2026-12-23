@@ -36,7 +36,6 @@ def _save(state: AppState, study: object, rows: dict) -> object:
         facade=state.get_or_create_facade(),
         node_id=study.id,
         entity_type="Study",
-        parent_identifier="S-1",
     )
 
 

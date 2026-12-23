@@ -1,56 +1,40 @@
-"""The auto-filled parent reference must not be rendered as an input (260816).
+"""A record's parent link is found by what it references, never by its name (260816, #879).
 
-`get_field_data(exclude_parent_ref=...)` decided which field references the
-parent with a string heuristic — `f"{parent.lower()}_id"` and two variants —
-rather than the map the profile declares and `EntityStore._fill_parent_reference`
-already uses. It matched only single-word parents with an `_id` suffix, so:
+The forms once guessed the field naming the parent with a string heuristic,
+`f"{parent.lower()}_id"` and two variants. It matched only single-word parents
+with an `_id` suffix, so:
 
 - `ObservationUnit` produced `observationunit_id`, but MIAPPE declares
   `observation_unit_id`;
 - ENA names every reference `_ref` (`Experiment.study_ref`), which the suffix
   list did not cover at all.
 
-In both cases the child-create form offered the parent reference as an editable
-field the user must not fill. Filling it made `_fill_parent_reference` skip
-(the value is already truthy) and the entity linked to whatever was typed.
-
-`helper.reference_fields` maps `field -> (target entity, target field)` from the
-spec's `reference:` declaration, so there is one place that knows this.
+`EntityHelper.parent_links` reads the profile's `reference:` declarations, and
+the engine, the forms and the tables all ask it.
 """
 
 from __future__ import annotations
 
 from metaseed.facade import ProfileFacade
-from metaseed.forms import get_field_data
 
 
-def _names(profile: str, version: str, entity: str, parent: str) -> list[str]:
-    helper = getattr(ProfileFacade(profile, version), entity)
-    return [f["name"] for f in get_field_data(helper, exclude_parent_ref=parent)]
+def _links(profile: str, version: str, entity: str, parent: str) -> dict[str, str]:
+    return getattr(ProfileFacade(profile, version), entity).parent_links(parent)
 
 
-def test_a_multi_word_parent_reference_is_excluded() -> None:
+def test_a_multi_word_parent_is_found() -> None:
     """MIAPPE: `observation_unit_id`, not `observationunit_id`."""
-    assert "observation_unit_id" not in _names(
-        "miappe", "1.2", "Sample", "ObservationUnit"
-    )
+    assert "observation_unit_id" in _links("miappe", "1.2", "Sample", "ObservationUnit")
 
 
-def test_a_ref_suffixed_reference_is_excluded() -> None:
+def test_a_ref_suffixed_reference_is_found() -> None:
     """ENA names references `_ref`, which the suffix list never covered."""
-    assert "study_ref" not in _names("ena", "1.0", "Experiment", "Study")
+    assert "study_ref" in _links("ena", "1.0", "Experiment", "Study")
 
 
-def test_a_single_word_parent_still_works() -> None:
-    """The case the heuristic did handle must keep working."""
-    assert "investigation_id" not in _names("miappe", "1.2", "Study", "Investigation")
-
-
-def test_a_reference_to_a_different_entity_is_still_offered() -> None:
-    """Only the parent's own reference is hidden; others are the user's to fill."""
-    names = _names("ena", "1.0", "Experiment", "Study")
-
-    assert "sample_ref" in names, names
+def test_a_reference_to_a_different_entity_is_not_a_parent_link() -> None:
+    """Only the parent's own reference is the link; others are the user's to fill."""
+    assert "sample_ref" not in _links("ena", "1.0", "Experiment", "Study")
 
 
 def test_a_generated_back_reference_is_named_the_way_profiles_name_them() -> None:

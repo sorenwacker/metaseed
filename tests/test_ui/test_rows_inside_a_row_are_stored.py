@@ -132,9 +132,7 @@ def test_saving_a_record_s_rows_keeps_the_copies_a_row_holds() -> None:
         parent, facade.get_helper(parent.entity_type), facade
     )
 
-    result = materialize_nested_children(
-        state, facade, parent.id, parent.entity_type, None
-    )
+    result = materialize_nested_children(state, facade, parent.id, parent.entity_type)
 
     assert result.errors == []
     stored = state.nodes_by_id[annotation.id].instance.model_dump(exclude_none=True)

@@ -45,7 +45,6 @@ def _save_rows(state: AppState, study: object, rows: list[dict]) -> None:
         facade=state.get_or_create_facade(),
         node_id=study.id,
         entity_type="Study",
-        parent_identifier=study.instance.unique_id,
     )
 
 
