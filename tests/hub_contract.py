@@ -7,7 +7,7 @@ renaming or deleting any of these breaks metaseed's own CI rather than the
 hub's next upgrade (#70).
 """
 
-HUB_COMMIT = "634ea3aa54829e594e2fef58db05800d94ee2b19"
+HUB_COMMIT = "71a5c9dc07060889e1642b70723e1826ff723cd2"
 
 HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed": [
@@ -68,12 +68,11 @@ HUB_IMPORTS: dict[str, list[str]] = {
     ],
     "metaseed.specs.builder": ["SpecBuilder"],
     "metaseed.specs.documentation": ["DOCUMENTATION_FORMATS", "documentation_file"],
-    "metaseed.specs.heading_note": ["heading_note"],
     "metaseed.specs.linkml": ["profile_from_document"],
     "metaseed.specs.loader": ["SpecLoadError", "SpecLoader"],
     "metaseed.specs.merge": ["DiffVisualizer", "SpecComparator", "comparison_report"],
     "metaseed.specs.persistence": ["list_available_templates"],
-    "metaseed.specs.schema": ["ProfileSpec", "applies_to_entity", "identifying_field"],
+    "metaseed.specs.schema": ["ProfileSpec", "identifying_field"],
     "metaseed.specs.versioning": [
         "HASH_ALGORITHM",
         "PROFILE_VERSION_PATTERN",
@@ -85,8 +84,19 @@ HUB_IMPORTS: dict[str, list[str]] = {
         "version_sort_key",
     ],
     "metaseed.ui_assets": ["STATIC_DIR", "TEMPLATES_DIR"],
+    "metaseed.validators.base": ["Kind"],
+    "metaseed.validators.term_finding": ["term_finding"],
     "metaseed.web.downloads": ["attachment_headers"],
     "metaseed.web.spec_editor": ["create_spec_editor_router", "page_context"],
-    "metaseed.workbook.export": ["build_workbook_from_facade"],
+    "metaseed.web.tables": [
+        "field_notes",
+        "inline_table",
+        "parent_reference_values",
+        "stored_rows",
+        "table_columns",
+        "table_rows",
+        "values_table",
+    ],
+    "metaseed.workbook.export": ["build_workbook_from_facade", "workbook_bytes"],
     "metaseed.workbook.reader": ["workbook_to_payload"],
 }
