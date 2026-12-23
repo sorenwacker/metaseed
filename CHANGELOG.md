@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.88.0 (261223)
+
 ### Fixed
 
 - **A field's note lists the profile's rules in the editor for a profile loaded by name** (hub #397). The notes of the form's labels and the tables' headings read `facade.profile_spec`, which is `None` for a profile loaded by name, so they left out every validation rule the exported workbook's notes list: 61 fields of MIAPPE's form. They now read the profile however it was given (`facade.resolve_profile_spec()`).
