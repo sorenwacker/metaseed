@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **A profile passed in memory enforces a rule's enum, pattern and range** (#876). The loader copies those four constraints from a validation rule onto the field it names, because the engine leaves them to the field's model; `MetaseedClient.from_spec` and `ProfileFacade(name, spec=...)` skipped the copying, so such a rule was enforced nowhere: a value outside the rule's enum validated clean, and the editor offered a text box instead of the rule's values. metaseed-hub builds every dataset on a stored profile this way. A record already stored with such a value still loads, and Validate now reports it; a new record with one is refused. The copying is applied to a copy of the profile, so a Spec Builder draft does not gain constraints it does not declare. Measured: no shipped profile is affected, and the CropXR profiles of the 2026-12-10 hub backup and their current versions have no rule constraint their field lacks.
 - **An export is named by its root record's identifier field** (hub #397). `MetaseedClient.export_filename` took a field called `unique_id` whatever the profile, so a Darwin Core download (keyed on `occurrenceID`) or an ISA one (`identifier`) was always named `YYMMDD-<profile>-<version>-export`. It now reads the field the profile makes the root entity's identifier.
 
 ### Added
