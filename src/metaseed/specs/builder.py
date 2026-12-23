@@ -71,7 +71,6 @@ _CORE_FIELD_ATTRIBUTES: frozenset[str] = frozenset(
         "items",
         "ontology_term",
         "reference",
-        "parent_ref",
         "constraints",
     }
 )
@@ -414,7 +413,7 @@ class SpecBuilder:
     def rename_entity(self: Self, old_name: str, new_name: str) -> None:
         """Rename an entity and rewrite every reference to it.
 
-        Updates ``field.items``, ``field.reference``, ``field.parent_ref``, and
+        Updates ``field.items``, ``field.reference``, and
         validation-rule ``applies_to`` / ``reference`` across the whole spec.
 
         Raises:
@@ -443,7 +442,7 @@ class SpecBuilder:
         """Delete an entity and what names it (#719).
 
         A field nesting it (``items``) goes, since it can hold nothing once the
-        entity is gone; a ``reference`` or ``parent_ref`` to it is cleared; a
+        entity is gone; a ``reference`` to it is cleared; a
         rule loses it from ``applies_to``, goes when it applied only to it,
         and has a ``reference`` to it cleared; the root is cleared when it was
         the root.
@@ -466,8 +465,6 @@ class SpecBuilder:
             for field in entity_def.fields:
                 if names_it(field.reference):
                     field.reference = None
-                if names_it(field.parent_ref):
-                    field.parent_ref = None
 
         kept: list[ValidationRuleSpec] = []
         for rule in self._spec.validation_rules:
@@ -535,7 +532,7 @@ class SpecBuilder:
         keeping the rest.
 
         A ``name`` is checked as :meth:`add_field` checks one, and every
-        ``Entity.field`` reference to the field (``reference``, ``parent_ref``,
+        ``Entity.field`` reference to the field (``reference``,
         rule ``reference``) follows the rename.
 
         Raises:
@@ -895,8 +892,6 @@ class SpecBuilder:
                     field.items = new_name
                 if field.reference and field.reference.startswith(f"{old_name}."):
                     field.reference = f"{new_name}.{field.reference.split('.', 1)[1]}"
-                if field.parent_ref and field.parent_ref.startswith(f"{old_name}."):
-                    field.parent_ref = f"{new_name}.{field.parent_ref.split('.', 1)[1]}"
 
         for rule in self._spec.validation_rules:
             rule.applies_to = rename_in_applies_to(rule.applies_to, old_name, new_name)
@@ -909,8 +904,6 @@ class SpecBuilder:
             for field in entity_def.fields:
                 if field.reference == old:
                     field.reference = new
-                if field.parent_ref == old:
-                    field.parent_ref = new
         for rule in self._spec.validation_rules:
             if rule.reference == old:
                 rule.reference = new

@@ -239,7 +239,6 @@ _FIELD_ATTRIBUTE_ARGS = """\
         the link that makes the child reachable.
     ontology_term: An ontology term identifying the field.
     reference: A cross-reference target, as "Entity.field".
-    parent_ref: The parent-reference field this one answers.
     pattern: A regular expression a string value must match.
     min_length: The shortest a string value may be.
     max_length: The longest a string value may be.
@@ -634,7 +633,6 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         items: str | None = None,
         ontology_term: str | None = None,
         reference: str | None = None,
-        parent_ref: str | None = None,
         pattern: str | None = None,
         min_length: int | None = None,
         max_length: int | None = None,
@@ -706,7 +704,6 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
                 "items": items,
                 "ontology_term": ontology_term,
                 "reference": reference,
-                "parent_ref": parent_ref,
                 "constraints": constraints,
             }
         )
@@ -736,7 +733,6 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
         items: str | None = None,
         ontology_term: str | None = None,
         reference: str | None = None,
-        parent_ref: str | None = None,
         pattern: str | None = None,
         min_length: int | None = None,
         max_length: int | None = None,
@@ -814,7 +810,6 @@ def register_spec_builder_tools(  # noqa: C901 - a registrar: its count is the s
                 "items": items,
                 "ontology_term": ontology_term,
                 "reference": reference,
-                "parent_ref": parent_ref,
             }
         )
 

@@ -32,7 +32,6 @@ _CORE_ARGUMENTS = {
     "items",
     "ontology_term",
     "reference",
-    "parent_ref",
     "constraints",
 }
 

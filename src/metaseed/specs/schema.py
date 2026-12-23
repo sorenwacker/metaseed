@@ -211,10 +211,11 @@ class FieldSpec(BaseModel):
             "unrestricted", never "no lookup at all" (#246).
         constraints: Validation constraints.
         items: For list type, the entity type of list items.
-        parent_ref: Parent entity reference in format "Entity.field" (e.g., "Study.identifier").
-            Fields with parent_ref are auto-filled from parent context and hidden in nested forms.
         unique_within: Uniqueness scope ("parent" or "global").
-        reference: Entity.field reference for integrity validation.
+        reference: Entity.field reference for integrity validation. A
+            single-valued reference to the type a record is nested under is
+            its parent link, which the engine sets from the parent (#879). A
+            ``parent_ref`` stored by an older profile is read as this (#877).
         dcat: DCAT/DCAT-AP property this field maps to on the dataset card
             (e.g. "dct:title", "dct:issued", "dct:license", "dcat:contactPoint").
             Only meaningful on the profile's root entity. See metaseed.dcat.
@@ -276,7 +277,6 @@ class FieldSpec(BaseModel):
     within: str | None = None
     constraints: Constraints | None = None
     items: str | None = None
-    parent_ref: str | None = None
     unique_within: str | None = None
     reference: str | None = None
     reference_scope: Literal["dataset", "external"] | None = None
@@ -300,6 +300,23 @@ class FieldSpec(BaseModel):
     seek_controlled_vocab: str | None = None
     seek_cv_free_text: bool | None = None
     seek_isa_only: bool | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _read_parent_ref_as_reference(cls, data: Any) -> Any:
+        """Read a stored ``parent_ref`` as ``reference`` (#877).
+
+        ``parent_ref`` was a second name for ``reference`` that nothing read; a
+        profile or draft saved with it loads and is written without it. A
+        ``reference`` set beside it stands.
+        """
+        if not isinstance(data, dict) or "parent_ref" not in data:
+            return data
+        data = dict(data)
+        parent_ref = data.pop("parent_ref")
+        if parent_ref and not data.get("reference"):
+            data["reference"] = parent_ref
+        return data
 
     @field_validator("isa_tag")
     @classmethod

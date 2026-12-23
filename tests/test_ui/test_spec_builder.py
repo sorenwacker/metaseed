@@ -372,7 +372,7 @@ class TestSpecBuilderRoutes:
         assert "OldName:" not in response.text
 
     def test_rename_entity_updates_references(self, client):
-        """Rename entity updates items, reference, and parent_ref in other entities."""
+        """Rename entity updates items and reference in other entities."""
         client.post("/spec-builder/new")
         # Create two entities
         client.post("/spec-builder/entity", data={"name": "Parent"})
@@ -526,7 +526,6 @@ class TestSpecBuilderRoutes:
                 "ontology_term": "",
                 "codename": "",
                 "items": "",
-                "parent_ref": "",
                 "pattern": "",
                 "min_length": "",
                 "max_length": "",
@@ -723,7 +722,6 @@ class TestSpecBuilderIntegration:
                 "ontology_term": "",
                 "codename": "",
                 "items": "",
-                "parent_ref": "",
                 "pattern": "",
                 "min_length": "",
                 "max_length": "",

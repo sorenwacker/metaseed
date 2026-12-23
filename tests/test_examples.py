@@ -142,15 +142,11 @@ def get_required_field_names(profile: str, version: str, entity_name: str) -> li
         entity_name: Entity name.
 
     Returns:
-        List of required field names (excluding parent_ref fields).
+        List of required field names.
     """
     loader = _get_cached_loader(profile)
     entity_spec = loader.load_entity(entity_name, version, profile)
-    return [
-        f.name
-        for f in entity_spec.fields
-        if f.required and not f.parent_ref  # parent_ref fields are auto-filled
-    ]
+    return [f.name for f in entity_spec.fields if f.required]
 
 
 def traverse_entity_tree(
@@ -187,9 +183,6 @@ def traverse_entity_tree(
         return results
 
     for field in entity_spec.fields:
-        if field.parent_ref:
-            continue  # Skip parent_ref fields (auto-filled)
-
         field_path = f"{path}.{field.name}" if path else field.name
         value = data.get(field.name)
 
@@ -322,7 +315,7 @@ def find_incomplete_entity_lists(
         return warnings
 
     for field in entity_spec.fields:
-        if field.parent_ref or field.reference:
+        if field.reference:
             continue
 
         field_path = f"{path}.{field.name}" if path else field.name
@@ -541,47 +534,6 @@ class TestExampleFilesCompleteness:
             pytest.fail(error_msg)
 
 
-def get_parent_ref_fields(profile: str, version: str, entity_name: str) -> list[str]:
-    """Get names of parent_ref fields for an entity.
-
-    Args:
-        profile: Profile name.
-        version: Profile version.
-        entity_name: Entity name.
-
-    Returns:
-        List of field names that have parent_ref defined.
-    """
-    loader = _get_cached_loader(profile)
-    entity_spec = loader.load_entity(entity_name, version, profile)
-    return [f.name for f in entity_spec.fields if f.parent_ref]
-
-
-def add_placeholder_parent_refs(
-    example_data: dict, profile: str, version: str, entity_name: str
-) -> dict:
-    """Add placeholder values for parent_ref fields.
-
-    Parent ref fields are auto-filled at runtime, so inline examples may
-    not include them. This function adds placeholder values for validation.
-
-    Args:
-        example_data: Original example data.
-        profile: Profile name.
-        version: Profile version.
-        entity_name: Entity name.
-
-    Returns:
-        Example data with placeholder parent_ref values added.
-    """
-    data = dict(example_data)
-    parent_ref_fields = get_parent_ref_fields(profile, version, entity_name)
-    for field in parent_ref_fields:
-        if field not in data:
-            data[field] = f"PLACEHOLDER-{field.upper()}"
-    return data
-
-
 class TestInlineEntityExamples:
     """Tests that inline entity examples in specs validate against their models."""
 
@@ -596,12 +548,8 @@ class TestInlineEntityExamples:
         """Each inline entity example should validate against its model."""
         Model = get_model(entity_name, version, profile=profile)
 
-        data_with_refs = add_placeholder_parent_refs(
-            example_data, profile, version, entity_name
-        )
-
         try:
-            instance = Model(**data_with_refs)
+            instance = Model(**example_data)
             assert instance is not None
         except ValidationError as e:
             pytest.fail(
