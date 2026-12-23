@@ -840,7 +840,7 @@ validation_rules:
 
 Validation rules run after model creation via the validation engine. They can check relationships between fields and entities.
 
-`applies_to` names entities however they are spelled: case, underscores and hyphens are ignored, so `sample-type`, `sample_type` and `SampleType` name the same entity. A single name may be written without a list, `applies_to: Study`, and means the same as `applies_to: [Study]`. Every reader of an entity name compares it this way (`comparable_entity_name`), and every reader that asks which entities a rule covers asks `applies_to_entity`: the engine choosing which rules run, the loader copying a rule's `pattern`, `enum`, `minimum` or `maximum` onto its field, `ProfileSpec.get_entity`, the uniqueness check, the LinkML export writing a rule's presence logic onto each class it covers, the web interface's list of an entity's rules, and the merge view's rule edges. The LinkML export once read a single name letter by letter, and matched a list exactly, so `applies_to: Study` and `applies_to: [study]` wrote no class expression (#771). `MetaseedClient.from_yaml` reads its file as the loader does, in either format, with the same checks and the same copying. The engine leaves those four constraints to the field, so a loader that matched the name differently left such a rule unenforced everywhere.
+`applies_to` names entities however they are spelled: case, underscores and hyphens are ignored, so `sample-type`, `sample_type` and `SampleType` name the same entity. A single name may be written without a list, `applies_to: Study`, and means the same as `applies_to: [Study]`. Every reader of an entity name compares it this way (`comparable_entity_name`), and every reader that asks which entities a rule covers asks `applies_to_entity`: the engine choosing which rules run, the loader copying a rule's `pattern`, `enum`, `minimum` or `maximum` onto its field, `ProfileSpec.get_entity`, the uniqueness check, the LinkML export writing a rule's presence logic onto each class it covers, the web interface's list of an entity's rules, and the merge view's rule edges. The LinkML export once read a single name letter by letter, and matched a list exactly, so `applies_to: Study` and `applies_to: [study]` wrote no class expression (#771). `MetaseedClient.from_yaml` reads its file as the loader does, in either format, with the same checks and the same copying. A profile passed in memory, to `MetaseedClient.from_spec` or `ProfileFacade(name, spec=...)`, gets the same copying, applied to a copy of the profile so the caller's object (a Spec Builder draft, say) does not gain constraints it does not declare. metaseed-hub builds every dataset on a stored profile this way, and such a rule was enforced nowhere there until #876. The engine leaves those four constraints to the field, so a loader that matched the name differently left such a rule unenforced everywhere.
 
 ### When to Use Which
 
@@ -1156,7 +1156,8 @@ Behaviors that affect how specs are interpreted but are easy to miss:
   `ontology_term` field. Both used to check a `string` identifier, and one bad
   value was reported twice (#835).
 - **Rule-level pattern merge** — a `pattern`/`enum`/`minimum`/`maximum` declared on
-  a `validation_rule` is copied onto the matching field for Pydantic enforcement
+  a `validation_rule` is copied onto the matching field for Pydantic enforcement,
+  whether the profile was loaded or passed in memory,
   **only when the field is `string`/`integer`/`float`**; on other field types the
   merge is skipped (uri/ontology_term patterns are enforced by the engine
   instead, dates by the field's own parsing).
