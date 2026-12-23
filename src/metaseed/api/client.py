@@ -562,9 +562,10 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         """The name a download of this dataset is given.
 
         ``YYMMDD-<profile>-<version>-<root>.<extension>``: today's date (UTC),
-        the profile, its version with dots as hyphens, and the first root
-        record's ``unique_id`` with ``/`` and ``:`` replaced and cut to 30
-        characters, or ``export`` when there is none.
+        the profile, its version with dots as hyphens, and the value of the
+        first root record's identifier field (the field a reference to it
+        names) with ``/`` and ``:`` replaced and cut to 30 characters, or
+        ``export`` when there is none.
 
         Args:
             extension: The file extension, without the dot.
@@ -575,9 +576,11 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         root = "export"
         roots = self.get_roots()
         if roots:
-            unique_id = self.get_entity(roots[0].id).data.get("unique_id")
-            if unique_id:
-                root = str(unique_id).replace("/", "-").replace(":", "-")[:30]
+            entity = self.get_entity(roots[0].id)
+            field = self._graph.require_helper(entity.entity_type).identifier_field
+            identifier = entity.data.get(field) if field else None
+            if identifier:
+                root = str(identifier).replace("/", "-").replace(":", "-")[:30]
         date = datetime.now(UTC).strftime("%y%m%d")
         version = self.version.replace(".", "-")
         return f"{date}-{self.profile}-{version}-{root}.{extension}"
