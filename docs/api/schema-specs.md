@@ -698,7 +698,7 @@ entities:
 
 The `reference` field:
 - Links child entities to their parent
-- Auto-filled from parent context when editing nested data
+- Auto-filled from parent context when editing nested data, and shown read-only in the parent's table under **Related Entities**
 - Visible in flat exports (Excel, CSV)
 - Used for MCP auto-detection of parent relationships
 

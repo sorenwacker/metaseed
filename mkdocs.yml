@@ -132,6 +132,7 @@ nav:
       - Reusable Web Elements Live in metaseed.web (ADR): architecture/decisions/010-reusable-web-elements.md
       - The Spec Builder MCP Tools Edit Drafts in a Store the Host Supplies (ADR): architecture/decisions/011-spec-tools-on-a-host-store.md
       - The Editor Page Frame Is Metaseed's (ADR): architecture/decisions/012-the-editor-page-frame-is-metaseed-s.md
+      - The Inline Tables Are Metaseed's; Their Rows Come From the Host (ADR): architecture/decisions/013-inline-tables-take-their-rows-from-the-host.md
       - Integration Adapters: architecture/integration-adapters.md
       - Term Sources: architecture/term-sources.md
       - Exceptions: architecture/exceptions.md
