@@ -36,6 +36,21 @@ def test_an_export_is_named_by_date_profile_version_and_root() -> None:
     assert name == f"{today}-miappe-1-2-urn-inv-1.xlsx"
 
 
+def test_the_root_is_named_by_its_profile_s_identifier_field() -> None:
+    """The name took a field called ``unique_id`` whatever the profile, so a
+    Darwin Core occurrence, keyed on ``occurrenceID``, and an ISA
+    investigation, keyed on ``identifier``, were both named ``export`` (#397)."""
+    occurrence = MetaseedClient("darwin-core", "1.0")
+    occurrence.create_entity(
+        "Occurrence", {"occurrenceID": "urn:occ:7", "basisOfRecord": "HumanObservation"}
+    )
+    investigation = MetaseedClient("isa", "1.0")
+    investigation.create_entity("Investigation", {"identifier": "INV-9", "title": "T"})
+
+    assert occurrence.export_filename("xlsx").endswith("-urn-occ-7.xlsx")
+    assert investigation.export_filename("xlsx").endswith("-INV-9.xlsx")
+
+
 def test_a_dataset_without_a_root_identifier_is_named_export() -> None:
     client = MetaseedClient("miappe", "1.2")
 
