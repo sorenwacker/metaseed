@@ -67,7 +67,7 @@ The parent link mirrors the tree; it does not decide it (#879):
 
 The rule is enforced once, in the engine, so a surface cannot bypass it. `tests/test_engine/test_the_parent_link_follows_the_tree.py` covers adding, updating with a stale or a missing value, renaming the parent, a list-valued reference, placing on a flat load, replacing and reporting a contradicting value on a load, and a self-referencing type (Darwin Core's `parentEventID`); `tests/test_workbook/test_the_parent_link_follows_belongs_to.py` covers the export's column and an import whose **Belongs to** and parent link disagree; `tests/test_ui/test_no_form_edits_the_parent_link.py` fails on a form or table context that offers a parent link as an input.
 
-A field once declared a parent with `parent_ref: Entity.field`, a second name for `reference` that nothing read (#877). It is no longer part of the profile format. A profile or draft that still carries it is read as `reference: Entity.field` and saved without it; one whose field sets both to different targets is refused, naming the field. `tests/test_specs/test_parent_ref_is_read_as_reference.py` covers both, and fails on any form, tool or page that offers `parent_ref`.
+A field once declared a parent with `parent_ref: Entity.field`, a second name for `reference` that nothing read (#877). It is no longer part of the profile format. A profile or draft that still carries it is read as `reference: Entity.field` and saved without it; one whose field sets both to different targets is refused, naming the field. `tests/test_specs/test_parent_ref_is_read_as_reference.py` covers both.
 
 ## Runtime model generation
 
