@@ -84,3 +84,23 @@ def test_every_rule_names_a_manager_renovate_has():
         m for rule in config["packageRules"] for m in rule.get("matchManagers", [])
     }
     assert "uv" not in named, named
+
+
+def test_a_run_that_cannot_write_fails():
+    """A token without write access passed every run (metaseed-hub#386).
+
+    Renovate logs a branch it could not push and a dashboard it could not
+    create as warnings and exits 0, so the run reads its own log and fails.
+    """
+    workflow = (ROOT / ".github" / "workflows" / "renovate.yml").read_text()
+    assert "LOG_FILE: /tmp/renovate.log" in workflow
+    assert "LOG_FILE_LEVEL: warn" in workflow
+    assert "LOG_FILE" in workflow.split("env-regex:", 1)[-1].splitlines()[0], (
+        "the action passes only the variables env-regex names into Renovate's container"
+    )
+    for refusal in (
+        "Error updating branch",
+        "Could not ensure issue",
+        "status code 403",
+    ):
+        assert refusal in workflow, f"the run does not fail on {refusal!r}"
