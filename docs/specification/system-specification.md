@@ -54,6 +54,18 @@ vanished backing file — are specified in
 [ADR 002](../architecture/decisions/002-edge-case-behavior.md) and are covered by
 tests: a dangling parent reference MUST NOT cause the entity to disappear.
 
+### The field naming a record's parent
+
+A record's **parent link** is a single-valued field of the record that references the entity type of the record's parent in the tree, by `reference: Entity.field` or, equivalently, `parent_ref: Entity.field` (#877). A MIAPPE 1.2 Study's `investigation_id` (`reference: Investigation.unique_id`) is the parent link of a Study nested under an Investigation. Which fields are parent links is decided by what they reference, never by their name (`metaseed.web.tables.get_parent_id_fields`). A field referencing a type the record is not nested under, a list-valued reference, and every reference of a record without a parent are ordinary references, edited like any other field.
+
+The parent link mirrors the tree; it does not decide it (#879):
+
+- **Placing a record.** A record that has no place yet (a flat load, a spreadsheet import, `add_entity` without a parent) is placed under the record its parent link names, as before. This is the only time the value decides anything.
+- **Once placed, the library writes it.** Adding a record under a parent sets its parent link to the parent's targeted value. Saving a placed record through any surface (`MetaseedClient.update_entity`, the web forms and tables, the MCP and CLI tools) sets the parent link from the parent and discards a different value the caller sent, rather than refusing the save, so a client that still sends the field keeps working. When a parent's targeted field changes, the parent links of its children follow.
+- **It is shown, not edited.** Every form and table shows a parent link read-only, marked *(auto)*, with its value. An edited value never changes a record's parent. metaseed has no move yet: a record under the wrong parent is deleted and added again under the right one.
+
+The rule is enforced once, in the engine, so a surface cannot bypass it. `tests/test_engine/test_the_parent_link_follows_the_tree.py` covers adding, updating with a stale or a missing value, renaming the parent, placing on a flat load, and a self-referencing type (Darwin Core's `parentEventID`); `tests/test_ui/test_no_form_edits_the_parent_link.py` fails on a form or table context that offers a parent link as an input.
+
 ## Runtime model generation
 
 Given a profile and version, metaseed generates validated Pydantic models:
@@ -142,7 +154,7 @@ A parent–child edge is carried by the tree, not by the child's reference field
 Whether a child must also name its parent is the profile's decision, expressed
 as `required` on that reference and reported by validation like any other.
 
-A surface that fills a reference the caller left out (the MCP tools fill one when the dataset holds exactly one candidate) MUST fill only a single-valued reference to another entity type, and MUST leave a field the caller sent, including `[]` and `null`, as sent. A list-valued reference names a selection of records, which only the source can state.
+A surface that fills a reference the caller left out (the MCP tools fill one when the dataset holds exactly one candidate) MUST fill only a single-valued reference to another entity type, and MUST leave a field the caller sent, including `[]` and `null`, as sent, except a placed record's parent link, which the library always sets from the parent ([The field naming a record's parent](#the-field-naming-a-records-parent)). A list-valued reference names a selection of records, which only the source can state.
 
 ## Serialization
 

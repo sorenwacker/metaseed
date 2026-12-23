@@ -362,6 +362,7 @@ fields:
 | `constraints` | no | Validation constraints |
 | `items` | conditional | Element type for `list` or target for `entity` |
 | `reference` | no | Entity reference in format "Entity.field" (see Relationships) |
+| `parent_ref` | no | The same as `reference`, kept for profiles that use it. A reference to the type the record is nested under is its parent link, which metaseed sets from the parent ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)) |
 | `unique_within` | no | Uniqueness scope: "parent" or "global" |
 | `dcat` | no | DCAT/DCAT-AP property this root-entity field maps to (see DCAT Mapping) |
 | `owns` | no | On a relationship field, marks it the owning-parent/containment relationship (see Field Markers) |
