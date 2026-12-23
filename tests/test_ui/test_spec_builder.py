@@ -1104,7 +1104,9 @@ class TestFieldFormReuse:
         assert "document.body.appendChild" in script, "the bubble must escape clipping"
         assert "htmx:afterSwap" in script, "a partial loaded later must be covered too"
 
-        css = (Path(STATIC_DIR) / "css" / "style.css").read_text()
+        from metaseed.ui_assets import stylesheet_text
+
+        css = stylesheet_text()
         assert ".help-marker" in css
         assert ".help-bubble" in css
 
