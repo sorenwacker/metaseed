@@ -177,6 +177,14 @@ navigation_helpers  --> engine (EntityHelper.reference_fields, through the facad
 `metaseed.ui.helpers`. The helper modules depend on `AppState` for session
 state access.
 
+## The stylesheet
+
+Every page links one stylesheet, `static/css/style.css`, with the version in its query (`style.css?v=...`) so a browser fetches it again after a release. The rules themselves are in parts beside it, `static/css/style-*.css`, each under the 1000-line limit; `style.css` holds only `@import` rules that load them in cascade order (#632). A browser keeps an unversioned file as long as its own heuristics allow, and a file installed from a wheel can carry a modification time decades old, so each import names its part with that part's content hash, `@import url("style-base.css?h=<hash>");`: a changed part gets a new address.
+
+After editing a part, `make stylesheet` (`scripts/stamp_stylesheet.py`) writes the new hashes into `style.css`; the pre-commit hook of the same name runs it on every commit that changes a stylesheet. `tests/test_ui/test_stylesheet.py` fails while a hash is stale, while a part exists that `style.css` does not import, and while `style.css` holds a rule of its own.
+
+`metaseed.ui_assets.stylesheet_text()` returns the parts in that order, joined: the text a browser applies. Tests that read rules, here and in metaseed-hub, read it through that function, so a rule moved from one part to another is still found.
+
 ## Data in the page
 
 Every value that comes from data — a record's fields and label, a dataset or spec name, an entity or rule name, a validation message, an ontology term, a server's error text — reaches the page as text, never as markup or code. A dataset or spec arrives from other people (a hub pull, an import, a shared file), and the web interface sends no Content-Security-Policy, so markup in a value would run as script with every same-origin route the user can call (#722).
