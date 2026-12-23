@@ -120,6 +120,8 @@ Every third-party package a distribution's source imports is declared in that di
 
 `tests/test_dependencies_are_declared_and_bounded.py` reads every import in `src/` and `packages/*/src/`, maps each module to the distribution that installs it, and fails on one no requirement of that distribution names, and on a requirement with no upper bound.
 
+A requirement's lower bound is the oldest version the code works with, not the oldest that installs. `uv.lock` resolves once for every Python metaseed supports, and when a newer version of one package cannot be installed on some of those Pythons, the resolver satisfies the others with the oldest version the bound allows. In December 2026 a docutils update did this to the development requirement `linkml>=1.9,<2`: Python 3.11 and 3.12 got linkml 1.9.1, which fails to import against the current `linkml-runtime`, while 3.13 kept 1.11.1. The same test therefore fails when the lockfile holds two versions of a package that a `pyproject.toml` here names, development requirements included: each Python the project supports then runs a version the others never tested. Raise the lower bound to the version that works instead. Packages that arrive only through others, such as `beautifulsoup4` through `nbconvert`, may differ by Python, as their own requirements decide.
+
 ## Where Renovate runs
 
 Renovate runs from this repository's own workflow, `.github/workflows/renovate.yml`: weekly (early Monday, UTC) and on demand from the Actions tab (**Renovate > Run workflow**), reading `renovate.json`. The hosted Mend app is installed but has never run on this repository; a workflow here has a visible log and needs nothing enabled elsewhere.
