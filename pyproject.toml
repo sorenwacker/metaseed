@@ -74,8 +74,10 @@ dev = [
     "xmlschema>=3.0,<5",
     "jsonschema>=4.0,<5",
     # Checks that converted profiles are valid LinkML (SchemaView and the
-    # generators); the converter itself needs none of it.
-    "linkml>=1.9,<2",
+    # generators); the converter itself needs none of it. 1.11 is the oldest
+    # that imports against the current linkml-runtime: 1.9.1 reads a
+    # Format.JSON that linkml-runtime no longer has.
+    "linkml>=1.11,<2",
 ]
 docs = [
     "mkdocs>=1.6,<2.0",
