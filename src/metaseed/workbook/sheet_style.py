@@ -19,7 +19,8 @@ documentation.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from openpyxl.comments import Comment
@@ -80,6 +81,48 @@ PARENT_LINK_NOTE = (
     "identifier of the record the row belongs to."
 )
 
+
+def parent_link_note(under: Sequence[str] | None = None) -> str:
+    """The note heading a parent link's column.
+
+    Args:
+        under: The holder types the column is the parent link under, when it
+            is not that under every type the sheet's rows can belong to; in
+            the other rows it is an ordinary value (#878).
+
+    Returns:
+        :data:`PARENT_LINK_NOTE`, or the same said of the rows that belong to
+        ``under`` only.
+    """
+    if not under:
+        return PARENT_LINK_NOTE
+    return (
+        f"Set from Belongs to in a row that belongs to {' or '.join(under)}: "
+        "the import replaces an edited value with the identifier of the record "
+        "the row belongs to. In the other rows the value is typed."
+    )
+
+
+@dataclass(frozen=True)
+class ParentLinks:
+    """Where a sheet's parent links are set from **Belongs to** (#879, #878).
+
+    A field is the parent link of a row under one holder type and an ordinary
+    value under another, so it is greyed row by row, not down its column.
+
+    Attributes:
+        notes: Each column that is a parent link in some row, and its note.
+        rows: For each data row, in the order written, the columns that are
+            its parent links.
+        blank: The columns greyed in an empty row: parent links under every
+            holder type.
+    """
+
+    notes: Mapping[str, str] = field(default_factory=dict)
+    rows: Sequence[Collection[str]] = ()
+    blank: Collection[str] = ()
+
+
 #: One empty row is kept inside the table when an entity has no data: a table
 #: cannot be a header alone, and it gives the person a row to type into that is
 #: already part of the table.
@@ -115,7 +158,7 @@ def style_sheet(
     fields: dict[str, Any],
     row_count: int,
     rules: Sequence[Any] = (),
-    parent_links: Collection[str] = (),
+    parent_links: ParentLinks | None = None,
 ) -> None:
     """Lay out one entity sheet: headings, widths, wrapping, frozen panes.
 
@@ -129,17 +172,18 @@ def style_sheet(
             what is actually in them.
         rules: The profile's validation rules that apply to this entity, for
             the constraints and rule descriptions in each heading's note.
-        parent_links: The columns naming the record that holds the row, set
-            from **Belongs to** on import (#879): greyed like the structural
-            columns, their notes saying so.
+        parent_links: Where the rows' parent links are, set from **Belongs
+            to** on import (#879): greyed like the structural columns in the
+            rows they link, their notes saying so.
     """
+    links = parent_links or ParentLinks()
     for index, column in enumerate(columns, start=1):
         letter = get_column_letter(index)
         field = fields.get(column)
         cell = ws.cell(row=1, column=index)
 
         required = bool(getattr(field, "required", False))
-        if column in SYSTEM_COLUMNS or column in parent_links:
+        if column in SYSTEM_COLUMNS or column in links.notes:
             cell.font = SYSTEM_HEADER_FONT
         else:
             cell.font = REQUIRED_FONT if required else OPTIONAL_FONT
@@ -147,8 +191,8 @@ def style_sheet(
         cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
 
         note = heading_note(column, field, rules)
-        if column in parent_links:
-            note = "\n\n".join(filter(None, [PARENT_LINK_NOTE, note]))
+        if column in links.notes:
+            note = "\n\n".join(filter(None, [links.notes[column], note]))
         if note:
             # A comment, not a second row: the import reads everything below the
             # heading as data.
@@ -167,17 +211,14 @@ def style_sheet(
     # identifier, without which a row scrolled sideways cannot be placed.
     ws.freeze_panes = "B2"
 
-    system_columns = {
-        index
-        for index, column in enumerate(columns, start=1)
-        if column in SYSTEM_COLUMNS or column in parent_links
-    }
-
     last_row = max(row_count + 1, 1 + EMPTY_TABLE_ROWS)
     for row in ws.iter_rows(min_row=2, max_row=last_row, max_col=len(columns)):
+        offset = row[0].row - 2
+        linked = links.rows[offset] if offset < len(links.rows) else links.blank
         for cell in row:
             cell.alignment = Alignment(vertical="top", wrap_text=True)
-            if cell.column in system_columns:
+            column = columns[cell.column - 1]
+            if column in SYSTEM_COLUMNS or column in linked:
                 # Set apart from the metadata: this is structure, not something
                 # observed or measured. A fill here beats the table's banding,
                 # which is the intent.
