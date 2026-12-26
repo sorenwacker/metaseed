@@ -310,26 +310,26 @@ erDiagram
 
 ## Entity Linking
 
-Every nested entity includes a **parent reference field** that links it to its container. This enables:
+Most nested entities have a **parent link**: a field whose `reference` names the record they are nested under. metaseed sets it from that record and shows it read-only, marked *(auto)* ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)). It keeps the relationship in a flat table, such as an Excel sheet, and the dataset validator checks it. MIAPPE 1.1 and 1.2 declare the same links.
 
-- Round-trip Excel export/import without losing relationships
-- Flat tabular representation for spreadsheet workflows
-- Cross-entity validation and referential integrity
-
-| Entity | Parent Field | Description |
+| Entity | Nested under | Parent link |
 |--------|--------------|-------------|
-| Study | `investigation_id` | Links to parent Investigation |
-| Person | `investigation_id` or `study_id` | Links to Investigation (as contact) or Study (as personnel) |
-| BiologicalMaterial | `study_id` | Links to parent Study |
-| ObservationUnit | `study_id` | Links to parent Study |
-| ObservedVariable | `study_id` | Links to parent Study |
-| Factor | `study_id` | Links to parent Study |
-| FactorValue | `factor_id` | Links to parent Factor |
-| Event | `study_id` | Links to parent Study |
-| Environment | `study_id` | Links to parent Study |
-| DataFile | `study_id` | Links to parent Study |
-| Location | `study_id` | Links to parent Study |
-| Sample | `observation_unit_id` | Links to parent ObservationUnit |
+| Study | Investigation (`studies`) | `investigation_id` |
+| Person | Investigation (`contacts`) | `investigation_id` |
+| Person | Study (`persons`) | `study_id` |
+| BiologicalMaterial | Study | `study_id` |
+| ObservationUnit | Study | `study_id` |
+| ObservedVariable | Study | `study_id` |
+| Factor | Study | `study_id` |
+| FactorValue | Factor (`values`) | `factor_id` |
+| FactorValue | ObservationUnit (`factor_values`) | none: `factor_id` names the Factor the value is a level of, and is typed |
+| Event | Study (`events`) | `study_id` |
+| Event | ObservationUnit (`events`) | none |
+| Environment | Study | `study_id` |
+| DataFile | Study | `study_id` |
+| Location | Study | `study_id` |
+| Sample | ObservationUnit | `observation_unit_id` |
+| MaterialSource | BiologicalMaterial | none |
 
 ## References
 
