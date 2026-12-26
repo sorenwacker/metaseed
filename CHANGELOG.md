@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- **MIAPPE declares the references three parent fields lacked** (#878). MIAPPE 1.1 `Study.investigation_id` and MIAPPE 1.1 and 1.2 `FactorValue.factor_id` named the record that holds them without declaring a `reference`, and everything that follows a parent link reads the reference, never the name: they were typed, never set from the parent, and never checked. They now reference `Investigation.unique_id` and `Factor.unique_id`. Under a Factor, a FactorValue's `factor_id` is its parent link, and a 1.1 Study's `investigation_id` is too, as in 1.2: shown *(auto)* and set from the parent (#879). Under an ObservationUnit, a FactorValue's `factor_id` names the Factor the value is a level of: still typed, and now checked. **Validation can report what it did not before:** a FactorValue under an ObservationUnit whose `factor_id` names no Factor in the dataset. A Study or a FactorValue whose stored link names another record than its holder has the link replaced on load, and the load reports it. The shipped examples have neither. The version numbers stay 1.1 and 1.2, MIAPPE's own; the 1.1 → 1.2 comparison lists five breaking changes instead of six. A shipped profile's field named after the type its entity is nested under must now declare the reference, unless it is the record's identifier; `tests/test_specs/test_a_field_named_after_its_holder_declares_it.py` is the gate.
+
+### Fixed
+
+- **The workbook greys a parent link only in the rows it links** (#878). A field can be the parent link under one holder and an ordinary value under another: a MIAPPE Person's `investigation_id` as a contact under the Investigation, its `study_id` as staff under a Study. The export greyed every such column down every row, so a cell to type in read *set from Belongs to*. Each row now greys the links of the record that holds it, and a column that is a link under some holders only says under which.
+
 ## v0.90.0 (261223)
 
 ### Changed
