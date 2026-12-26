@@ -41,7 +41,7 @@ def test_two_versions_lead_with_the_bump_and_the_breaking_changes() -> None:
     assert _TYPE_CHANGE in report
     headings = [
         report.index("## Version bump"),
-        report.index("## Breaking changes (6)"),
+        report.index("## Breaking changes (5)"),
         report.index("## Compatible changes"),
         report.index("## Metadata changes"),
     ]
@@ -95,7 +95,7 @@ def test_the_csv_has_one_row_per_change() -> None:
 def test_the_html_holds_the_same_sections() -> None:
     report = comparison_report([_OLD, _NEW], "html")
 
-    assert "<h2>Breaking changes (6)</h2>" in report
+    assert "<h2>Breaking changes (5)</h2>" in report
     assert _TYPE_CHANGE in report
 
 

@@ -1364,6 +1364,7 @@ classes:
         annotations:
           metaseed_codename: factorDbId
           metaseed_ontology_term: PPEO:isModalityOf
+          metaseed_reference: Factor.unique_id
       value:
         description: The actual value or level.
         range: string
