@@ -28,7 +28,7 @@ from metaseed.workbook.controlled_terms import (
     flag_invalid_cells,
 )
 from metaseed.workbook.instructions import write_instructions
-from metaseed.workbook.sheet_style import style_sheet
+from metaseed.workbook.sheet_style import ParentLinks, parent_link_note, style_sheet
 
 # Characters that make Excel/LibreOffice interpret a cell as a formula. A string
 # value beginning with one of these (e.g. a collaborator-supplied field like
@@ -167,20 +167,42 @@ def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
     return rows
 
 
-def _parent_links(facade: Any, entity_type: str) -> set[str]:
-    """The columns of ``entity_type`` naming a record that can hold it (#879).
+def _parent_links(
+    facade: Any, entity_type: str, rows: list[dict[str, Any]]
+) -> ParentLinks:
+    """Where the rows of ``entity_type`` have a parent link (#879).
 
-    Each is a parent link under some holder, which the import sets from
-    **Belongs to**.
+    The import sets each from **Belongs to**. A field is the parent link of a
+    row under one holder type and an ordinary value under another (a MIAPPE
+    FactorValue's ``factor_id`` under a Factor and under an ObservationUnit,
+    #878), so each row gets the links of the type that holds it. A row written
+    without a holder, whose **Belongs to** is empty, has none: its link places
+    it.
     """
     helper = facade.get_helper(entity_type)
     if helper is None:
-        return set()
-    return {
-        link
-        for holder in holders(facade, entity_type)
-        for link in helper.parent_links(holder.entity_type)
-    }
+        return ParentLinks()
+    by_holder: dict[str, set[str]] = {}
+    for holder in holders(facade, entity_type):
+        by_holder.setdefault(holder.entity_type, set()).update(
+            helper.parent_links(holder.entity_type)
+        )
+    notes = {}
+    for column in sorted(set().union(*by_holder.values())):
+        under = [t for t, links in by_holder.items() if column in links]
+        notes[column] = parent_link_note(
+            None if len(under) == len(by_holder) else under
+        )
+    return ParentLinks(
+        notes=notes,
+        rows=[
+            by_holder.get(row["_parent_type"], set())
+            if row.get("_belongs_to_type")
+            else set()
+            for row in rows
+        ],
+        blank={c for c in notes if all(c in links for links in by_holder.values())},
+    )
 
 
 def _identifier_of(facade: Any, entity_type: str, data: dict[str, Any]) -> str:
@@ -337,7 +359,7 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
             fields_by_entity[entity_type],
             len(entities),
             _rules_for(spec, entity_type),
-            _parent_links(facade, entity_type),
+            _parent_links(facade, entity_type, entities),
         )
 
     # A column the specification controls becomes a dropdown, and the terms are
