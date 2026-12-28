@@ -464,6 +464,7 @@ A row a form holds before it is stored is labelled as the tree would label it, a
 
 ```python
 client.label_of("Study", {"unique_id": "STU-1", "title": "Drought trial"})  # "Drought trial"
+client.identifier_of("Study", {"unique_id": "STU-1"})  # "STU-1"; None for a draft without one
 client.get_entity_schema("Study").field("title").required   # a FieldInfo; KeyError if absent
 ```
 

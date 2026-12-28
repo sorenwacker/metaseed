@@ -253,3 +253,11 @@ def test_a_reference_that_may_resolve_elsewhere_is_named_by_the_schema() -> None
 
     assert schema.external_reference_fields == frozenset({"replaces"})
     assert "study_ref" in schema.reference_fields
+
+
+def test_a_record_is_named_by_its_scalar_identifier() -> None:
+    client = _client()
+
+    assert client.identifier_of("Study", {"study_id": "S1", "title": "T"}) == "S1"
+    assert client.identifier_of("Study", {"title": "a draft"}) is None
+    assert client.identifier_of("Study", {"study_id": {"nested": "dict"}}) is None
