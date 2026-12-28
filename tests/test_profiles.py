@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from metaseed.facade import ProfileFacade
+from metaseed.api import MetaseedClient
 from metaseed.profiles import ProfileFactory
 
 
@@ -112,16 +112,16 @@ class TestProfileFactoryCreate:
         """Create ProfileFactory instance."""
         return ProfileFactory()
 
-    def test_create_miappe_returns_facade(self, factory: ProfileFactory) -> None:
-        """create returns ProfileFacade for miappe."""
+    def test_create_miappe_returns_a_client(self, factory: ProfileFactory) -> None:
+        """create returns a client on miappe."""
         facade = factory.create("miappe")
-        assert isinstance(facade, ProfileFacade)
+        assert isinstance(facade, MetaseedClient)
         assert facade.profile == "miappe"
 
-    def test_create_isa_returns_facade(self, factory: ProfileFactory) -> None:
-        """create returns ProfileFacade for isa."""
+    def test_create_isa_returns_a_client(self, factory: ProfileFactory) -> None:
+        """create returns a client on isa."""
         facade = factory.create("isa")
-        assert isinstance(facade, ProfileFacade)
+        assert isinstance(facade, MetaseedClient)
         assert facade.profile == "isa"
 
     def test_create_with_version(self, factory: ProfileFactory) -> None:

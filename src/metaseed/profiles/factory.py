@@ -1,19 +1,19 @@
 """Profile factory for dynamic profile discovery and creation.
 
 This module provides a factory pattern for discovering available profiles
-and their versions, and creating ProfileFacade instances.
+and their versions, and opening a client on one of them.
 """
 
 from __future__ import annotations
 
 from typing import Any, Self
 
-from metaseed.facade import ProfileFacade
+from metaseed.api import MetaseedClient
 from metaseed.specs.loader import SpecLoader
 
 
 class ProfileFactory:
-    """Factory for discovering and creating profile facades.
+    """Factory for discovering profiles and opening a client on one.
 
     Provides dynamic profile discovery using SpecLoader, eliminating
     the need for hardcoded profile lists.
@@ -22,7 +22,7 @@ class ProfileFactory:
         factory = ProfileFactory()
         factory.list_profiles()  # sorted list of available profile names
         factory.list_versions('miappe')  # sorted list of version strings
-        facade = factory.create('miappe', '1.1')
+        client = factory.create('miappe', '1.1')
     """
 
     def __init__(self: Self) -> None:
@@ -80,15 +80,15 @@ class ProfileFactory:
             )
         return profiles
 
-    def create(self: Self, profile: str, version: str | None = None) -> ProfileFacade:
-        """Create a ProfileFacade for the specified profile and version.
+    def create(self: Self, profile: str, version: str | None = None) -> MetaseedClient:
+        """Open an empty client on the specified profile and version.
 
         Args:
             profile: Profile name (e.g., 'miappe', 'isa', 'darwin-core').
             version: Profile version. If None, uses the latest available.
 
         Returns:
-            ProfileFacade instance for the specified profile.
+            A client with no records, bound to the profile.
 
         Raises:
             ValueError: If profile not found or no versions available.
@@ -101,7 +101,7 @@ class ProfileFactory:
             if version is None:
                 raise ValueError(f"No versions found for profile: {profile}")
 
-        return ProfileFacade(profile, version)
+        return MetaseedClient(profile, version)
 
     def get_default_profile(self: Self) -> str:
         """Get the default profile name.

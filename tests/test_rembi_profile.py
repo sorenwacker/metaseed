@@ -12,7 +12,7 @@ import copy
 
 import yaml
 
-from metaseed import MetaseedClient, rembi
+from metaseed import rembi
 from metaseed.profiles import ProfileFactory
 from tests.builtin_specs import builtin_only_loader, example_dir
 
@@ -62,10 +62,10 @@ def test_the_accessor_opens_the_profile() -> None:
 def test_the_example_is_a_consistent_submission() -> None:
     """Every study component names a biosample, specimen and acquisition that
     exist; every child names its study; nothing required is missing."""
-    facade = ProfileFactory().create("rembi", "1.5")
-    facade.load_nested(
+    client = ProfileFactory().create("rembi", "1.5")
+    client.load_nested(
         copy.deepcopy(yaml.safe_load(next(EXAMPLE.glob("*.yaml")).read_text())), "Study"
     )
-    result = MetaseedClient.from_facade(facade).validate()
+    result = client.validate()
 
     assert result.valid, [f"{i.field}: {i.message}" for i in result.issues]
