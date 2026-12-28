@@ -1,7 +1,7 @@
 # ADR 008: The Engine Sits Behind MetaseedClient; ProfileFacade Is Built on the Client
 
 **Date:** 261201
-**Status:** Accepted (261201), amended 261201 (schema contract, order of work), 261223 (progress, the private-access gate first) and 261228 (steps 3 and 4 in detail)
+**Status:** Accepted (261201), amended 261201 (schema contract, order of work), 261223 (progress, the private-access gate first) and 261228 (steps 3 and 4 in detail, step 5 done, the return-type gate)
 **Context:** Issue #484; supersedes the layering of [ADR 001](001-facade-as-entity-storage.md), whose single source of truth for the entity graph it keeps
 
 ## Decision
@@ -69,13 +69,14 @@ Each step keeps the suite green and is released only together with the last one,
 5. Move metaseed-hub to the client, in a pull request released with this metaseed release.
 6. Turn on the gates.
 
-### Progress (measured 2026-12-23, steps 3 and 4 updated 2026-12-28)
+### Progress (measured 2026-12-23, steps 3 to 6 updated 2026-12-28)
 
 - Step 1 is done: the engine is `metaseed.engine.EntityGraph`, and `tests/test_engine_layers.py` fails when the engine imports a layer above it.
 - Step 2 is done: the client has the contracts of both tables (`get_entity_schema`, `holds_exactly_one`, `choose_parent_field`, `get_entity_data`, `load_nested`, `to_graph`).
 - Step 3 is done (2026-12-28): no metaseed module outside `metaseed.engine`, `metaseed.api` and `metaseed.facade` imports the engine, asks for an `EntityHelper` or uses `ProfileFacade`. On 2026-12-23, 11 modules imported the engine and 39 used `ProfileFacade` as the engine.
 - Step 4 is done (2026-12-28): `ProfileFacade` is built on a client and `metaseed.facade` is gated as a host: it imports no engine module, and the private-access gate scans it. `MetaseedClient.facade` and `from_facade` are removed. The tests that check the engine itself build an `EntityGraph`, or reach a client's through `tests/engine_of.py`.
-- metaseed-hub imports no engine module and reads no private member; 17 of its modules use `ProfileFacade`.
+- Step 5 is done (2026-12-28): metaseed-hub holds a client in `AppState.client`, writes values through `AppState.add_node` and `update_node`, reads a record's values from `TreeNode.data` and an entity type's fields from `EntitySchema`. Its coupling gate fails on a hub module that imports `metaseed.engine` or `metaseed.facade`, names `ProfileFacade`, or asks for a helper or a facade. On 2026-12-23, 17 of its modules used `ProfileFacade`.
+- Step 6 is done (2026-12-28): the four gates below run, in metaseed's suite and, for the last, in the hub's.
 
 ### Step 3 in detail (decided 2026-12-28)
 
@@ -104,8 +105,8 @@ The private-access gate (the second gate below) is turned on before step 3, sinc
 
 - An import-scanning test fails when a module outside `metaseed.api` and `metaseed.engine` imports `metaseed.engine`, at module level, in a function body or under `TYPE_CHECKING`. `metaseed.facade` is not exempt: it reaches the engine through the client.
 - An AST scan fails on any attribute access to a name starting with `_` on a `MetaseedClient`, `EntityGraph` or `ProfileFacade` from outside their own modules. It runs over metaseed and over metaseed-hub, in each repository's suite.
-- A test fails when a public client method returns a mutable engine object (`EntityNode`, a store, a helper) rather than an `Entity`, `EntityNode` from `metaseed.api`, or plain data.
-- metaseed-hub's coupling test adds `metaseed.engine` and `metaseed.facade` to the imports only its boundary module may make.
+- A test fails when a public client method or property is annotated to return a type defined in `metaseed.engine` that `metaseed.api` does not export (`tests/test_the_client_returns_no_engine_object.py`), so it hands out an `Entity`, an `EntityNode` from `metaseed.api`, a schema or plain data, never the engine's `EntityNode`, a store or a helper. Two value types the engine defines, `ParentLinkReplaced` and `LinkReport`, are frozen, hold no engine object and are exported by `metaseed.api`, so a host names them without importing the engine.
+- metaseed-hub's coupling test fails on any hub module that imports `metaseed.engine` or `metaseed.facade`; the hub has no boundary module that may.
 
 ## Consequences
 
