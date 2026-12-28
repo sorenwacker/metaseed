@@ -11,7 +11,7 @@ four sources, eight observation units and two assays exported as ``0  0  0``.
 from __future__ import annotations
 
 from metaseed.api.client import MetaseedClient
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 
 _SPEC = {
     "name": "demo",
@@ -67,9 +67,9 @@ def _cell(sheet, header_row, column_name, data_row=2):
 
 
 def _workbook():
-    facade = MetaseedClient.from_spec(_SPEC)._graph
-    facade.load_nested(_DOC, "Investigation")
-    return build_workbook_from_facade(facade)
+    client = MetaseedClient.from_spec(_SPEC)
+    client.load_nested(_DOC, "Investigation")
+    return build_workbook_from_client(client)
 
 
 def test_a_studys_nested_sample_column_shows_the_child_count() -> None:
@@ -83,9 +83,9 @@ def test_an_investigations_nested_study_column_shows_the_child_count() -> None:
 
 
 def test_a_parent_with_no_children_of_a_type_shows_zero() -> None:
-    facade = MetaseedClient.from_spec(_SPEC)._graph
-    facade.load_nested(
+    client = MetaseedClient.from_spec(_SPEC)
+    client.load_nested(
         {"identifier": "INV-1", "studies": [{"study_id": "STU-1"}]}, "Investigation"
     )
-    wb = build_workbook_from_facade(facade)
+    wb = build_workbook_from_client(client)
     assert _cell(wb["Study"], 1, "samples") == "0"

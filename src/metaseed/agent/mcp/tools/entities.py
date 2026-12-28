@@ -9,8 +9,7 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any
 
-from pydantic import ValidationError
-
+from metaseed.api import MetaseedError, ValidationError
 from metaseed.utils.json import DateAwareEncoder
 
 if TYPE_CHECKING:
@@ -75,7 +74,7 @@ def _check_dataset(state: AppState, expected_dataset: str | None) -> str | None:
 
 
 def _get_entity_field_info(state: AppState, entity_type: str) -> dict[str, Any] | None:
-    """Get field info for an entity type from the current facade.
+    """Get field info for an entity type from the session's client.
 
     Returns dict with valid_fields, required_fields, the identifier_field, and a
     per-field type map, or None if the entity type is not found. The identifier
@@ -83,23 +82,20 @@ def _get_entity_field_info(state: AppState, entity_type: str) -> dict[str, Any] 
     (e.g. Person) that key on a different field.
     """
     try:
-        facade = state.get_or_create_facade()
-    except Exception:
+        client = state.get_or_create_client()
+    except MetaseedError:
         # The profile could not be built: no field information to offer.
         return None
-    helper = facade.get_helper(entity_type)
-    if not helper:
+    schema = client.find_entity_schema(entity_type)
+    if schema is None:
         return None
 
-    valid_fields = [f.name for f in helper.spec.fields]
-    required_fields = [f.name for f in helper.spec.fields if f.required]
-    field_types = {
-        f.name: (f.type.value if hasattr(f.type, "value") else str(f.type))
-        for f in helper.spec.fields
-    }
+    valid_fields = [f.name for f in schema.fields]
+    required_fields = [f.name for f in schema.fields if f.required]
+    field_types = {f.name: f.type for f in schema.fields}
 
     return {
-        "identifier_field": helper.identifier_field,
+        "identifier_field": schema.identifier_field,
         "valid_fields": valid_fields,
         "required_fields": required_fields,
         "field_types": field_types,
@@ -120,27 +116,24 @@ def _creation_hints(state: AppState, entity_type: str) -> dict[str, Any] | None:
         Hints dict, or None if no relationships apply or the type is unknown.
     """
     try:
-        facade = state.get_or_create_facade()
-    except Exception:
+        client = state.get_or_create_client()
+    except MetaseedError:
         # The profile could not be built: no hints to offer.
         return None
-    helper = facade.get_helper(entity_type)
-    if not helper:
+    schema = client.find_entity_schema(entity_type)
+    if schema is None:
         return None
 
     # child_fields, not nested_fields: the repository validates a
     # parent-child pair against the spec's `owns:` markers, so a
     # merely-nested type is advice the create call would reject.
-    children = sorted(set(helper.child_fields.values()))
+    children = sorted(set(schema.child_fields.values()))
     consumers = []
-    for other in facade.entities:
-        other_helper = facade.get_helper(other)
-        if not other_helper:
-            continue
+    for other in client.list_entity_types():
         for field, (
             target_type,
             _target_field,
-        ) in other_helper.reference_fields.items():
+        ) in client.get_entity_schema(other).reference_fields.items():
             if target_type == entity_type:
                 consumers.append(f"{other}.{field}")
 
@@ -171,18 +164,18 @@ def _field_constraint_detail(
         Dict with optional ``description`` and ``constraints``, or None.
     """
     try:
-        helper = getattr(state.get_or_create_facade(), entity_type, None)
-        if not helper:
-            return None
-        info = helper.field_info(field_name)
-    except Exception:
+        schema = state.get_or_create_client().find_entity_schema(entity_type)
+        info = schema.field(field_name) if schema else None
+    except (MetaseedError, KeyError):
+        return None
+    if info is None:
         return None
 
     out: dict[str, Any] = {}
-    if info.get("description"):
-        out["description"] = info["description"]
-    if info.get("constraints"):
-        out["constraints"] = info["constraints"]
+    if info.description:
+        out["description"] = info.description
+    if info.constraints:
+        out["constraints"] = info.constraints
     return out or None
 
 
@@ -216,21 +209,20 @@ def _auto_fill_reference_fields(
 
     logger = logging.getLogger(__name__)
     try:
-        facade = state.get_or_create_facade()
-        helper = facade.get_helper(entity_type)
-        if not helper:
+        schema = state.get_or_create_client().find_entity_schema(entity_type)
+        if schema is None:
             return entity_data
 
-        # Check each reference field, using the facade's parsed reference map
+        # Check each reference field, using the schema's parsed reference map
         # ({field_name: (target_entity, target_field)}) rather than re-parsing specs.
         for field_name, (
             target_entity_type,
             target_field,
-        ) in helper.reference_fields.items():
+        ) in schema.reference_fields.items():
             if (
                 field_name in entity_data
                 or target_entity_type == entity_type
-                or helper.field_info(field_name)["type"] == "list"
+                or schema.field(field_name).type == "list"
             ):
                 continue
 
@@ -262,28 +254,30 @@ def _format_validation_error(
     error: ValidationError,
     entity_type: str,
 ) -> dict[str, Any]:
-    """Format a Pydantic ValidationError into a helpful response.
+    """Format the client's ValidationError into a helpful response.
 
     Args:
-        error: The Pydantic ValidationError.
+        error: The refusal, one entry per field (``field``, ``message``,
+            ``rule``).
         entity_type: Entity type for field lookup.
 
     Returns:
         Dict with error details, valid_fields, and required_fields.
     """
     details = []
-    for err in error.errors():
-        loc = err["loc"]
-        field = ".".join(str(part) for part in loc)
+    for err in error.errors:
+        field = str(err.get("field") or "")
         detail: dict[str, Any] = {
             "field": field,
-            "message": err["msg"],
-            "type": err["type"],
+            "message": err.get("message"),
+            "type": err.get("rule"),
         }
         # Attach the expected format (description, pattern, range, enum) so a
         # bad value is corrected against the spec, not just flagged.
-        if loc:
-            constraint = _field_constraint_detail(state, entity_type, str(loc[0]))
+        if field:
+            constraint = _field_constraint_detail(
+                state, entity_type, field.split(".", maxsplit=1)[0]
+            )
             if constraint:
                 detail.update(constraint)
         details.append(detail)
@@ -335,7 +329,7 @@ def _handle_validation_error(
     """
     if isinstance(error, ValidationError):
         return _format_validation_error(state, error, entity_type)
-    if hasattr(error, "__cause__") and isinstance(error.__cause__, ValidationError):
+    if isinstance(error.__cause__, ValidationError):
         return _format_validation_error(state, error.__cause__, entity_type)
     return None
 

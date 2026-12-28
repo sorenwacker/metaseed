@@ -17,7 +17,7 @@ from metaseed.specs.compare import ChangeKind, compare_specs
 from metaseed.specs.heading_note import heading_note
 from metaseed.specs.linkml import from_linkml, to_linkml
 from metaseed.specs.schema import FieldSpec, ProfileSpec
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 from tests.builtin_specs import builtin_only_loader
 
 
@@ -119,7 +119,7 @@ def test_changing_suggestions_is_compatible() -> None:
 def _validation(field: dict[str, Any]) -> Any:
     client = MetaseedClient.from_spec(_spec(field))
     client.create_entity("Thing", {"code": "T1", "kind": "leaf"})
-    sheet = build_workbook_from_facade(client._graph)["Thing"]
+    sheet = build_workbook_from_client(client)["Thing"]
     headers = [cell.value for cell in sheet[1]]
     column = sheet.cell(row=2, column=headers.index("kind") + 1).column_letter
     return next(

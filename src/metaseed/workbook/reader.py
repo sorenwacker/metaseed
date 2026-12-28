@@ -32,7 +32,6 @@ from typing import TYPE_CHECKING, Any
 from openpyxl import load_workbook
 
 from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
-from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import FieldType
 from metaseed.specs.taxon import is_taxon_field, taxon_term
 from metaseed.workbook.belongs_to import (
@@ -49,7 +48,7 @@ from metaseed.workbook.instructions import INSTRUCTIONS_SHEET
 OWN_SHEETS = frozenset({INSTRUCTIONS_SHEET, TERMS_SHEET, PARENTS_SHEET})
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
+    from metaseed.api import MetaseedClient
 
 
 def _is_placeholder(value: str) -> bool:
@@ -137,7 +136,7 @@ class _Reading:
     parent may stand on a later sheet than its child.
     """
 
-    facade: Any
+    client: MetaseedClient
     entities: list[dict[str, Any]] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
     #: (entity type, identifier) of every row read.
@@ -156,9 +155,7 @@ class _Reading:
         if not header:
             return
         columns = [str(c) if c is not None else "" for c in header]
-        identifier_field = getattr(
-            self.facade.get_helper(entity_type), "identifier_field", None
-        )
+        identifier_field = self.client.get_entity_schema(entity_type).identifier_field
         # The heading row, not the cell text, says how Belongs to is read, so an
         # identifier containing ": " is never split.
         joined = BELONGS_TO_TYPE not in columns
@@ -200,9 +197,9 @@ class _Reading:
         value = cells[BELONGS_TO]
         try:
             placement = (
-                parse_joined(self.facade, entity_type, value)
+                parse_joined(self.client, entity_type, value)
                 if joined
-                else resolve(self.facade, entity_type, cells[BELONGS_TO_TYPE], value)
+                else resolve(self.client, entity_type, cells[BELONGS_TO_TYPE], value)
             )
         except ValueError as exc:
             self.problems.append(f"{entity_type} row {row_number}: {exc}")
@@ -240,7 +237,7 @@ class _Reading:
 
 
 def workbook_to_payload(
-    raw: bytes, *, profile: str, version: str, facade: ProfileFacade
+    raw: bytes, *, profile: str, version: str, client: MetaseedClient
 ) -> dict[str, Any]:
     """Parse an exported workbook back into a loadable dataset payload.
 
@@ -248,8 +245,8 @@ def workbook_to_payload(
         raw: The ``.xlsx`` file contents.
         profile: Profile the dataset belongs to (the workbook does not carry it).
         version: Profile version, for the same reason.
-        facade: The profile facade, used to know each sheet's entity type and
-            which columns are nested lists to skip.
+        client: A client of the profile, used to know each sheet's entity
+            type and which columns are nested lists to skip.
 
     Returns:
         A payload for :func:`metaseed.session.datasets.import_payload`.
@@ -267,12 +264,12 @@ def workbook_to_payload(
 
     # The spec says which columns are entity lists (skip: children arrive on
     # their own sheets) and which are scalar lists (split what export joined).
-    spec = facade.profile_spec or SpecLoader().load_profile(version, profile)
+    spec = client.profile_spec
 
-    reading = _Reading(facade)
+    reading = _Reading(client)
     # The export's own sheets are not entities; matching by entity name already
     # skips them, and naming the fact keeps it true if that changes.
-    matched = [e for e in facade.entities if e in workbook.sheetnames]
+    matched = [e for e in client.list_entity_types() if e in workbook.sheetnames]
     for entity_type in matched:
         fields = (
             {f.name: f for f in spec.entities[entity_type].fields}

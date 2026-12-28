@@ -103,7 +103,7 @@ def test_a_study_edited_on_disk_shows_the_new_value(opened) -> None:
     state, client, manager = opened
     changed = study_ids(state)[0]
     agent_state, agent = agent_for(manager)
-    data = agent_state.nodes_by_id[changed].instance.model_dump(exclude_none=True)
+    data = dict(agent_state.nodes_by_id[changed].data)
     data["title"] = "Renamed by the agent"
     agent_state.update_node(changed, data)
     agent.save_dataset(DATASET)

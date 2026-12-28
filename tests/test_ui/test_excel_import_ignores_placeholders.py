@@ -44,7 +44,7 @@ def _entities(*rows: tuple[Any, ...]) -> list[dict[str, Any]]:
         _workbook(*rows),
         profile="miappe",
         version="1.1",
-        facade=state.get_or_create_facade(),
+        client=state.get_or_create_client(),
     )
     return payload["entities"]
 

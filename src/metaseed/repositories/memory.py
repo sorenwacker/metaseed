@@ -10,17 +10,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Self
 
-from metaseed.engine.linking import UnknownParentError
+from metaseed.api import EntityNotFoundError
 from metaseed.repositories.base import (
     EntityData,
     EntityRepository,
     EntityTreeNode,
     EntityTreeState,
 )
-from metaseed.repositories.helpers import (
-    normalize_reference_fields,
-    update_parent_reference,
-)
+from metaseed.repositories.helpers import normalize_reference_fields
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -82,50 +79,49 @@ class MemoryEntityRepository(EntityRepository):
         parent_field: str | None = None,
     ) -> EntityData:
         """Create an entity in the wrapped state."""
-        facade = self._state.get_or_create_facade()
+        client = self._state.get_or_create_client()
 
-        helper = facade.require_helper(entity_type)
-        # `require_helper` resolves case-insensitively; adopt what it resolved.
-        # Everything below — the parent-child check, the reference lookups,
-        # storage and every later lookup — compares canonical spec names with
-        # `==`, so keeping the caller's spelling rejected valid children and,
-        # where the parent was mis-cased, mis-linked them without an error.
-        entity_type = helper.name
+        schema = client.get_entity_schema(entity_type)
+        # The schema resolves the name case-insensitively; adopt what it
+        # resolved. Everything below, the parent-child check, the reference
+        # lookups, storage and every later lookup, compares canonical spec
+        # names with `==`, so keeping the caller's spelling rejected valid
+        # children and, where the parent was mis-cased, mis-linked them
+        # without an error.
+        entity_type = schema.name
 
         # Normalize reference fields (convert embedded objects to IDs)
-        data = normalize_reference_fields(data, helper, facade)
+        data = normalize_reference_fields(data, schema, client.get_entity_schema)
 
-        # The store's lookup, asked before creating: the containment check
+        # The client's lookup, asked before creating: the containment check
         # below needs the parent (#736).
         if not parent_id:
-            parent_id = facade.parent_from_references(entity_type, data)
+            parent_id = client.parent_named_by(entity_type, data)
 
-        parent = None
         if parent_id:
             parent = self._state.nodes_by_id.get(parent_id)
             if parent is None:
-                raise UnknownParentError(parent_id)
+                raise EntityNotFoundError(parent_id)
 
-            # Validate parent-child relationship
-            parent_helper = facade.get_helper(parent.entity_type)
-            if parent_helper:
-                valid_child_types = list(parent_helper.child_fields.values())
-                if entity_type not in valid_child_types:
-                    raise ValueError(
-                        f"Invalid parent: {parent.entity_type} cannot contain {entity_type}. "
-                        f"Valid child types: {valid_child_types or 'none'}"
-                    )
+            valid_child_types = list(
+                client.get_entity_schema(parent.entity_type).child_fields.values()
+            )
+            if entity_type not in valid_child_types:
+                raise ValueError(
+                    f"Invalid parent: {parent.entity_type} cannot contain {entity_type}. "
+                    f"Valid child types: {valid_child_types or 'none'}"
+                )
 
-        instance = helper.create(**data)
-        # The store fills the child's reference to the parent, chooses the
+        # The client fills the child's reference to the parent, chooses the
         # parent field and rejects an ambiguous one (ADR 006); the child is
         # then named in the field it recorded.
         node = self._state.add_node(
-            entity_type, instance, parent_id=parent_id, parent_field=parent_field
+            entity_type, data, parent_id=parent_id, parent_field=parent_field
         )
-
-        if parent:
-            self._update_parent_ref(facade, parent, node)
+        if parent_id:
+            client.name_in_parent(node.id)
+            self._state.invalidate_cache()
+            node = self._state.nodes_by_id[node.id]
 
         if self._on_change is not None:
             self._on_change(self._state)
@@ -138,22 +134,13 @@ class MemoryEntityRepository(EntityRepository):
         if not node:
             raise ValueError(f"Entity not found: {entity_id}")
 
-        facade = self._state.get_or_create_facade()
-        helper = facade.get_helper(node.entity_type)
-        if not helper:
-            raise ValueError(f"Unknown entity type: {node.entity_type}")
-
-        # Merge data
-        existing = {}
-        if node.instance and hasattr(node.instance, "model_dump"):
-            existing = node.instance.model_dump(mode="json", exclude_none=True)
+        client = self._state.get_or_create_client()
+        schema = client.get_entity_schema(node.entity_type)
 
         # Normalize reference fields in update data (convert embedded objects to IDs)
-        data = normalize_reference_fields(data, helper, facade)
+        data = normalize_reference_fields(data, schema, client.get_entity_schema)
 
-        merged = {**existing, **data}
-        instance = helper.create(**merged)
-        updated = self._state.update_node(entity_id, instance)
+        updated = self._state.update_node(entity_id, {**node.data, **data})
 
         if self._on_change is not None:
             self._on_change(self._state)
@@ -201,9 +188,7 @@ class MemoryEntityRepository(EntityRepository):
         Returns:
             EntityData representation of the node.
         """
-        data = {}
-        if node.instance and hasattr(node.instance, "model_dump"):
-            data = node.instance.model_dump(mode="json", exclude_none=True)
+        data = dict(node.data)
 
         return EntityData(
             id=node.id,
@@ -216,37 +201,3 @@ class MemoryEntityRepository(EntityRepository):
             if include_children
             else [],
         )
-
-    def _update_parent_ref(
-        self: Self,
-        facade: Any,
-        parent_node: EntityTreeNode,
-        child_node: EntityTreeNode,
-    ) -> None:
-        """Name the child in the parent field it recorded."""
-        parent_data = {}
-        if parent_node.instance and hasattr(parent_node.instance, "model_dump"):
-            parent_data = parent_node.instance.model_dump(
-                mode="json", exclude_none=True
-            )
-
-        child_data = {}
-        if child_node.instance and hasattr(child_node.instance, "model_dump"):
-            child_data = child_node.instance.model_dump(mode="json", exclude_none=True)
-
-        updated_field = update_parent_reference(
-            facade,
-            parent_data,
-            parent_node.entity_type,
-            child_data,
-            child_node.entity_type,
-            child_node.id,
-            parent_field=child_node.parent_field,
-        )
-
-        if updated_field:
-            # Recreate parent instance with updated data
-            parent_helper = facade.get_helper(parent_node.entity_type)
-            if parent_helper:
-                new_instance = parent_helper.create(**parent_data)
-                self._state.update_node(parent_node.id, new_instance)

@@ -15,23 +15,20 @@ from metaseed.ui.helpers.validation import materialize_nested_children
 
 def _two_studies() -> tuple[AppState, object, object, object]:
     state = AppState(profile="miappe", version="1.2")
-    facade = state.get_or_create_facade()
     investigation = state.add_node(
-        "Investigation", facade.Investigation.create(unique_id="INV-1", title="Test")
+        "Investigation", {"unique_id": "INV-1", "title": "Test"}
     )
     studies = [
         state.add_node(
             "Study",
-            facade.Study.create(unique_id=uid, investigation_id="INV-1", title=uid),
+            {"unique_id": uid, "investigation_id": "INV-1", "title": uid},
             parent_id=investigation.id,
         )
         for uid in ("STUDY-A", "STUDY-B")
     ]
     material = state.add_node(
         "BiologicalMaterial",
-        facade.BiologicalMaterial.create(
-            unique_id="BM-1", study_id="STUDY-A", organism="NCBITaxon:3702"
-        ),
+        {"unique_id": "BM-1", "study_id": "STUDY-A", "organism": "NCBITaxon:3702"},
         parent_id=studies[0].id,
         parent_field="biological_materials",
     )
@@ -42,7 +39,6 @@ def _save_rows(state: AppState, study: object, rows: list[dict]) -> None:
     state.current_nested_items = {"biological_materials": rows}
     materialize_nested_children(
         state=state,
-        facade=state.get_or_create_facade(),
         node_id=study.id,
         entity_type="Study",
     )
@@ -50,7 +46,7 @@ def _save_rows(state: AppState, study: object, rows: list[dict]) -> None:
 
 def _materials_under(state: AppState, study: object) -> list[tuple[str, str, str]]:
     return sorted(
-        (n.instance.unique_id, n.instance.study_id, n.instance.organism)
+        (n.data.get("unique_id"), n.data.get("study_id"), n.data.get("organism"))
         for n in state.nodes_by_id.values()
         if n.entity_type == "BiologicalMaterial" and n.parent_id == study.id
     )

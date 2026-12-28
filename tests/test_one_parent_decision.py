@@ -21,7 +21,6 @@ from metaseed import MetaseedClient
 from metaseed.agent.mcp.context import MCPContext
 from metaseed.agent.mcp.tools.entities import register_entity_tools
 from metaseed.engine.store import EntityStore
-from metaseed.facade import ProfileFacade
 from metaseed.repositories.memory import MemoryEntityRepository
 from metaseed.session.dataset_manager import DatasetManagerFactory
 from metaseed.session.entities import EntityService
@@ -63,10 +62,10 @@ entities:
 def state(tmp_path: Path) -> AppState:
     path = tmp_path / "profile.yaml"
     path.write_text(PROFILE)
-    facade = ProfileFacade.from_yaml(path)
+    client = MetaseedClient.from_yaml(path)
     session = AppState()
-    session.profile, session.version = facade.profile, facade.version
-    session.facade = facade
+    session.profile, session.version = client.profile, client.version
+    session.client = client
     return session
 
 
@@ -97,6 +96,12 @@ def _mcp_create(state: AppState, entity_type: str, data: dict) -> dict:
     return json.loads(create(entity_type=entity_type, data=json.dumps(data)))
 
 
+def _mcp_parent(state: AppState, data: dict) -> str | None:
+    """The parent the MCP ``create_entity`` tool placed a Sample under."""
+    created = _mcp_create(state, "Sample", data)
+    return state.nodes_by_id[created["id"]].parent_id
+
+
 @pytest.fixture
 def resolutions(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Every parent found from references, by the store's one lookup."""
@@ -122,9 +127,7 @@ def resolutions(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             id="the memory repository",
         ),
         pytest.param(
-            lambda state, data: (
-                state.nodes_by_id[_mcp_create(state, "Sample", data)["id"]].parent_id
-            ),
+            _mcp_parent,
             id="the MCP create_entity tool",
         ),
     ],

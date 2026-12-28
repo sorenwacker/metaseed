@@ -18,7 +18,6 @@ from typer.testing import CliRunner
 from metaseed.api.client import MetaseedClient
 from metaseed.cli import app
 from metaseed.examples import example_file, read_example
-from metaseed.facade import ProfileFacade
 from metaseed.workbook.reader import workbook_to_payload
 from tests.builtin_specs import shipped_example_files
 
@@ -31,7 +30,7 @@ def _read_back(path: Path, profile: str, version: str) -> Counter[str]:
         path.read_bytes(),
         profile=profile,
         version=version,
-        facade=ProfileFacade(profile, version),
+        client=MetaseedClient(profile, version),
     )
     return Counter(entity["_type"] for entity in payload["entities"])
 
@@ -42,9 +41,9 @@ def _example_entities(
     """The example as the flat entity list a saved dataset holds."""
     assert example == example_file(profile, version)
     loaded = read_example(profile, version)
-    facade = ProfileFacade(profile, version)
-    facade.load_nested(loaded.document, loaded.root_entity)
-    return MetaseedClient.from_facade(facade).serialize()["entities"]
+    client = MetaseedClient(profile, version)
+    client.load_nested(loaded.document, loaded.root_entity)
+    return client.serialize()["entities"]
 
 
 def _example_counts(example: Path, profile: str, version: str) -> Counter[str]:

@@ -74,4 +74,4 @@ def test_the_page_loads_a_named_profile_in_one_place() -> None:
         )
         and func.name != "register_seek_routes"
     )
-    assert loaders == ["_load_profile", "_load_profile_named"]
+    assert loaders == ["_load_profile_named"]

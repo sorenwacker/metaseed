@@ -10,9 +10,9 @@ It provides:
 - Restoring state from dataset data
 - Default dataset name generation
 
-Note: Entity storage and relationship linking is now handled by ProfileFacade.
-The dataset manager delegates to facade.load_from_dict() and facade.to_dict()
-for loading and saving operations.
+Entity storage and relationship linking are the client's: the dataset manager
+loads with ``MetaseedClient.load`` and saves what ``MetaseedClient.serialize``
+gives.
 """
 
 from __future__ import annotations
@@ -41,15 +41,15 @@ from metaseed.session.nested_items import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from metaseed.engine.parent_links import ParentLinkReplaced, RelinkSink
+    from metaseed.api import ParentLinkReplaced, RelinkSink, SkippedNode
     from metaseed.session.state import AppState
 
 logger = logging.getLogger(__name__)
 
 
-def _unplaced_label(entity: dict[str, Any], reason: str) -> str:
+def _unplaced_label(skipped: SkippedNode) -> str:
     """``Type (why)`` for a stored entity a load could not place."""
-    return f"{entity.get('_type') or 'an entity'} ({reason})"
+    return f"{skipped.entity_type or 'an entity'} ({skipped.reason})"
 
 
 def _ignore_relink(_replaced: ParentLinkReplaced) -> None:
@@ -153,15 +153,15 @@ class DatasetManager:
     def _build_dataset_data(self: Self, name: str) -> DatasetData:
         """Build DatasetData from current state.
 
-        Delegates to facade.to_dict() for entity serialization.
+        The records come from the session's client, as it serializes them.
         """
-        facade = self._state.get_or_create_facade()
+        client = self._state.get_or_create_client()
 
         return DatasetData(
             name=name,
             profile=self._state.profile,
-            version=self._state.version or facade.version,
-            entities=facade.to_dict(),
+            version=self._state.version or client.version,
+            entities=client.serialize()["entities"],
             modified=datetime.now(UTC).isoformat(),
             catalog_metadata=self._state.catalog_metadata,
         )
@@ -174,7 +174,7 @@ class DatasetManager:
     ) -> int:
         """Restore state from DatasetData, returns loaded count.
 
-        Delegates to facade.load_from_dict() for entity loading and linking.
+        Loads through a client of its own, which links the records.
         This single method handles:
         - Parent-child relationships via _parent_id/_parent_unique_id
         - Nested array linking (e.g., Study.samples)
@@ -192,7 +192,7 @@ class DatasetManager:
                 that holds it (#879). A reload of the open dataset passes
                 none and reports nothing, as its opening already did.
         """
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
 
         editing_node_id = self._state.editing_node_id
         kept_rows = self._state.current_nested_items
@@ -201,11 +201,11 @@ class DatasetManager:
 
         # Built before the session is touched, so a load that raises leaves the
         # open dataset as it was. An empty version means the latest.
-        facade = ProfileFacade(data.profile, data.version or None)
+        client = MetaseedClient(data.profile, data.version or None)
         unplaced: list[str] = []
-        loaded_count = facade.load_from_dict(
-            data.entities,
-            lambda entity, reason: unplaced.append(_unplaced_label(entity, reason)),
+        loaded_count = client.load(
+            {"entities": data.entities},
+            on_skip=lambda skipped: unplaced.append(_unplaced_label(skipped)),
             on_relink=on_relink or (_ignore_relink if keep_edit else None),
         )
         # The same dataset stays open: the polling routes restore on every
@@ -213,7 +213,7 @@ class DatasetManager:
         self._state.open_dataset(
             data.profile,
             data.version,
-            facade=facade,
+            client=client,
             catalog_metadata=data.catalog_metadata,
             name=self.current_dataset,
             unplaced=unplaced,
@@ -236,11 +236,7 @@ class DatasetManager:
         node = self._state.nodes_by_id.get(node_id) if node_id else None
         if node is None:
             return {}
-        facade = self._state.get_or_create_facade()
-        helper = facade.get_helper(node.entity_type)
-        if helper is None:
-            return {}
-        return get_nested_items_for_edit(node, helper, facade)
+        return get_nested_items_for_edit(node, self._state.get_or_create_client())
 
     def import_data(
         self: Self, data: DatasetData, on_relink: RelinkSink | None = None
@@ -337,8 +333,9 @@ class DatasetManager:
     def _undeclared_counts(self: Self) -> dict[str, int]:
         """Stored values per ``Type.field`` the loaded profile does not define."""
         counts: dict[str, int] = {}
-        for node in self._state.get_or_create_facade().list_entities():
-            for field_name in node.undeclared:
+        client = self._state.get_or_create_client()
+        for node_id, node in self._state.nodes_by_id.items():
+            for field_name in client.get_entity(node_id).undeclared:
                 key = f"{node.entity_type}.{field_name}"
                 counts[key] = counts.get(key, 0) + 1
         return dict(sorted(counts.items()))

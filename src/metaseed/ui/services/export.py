@@ -1,7 +1,7 @@
 """Excel export of the dataset open in the web interface's session.
 
 The workbook itself is built in the core, :mod:`metaseed.workbook.export`, from
-the facade holding a dataset; this module reads the session for it.
+the client holding a dataset; this module reads the session for it.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 from io import BytesIO
 from typing import TYPE_CHECKING
 
-from metaseed.workbook.export import build_workbook_from_facade, workbook_bytes
+from metaseed.workbook.export import build_workbook_from_client, workbook_bytes
 
 if TYPE_CHECKING:
     from openpyxl import Workbook
@@ -21,9 +21,9 @@ __all__ = ["build_workbook", "export_to_bytes"]
 
 def build_workbook(state: AppState) -> Workbook:
     """Build the workbook for the dataset in ``state``."""
-    return build_workbook_from_facade(state.get_or_create_facade())
+    return build_workbook_from_client(state.get_or_create_client())
 
 
 def export_to_bytes(state: AppState) -> BytesIO:
     """The workbook file of the dataset open in ``state``."""
-    return BytesIO(workbook_bytes(state.get_or_create_facade()))
+    return BytesIO(workbook_bytes(state.get_or_create_client()))

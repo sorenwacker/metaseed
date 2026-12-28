@@ -39,14 +39,12 @@ class TestBuildWorkbookInjection:
     def test_formula_value_is_neutralized_not_emitted_as_formula(self):
         payload = '=HYPERLINK("http://evil","x")'
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
-        inv = facade.Investigation.create(
-            unique_id="INV1",
-            title=payload,
-            description="a valid long description " * 3,
-            skip_validation=True,
-        )
-        state.add_node("Investigation", inv)
+        inv = {
+            "unique_id": "INV1",
+            "title": payload,
+            "description": "a valid long description " * 3,
+        }
+        state.add_node("Investigation", inv, skip_validation=True)
 
         wb = build_workbook(state)
         cell = self._cell_matching(wb["Investigation"], "HYPERLINK")
@@ -58,14 +56,12 @@ class TestBuildWorkbookInjection:
 
     def test_benign_value_unchanged_in_export(self):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
-        inv = facade.Investigation.create(
-            unique_id="INV2",
-            title="Drought tolerance study",
-            description="a valid long description " * 3,
-            skip_validation=True,
-        )
-        state.add_node("Investigation", inv)
+        inv = {
+            "unique_id": "INV2",
+            "title": "Drought tolerance study",
+            "description": "a valid long description " * 3,
+        }
+        state.add_node("Investigation", inv, skip_validation=True)
 
         wb = build_workbook(state)
         cell = self._cell_matching(wb["Investigation"], "Drought")
@@ -80,14 +76,12 @@ class TestEveryCellIsText:
 
     def test_data_cells_carry_the_text_number_format(self):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
-        inv = facade.Investigation.create(
-            unique_id="0001",  # the classic leading-zero casualty
-            title="SEPT1",  # the classic gene-name-becomes-a-date casualty
-            description="a valid long description " * 3,
-            skip_validation=True,
-        )
-        state.add_node("Investigation", inv)
+        inv = {
+            "unique_id": "0001",
+            "title": "SEPT1",
+            "description": "a valid long description " * 3,
+        }
+        state.add_node("Investigation", inv, skip_validation=True)
 
         wb = build_workbook(state)
         ws = wb["Investigation"]
@@ -97,14 +91,12 @@ class TestEveryCellIsText:
 
     def test_values_are_written_as_strings_not_numbers(self):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
-        inv = facade.Investigation.create(
-            unique_id="0042",
-            title="numbers survive",
-            description="a valid long description " * 3,
-            skip_validation=True,
-        )
-        state.add_node("Investigation", inv)
+        inv = {
+            "unique_id": "0042",
+            "title": "numbers survive",
+            "description": "a valid long description " * 3,
+        }
+        state.add_node("Investigation", inv, skip_validation=True)
 
         wb = build_workbook(state)
         ws = wb["Investigation"]
@@ -157,5 +149,5 @@ class TestEveryCellValueIsTextByConstruction:
 
         from metaseed.ui.services import export
 
-        source = inspect.getsource(export.build_workbook_from_facade)
+        source = inspect.getsource(export.build_workbook_from_client)
         assert "str(value)" not in source

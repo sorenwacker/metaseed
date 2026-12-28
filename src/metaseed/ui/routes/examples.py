@@ -63,14 +63,15 @@ def register_example_routes(
         # Only now, with the spec loaded and the example valid, is the session
         # replaced: a failure above leaves the user's unsaved entities in place.
         state.open_dataset(profile_name, version)
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # The library loads the document — root and every nested entity, owned
         # children only where the profile declares containment. This route used
         # to walk it itself, which is why a consumer of the library could not
         # load an example the application could (#246).
-        facade.load_nested(example.document, example.root_entity)
-        roots = facade.get_roots()
+        client.load_nested(example.document, example.root_entity)
+        state.invalidate_cache()
+        roots = state.entity_tree
         state.editing_node_id = roots[0].id if roots else None
 
         # Persist the loaded example as a named dataset and open its edit view.

@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import ValidationError
 from starlette.requests import Request
 
+from metaseed.api import EntityNotFoundError, ValidationError
 from metaseed.forms import mark_auto_fields
 from metaseed.ui.dataset_access import resolve_dataset_manager
 from metaseed.web.tables import field_notes
@@ -29,11 +29,11 @@ from ..helpers import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from fastapi import FastAPI
 
-    from metaseed.facade import ProfileFacade
+    from metaseed.api import EntitySchema, MetaseedClient
     from metaseed.session.state import AppState
 
 
@@ -85,7 +85,7 @@ def register_entity_crud_routes(
     async def create_entity(request: Request) -> HTMLResponse:
         """Create a new entity."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         form_data = await request.form()
         entity_type_raw = form_data.get("_entity_type")
@@ -95,16 +95,14 @@ def register_entity_crud_routes(
         if not entity_type_raw or not isinstance(entity_type_raw, str):
             return error_response(request, templates, "Entity type is required")
 
-        entity_type: str = entity_type_raw
-
-        try:
-            helper = getattr(facade, entity_type)
-        except AttributeError:
+        schema = client.find_entity_schema(entity_type_raw)
+        if schema is None:
             return error_response(
-                request, templates, f"Unknown entity type: {entity_type}"
+                request, templates, f"Unknown entity type: {entity_type_raw}"
             )
+        entity_type = schema.name
 
-        values = collect_form_values(dict(form_data), helper)
+        values = collect_form_values(dict(form_data), schema)
 
         # Progressive editing: creating an entity must never be blocked by
         # validation. When the values are valid, create normally; otherwise save
@@ -112,23 +110,23 @@ def register_entity_crud_routes(
         # non-blocking warning, so a user can create a root entity and fill its
         # required children afterwards.
         try:
-            instance = helper.create(**values)
+            record = client.check_data(entity_type, values)
             # Building no longer fails on a missing required field, so the
             # guidance has to be looked for rather than caught.
-            missing = missing_required_fields(instance, values)
+            missing = missing_required_fields(schema, record)
             warning = format_missing_required(missing) or None
             field_errors: dict[str, str] = dict.fromkeys(
                 missing, "This field is required"
             )
         except ValidationError as e:
-            instance = helper.create(skip_validation=True, **values)
+            record = values
             warning = format_validation_errors(e)
             field_errors = field_errors_from_validation(e)
 
         try:
             node = state.add_node(
                 entity_type,
-                instance,
+                record,
                 parent_id=parent_id,
                 skip_validation=warning is not None,
                 parent_field=parent_field,
@@ -137,7 +135,7 @@ def register_entity_crud_routes(
             # An ambiguous or wrong parent field (ADR 006).
             return error_response(request, templates, str(e))
         state.editing_node_id = node.id
-        state.current_nested_items = extract_nested_items(instance, helper)
+        state.current_nested_items = extract_nested_items(node.data, schema)
 
         save_error = resolve_dataset_manager(request.app, state).auto_save()
 
@@ -148,13 +146,11 @@ def register_entity_crud_routes(
         return render_entity_form(
             request,
             templates,
-            facade,
-            helper,
-            str(entity_type),
-            node.id,
-            instance,
-            message,
             state,
+            entity_type,
+            node.id,
+            node.data,
+            message,
             message_type=message_type,
             created=True,
             field_errors=field_errors,
@@ -164,7 +160,7 @@ def register_entity_crud_routes(
     async def update_entity(request: Request, node_id: str) -> HTMLResponse:
         """Update an existing entity."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         node = state.nodes_by_id.get(node_id)
         if not node:
@@ -173,14 +169,13 @@ def register_entity_crud_routes(
         form_data = await request.form()
         entity_type = node.entity_type
 
-        try:
-            helper = getattr(facade, entity_type)
-        except AttributeError:
+        schema = client.find_entity_schema(entity_type)
+        if schema is None:
             return error_response(
                 request, templates, f"Unknown entity type: {entity_type}"
             )
 
-        values = collect_form_values(dict(form_data), helper)
+        values = collect_form_values(dict(form_data), schema)
 
         # Nested entity items are materialized as standalone child nodes by
         # materialize_nested_children below, so they are intentionally not
@@ -191,24 +186,24 @@ def register_entity_crud_routes(
         # draft (skip_validation) when it is incomplete, collecting the issues as
         # a non-blocking warning alongside any child reference-linking failures.
         try:
-            instance = helper.create(**values)
+            record = client.check_data(entity_type, values)
             # As on create: a missing required field no longer raises, so the
             # warning has to be looked for rather than caught.
-            missing = missing_required_fields(instance, values)
+            missing = missing_required_fields(schema, record)
             parent_warning = format_missing_required(missing) or None
             field_errors: dict[str, str] = dict.fromkeys(
                 missing, "This field is required"
             )
         except ValidationError as e:
-            instance = helper.create(skip_validation=True, **values)
+            record = values
             parent_warning = format_validation_errors(e)
             field_errors = field_errors_from_validation(e)
 
-        state.update_node(node_id, instance, skip_validation=parent_warning is not None)
+        state.update_node(node_id, record, skip_validation=parent_warning is not None)
 
         # Always persist — a draft save is not rejected for incompleteness.
         validation_result, save_error = store_children_and_save(
-            resolve_dataset_manager(request.app, state), facade, node_id
+            resolve_dataset_manager(request.app, state), node_id
         )
 
         action = form_data.get("_action", "")
@@ -232,22 +227,21 @@ def register_entity_crud_routes(
                     "tree_nodes": state.get_tree_data(),
                     "root_types": state.get_root_entity_types()[:3],
                     "current_profile": state.profile,
-                    "version": facade.version,
+                    "version": client.version,
                     "notification": {"type": msg_type, "message": msg},
                     "base_url": base_url,
                 },
             )
 
+        stored = state.nodes_by_id.get(node_id)
         return render_entity_form(
             request,
             templates,
-            facade,
-            helper,
+            state,
             entity_type,
             node_id,
-            instance,
+            stored.data if stored is not None else record,
             msg,
-            state,
             message_type=msg_type,
             created=False,
             field_errors=field_errors,
@@ -274,7 +268,6 @@ def register_entity_crud_routes(
         message, _ = _with_save_error(
             f"Deleted {entity_type}: {label}", "warning", save_error
         )
-        facade = state.get_or_create_facade()
         return templates.TemplateResponse(
             request,
             "index.html",
@@ -282,7 +275,7 @@ def register_entity_crud_routes(
                 "tree_nodes": state.get_tree_data(),
                 "root_types": state.get_root_entity_types()[:3],
                 "current_profile": state.profile,
-                "version": facade.version,
+                "version": state.get_or_create_client().version,
                 "notification": {
                     "type": "warning",
                     "message": message,
@@ -310,8 +303,9 @@ def _register_remove_undeclared(
         if not node:
             return error_response(request, templates, f"Node not found: {node_id}")
 
-        facade = state.get_or_create_facade()
-        facade.remove_undeclared(node_id, field)
+        state.get_or_create_client().remove_undeclared(node_id, field)
+        state.invalidate_cache()
+        node = state.nodes_by_id[node_id]
 
         save_error = resolve_dataset_manager(request.app, state).auto_save()
         message, message_type = _with_save_error(
@@ -322,114 +316,94 @@ def _register_remove_undeclared(
         return render_entity_form(
             request,
             templates,
-            facade,
-            facade.require_helper(node.entity_type),
+            state,
             node.entity_type,
             node_id,
-            node.instance,
+            node.data,
             message,
-            state,
             message_type=message_type,
         )
 
 
-def undeclared_values(facade: Any, node_id: str | None) -> dict[str, Any]:
+def undeclared_values(client: MetaseedClient, node_id: str | None) -> dict[str, Any]:
     """The stored values of an entity under fields its profile does not define."""
-    node = facade.get_entity(node_id) if node_id else None
-    return dict(node.undeclared) if node is not None else {}
+    if not node_id:
+        return {}
+    try:
+        return dict(client.get_entity(node_id).undeclared)
+    except EntityNotFoundError:
+        return {}
 
 
 def _build_form_context(
-    helper: Any,
-    entity_type: str,
+    schema: EntitySchema,
     values: dict[str, Any],
     node_id: str | None,
-    facade: ProfileFacade,
-    state: AppState | None = None,
+    state: AppState,
 ) -> FormContext:
     """Build a FormContext with auto-populated fields.
 
     Args:
-        helper: Entity helper from facade.
-        entity_type: Entity type name.
+        schema: The record's entity schema.
         values: Form values dict.
         node_id: Node ID if editing, None if creating.
-        facade: Profile facade.
-        state: App state for inline tables.
+        state: The session, for the client, the parent and the inline tables.
 
     Returns:
         Populated FormContext instance.
     """
-    node = state.nodes_by_id.get(node_id) if state and node_id else None
-    parent = (
-        state.nodes_by_id.get(node.parent_id)
-        if state and node and node.parent_id
-        else None
-    )
-    parent_instance = parent.instance if parent is not None else None
+    node = state.nodes_by_id.get(node_id) if node_id else None
+    parent = state.nodes_by_id.get(node.parent_id) if node and node.parent_id else None
     auto_fields = mark_auto_fields(
-        facade,
-        helper,
+        state.get_or_create_client(),
+        schema,
         values,
         parent.entity_type if parent else None,
-        parent_instance.model_dump(exclude_none=True) if parent_instance else None,
+        dict(parent.data) if parent is not None else None,
     )
 
-    inline_tables: dict[str, Any] = {}
-    if state:
-        inline_tables = editor_inline_tables(state, facade, entity_type)
-
     return FormContext(
-        entity_type=entity_type,
-        helper=helper,
+        entity_type=schema.name,
+        schema=schema,
         values=values,
         node_id=node_id,
         auto_fields=auto_fields,
-        inline_tables=inline_tables,
+        inline_tables=editor_inline_tables(state, schema.name),
     )
 
 
 def render_entity_form(
     request: Request,
     templates: Jinja2Templates,
-    facade: ProfileFacade,
-    helper: Any,
+    state: AppState,
     entity_type: str,
     node_id: str,
-    instance: Any,
+    stored: Mapping[str, Any],
     message: str,
-    state: AppState | None = None,
     message_type: str = "success",
     created: bool = False,
     field_errors: dict[str, str] | None = None,
 ) -> HTMLResponse:
     """Render entity form after successful create/update."""
-    values = (
-        instance.model_dump(exclude_none=True)
-        if hasattr(instance, "model_dump")
-        else {}
-    )
-    ctx = _build_form_context(helper, entity_type, values, node_id, facade, state)
+    client = state.get_or_create_client()
+    schema = client.get_entity_schema(entity_type)
+    ctx = _build_form_context(schema, dict(stored), node_id, state)
 
     node_label = ""
-    if state and node_id and node_id in state.nodes_by_id:
+    if node_id and node_id in state.nodes_by_id:
         node_label = state.nodes_by_id[node_id].label
 
-    child_entity_fields = list(helper.child_fields.items())
+    child_entity_fields = list(schema.child_fields.items())
 
     from .import_export import adapter_switch, export_options_for_profile
 
-    export_options = (
-        export_options_for_profile(state.profile, adapter_switch(request))
-        if state is not None
-        else []
-    )
+    export_options = export_options_for_profile(state.profile, adapter_switch(request))
 
     response = templates.TemplateResponse(
         request,
         "partials/form.html",
         {
-            "field_notes": field_notes(facade, helper.name),
+            "field_notes": field_notes(client, schema.name),
             "entity_type": ctx.entity_type,
             "is_edit": ctx.is_edit,
             "node_id": ctx.node_id,
@@ -448,7 +422,7 @@ def render_entity_form(
             "child_entity_fields": child_entity_fields,
             "field_errors": field_errors or {},
             "export_options": export_options,
-            "undeclared": undeclared_values(facade, node_id),
+            "undeclared": undeclared_values(client, node_id),
         },
     )
     response.headers["HX-Trigger"] = "entityCreated" if created else "entityUpdated"

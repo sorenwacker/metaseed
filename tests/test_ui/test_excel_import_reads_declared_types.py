@@ -29,8 +29,8 @@ def _workbook(sheets: dict[str, list[list[str]]]) -> bytes:
 
 
 def _rows(raw: bytes) -> dict[str, dict]:
-    facade = AppState(profile="ena", version="1.0").get_or_create_facade()
-    payload = workbook_to_payload(raw, profile="ena", version="1.0", facade=facade)
+    client = AppState(profile="ena", version="1.0").get_or_create_client()
+    payload = workbook_to_payload(raw, profile="ena", version="1.0", client=client)
     return {e["_type"]: e for e in payload["entities"]}
 
 

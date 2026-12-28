@@ -284,26 +284,24 @@ def register_ontology_tools(  # noqa: C901 - a registrar: its count is the sum o
 
         session = current_state()
         try:
-            facade = session.get_or_create_facade()
+            client = session.get_or_create_client()
             source = resolve_context().term_source
             results = []
             for node in session.nodes_by_id.values():
-                helper = facade.get_helper(node.entity_type)
-                if not helper or not node.instance:
+                schema = client.find_entity_schema(node.entity_type)
+                if schema is None or not node.data:
                     continue
-                data = node.instance.model_dump(exclude_none=True)
-                for field in helper.all_fields:
-                    info = helper.field_info(field)
-                    if info.get("type") != "ontology_term":
+                data = dict(node.data)
+                for info in schema.fields:
+                    field = info.name
+                    if info.type != "ontology_term":
                         continue
                     value = data.get(field)
                     if not value or not isinstance(value, str):
                         continue
 
-                    ontologies = info.get("ontologies")
-                    verdict = check_term(
-                        value, ontologies, source, within=info.get("within")
-                    )
+                    ontologies = info.ontologies
+                    verdict = check_term(value, ontologies, source, within=info.within)
 
                     suggestions: list[dict[str, Any]] = []
                     if verdict.is_problem:

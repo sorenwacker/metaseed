@@ -246,7 +246,7 @@ instance**: one entity per ISA level, with each Sample field taken from the Samp
 Types encountered — including its type, so a `Date` attribute imports as `date`
 and a `Controlled Vocabulary List` as a `list` (rather than collapsing to
 `string`, which the re-export would drop). The derived-spec dataset re-exports
-through `to_fair_data_station_rdf` (which reads the facade's in-memory spec),
+through `to_fair_data_station_rdf` (which reads the client's in-memory spec),
 closing the loop: pull from one instance (e.g. FAIRDOMHub), edit, push to another
 (e.g. a local instance).
 

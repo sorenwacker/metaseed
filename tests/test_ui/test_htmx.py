@@ -348,32 +348,30 @@ class TestAppState:
     def test_get_or_create_facade(self):
         """Facade is created on first access."""
         state = AppState()
-        facade = state.get_or_create_facade()
+        facade = state.get_or_create_client()
         assert facade is not None
         assert facade.profile == "miappe"
 
     def test_facade_cached(self):
         """Same facade instance returned on multiple calls."""
         state = AppState()
-        facade1 = state.get_or_create_facade()
-        facade2 = state.get_or_create_facade()
+        facade1 = state.get_or_create_client()
+        facade2 = state.get_or_create_client()
         assert facade1 is facade2
 
     def test_facade_recreated_on_profile_change(self):
         """New facade created when profile changes."""
         state = AppState()
-        facade1 = state.get_or_create_facade()
+        facade1 = state.get_or_create_client()
         state.profile = "isa"
-        facade2 = state.get_or_create_facade()
+        facade2 = state.get_or_create_client()
         assert facade1 is not facade2
         assert facade2.profile == "isa"
 
     def test_add_node(self):
         """Add node to tree."""
         state = AppState()
-        facade = state.get_or_create_facade()
-        # Use .create() to avoid auto-storing (facade.Investigation() auto-stores)
-        instance = facade.Investigation.create(unique_id="INV-001", title="Test")
+        instance = {"unique_id": "INV-001", "title": "Test"}
         node = state.add_node("Investigation", instance)
 
         assert node.id in state.nodes_by_id
@@ -384,14 +382,10 @@ class TestAppState:
     def test_update_node(self):
         """Update existing node."""
         state = AppState()
-        facade = state.get_or_create_facade()
-        # Use .create() to avoid auto-storing
-        instance = facade.Investigation.create(unique_id="INV-001", title="Original")
+        instance = {"unique_id": "INV-001", "title": "Original"}
         node = state.add_node("Investigation", instance)
 
-        updated_instance = facade.Investigation.create(
-            unique_id="INV-002", title="Updated"
-        )
+        updated_instance = {"unique_id": "INV-002", "title": "Updated"}
         state.update_node(node.id, updated_instance)
 
         # By convention, first field (unique_id) is used as label
@@ -400,9 +394,7 @@ class TestAppState:
     def test_delete_node(self):
         """Delete node from tree."""
         state = AppState()
-        facade = state.get_or_create_facade()
-        # Use .create() to avoid auto-storing
-        instance = facade.Investigation.create(unique_id="INV-001", title="Test")
+        instance = {"unique_id": "INV-001", "title": "Test"}
         node = state.add_node("Investigation", instance)
 
         result = state.delete_node(node.id)
@@ -426,11 +418,7 @@ class TestAppState:
     def test_get_tree_data_with_entity(self):
         """Get tree data with an entity."""
         state = AppState()
-        facade = state.get_or_create_facade()
-        # Use .create() to avoid auto-storing
-        instance = facade.Investigation.create(
-            unique_id="INV-001", title="Test Investigation"
-        )
+        instance = {"unique_id": "INV-001", "title": "Test Investigation"}
         state.add_node("Investigation", instance)
 
         tree_data = state.get_tree_data()
@@ -447,28 +435,24 @@ class TestAppState:
         # Use ISA profile since it has consistent model caching across tests
         state = AppState()
         state.profile = "isa"
-        facade = state.get_or_create_facade()
 
-        # Create Investigation node (use .create() to avoid auto-storing)
-        inv_instance = facade.Investigation.create(
-            identifier="INV-001",
-            title="Test Investigation",
-        )
+        # Create Investigation node
+        inv_instance = {"identifier": "INV-001", "title": "Test Investigation"}
         inv_node = state.add_node("Investigation", inv_instance)
 
         # Create Studies as children of Investigation
-        study1 = facade.Study.create(
-            identifier="STU-001",
-            title="Study One",
-            investigation_id="INV-001",
-        )
+        study1 = {
+            "identifier": "STU-001",
+            "title": "Study One",
+            "investigation_id": "INV-001",
+        }
         state.add_node("Study", study1, parent_id=inv_node.id)
 
-        study2 = facade.Study.create(
-            identifier="STU-002",
-            title="Study Two",
-            investigation_id="INV-001",
-        )
+        study2 = {
+            "identifier": "STU-002",
+            "title": "Study Two",
+            "investigation_id": "INV-001",
+        }
         state.add_node("Study", study2, parent_id=inv_node.id)
 
         tree_data = state.get_tree_data()
@@ -482,9 +466,9 @@ class TestAppState:
     def test_reset_clears_all_state(self):
         """Reset clears all state."""
         state = AppState()
-        facade = state.get_or_create_facade()
-        instance = facade.Investigation(unique_id="INV-001", title="Test")
-        node = state.add_node("Investigation", instance)
+        node = state.add_node(
+            "Investigation", {"unique_id": "INV-001", "title": "Test"}
+        )
         state.editing_node_id = node.id
         state.current_nested_items = {"studies": [{"title": "Test"}]}
 
@@ -498,9 +482,9 @@ class TestAppState:
     def test_delete_node_clears_editing_id(self):
         """Delete node clears editing_node_id if it matches."""
         state = AppState()
-        facade = state.get_or_create_facade()
-        instance = facade.Investigation(unique_id="INV-001", title="Test")
-        node = state.add_node("Investigation", instance)
+        node = state.add_node(
+            "Investigation", {"unique_id": "INV-001", "title": "Test"}
+        )
         state.editing_node_id = node.id
 
         state.delete_node(node.id)
@@ -516,9 +500,9 @@ class TestAppState:
     def test_update_nonexistent_node(self):
         """Update nonexistent node returns None."""
         state = AppState()
-        facade = state.get_or_create_facade()
-        instance = facade.Investigation(unique_id="INV-001", title="Test")
-        result = state.update_node("nonexistent-id", instance)
+        result = state.update_node(
+            "nonexistent-id", {"unique_id": "INV-001", "title": "Test"}
+        )
         assert result is None
 
 
@@ -820,7 +804,7 @@ class TestUpdateEntity:
         )
         assert response.status_code == 200
         studies = [n for n in state.nodes_by_id.values() if n.entity_type == "Study"]
-        assert [s.instance.unique_id for s in studies] == ["STU-001"]
+        assert [s.data.get("unique_id") for s in studies] == ["STU-001"]
 
     def test_update_entity_saves_draft_with_validation_warning(
         self, client_with_entity
@@ -990,7 +974,7 @@ class TestCreateEntityEdgeCases:
         )
         assert response.status_code == 200
         created = [
-            (n.entity_type, n.instance.unique_id) for n in state.nodes_by_id.values()
+            (n.entity_type, n.data.get("unique_id")) for n in state.nodes_by_id.values()
         ]
         assert created == [("Investigation", "INV-001")]
 
@@ -1118,20 +1102,21 @@ class TestDatasetStability:
         """Dataset save/load preserves parent-child relationships using unique_id."""
 
         state = client_with_entity.app.state.ui_state
-        facade = state.get_or_create_facade()
 
         # Get existing Investigation
         inv_node = next(iter(state.nodes_by_id.values()))
-        inv_unique_id = inv_node.instance.unique_id
+        inv_unique_id = inv_node.data.get("unique_id")
 
         # Add a child Study (requires investigation_id)
-        study = facade.Study.create(
-            unique_id="ST-CHILD-001",
-            title="Child Study",
-            investigation_id=inv_unique_id,
-        )
+        study = {
+            "unique_id": "ST-CHILD-001",
+            "title": "Child Study",
+            "investigation_id": inv_unique_id,
+        }
         study_node = state.add_node("Study", study, parent_id=inv_node.id)
-        study_unique_id = study_node.instance.unique_id
+        study_unique_id = study_node.data.get("unique_id")
+        # A write rebuilds the tree: read the parent again.
+        inv_node = state.nodes_by_id[inv_node.id]
 
         assert len(inv_node.children) == 1
         assert inv_node.children[0].id == study_node.id
@@ -1153,15 +1138,15 @@ class TestDatasetStability:
         loaded_inv = None
         loaded_study = None
         for node in state.nodes_by_id.values():
-            if node.instance.unique_id == inv_unique_id:
+            if node.data.get("unique_id") == inv_unique_id:
                 loaded_inv = node
-            elif node.instance.unique_id == study_unique_id:
+            elif node.data.get("unique_id") == study_unique_id:
                 loaded_study = node
 
         assert loaded_inv is not None
         assert loaded_study is not None
         assert len(loaded_inv.children) == 1
-        assert loaded_inv.children[0].instance.unique_id == study_unique_id
+        assert loaded_inv.children[0].data.get("unique_id") == study_unique_id
 
     def test_dataset_uses_unique_id_for_parent_refs(self, client_with_entity, tmp_path):
         """Parent references use unique_id; the node's own id is persisted.
@@ -1176,18 +1161,17 @@ class TestDatasetStability:
         from metaseed.paths import get_datasets_dir
 
         state = client_with_entity.app.state.ui_state
-        facade = state.get_or_create_facade()
 
         # Get existing Investigation
         inv_node = next(iter(state.nodes_by_id.values()))
-        inv_unique_id = inv_node.instance.unique_id
+        inv_unique_id = inv_node.data.get("unique_id")
 
         # Add a child Study (requires investigation_id)
-        study = facade.Study.create(
-            unique_id="ST-REF-001",
-            title="Reference Test",
-            investigation_id=inv_unique_id,
-        )
+        study = {
+            "unique_id": "ST-REF-001",
+            "title": "Reference Test",
+            "investigation_id": inv_unique_id,
+        }
         study_node = state.add_node("Study", study, parent_id=inv_node.id)
 
         # Save dataset
@@ -1247,7 +1231,7 @@ class TestEmptyDatasetView:
         state = client.app.state.ui_state
         state.profile = "miappe"
         state.version = "1.2"
-        state._invalidate_cache()
+        state.invalidate_cache()
 
         # Get index content (renders index.html partial)
         # The route will render the empty state since no entities exist

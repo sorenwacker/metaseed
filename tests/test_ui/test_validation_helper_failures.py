@@ -18,20 +18,15 @@ from metaseed.ui.helpers.validation import (
 )
 
 
-def _helper_that_raises(exc: Exception) -> MagicMock:
-    helper = MagicMock()
-    helper.create.side_effect = exc
-    return helper
-
-
 def test_a_non_validation_failure_is_reported_on_create() -> None:
     result = ValidationResult()
     item = {"name": "typed by the user"}
+    state = MagicMock()
+    state.add_node.side_effect = TypeError("boom")
 
     _create_new_child(
-        state=MagicMock(),
+        state=state,
         child_type="Sample",
-        child_helper=_helper_that_raises(TypeError("boom")),
         cleaned={"name": "typed by the user"},
         node_id="n1",
         field_name="samples",
@@ -48,13 +43,11 @@ def test_a_non_validation_failure_is_reported_on_update() -> None:
     item = {"name": "edited by the user"}
     state = MagicMock()
     state.update_node.side_effect = AttributeError("store broke")
-    helper = MagicMock()
 
     _update_existing_child(
         state=state,
         existing_node=MagicMock(id="n2"),
         child_type="Sample",
-        child_helper=helper,
         cleaned={"name": "edited by the user"},
         field_name="samples",
         item=item,

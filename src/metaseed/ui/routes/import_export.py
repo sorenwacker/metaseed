@@ -18,7 +18,6 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from starlette.requests import Request
 
 from metaseed import adapters
-from metaseed.api.client import MetaseedClient
 from metaseed.session.datasets import (
     MAX_IMPORTED_AT_ONCE,
     import_as_new_dataset,
@@ -163,9 +162,7 @@ def register_export_routes(
         state = get_state()
 
         output = export_to_bytes(state)
-        filename = MetaseedClient.from_facade(
-            state.get_or_create_facade()
-        ).export_filename("xlsx")
+        filename = state.get_or_create_client().export_filename("xlsx")
 
         return StreamingResponse(
             output,
@@ -195,10 +192,7 @@ def register_export_routes(
                 detail=f"{fmt} export is not available for the {state.profile} profile.",
             )
 
-        # from_facade exists for exactly this: wrapping a facade the app
-        # already composed. __new__ plus a private attribute skipped the
-        # constructor and would silently break with it.
-        client = MetaseedClient.from_facade(state.get_or_create_facade())
+        client = state.get_or_create_client()
 
         from metaseed.adapters import EmptyExportError, run_export
 
@@ -321,12 +315,12 @@ def register_import_routes(
             if raw[:2] == b"PK":
                 from metaseed.workbook.reader import workbook_to_payload
 
-                facade = state.get_or_create_facade()
+                client = state.get_or_create_client()
                 payload = workbook_to_payload(
                     raw,
                     profile=state.profile,
-                    version=state.version or facade.version,
-                    facade=facade,
+                    version=state.version or client.version,
+                    client=client,
                 )
             else:
                 payload = read_dataset_file(raw)

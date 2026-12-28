@@ -29,7 +29,7 @@ from metaseed.ui.helpers import FormContext
 
 ctx = FormContext(
     entity_type="Study",
-    helper=facade.Study,
+    schema=client.get_entity_schema("Study"),
     values={"title": "My Study"},
     node_id="abc123",  # None for create forms
 )
@@ -62,7 +62,7 @@ A field with allowed values is a dropdown in the entity form and in the cells of
 
 ### Field notes
 
-Hovering over a field's label in the entity form, required or optional, opens its note: the description, whether it is required, its type, an example, and its pattern, length or range, allowed values and the validation rules that name it. `field_notes(facade, entity_type)` in `metaseed.web.tables` builds the notes for one entity type from `heading_note`, the builder the exported Excel headings use, so the form and the workbook describe a field in the same words. The label carries the note as `data-note`; `static/js/field-notes.js` draws it in one box attached to the page body, which stays open while the pointer is on it so a long note can be scrolled. metaseed-hub loads the same script and builds its notes with the same function.
+Hovering over a field's label in the entity form, required or optional, opens its note: the description, whether it is required, its type, an example, and its pattern, length or range, allowed values and the validation rules that name it. `field_notes(client, entity_type)` in `metaseed.web.tables` builds the notes for one entity type from `heading_note`, the builder the exported Excel headings use, so the form and the workbook describe a field in the same words. The label carries the note as `data-note`; `static/js/field-notes.js` draws it in one box attached to the page body, which stays open while the pointer is on it so a long note can be scrolled. metaseed-hub loads the same script and builds its notes with the same function.
 
 | Property | Description |
 |----------|-------------|
@@ -74,10 +74,10 @@ Hovering over a field's label in the entity form, required or optional, opens it
 
 | Function | Purpose |
 |----------|---------|
-| `collect_form_values(form_data, helper)` | Extract typed values from form submission; a `list` of any value type is split into one item per line; an `integer` or `float` value that does not parse is kept as typed, so the model reports it on the field and the save is an incomplete draft. Left out, it erased the stored value on an edit while the page said Saved (#833) |
+| `collect_form_values(form_data, schema)` | Extract typed values from form submission; a `list` of any value type is split into one item per line; an `integer` or `float` value that does not parse is kept as typed, so the model reports it on the field and the save is an incomplete draft. Left out, it erased the stored value on an edit while the page said Saved (#833) |
 | `form_field_groups(fields)` | Split fields into `required_fields`, `optional_fields` and `nested_fields`, each field in one; the form routes use only this |
 | `filter_fields(fields, ...)` | Filter field list by required/nested criteria (in `metaseed.forms`) |
-| `get_field_data(helper)` | Get field metadata for template rendering |
+| `get_field_data(schema)` | The fields of an `EntitySchema` as dictionaries for template rendering |
 | `is_nested_field(field)` | Check if field dict represents nested entity: `entity`, or `list` whose `items` is not a value type in `PRIMITIVE_TYPES` |
 | `format_validation_errors(e)` | Convert ValidationError to user-friendly messages |
 
@@ -90,9 +90,9 @@ Handles entity traversal and nested item extraction. It is part of the editing s
 | Function | Purpose |
 |----------|---------|
 | `to_dict(item)` | Convert Pydantic model or dict to plain dict |
-| `walk_nested_entities(data, entity_type, facade)` | Recursively traverse nested entities, yielding (type, data) tuples |
-| `extract_nested_items(instance, helper)` | Extract nested items from instance as dict mapping |
-| `collect_entities_by_type(state, facade)` | Collect all entities (root and nested) organized by type |
+| `walk_nested_entities(data, entity_type, client)` | Recursively traverse nested entities, yielding (type, data) tuples |
+| `extract_nested_items(record, schema)` | The nested fields of a record's values, by field |
+| `collect_entities_by_type(state)` | Collect all entities (root and nested) organized by type |
 
 ### Example: Walking Nested Entities
 
@@ -106,7 +106,7 @@ investigation_data = {
     ]
 }
 
-for entity_type, data in walk_nested_entities(investigation_data, "Investigation", facade):
+for entity_type, data in walk_nested_entities(investigation_data, "Investigation", client):
     print(f"{entity_type}: {data.get('unique_id')}")
 # Output:
 # Study: STU-1
@@ -119,16 +119,16 @@ A record's form shows each nested field as a table under **Related Entities**. T
 
 | Function | Purpose |
 |----------|---------|
-| `build_inline_tables(facade, entity_type, rows_by_field)` | One table per field named in `rows_by_field`, with the rows given for it |
-| `inline_table(facade, parent_entity_type, field_name, rows)` | One field's table: `kind` is `"values"` for a list of plain values, `"entities"` otherwise; `required`, `single` (ADR 006), and `error` for an item type the profile does not define |
+| `build_inline_tables(client, entity_type, rows_by_field)` | One table per field named in `rows_by_field`, with the rows given for it |
+| `inline_table(client, parent_entity_type, field_name, rows)` | One field's table: `kind` is `"values"` for a list of plain values, `"entities"` otherwise; `required`, `single` (ADR 006), and `error` for an item type the profile does not define |
 | `values_table(field_name, item_type, rows)` | The table of a list of plain values: one `value` column of the item type |
-| `table_columns(facade, entity_type, parent_entity_type)` | The column metadata (below) |
+| `table_columns(client, entity_type, parent_entity_type)` | The column metadata (below) |
 | `table_rows(items)` | Rows from records or values, each with its position `_idx`; a plain value becomes `{"value": ...}` |
 | `stored_rows(parent, field_name, entity_type)` | Rows from the stored children of `parent` in one field, each with its node id `_node_id` |
-| `reference_targets(facade, entity_type)` | The reference columns of a type, with the entity and field each names |
-| `get_parent_id_fields(reference_fields, parent_entity_type)` | Of those, the columns naming the parent's type, by the field they target |
-| `parent_reference_values(facade, parent_entity_type, parent_data, entity_type)` | The values a new row takes for its columns naming the parent: each such column's target field, read from the parent |
-| `field_notes(facade, entity_type)` | The note each field's label and column heading show |
+| `reference_targets(client, entity_type)` | The reference columns of a type, with the entity and field each names |
+| `get_parent_id_fields(client, entity_type, parent_entity_type)` | Of those, the columns naming the parent's type, by the field they target |
+| `parent_reference_values(client, parent_entity_type, parent_data, entity_type)` | The values a new row takes for its columns naming the parent: each such column's target field, read from the parent |
+| `field_notes(client, entity_type)` | The note each field's label and column heading show |
 
 `table_columns` returns:
 
@@ -148,7 +148,7 @@ A record's form shows each nested field as a table under **Related Entities**. T
 
 The columns naming the parent are shown read-only and greyed out, and a new row gets their values from the parent (`parent_reference_values`). Their cells are not editable cells (`readonly-cell` without `editable-cell`), so a click, a paste or a block fill passes over them, and the cell, bulk-edit and paste routes refuse to write them (`_writable_fields` in `ui/routes/table.py`): a written value would move the row to another parent. They are the record's parent links ([The field naming a record's parent](../specification/system-specification.md#the-field-naming-a-records-parent)): the single-valued reference columns whose target is the parent's type, not the columns of some name. A child naming its Study in `study_ref` is read as one naming it in `study_id`, and a list such as MIAPPE's `Event.observation_unit_ids` stays editable. metaseed's editor used to leave these columns out, and the hub took the name `<parent type>_id` and guessed a new row's parent reference from the parent's `unique_id`, `id`, `identifier` or `name` (#397).
 
-A column's allowed values include a validation rule's `enum` on its field, because every profile gets a rule's `enum`, `pattern`, `minimum` and `maximum` copied onto the field the rule names, loaded or passed in memory (#876); no table reads a rule. A note is built from the profile however it was given (`facade.resolve_profile_spec()`). For a profile loaded by name `facade.profile_spec` is `None`, and the notes of metaseed's own MIAPPE form left out the profile's rules on 61 fields.
+A column's allowed values include a validation rule's `enum` on its field, because every profile gets a rule's `enum`, `pattern`, `minimum` and `maximum` copied onto the field the rule names, loaded or passed in memory (#876); no table reads a rule. A note is built from the profile however it was given (`client.profile_spec`); the notes once read only a spec passed in memory, and those of metaseed's own MIAPPE form, loaded by name, left out the profile's rules on 61 fields.
 
 ## table_helpers
 
@@ -159,8 +159,8 @@ What is metaseed's own about its tables: where a form's rows are, and the nested
 | `get_items_store(state, parent_type, field_name)` | The rows of the shown form's table: the top nested form's rows when it is `parent_type`, else the open record's |
 | `form_rows(state, depth)` | The rows the nested form at `depth` sits in: the form above it's, or the open record's at depth 0 |
 | `nested_row(state, depth)` | The row the nested form at `depth` edits |
-| `editor_inline_tables(state, facade, entity_type, items_source)` | The inline tables of metaseed's form: `build_inline_tables` with the session's rows, each row carrying the node id of its stored record when every row has one |
-| `table_context(state, facade, parent_type, field_name, items)` | The whole context `partials/table.html` renders with: `table_columns`, rows, breadcrumb and the nested-edit context |
+| `editor_inline_tables(state, entity_type, items_source)` | The inline tables of metaseed's form: `build_inline_tables` with the session's rows, each row carrying the node id of its stored record when every row has one |
+| `table_context(state, parent_type, field_name, items)` | The whole context `partials/table.html` renders with: `table_columns`, rows, breadcrumb and the nested-edit context |
 
 ### One table context
 
@@ -181,16 +181,16 @@ Handles breadcrumb building and reference field resolution.
 
 ### Reference Field Resolution
 
-A reference field names an entity by the value of another entity's field: `investigation_id: INV-1` names the Investigation whose `unique_id` is `INV-1`. Which fields are references, and what they target, is the engine's answer, `EntityHelper.reference_fields` (`{field: (target_type, target_field)}`), read from the open profile through the facade. The inline tables, the nested forms and `/api/reference-fields/{entity_type}` use it; the UI does not parse a profile's references itself or load the profile again from disk.
+A reference field names an entity by the value of another entity's field: `investigation_id: INV-1` names the Investigation whose `unique_id` is `INV-1`. Which fields are references, and what they target, is the client's answer, `EntitySchema.reference_fields` (`{field: (target_type, target_field)}`), read from the open profile through the session's `MetaseedClient`. The inline tables, the nested forms and `/api/reference-fields/{entity_type}` use it; the UI does not parse a profile's references itself or load the profile again from disk.
 
-The lookup that fills a reference field, `/api/lookup/{entity_type}`, offers each entity of that type once, by the value of its type's identifier field (the field every shipped reference targets) and its label as `EntityHelper.get_label` derives it. It does not guess the identifier from a list of usual names: a Darwin Core Occurrence keyed on `occurrenceID` or an ISA Assay keyed on `filename` is offered like a MIAPPE Study keyed on `unique_id`.
+The lookup that fills a reference field, `/api/lookup/{entity_type}`, offers each entity of that type once, by the value of its type's identifier field (the field every shipped reference targets) and its label as `MetaseedClient.label_of` derives it. It does not guess the identifier from a list of usual names: a Darwin Core Occurrence keyed on `occurrenceID` or an ISA Assay keyed on `filename` is offered like a MIAPPE Study keyed on `unique_id`.
 
 ## Module Dependencies
 
 ```
 session.nested_items (standalone)
 table_helpers       --> metaseed.web.tables (columns, rows, the parent's reference fields)
-metaseed.web.tables --> engine (EntityHelper.reference_fields, through the facade)
+metaseed.web.tables --> MetaseedClient (EntitySchema.reference_fields, parent_links)
 ```
 
 `FormContext` is defined in `metaseed.forms` and re-exported from

@@ -249,10 +249,9 @@ def register_validation_routes(
                 },
             )
 
-        facade = state.get_or_create_facade()
-        try:
-            helper = getattr(facade, entity_type)
-        except AttributeError:
+        client = state.get_or_create_client()
+        schema = client.find_entity_schema(entity_type)
+        if schema is None:
             return templates.TemplateResponse(
                 request,
                 "components/validation_result.html",
@@ -268,7 +267,7 @@ def register_validation_routes(
                     "rules": [],
                 },
             )
-        values = collect_form_values(dict(form_data), helper)
+        values = collect_form_values(dict(form_data), schema)
 
         # Add nested items from state
         for field_name, items in state.current_nested_items.items():
@@ -277,7 +276,7 @@ def register_validation_routes(
 
         # Perform deep validation of entity and all nested entities
         error_list, rules, check_list = _validate_entity_deep(
-            values, entity_type, state.profile, facade.version
+            values, entity_type, state.profile, client.version
         )
 
         return templates.TemplateResponse(

@@ -1,4 +1,4 @@
-"""Entity helper functions for UI routes.
+"""The nested rows of a record, as the forms and pickers show them.
 
 Contains utility functions for walking nested entities, extracting
 nested items, and collecting entities by type.
@@ -6,24 +6,23 @@ nested items, and collecting entities by type.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
-
-from metaseed.engine.flat_format import reference_value
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from metaseed.facade import ProfileFacade
+    from metaseed.api import EntitySchema, MetaseedClient
     from metaseed.session.state import AppState, NestedEditContext
 
 
 def to_dict(item: Any, exclude_none: bool = True) -> dict[str, Any] | None:
     """Convert an item to a plain dictionary.
 
-    Handles Pydantic models, dicts, and other types consistently.
+    Handles Pydantic models, mappings, and other types consistently.
 
     Args:
-        item: Item to convert (Pydantic model, dict, or other).
+        item: Item to convert (Pydantic model, mapping, or other).
         exclude_none: Whether to exclude None values from model_dump.
 
     Returns:
@@ -32,15 +31,15 @@ def to_dict(item: Any, exclude_none: bool = True) -> dict[str, Any] | None:
     if hasattr(item, "model_dump"):
         dumped: dict[str, Any] = item.model_dump(exclude_none=exclude_none)
         return dumped
-    if isinstance(item, dict):
-        return item.copy()
+    if isinstance(item, Mapping):
+        return dict(item)
     return None
 
 
 def walk_nested_entities(
     data: dict[str, Any],
     entity_type: str,
-    facade: Any,
+    client: MetaseedClient,
 ) -> list[tuple[str, dict[str, Any]]]:
     """Walk nested entities recursively, yielding (type, data) tuples.
 
@@ -50,7 +49,7 @@ def walk_nested_entities(
     Args:
         data: Root entity data dictionary.
         entity_type: Type of the root entity.
-        facade: Profile facade for accessing entity helpers.
+        client: The client whose schemas say which fields nest entities.
 
     Returns:
         List of (entity_type, data_dict) tuples for all nested entities.
@@ -58,11 +57,11 @@ def walk_nested_entities(
     results: list[tuple[str, dict[str, Any]]] = []
 
     def _walk(current_data: dict[str, Any], current_type: str) -> None:
-        helper = facade.get_helper(current_type)
-        if not helper:
+        schema = client.find_entity_schema(current_type)
+        if schema is None:
             return
 
-        for field_name, nested_type in helper.nested_fields.items():
+        for field_name, nested_type in schema.nested_fields.items():
             nested_items = current_data.get(field_name)
             if not nested_items or not isinstance(nested_items, list):
                 continue
@@ -77,26 +76,21 @@ def walk_nested_entities(
     return results
 
 
-def extract_nested_items(instance: Any, helper: Any) -> dict[str, list[dict[str, Any]]]:
-    """Extract nested items from an instance as dictionaries.
-
-    Converts nested Pydantic models or dicts in an instance to a dictionary
-    mapping field names to lists of plain dicts.
+def extract_nested_items(
+    record: Any, schema: EntitySchema
+) -> dict[str, list[dict[str, Any]]]:
+    """The items a record holds in its nested fields, as dictionaries.
 
     Args:
-        instance: Pydantic model instance with potential nested items.
-        helper: EntityHelper with nested_fields information.
+        record: The record's values, as a mapping or a model instance.
+        schema: The record's entity schema, for its nested fields.
 
     Returns:
         Dictionary mapping nested field names to lists of item dicts.
     """
     result: dict[str, list[dict[str, Any]]] = {}
-
-    if not hasattr(instance, "model_dump"):
-        return result
-
-    data = instance.model_dump(exclude_none=True)
-    for field_name in helper.nested_fields:
+    data = to_dict(record) or {}
+    for field_name in schema.nested_fields:
         if data.get(field_name):
             items = data[field_name]
             if isinstance(items, list):
@@ -109,7 +103,7 @@ def extract_nested_items(instance: Any, helper: Any) -> dict[str, list[dict[str,
 
 
 def extract_nested_from_tree(
-    node: Any, facade: Any = None
+    node: Any, client: MetaseedClient | None = None
 ) -> dict[str, list[dict[str, Any]]]:
     """Extract nested items from tree children.
 
@@ -123,7 +117,7 @@ def extract_nested_from_tree(
 
     Args:
         node: TreeNode with potential children.
-        facade: Optional ProfileFacade to find children via reference fields.
+        client: Optional client, to find children via reference fields.
 
     Returns:
         Dictionary mapping field names to lists of child entity dicts.
@@ -139,19 +133,19 @@ def extract_nested_from_tree(
 
     # Also find children via reference fields (e.g., File.run_ref -> Run)
     # These use a synthetic field name based on entity type (e.g., "files" for File)
-    if facade:
+    if client is not None:
         parent_type = node.entity_type
 
         for child in node.children:
             if getattr(child, "parent_field", None):
                 continue  # Held in a recorded parent field
 
-            # Check if child has a reference field pointing to this parent —
-            # through the public reference_fields property (the same one
-            # validation.py uses), not by hand-parsing the private _spec.
-            child_helper = facade.get_helper(child.entity_type)
-            if child_helper:
-                for target_type, _target in child_helper.reference_fields.values():
+            # Check if child has a reference field pointing to this parent,
+            # through the schema's reference fields, not by hand-parsing the
+            # spec.
+            child_schema = client.find_entity_schema(child.entity_type)
+            if child_schema:
+                for target_type, _target in child_schema.reference_fields.values():
                     if target_type == parent_type:
                         # Synthetic grouping key; internal to this dict, but
                         # naive pluralization ("Study" -> "studys") reads as
@@ -171,8 +165,8 @@ def extract_nested_from_tree(
         if field_name not in result:
             result[field_name] = []
 
-        if child.instance and hasattr(child.instance, "model_dump"):
-            child_data = child.instance.model_dump(exclude_none=True)
+        if child.data:
+            child_data = dict(child.data)
             # Add node_id for reference when editing
             child_data["_node_id"] = child.id
             result[field_name].append(child_data)
@@ -181,7 +175,7 @@ def extract_nested_from_tree(
 
 
 def get_nested_items_for_edit(
-    node: Any, helper: Any, facade: Any = None
+    node: Any, client: MetaseedClient
 ) -> dict[str, list[dict[str, Any]]]:
     """Get all nested items for editing: stored children, else the embedded copy.
 
@@ -194,17 +188,18 @@ def get_nested_items_for_edit(
 
     Args:
         node: TreeNode being edited.
-        helper: EntityHelper with nested_fields mapping.
-        facade: Optional ProfileFacade to find children via reference fields.
+        client: The client holding it, for its type's nested fields and its
+            children's reference fields.
 
     Returns:
         Dictionary mapping field names to lists of entity dicts.
     """
     result: dict[str, list[dict[str, Any]]] = {}
 
-    # First, get items from instance data
-    if node.instance:
-        instance_items = extract_nested_items(node.instance, helper)
+    # First, get items from the record's own values
+    schema = client.find_entity_schema(node.entity_type)
+    if node.data and schema is not None:
+        instance_items = extract_nested_items(node.data, schema)
         for field_name, items in instance_items.items():
             # Only include actual dicts, not string references
             result[field_name] = [item for item in items if isinstance(item, dict)]
@@ -213,7 +208,7 @@ def get_nested_items_for_edit(
     # copy may predate edits to the records (a renamed Source kept its old name
     # in the Study's table). A copy is shown only for a field with no stored
     # record, as the Excel export does.
-    tree_items = extract_nested_from_tree(node, facade)
+    tree_items = extract_nested_from_tree(node, client)
     for field_name, items in tree_items.items():
         if items:
             result[field_name] = list(items)
@@ -333,33 +328,33 @@ class _Options:
     identifier can still be two records. See f9efabc.)
     """
 
-    def __init__(self, facade: ProfileFacade) -> None:
-        self.facade = facade
+    def __init__(self, client: MetaseedClient) -> None:
+        self.client = client
         self.by_type: dict[str, list[dict[str, Any]]] = {}
         self.seen: set[tuple[str, str]] = set()
 
     def identity(self, entity_type: str, data: dict[str, Any]) -> tuple[str, str]:
         """The identifier a reference names this entity by, and its label.
 
-        Both from the type's helper (#756): the identifier field is what every
+        Both from the type's schema (#756): the identifier field is what every
         reference targets, and a list of usual names missed every profile
         keyed otherwise (``occurrenceID``, ``filename``).
         """
-        helper = self.facade.get_helper(entity_type)
-        if helper is None or not data:
+        schema = self.client.find_entity_schema(entity_type)
+        if schema is None or not data:
             return "", ""
-        identifier = reference_value(helper, data) or ""
+        identifier = self.client.identifier_of(entity_type, data) or ""
         # The picker shows the identifier and, beside it, a label that says
-        # more: the helper's label where it is another value (a declared
+        # more: the record's label where it is another value (a declared
         # ``is_label``), else the first text in the profile's field order that
         # is neither the identifier nor a reference (MIAPPE's ``title``).
-        label = str(helper.get_label(data))
+        label = self.client.label_of(entity_type, data)
         if label in ("", identifier):
-            skip = {helper.identifier_field, *helper.reference_fields}
+            skip = {schema.identifier_field, *schema.reference_fields}
             label = next(
                 (
                     data[name]
-                    for name in helper.all_fields
+                    for name in schema.all_field_names
                     if name not in skip
                     and isinstance(data.get(name), str)
                     and data[name]
@@ -383,13 +378,13 @@ class _Options:
         """Offer an entity and every entity nested in its data."""
         self.add(entity_type, data)
         for nested_type, nested_data in walk_nested_entities(
-            data, entity_type, self.facade
+            data, entity_type, self.client
         ):
             self.add(nested_type, nested_data)
 
 
 def _items_being_edited(
-    state: AppState, facade: ProfileFacade
+    state: AppState, client: MetaseedClient
 ) -> Iterator[tuple[str, dict[str, Any]]]:
     """The nested rows of the form open now, as (entity type, data)."""
     if not state.editing_node_id:
@@ -397,11 +392,11 @@ def _items_being_edited(
     editing_node = state.nodes_by_id.get(state.editing_node_id)
     if editing_node is None:
         return
-    helper = facade.get_helper(editing_node.entity_type)
-    if helper is None:
+    schema = client.find_entity_schema(editing_node.entity_type)
+    if schema is None:
         return
     for field_name, items in state.current_nested_items.items():
-        nested_type = helper.nested_fields.get(field_name)
+        nested_type = schema.nested_fields.get(field_name)
         if nested_type is None:
             continue
         for item in items:
@@ -410,16 +405,14 @@ def _items_being_edited(
                 yield nested_type, item_data
 
 
-def collect_entities_by_type(
-    state: AppState, facade: ProfileFacade
-) -> dict[str, list[dict[str, Any]]]:
+def collect_entities_by_type(state: AppState) -> dict[str, list[dict[str, Any]]]:
     """Collect all entities (root and nested) organized by type.
 
     Traverses nodes_by_id and nested items to extract all entities.
 
     Args:
-        state: Application state containing nodes and nested items.
-        facade: Profile facade for entity metadata.
+        state: Application state containing nodes, nested items and the
+            client.
 
     Returns:
         Dictionary mapping entity type to list of entity data:
@@ -431,11 +424,12 @@ def collect_entities_by_type(
             ...
         }
     """
-    options = _Options(facade)
+    client = state.get_or_create_client()
+    options = _Options(client)
     for node in state.nodes_by_id.values():
-        options.add_with_nested(node.entity_type, to_dict(node.instance) or {})
+        options.add_with_nested(node.entity_type, dict(node.data))
     # The rows of the form being edited, not yet saved into their parent.
-    for nested_type, item_data in _items_being_edited(state, facade):
+    for nested_type, item_data in _items_being_edited(state, client):
         options.add_with_nested(nested_type, item_data)
     return options.by_type
 

@@ -59,7 +59,7 @@ def test_the_mcp_tool_counts_children(ena: MetaseedClient) -> None:
     from metaseed.session.state import AppState
 
     state = AppState(profile="ena", version="1.0")
-    state.facade = ena.facade
+    state.client = ena
     reset_mcp_state()
     try:
         set_mcp_state(state)
@@ -150,7 +150,7 @@ def test_the_mcp_single_entity_tool_counts_children(ena: MetaseedClient) -> None
     from metaseed.session.state import AppState
 
     state = AppState(profile="ena", version="1.0")
-    state.facade = ena.facade
+    state.client = ena
     reset_mcp_state()
     try:
         set_mcp_state(state)

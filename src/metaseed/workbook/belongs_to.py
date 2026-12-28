@@ -17,7 +17,7 @@ docs/architecture/excel-round-trip.md.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -27,6 +27,8 @@ from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
 if TYPE_CHECKING:
     from openpyxl import Workbook
     from openpyxl.worksheet.worksheet import Worksheet
+
+    from metaseed.api import MetaseedClient
 
 #: The column workbooks exported before 0.67.0 carry: the parent's identifier.
 LEGACY_PARENT = "_parent"
@@ -53,12 +55,12 @@ class Placement(NamedTuple):
     field: str
 
 
-def holders(facade: Any, child_type: str) -> list[Holder]:
+def holders(client: MetaseedClient, child_type: str) -> list[Holder]:
     """Every field, of any entity type, that holds ``child_type``, in profile order."""
     found: list[Holder] = []
-    for entity_type in getattr(facade, "entities", []) or []:
-        helper = facade.get_helper(entity_type)
-        for field, target in (getattr(helper, "child_fields", {}) or {}).items():
+    for entity_type in client.list_entity_types():
+        schema = client.get_entity_schema(entity_type)
+        for field, target in schema.child_fields.items():
             if target == child_type:
                 found.append(Holder(entity_type, field))
     return found
@@ -74,20 +76,20 @@ def _label(holder: Holder, all_holders: list[Holder]) -> str:
     )
 
 
-def labels(facade: Any, child_type: str) -> list[str]:
+def labels(client: MetaseedClient, child_type: str) -> list[str]:
     """What **Belongs to type** may hold for a row of ``child_type``, in profile order."""
-    found = holders(facade, child_type)
+    found = holders(client, child_type)
     return list(dict.fromkeys(_label(h, found) for h in found))
 
 
-def type_for(facade: Any, child_type: str, placement: Placement) -> str:
+def type_for(client: MetaseedClient, child_type: str, placement: Placement) -> str:
     """The **Belongs to type** text naming ``placement`` for a row of ``child_type``."""
     return _label(
-        Holder(placement.entity_type, placement.field), holders(facade, child_type)
+        Holder(placement.entity_type, placement.field), holders(client, child_type)
     )
 
 
-def parse_joined(facade: Any, child_type: str, value: str) -> Placement:
+def parse_joined(client: MetaseedClient, child_type: str, value: str) -> Placement:
     """Read a **Belongs to** cell of a workbook that has no **Belongs to type** column.
 
     Such a workbook was exported from 0.67.0 until the type had a column of its
@@ -99,19 +101,21 @@ def parse_joined(facade: Any, child_type: str, value: str) -> Placement:
     """
     label, sep, identifier = value.partition(": ")
     if not sep or not identifier.strip():
-        allowed = labels(facade, child_type)
+        allowed = labels(client, child_type)
         raise ValueError(
             f"'{value}' is not 'Type: identifier'; write one of {', '.join(allowed)} "
             "followed by ': ' and the record's identifier"
         )
-    return resolve(facade, child_type, label, identifier)
+    return resolve(client, child_type, label, identifier)
 
 
-def resolve(facade: Any, child_type: str, label: str, identifier: str) -> Placement:
+def resolve(
+    client: MetaseedClient, child_type: str, label: str, identifier: str
+) -> Placement:
     """Read a row's **Belongs to type** and **Belongs to** cells.
 
     Args:
-        facade: The dataset's profile facade.
+        client: The client holding the dataset.
         child_type: The entity type of the row's sheet.
         label: The **Belongs to type** text, ``Type`` or ``Type.field``; empty
             when the person left it so.
@@ -127,8 +131,8 @@ def resolve(facade: Any, child_type: str, label: str, identifier: str) -> Placem
     """
     identifier = identifier.strip()
     label = label.strip()
-    candidates = holders(facade, child_type)
-    allowed = labels(facade, child_type)
+    candidates = holders(client, child_type)
+    allowed = labels(client, child_type)
     if not identifier:
         raise ValueError(
             f"{BELONGS_TO_TYPE} is {label} but {BELONGS_TO} is empty; write the "
@@ -161,7 +165,7 @@ def resolve(facade: Any, child_type: str, label: str, identifier: str) -> Placem
 
 def apply_belongs_to_validation(
     wb: Workbook,
-    facade: Any,
+    client: MetaseedClient,
     sheets: dict[str, Worksheet],
     columns_by_entity: dict[str, list[str]],
 ) -> None:
@@ -179,9 +183,8 @@ def apply_belongs_to_validation(
         if ws is None or BELONGS_TO not in columns:
             continue
         sources = []
-        for holder in holders(facade, child_type):
-            helper = facade.get_helper(holder.entity_type)
-            identifier = getattr(helper, "identifier_field", None)
+        for holder in holders(client, child_type):
+            identifier = client.get_entity_schema(holder.entity_type).identifier_field
             holder_columns = columns_by_entity.get(holder.entity_type) or []
             if holder.entity_type in sheets and identifier in holder_columns:
                 letter = get_column_letter(holder_columns.index(identifier) + 1)
@@ -195,7 +198,7 @@ def apply_belongs_to_validation(
         column += 1
         types_out = get_column_letter(column)
         parents.cell(row=1, column=column, value=f"{child_type} {BELONGS_TO_TYPE}")
-        child_labels = labels(facade, child_type)
+        child_labels = labels(client, child_type)
         for row, label in enumerate(child_labels, start=2):
             parents.cell(row=row, column=column, value=label)
         _add_dropdown(

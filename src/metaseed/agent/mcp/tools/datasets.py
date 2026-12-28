@@ -187,16 +187,16 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
             # Prove the profile/version loads and the name is free BEFORE touching the live
             # session: a typo'd profile name must cost an error message, not
             # the caller's unsaved entities and a state no tool can use.
-            from metaseed.facade import ProfileFacade
+            from metaseed.api import MetaseedClient
 
-            facade = ProfileFacade(profile, version)
+            client = MetaseedClient(profile, version)
 
             manager = _get_dataset_manager(resolve_context())
             refusal = _name_refusal(manager, name)
             if refusal:
                 return json.dumps({"error": refusal})
 
-            state.open_dataset(profile, version, facade=facade)
+            state.open_dataset(profile, version, client=client)
             manager.save_dataset(name)
 
             return json.dumps(
@@ -205,9 +205,7 @@ def register_dataset_tools(  # noqa: C901 - a registrar: its count is the sum of
                     "name": name,
                     "profile": profile,
                     "version": version,
-                    # `_spec` is set only when a caller passes a pre-loaded spec, so
-                    # this was null on every real call; the facade knows the answer.
-                    "root_entity": facade.root_entity(),
+                    "root_entity": client.root_entity,
                 },
                 indent=2,
             )

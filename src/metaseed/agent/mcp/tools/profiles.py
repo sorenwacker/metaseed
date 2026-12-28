@@ -168,32 +168,32 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
             JSON with profile, version, root_entity, and a hierarchy map of
             {entity_type: {identifier, children, cross_references, note?}}.
         """
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient, MetaseedError
 
         loader = SpecLoader(profile=profile)
         try:
             spec = loader.load_profile(version=version, profile=profile)
-            facade = ProfileFacade(profile, version)
-        except SpecLoadError as e:
+            client = MetaseedClient(profile, version)
+        except (SpecLoadError, MetaseedError) as e:
             return json.dumps({"error": str(e)})
 
         hierarchy: dict[str, Any] = {}
         for entity_name in spec.list_entities():
             entity_def = spec.entities[entity_name]
-            helper = facade.get_helper(entity_name)
+            schema = client.find_entity_schema(entity_name)
 
             # The hierarchy this tool is the authority on is the one
             # create_entity enforces: child_fields honours `owns:`.
-            children = sorted(set(helper.child_fields.values())) if helper else []
+            children = sorted(set(schema.child_fields.values())) if schema else []
             cross_references = (
                 {
                     field: f"{target_type}.{target_field}"
                     for field, (
                         target_type,
                         target_field,
-                    ) in helper.reference_fields.items()
+                    ) in schema.reference_fields.items()
                 }
-                if helper
+                if schema
                 else {}
             )
             identifier, note = _identifier_info(entity_def)
@@ -235,14 +235,14 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
             JSON with profile, version, a note, and an entities list (each with
             a ``_type`` and example field values).
         """
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient, MetaseedError
         from metaseed.specs.schema import FieldType
 
         loader = SpecLoader(profile=profile)
         try:
             spec = loader.load_profile(version=version, profile=profile)
-            facade = ProfileFacade(profile, version)
-        except SpecLoadError as e:
+            client = MetaseedClient(profile, version)
+        except (SpecLoadError, MetaseedError) as e:
             return json.dumps({"error": str(e)})
 
         # One example identifier per entity type, used to wire references.
@@ -250,11 +250,11 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
 
         entities = []
         for entity_name in spec.list_entities():
-            helper = facade.get_helper(entity_name)
-            if not helper:
+            schema = client.find_entity_schema(entity_name)
+            if schema is None:
                 continue
-            identifier = helper.identifier_field
-            references = helper.reference_fields
+            identifier = schema.identifier_field
+            references = schema.reference_fields
 
             row: dict[str, Any] = {"_type": entity_name}
             for field in spec.entities[entity_name].fields:
@@ -302,15 +302,15 @@ def register_profile_tools(  # noqa: C901 - a registrar: its count is the sum of
         session = current_state()
 
         try:
-            facade = session.get_or_create_facade()
+            client = session.get_or_create_client()
 
-            helper = facade.get_helper(entity_type)
-            if not helper:
+            schema = client.find_entity_schema(entity_type)
+            if schema is None:
                 return json.dumps({"error": f"Unknown entity type: {entity_type}"})
 
             fields = [
                 field.describe()
-                for field in helper.spec.fields
+                for field in client.profile_spec.entities[schema.name].fields
                 if not field_name or field.name == field_name
             ]
 

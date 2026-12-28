@@ -85,11 +85,7 @@ class TestDatasetManager:
 
     def test_save_with_entities(self, manager):
         """Should save state with entities."""
-        facade = manager._state.get_or_create_facade()
-        inv = facade.Investigation.create(
-            unique_id="INV-001",
-            title="Test Investigation",
-        )
+        inv = {"unique_id": "INV-001", "title": "Test Investigation"}
         manager._state.add_node("Investigation", inv)
 
         result = manager.save_dataset("test-with-entities")

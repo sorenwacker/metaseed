@@ -68,17 +68,6 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         enabled: bool = request.app.state.settings.adapter_enabled("seek")
         return enabled
 
-    def _facade_client(state: AppState) -> Any:
-        """Wrap the UI's populated facade in a MetaseedClient (no spec reload).
-
-        Through the public constructor that exists for exactly this — the
-        ``__new__`` + private-field version predated it and bypassed whatever
-        else ``from_facade`` initializes.
-        """
-        from metaseed.api.client import MetaseedClient
-
-        return MetaseedClient.from_facade(state.get_or_create_facade())
-
     def _seek_client(request: Request) -> tuple[Any, str | None]:
         """Build a SEEK API client from settings; return ``(client, error)``."""
         config = request.app.state.settings.get_adapter_config("seek")
@@ -92,12 +81,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             return None, str(exc)
 
     def _load_profile(state: AppState) -> Any:
-        from metaseed.specs.loader import SpecLoader
-
-        facade = state.get_or_create_facade()
-        return facade.profile_spec or SpecLoader().load_profile(
-            facade.version, facade.profile
-        )
+        return state.get_or_create_client().profile_spec
 
     def _load_profile_named(name: str, version: str = "") -> Any:
         """Load a profile by name and version.
@@ -148,14 +132,13 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
     def _context(request: Request, **extra: Any) -> dict[str, Any]:
         """Shared template context: export preview + SEEK config + projects."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
         settings = request.app.state.settings
         seek_config = settings.get_adapter_config("seek")
 
         try:
             from metaseed.seek.fairds import exportable_entity_types
 
-            client = _facade_client(state)
             exported: frozenset[str] | None = exportable_entity_types(client)
         except Exception:
             exported = None
@@ -191,13 +174,13 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 if state.seek_sync is not None and not state.seek_sync.done
                 else None
             ),
-            "profile": extra.get("profile") or facade.profile,
-            "version": extra.get("version") or facade.version,
+            "profile": extra.get("profile") or client.profile,
+            "version": extra.get("version") or client.version,
             "profiles": profiles,
             "profile_versions": profile_versions,
             "preview": _model_preview(
-                extra.get("profile") or facade.profile,
-                extra.get("version") or facade.version,
+                extra.get("profile") or client.profile,
+                extra.get("version") or client.version,
             ),
             "dataset_name": state.dataset_name,
             "entity_count": len(state.nodes_by_id),
@@ -344,7 +327,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 # provisioning.
                 job.result = sync_dataset_to_seek(
                     client,
-                    _facade_client(state),
+                    state.get_or_create_client(),
                     project_id=pid,
                     cv_ids=resolve_cv_ids(client, profile),
                     on_progress=job.report,
@@ -397,7 +380,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 status_code=503,
             )
         try:
-            turtle = to_fair_data_station_rdf(_facade_client(state))
+            turtle = to_fair_data_station_rdf(state.get_or_create_client())
         except Exception:
             return HTMLResponse("Could not build the SEEK RDF.", status_code=500)
 
@@ -610,7 +593,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         except Exception:
             return HTMLResponse("Could not build the model TTL.", status_code=500)
 
-        stem = profile or get_state().get_or_create_facade().profile
+        stem = profile or get_state().get_or_create_client().profile
         return Response(
             turtle,
             media_type="text/turtle",

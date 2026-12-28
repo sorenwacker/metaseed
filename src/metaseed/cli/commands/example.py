@@ -55,8 +55,8 @@ def _example_workbook(example_key: str) -> bytes:
     Raises:
         typer.Exit: If the example cannot be read or its profile refuses it.
     """
+    from metaseed.api import MetaseedClient
     from metaseed.examples import ExampleError, read_example
-    from metaseed.facade import ProfileFacade
     from metaseed.workbook.export import workbook_bytes
 
     profile, version = example_key.split("/", 1)
@@ -65,9 +65,9 @@ def _example_workbook(example_key: str) -> bytes:
     except ExampleError as e:
         echo_error(str(e))
         raise typer.Exit(ExitCode.INPUT_ERROR) from e
-    facade = ProfileFacade(profile, version)
-    facade.load_nested(example.document, example.root_entity)
-    return workbook_bytes(facade)
+    client = MetaseedClient(profile, version)
+    client.load_nested(example.document, example.root_entity)
+    return workbook_bytes(client)
 
 
 def _example_as_yaml(data: dict[str, Any]) -> str:

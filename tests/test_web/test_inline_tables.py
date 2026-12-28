@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from metaseed.facade import ProfileFacade
+from metaseed.api import MetaseedClient
 from metaseed.session.state import TreeNode
 from metaseed.specs.schema import ProfileSpec
 from metaseed.web.tables import (
@@ -28,7 +28,7 @@ from metaseed.web.tables import (
 )
 
 
-def _profile() -> ProfileFacade:
+def _profile() -> MetaseedClient:
     """A Project holding Samples, one Site, plain keywords, and a field of no known type."""
     spec: dict[str, Any] = {
         "version": "1.0",
@@ -80,7 +80,7 @@ def _profile() -> ProfileFacade:
             },
         ],
     }
-    return ProfileFacade("test-tables", spec=ProfileSpec(**spec))
+    return MetaseedClient.from_spec(ProfileSpec(**spec))
 
 
 def test_the_rows_are_the_hosts() -> None:
@@ -146,17 +146,14 @@ def test_an_item_type_the_profile_does_not_define_is_reported() -> None:
 
 
 def test_stored_rows_carry_their_node_ids() -> None:
-    facade = _profile()
     parent = TreeNode(
-        id="p1", entity_type="Project", instance=None, label="P1", parent_id=None
+        id="p1", entity_type="Project", data={}, label="P1", parent_id=None
     )
-    sample = facade.get_helper("Sample").model(label="x", name="S1")
-    site = facade.get_helper("Site").model(town="Delft")
     parent.children = [
         TreeNode(
             id="s1",
             entity_type="Sample",
-            instance=sample,
+            data={"label": "x", "name": "S1"},
             label="S1",
             parent_id="p1",
             parent_field="samples",
@@ -164,7 +161,7 @@ def test_stored_rows_carry_their_node_ids() -> None:
         TreeNode(
             id="t1",
             entity_type="Site",
-            instance=site,
+            data={"town": "Delft"},
             label="Delft",
             parent_id="p1",
             parent_field="site",
@@ -183,7 +180,7 @@ def test_a_new_row_takes_the_parents_value_for_its_reference() -> None:
 
 
 def test_a_note_lists_the_rules_of_a_profile_loaded_by_name() -> None:
-    """``facade.profile_spec`` is None for MIAPPE; its rules still reach the note."""
-    note = field_notes(ProfileFacade("miappe"), "Investigation")["unique_id"]
+    """MIAPPE is loaded by name; its rules still reach the note."""
+    note = field_notes(MetaseedClient("miappe"), "Investigation")["unique_id"]
 
     assert "Rules: Unique IDs must contain no whitespace" in note

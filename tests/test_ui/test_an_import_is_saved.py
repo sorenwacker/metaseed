@@ -54,7 +54,7 @@ def _open(name: str) -> tuple[AppState, TestClient]:
 
 
 def _session_titles(state: AppState) -> list[str]:
-    return [e.instance.title for e in state.get_or_create_facade().list_entities()]
+    return [e.data.get("title") for e in state.nodes_by_id.values()]
 
 
 class TestTheToolbarImportReplacesTheOpenDataset:

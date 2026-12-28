@@ -5,7 +5,7 @@ import are one seam. Both halves of the file format itself — what the export
 writes and what the import reads back — live in the library, so every
 application offering an Excel import reads a workbook identically.
 
-The write half is `metaseed.workbook`, in the core: `build_workbook_from_facade` builds the workbook of the dataset a facade holds, and `workbook_bytes` returns its file. It sits below the web app so the command line writes the same file (`metaseed dataset export -f xlsx`, `metaseed example -o out.xlsx`) without loading FastAPI (ADR 004, #665); `metaseed.ui.services.export` reads the web session for it. The read half, `workbook_to_payload`, is `metaseed.workbook.reader`, in the core next to the writer, so the format has one home and the command line, the web interface and the hub read a workbook with the same code without loading FastAPI. No module of the web interface imports openpyxl at run time; `tests/test_modularity.py` fails if one does. metaseed-hub imports both halves from `metaseed.workbook`, where metaseed declares them for integrators (#791).
+The write half is `metaseed.workbook`, in the core: `build_workbook_from_client` builds the workbook of the dataset a `MetaseedClient` holds, and `workbook_bytes` returns its file. It sits below the web app so the command line writes the same file (`metaseed dataset export -f xlsx`, `metaseed example -o out.xlsx`) without loading FastAPI (ADR 004, #665); `metaseed.ui.services.export` reads the web session for it. The read half, `workbook_to_payload`, is `metaseed.workbook.reader`, in the core next to the writer, so the format has one home and the command line, the web interface and the hub read a workbook with the same code without loading FastAPI. No module of the web interface imports openpyxl at run time; `tests/test_modularity.py` fails if one does. metaseed-hub imports both halves from `metaseed.workbook`, where metaseed declares them for integrators (#791).
 
 ```python
 from metaseed.session.dataset_manager import DatasetManagerFactory
@@ -14,7 +14,9 @@ from metaseed.ui.services.export import export_to_bytes
 from metaseed.workbook.reader import workbook_to_payload
 
 raw = export_to_bytes(state).getvalue()
-payload = workbook_to_payload(raw, profile="miappe", version="1.1", facade=facade)
+payload = workbook_to_payload(
+    raw, profile="miappe", version="1.1", client=state.get_or_create_client()
+)
 import_payload(DatasetManagerFactory().get_manager(state), payload)
 ```
 
@@ -48,7 +50,7 @@ Every entity is written once. A record can also be present as a copy embedded in
 Scalar list fields are joined into one cell, and a cell whose text would make
 Excel evaluate a formula is prefixed with a quote.
 
-The dropdowns, heading notes and rules come from the dataset's specification. A facade built from a supplied specification (`ProfileFacade(..., spec=...)`, `MetaseedClient.from_spec`) carries it in memory, and the export and the import read that one; only a facade that loads by name asks a `SpecLoader`. A specification stored by the hub has no profile file, so it reaches the workbook this way.
+The dropdowns, heading notes and rules come from the dataset's specification. A client built from a supplied specification (`MetaseedClient.from_spec`) carries it in memory, and the export and the import read that one through `MetaseedClient.profile_spec`; no part of the workbook asks a `SpecLoader` by name. A specification stored by the hub has no profile file, so it reaches the workbook this way.
 
 ### Adding a row
 
@@ -129,4 +131,4 @@ ones Excel mangles and the scalar lists the export joins. A template's
 placeholder rows are covered directly, since a template is the one workbook a
 user is most likely to import unedited.
 
-`tests/test_ui/test_excel_uses_the_facades_own_spec.py` exports and reimports a dataset whose specification exists only in memory, and fails if a UI module looks a facade's specification up by name without asking the facade first.
+`tests/test_ui/test_excel_uses_the_clients_own_spec.py` exports and reimports a dataset whose specification exists only in memory, and fails if a UI or workbook module looks a specification up by name without asking the client first.

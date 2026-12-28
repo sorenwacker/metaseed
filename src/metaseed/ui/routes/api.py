@@ -72,9 +72,7 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
             JSON with results list containing value and label for each match.
         """
         state = get_state()
-        facade = state.get_or_create_facade()
-
-        entities_by_type = collect_entities_by_type(state, facade)
+        entities_by_type = collect_entities_by_type(state)
         entities = entities_by_type.get(entity_type, [])
 
         query = q.lower().strip()
@@ -113,9 +111,9 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
             JSON with reference fields mapping field name to target info.
         """
         state = get_state()
-        facade = state.get_or_create_facade()
-
-        return JSONResponse(content=reference_targets(facade, entity_type))
+        return JSONResponse(
+            content=reference_targets(state.get_or_create_client(), entity_type)
+        )
 
     @app.get("/api/graph")
     async def get_graph() -> JSONResponse:
@@ -136,13 +134,13 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
             with contextlib.suppress(FileNotFoundError):
                 manager.load_dataset(current_dataset)
 
-        return JSONResponse(content=state.get_or_create_facade().to_graph())
+        return JSONResponse(content=state.get_or_create_client().to_graph())
 
     @app.get("/api/validate")
     async def validate_dataset_api() -> JSONResponse:
         """Validate the current dataset with the one validator.
 
-        What ``MetaseedClient.validate()`` reports on the open dataset's facade
+        What ``MetaseedClient.validate()`` reports on the open dataset's client
         -- the per-entity checks and the dataset-level ones -- grouped by the
         entity each issue names (docs/specification/system-specification.md).
 

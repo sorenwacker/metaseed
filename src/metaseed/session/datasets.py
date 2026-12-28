@@ -3,7 +3,7 @@
 Persistence goes through the ``DatasetManager`` the caller passes in; this
 module never chooses a factory (#695).
 Validation asks the one validator, ``MetaseedClient.validate()``, about the
-open dataset's facade.
+open dataset's client.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ def import_file_into_dataset(
         ValueError: If the file's profile or version differs, or it cannot be loaded or saved.
     """
     state = manager.state
-    own_version = state.version or state.get_or_create_facade().version
+    own_version = state.version or state.get_or_create_client().version
     profile = payload.get("profile")
     version = payload.get("version") or own_version
     if (profile, version) != (state.profile, own_version):
@@ -219,12 +219,12 @@ def import_from_source(
     # Opened as a dataset of its own: what the session held before (its
     # catalogue card, unsaved rows) is not the record's (#693). The name stays,
     # for the import into the open, empty dataset; an import into a new one
-    # names it afterwards. The importer's facade is adopted wholesale: it
+    # names it afterwards. The importer's client is adopted wholesale: it
     # already holds the validated nested structure.
     state.open_dataset(
         client.profile,
         client.version,
-        facade=client.facade,
+        client=client,
         name=state.dataset_name,
     )
 
@@ -311,9 +311,8 @@ def import_as_new_dataset(
         status = "not_checked" if service_did_not_answer(exc) else "failed"
         return {"identifier": value, "status": status, "detail": str(exc)[:200]}
 
-    roots = state.get_or_create_facade().get_roots()
-    instance = roots[0].instance if roots else None
-    data = instance.model_dump() if instance is not None else {}
+    roots = state.entity_tree
+    data = dict(roots[0].data) if roots else {}
     title = str(data.get("title") or "")
     name = imported_dataset_name(
         title, value, (d.name for d in manager.list_datasets())
@@ -334,11 +333,9 @@ def validate_open_dataset(
 ) -> ValidationResult:
     """What the one validator reports on the dataset open in ``state``.
 
-    ``MetaseedClient.validate()``: the per-entity checks against the facade's
+    ``MetaseedClient.validate()``: the per-entity checks against the client's
     own spec, ontology terms included, then references, declared uniqueness
-    and reference cycles (docs/specification/system-specification.md). The web
-    UI still holds a facade rather than a client (ADR 008, step 3), so it is
-    wrapped here, in the one module that already does, and nowhere else.
+    and reference cycles (docs/specification/system-specification.md).
 
     Args:
         state: The session whose open dataset is validated.
@@ -350,8 +347,4 @@ def validate_open_dataset(
     Returns:
         The issues, and what could not be checked as warnings.
     """
-    from metaseed.api.client import MetaseedClient
-
-    return MetaseedClient.from_facade(state.get_or_create_facade()).validate(
-        term_source, enabled=enabled
-    )
+    return state.get_or_create_client().validate(term_source, enabled=enabled)

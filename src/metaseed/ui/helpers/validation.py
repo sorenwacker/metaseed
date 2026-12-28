@@ -11,14 +11,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from pydantic import ValidationError
-
-from metaseed.engine.linking import holds_exactly_one
+from metaseed.api import ValidationError
 from metaseed.forms import row_values
 from metaseed.web.tables import parent_reference_values
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
+    from metaseed.api import EntitySchema, MetaseedClient
     from metaseed.session.dataset_manager import DatasetManager
     from metaseed.session.state import AppState
 
@@ -69,29 +67,30 @@ class ValidationResult:
         return len(self.errors) > 0
 
 
-def _format_validation_error(_entity_type: str, error: ValidationError) -> str:
-    """Format a Pydantic ValidationError into a human-readable message.
+def _format_validation_error(error: ValidationError) -> str:
+    """Format the client's ValidationError into a human-readable message.
 
     Args:
-        _entity_type: The entity type that had the error (reserved for future use).
-        error: The Pydantic ValidationError.
+        error: The refusal, one entry per field (``field``, ``message``,
+            ``rule``).
 
     Returns:
         Human-readable error message.
     """
-    errors = error.errors()
-    err: Mapping[str, Any] = errors[0] if errors else {}
-    err_type = err.get("type", "")
+    err: Mapping[str, Any] = error.errors[0] if error.errors else {}
 
-    if err_type == "missing":
-        missing = [str(e["loc"][0]) for e in error.errors() if e["type"] == "missing"]
-        return f"Missing required: {', '.join(missing)}"
-    if err_type == "extra_forbidden":
-        extra = [
-            str(e["loc"][0]) for e in error.errors() if e["type"] == "extra_forbidden"
-        ]
-        return f"Unknown fields: {', '.join(extra)}"
-    return str(err.get("msg", str(error)))
+    def fields_breaking(rule: str) -> str:
+        return ", ".join(
+            str(e.get("field") or "").split(".")[0]
+            for e in error.errors
+            if e.get("rule") == rule
+        )
+
+    if err.get("rule") == "missing":
+        return f"Missing required: {fields_breaking('missing')}"
+    if err.get("rule") == "extra_forbidden":
+        return f"Unknown fields: {fields_breaking('extra_forbidden')}"
+    return str(err.get("message") or error)
 
 
 def _find_existing_child_node(
@@ -127,7 +126,7 @@ def _find_existing_child_node(
         if node.id == item_id:
             return node
     for node in children:
-        node_data = node.instance.model_dump() if node.instance else {}
+        node_data = node.data
         if node_data.get("alias") == item_id or node_data.get("unique_id") == item_id:
             return node
 
@@ -136,14 +135,14 @@ def _find_existing_child_node(
 
 def _clean_item_for_child_entity(
     item: dict[str, Any],
-    child_helper: Any,
+    child_schema: EntitySchema,
     parent_links: dict[str, str],
 ) -> dict[str, Any]:
     """Clean and prepare an item dict for creating/updating a child entity.
 
     Args:
         item: The raw item dict from the form.
-        child_helper: The child entity's helper.
+        child_schema: The child entity type's schema.
         parent_links: The row's parent links with the parent's values
             (:func:`metaseed.web.tables.parent_reference_values`), set before
             the row is validated, as the engine sets them when it stores it.
@@ -151,7 +150,7 @@ def _clean_item_for_child_entity(
     Returns:
         Cleaned dict with only valid fields and the parent links set.
     """
-    valid_fields = set(child_helper.all_fields)
+    valid_fields = set(child_schema.all_field_names)
     cleaned = {k: v for k, v in row_values(item).items() if k in valid_fields}
     cleaned.update(parent_links)
     return cleaned
@@ -159,7 +158,6 @@ def _clean_item_for_child_entity(
 
 def materialize_nested_children(
     state: AppState,
-    facade: ProfileFacade,
     node_id: str,
     entity_type: str,
 ) -> ValidationResult:
@@ -179,8 +177,8 @@ def materialize_nested_children(
     (#676).
 
     Args:
-        state: Application state containing nodes and nested items.
-        facade: Profile facade for entity helpers.
+        state: Application state containing nodes, nested items and the
+            client.
         node_id: ID of the parent node being updated.
         entity_type: Parent entity type (e.g., "Run").
 
@@ -190,7 +188,6 @@ def materialize_nested_children(
     result = ValidationResult()
     _store_rows(
         state,
-        facade,
         node_id,
         entity_type,
         state.current_nested_items,
@@ -202,7 +199,6 @@ def materialize_nested_children(
 
 def store_rows_under(
     state: AppState,
-    facade: ProfileFacade,
     node_id: str,
     rows_by_field: dict[str, list[Any]],
 ) -> ValidationResult:
@@ -219,7 +215,6 @@ def store_rows_under(
 
     Args:
         state: Application state.
-        facade: Profile facade.
         node_id: The record the rows belong under.
         rows_by_field: The rows by field name.
 
@@ -230,7 +225,6 @@ def store_rows_under(
     result = ValidationResult()
     _store_rows(
         state,
-        facade,
         node_id,
         node.entity_type,
         rows_by_field,
@@ -242,7 +236,6 @@ def store_rows_under(
 
 def _store_rows(
     state: AppState,
-    facade: ProfileFacade,
     node_id: str,
     entity_type: str,
     rows_by_field: dict[str, list[Any]],
@@ -257,43 +250,36 @@ def _store_rows(
     """
     from .table_helpers import infer_entity_type_from_field
 
-    parent_helper = facade.get_helper(entity_type)
-    embedded = (
-        set(parent_helper.nested_fields) - set(parent_helper.child_fields)
-        if parent_helper
-        else set()
-    )
+    client = state.get_or_create_client()
+    parent_schema = client.find_entity_schema(entity_type)
+    if parent_schema is None:
+        return
+    embedded = set(parent_schema.nested_fields) - set(parent_schema.child_fields)
 
     for field_name, items in rows_by_field.items():
-        child_type = infer_entity_type_from_field(facade, entity_type, field_name)
+        child_type = infer_entity_type_from_field(client, entity_type, field_name)
         if not child_type:
             continue
 
-        child_helper = facade.get_helper(child_type)
-        if not child_helper:
+        child_schema = client.find_entity_schema(child_type)
+        if child_schema is None:
             continue
 
         if field_name in embedded:
             _store_embedded_rows(
-                state, parent_helper, node_id, field_name, items, child_helper, result
+                state, client, parent_schema, node_id, field_name, items, result
             )
             continue
 
         holder = state.nodes_by_id.get(node_id)
-        holder_data = (
-            holder.instance.model_dump()
-            if holder is not None and holder.instance is not None
-            else {}
-        )
+        holder_data = dict(holder.data) if holder is not None else {}
 
         _process_child_items(
             state=state,
-            facade=facade,
             items=items,
-            child_type=child_type,
-            child_helper=child_helper,
+            child_schema=child_schema,
             parent_links=parent_reference_values(
-                facade, entity_type, holder_data, child_type
+                client, entity_type, holder_data, child_type
             ),
             node_id=node_id,
             field_name=field_name,
@@ -304,11 +290,11 @@ def _store_rows(
 
 def _store_embedded_rows(
     state: AppState,
-    parent_helper: Any,
+    client: MetaseedClient,
+    parent_schema: EntitySchema,
     node_id: str,
     field_name: str,
     items: list[Any],
-    child_helper: Any,
     result: ValidationResult,
 ) -> None:
     """Store a table's rows as the values a record embeds in ``field_name``.
@@ -320,15 +306,15 @@ def _store_embedded_rows(
 
     Args:
         state: Application state.
-        parent_helper: The open record's entity helper.
+        client: The client holding the open dataset.
+        parent_schema: The open record's entity schema.
         node_id: ID of the open record.
         field_name: The embedded field.
         items: The table's rows.
-        child_helper: Helper of the embedded value type.
         result: ValidationResult to update.
     """
-    child_type = parent_helper.nested_fields[field_name]
-    valid_fields = set(child_helper.all_fields)
+    child_type = parent_schema.nested_fields[field_name]
+    valid_fields = set(client.get_entity_schema(child_type).all_field_names)
     values: list[dict[str, Any]] = []
     for item in items:
         if not isinstance(item, dict):
@@ -337,22 +323,21 @@ def _store_embedded_rows(
         if not cleaned:
             continue
         try:
-            values.append(child_helper.create(**cleaned).model_dump(exclude_none=True))
+            values.append(client.check_data(child_type, cleaned))
         except ValidationError as e:
-            result.add_error(child_type, _format_validation_error(child_type, e))
+            result.add_error(child_type, _format_validation_error(e))
             result.add_failed_item(field_name, item)
 
     node = state.nodes_by_id[node_id]
-    data = node.instance.model_dump() if node.instance else {}
-    if holds_exactly_one(parent_helper, field_name):
+    data = dict(node.data)
+    if client.holds_exactly_one(parent_schema.name, field_name):
         data[field_name] = values[0] if values else None
     else:
         data[field_name] = values
     try:
-        state.update_node(node_id, parent_helper.create(**data))
+        state.update_node(node_id, data)
     except ValidationError as e:
-        parent_type = node.entity_type
-        result.add_error(parent_type, _format_validation_error(parent_type, e))
+        result.add_error(node.entity_type, _format_validation_error(e))
         for item in items:
             if isinstance(item, dict):
                 result.add_failed_item(field_name, item)
@@ -360,10 +345,8 @@ def _store_embedded_rows(
 
 def _process_child_items(
     state: AppState,
-    facade: ProfileFacade,
     items: list[Any],
-    child_type: str,
-    child_helper: Any,
+    child_schema: EntitySchema,
     parent_links: dict[str, str],
     node_id: str,
     field_name: str,
@@ -380,16 +363,15 @@ def _process_child_items(
 
     Args:
         state: Application state.
-        facade: Profile facade, for the entity helpers of a row's own rows.
         items: List of item dicts to process.
-        child_type: Child entity type.
-        child_helper: Child entity's helper.
+        child_schema: The child entity type's schema.
         parent_links: The rows' parent links with the parent's values.
         node_id: Parent node ID.
         field_name: Field name for error tracking.
         result: ValidationResult to update.
         own_rows: Whether to store the row's own rows as records under it.
     """
+    child_type = child_schema.name
     for item in items:
         if not isinstance(item, dict):
             continue
@@ -399,11 +381,11 @@ def _process_child_items(
         item_id = item.get("_node_id") or item.get("alias") or item.get("unique_id")
         existing_node = _find_existing_child_node(state, child_type, item_id, node_id)
 
-        cleaned = _clean_item_for_child_entity(item, child_helper, parent_links)
+        cleaned = _clean_item_for_child_entity(item, child_schema, parent_links)
         rows_inside = (
             {
                 name: rows
-                for name in child_helper.child_fields
+                for name in child_schema.child_fields
                 if isinstance(cleaned.get(name), list)
                 and (rows := [r for r in cleaned.pop(name) if isinstance(r, dict)])
             }
@@ -418,7 +400,6 @@ def _process_child_items(
                 state,
                 existing_node,
                 child_type,
-                child_helper,
                 cleaned,
                 field_name,
                 item,
@@ -428,7 +409,6 @@ def _process_child_items(
             stored = _create_new_child(
                 state,
                 child_type,
-                child_helper,
                 cleaned,
                 node_id,
                 field_name,
@@ -441,7 +421,6 @@ def _process_child_items(
         if rows_inside:
             _store_rows(
                 state,
-                facade,
                 stored,
                 child_type,
                 rows_inside,
@@ -454,7 +433,6 @@ def _update_existing_child(
     state: AppState,
     existing_node: Any,
     child_type: str,
-    child_helper: Any,
     cleaned: dict[str, Any],
     field_name: str,
     item: dict[str, Any],
@@ -466,7 +444,6 @@ def _update_existing_child(
         state: Application state.
         existing_node: The existing TreeNode.
         child_type: Child entity type.
-        child_helper: Child entity's helper.
         cleaned: Cleaned item data.
         field_name: Field name for error tracking.
         item: Original item dict.
@@ -476,11 +453,10 @@ def _update_existing_child(
         The record's id, or None when the row was refused.
     """
     try:
-        child_instance = child_helper.create(**cleaned)
-        state.update_node(existing_node.id, child_instance)
+        state.update_node(existing_node.id, cleaned)
     except ValidationError as e:
         logger.warning(f"Validation error updating {child_type}: {e}")
-        result.add_error(child_type, _format_validation_error(child_type, e))
+        result.add_error(child_type, _format_validation_error(e))
         result.add_failed_item(field_name, item)
     except Exception as e:  # noqa: BLE001 - a form item's save may fail anywhere; reported as an error on the form
         # Reported like a validation failure: an item that vanishes from the
@@ -496,7 +472,6 @@ def _update_existing_child(
 def _create_new_child(
     state: AppState,
     child_type: str,
-    child_helper: Any,
     cleaned: dict[str, Any],
     node_id: str,
     field_name: str,
@@ -508,7 +483,6 @@ def _create_new_child(
     Args:
         state: Application state.
         child_type: Child entity type.
-        child_helper: Child entity's helper.
         cleaned: Cleaned item data.
         node_id: Parent node ID.
         field_name: Field name for error tracking.
@@ -520,11 +494,10 @@ def _create_new_child(
     """
     try:
         logger.info(f"Creating {child_type} with data: {cleaned}")
-        child_instance = child_helper.create(**cleaned)
-        created = state.add_node(child_type, child_instance, parent_id=node_id)
+        created = state.add_node(child_type, cleaned, parent_id=node_id)
     except ValidationError as e:
         logger.warning(f"Validation error creating {child_type} with {cleaned}: {e}")
-        result.add_error(child_type, _format_validation_error(child_type, e))
+        result.add_error(child_type, _format_validation_error(e))
         result.add_failed_item(field_name, item)
     except Exception as e:  # noqa: BLE001 - a form item's save may fail anywhere; reported as an error on the form
         # Reported like a validation failure: an item that vanishes from the
@@ -540,8 +513,6 @@ def _create_new_child(
 def rebuild_nested_items_with_failures(
     state: AppState,
     node_id: str,
-    helper: Any,
-    facade: ProfileFacade,
     failed_items: dict[str, list[dict[str, Any]]],
 ) -> None:
     """Rebuild nested items after update, including failed items for correction.
@@ -549,8 +520,6 @@ def rebuild_nested_items_with_failures(
     Args:
         state: Application state.
         node_id: ID of the updated node.
-        helper: Entity helper.
-        facade: Profile facade.
         failed_items: Dict of field_name -> list of failed items to preserve.
     """
     from metaseed.session.nested_items import get_nested_items_for_edit
@@ -558,7 +527,7 @@ def rebuild_nested_items_with_failures(
     updated_node = state.nodes_by_id.get(node_id)
     if updated_node:
         state.current_nested_items = get_nested_items_for_edit(
-            updated_node, helper, facade
+            updated_node, state.get_or_create_client()
         )
     else:
         # Fallback - node missing after update; reset to empty.
@@ -584,7 +553,6 @@ __all__ = [
 
 def store_children_and_save(
     manager: DatasetManager,
-    facade: ProfileFacade,
     node_id: str,
     form_rows: tuple[dict[str, Any], dict[str, list[Any]]] | None = None,
 ) -> tuple[ValidationResult, str | None]:
@@ -598,7 +566,6 @@ def store_children_and_save(
     Args:
         manager: The manager of the session holding the open record and its
             table rows; the dataset is written through it.
-        facade: Profile facade for entity helpers.
         node_id: ID of the open record whose rows are stored.
         form_rows: For a save from a nested form: the open record's row that
             form edits, and the rows of that form's tables, stored under the
@@ -610,10 +577,8 @@ def store_children_and_save(
     """
     state = manager.state
     node = state.nodes_by_id[node_id]
-    helper = getattr(facade, node.entity_type)
     result = materialize_nested_children(
         state=state,
-        facade=facade,
         node_id=node_id,
         entity_type=node.entity_type,
     )
@@ -622,14 +587,10 @@ def store_children_and_save(
         record = row.get("_node_id")
         if record in state.nodes_by_id:
             # A refused row stays in its form's table, where it was typed.
-            result.errors += store_rows_under(
-                state, facade, record, rows_by_field
-            ).errors
+            result.errors += store_rows_under(state, record, rows_by_field).errors
     rebuild_nested_items_with_failures(
         state=state,
         node_id=node_id,
-        helper=helper,
-        facade=facade,
         failed_items=result.failed_items,
     )
     return result, manager.auto_save()

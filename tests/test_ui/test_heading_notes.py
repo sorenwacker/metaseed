@@ -251,9 +251,8 @@ def test_the_exported_miappe_study_sheet_carries_constraints_and_rules() -> None
     """End to end: the note is what the workbook carries, with the profile's
     rules for that entity."""
     state = AppState(profile="miappe", version="1.2")
-    facade = state.get_or_create_facade()
-    study = facade.Study.create(unique_id="STU1", title="Site A", skip_validation=True)
-    state.add_node("Study", study)
+    study = {"unique_id": "STU1", "title": "Site A"}
+    state.add_node("Study", study, skip_validation=True)
     sheet = build_workbook(state)["Study"]
     heading = next(cell for cell in sheet[1] if cell.value == "start_date")
 

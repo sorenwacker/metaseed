@@ -2,9 +2,8 @@
 
 Turns a profile's entity schema into render-agnostic form metadata: the fields,
 which are required, their types, options, and ontology hints, plus helpers to
-collect and validate submitted values. It depends only on the spec schema and a
-duck-typed entity ``helper`` (e.g. from :class:`metaseed.facade.ProfileFacade`),
-not on any web framework, so downstream apps can build forms in any renderer
+collect and validate submitted values. It depends only on the client's
+:class:`~metaseed.api.EntitySchema` of a type, not on any web framework, so downstream apps can build forms in any renderer
 (HTML, a SPA, a CLI prompt) without importing the metaseed web app.
 """
 
@@ -12,11 +11,12 @@ from __future__ import annotations
 
 import contextlib
 from dataclasses import dataclass, field
-from typing import Any
-
-from pydantic import ValidationError
+from typing import TYPE_CHECKING, Any
 
 from metaseed.specs.schema import PRIMITIVE_TYPES
+
+if TYPE_CHECKING:
+    from metaseed.api import EntitySchema, MetaseedClient, ValidationError
 
 __all__ = [
     "FormContext",
@@ -40,7 +40,7 @@ class FormContext:
     """
 
     entity_type: str
-    helper: Any
+    schema: EntitySchema | None
     values: dict[str, Any]
     node_id: str | None = None
     auto_fields: set[str] = field(default_factory=set)
@@ -53,17 +53,17 @@ class FormContext:
 
     @property
     def description(self) -> str:
-        """Entity description from helper."""
-        return self.helper.description if self.helper else ""
+        """Entity description from the schema."""
+        return self.schema.description if self.schema else ""
 
     @property
     def ontology_term(self) -> str:
-        """Ontology term from helper."""
-        return self.helper.ontology_term if self.helper else ""
+        """Ontology term from the schema."""
+        return (self.schema.ontology_term or "") if self.schema else ""
 
     def get_fields(self) -> list[dict[str, Any]]:
         """Get all field data for this entity."""
-        return get_field_data(self.helper) if self.helper else []
+        return get_field_data(self.schema) if self.schema else []
 
     def get_required_fields(self) -> list[dict[str, Any]]:
         """Get required fields that do not hold entities."""
@@ -131,12 +131,12 @@ def form_field_groups(
 
 
 def get_field_data(
-    helper: Any, exclude_nesting_of: str | None = None
+    schema: EntitySchema, exclude_nesting_of: str | None = None
 ) -> list[dict[str, Any]]:
     """Get field data for template rendering.
 
     Args:
-        helper: Entity helper with field info.
+        schema: The entity type's schema.
         exclude_nesting_of: Leave out the fields nesting this entity type: a
             new SEEK Sample made under a Sample does not offer its own
             ``derived_from``.
@@ -145,25 +145,25 @@ def get_field_data(
         List of field dicts for template rendering.
     """
     fields = []
-    for field_name in helper.all_fields:
-        info = helper.field_info(field_name)
-        if exclude_nesting_of and info.get("items") == exclude_nesting_of:
+    for info in schema.fields:
+        if exclude_nesting_of and info.items == exclude_nesting_of:
             continue
 
         field_data = {
-            "name": field_name,
-            "type": info["type"],
-            "required": info["required"],
-            "description": info.get("description", ""),
-            "items": info.get("items"),
-            "ontologies": info.get("ontologies"),
+            "name": info.name,
+            "type": info.type,
+            "required": info.required,
+            "description": info.description,
+            "items": info.items,
+            "ontologies": info.ontologies,
         }
         # Richer per-field metadata (#98): present only when the field declares
         # it. ``allowed_values`` is the enum the form offers as a dropdown;
         # ``options`` are suggestions it lists beside a text box (#776).
         for key in ("allowed_values", "example", "options", "unit", "label", "tier"):
-            if key in info:
-                field_data[key] = info[key]
+            value = getattr(info, key)
+            if value is not None:
+                field_data[key] = value
         # Renderers branch on this instead of keeping their own list of value
         # types: a template's copy omitted `uri`, so a list of IRIs rendered as
         # a nested entity list.
@@ -173,8 +173,8 @@ def get_field_data(
 
 
 def mark_auto_fields(
-    facade: Any,
-    helper: Any,
+    client: MetaseedClient,
+    schema: EntitySchema,
     values: dict[str, Any],
     parent_type: str | None = None,
     parent_data: dict[str, Any] | None = None,
@@ -186,8 +186,8 @@ def mark_auto_fields(
     the parent's value (#879), which the engine sets whatever is sent.
 
     Args:
-        facade: The open profile.
-        helper: The record's entity helper.
+        client: The client holding the open dataset.
+        schema: The record's entity schema.
         values: The form's values, updated in place.
         parent_type: The type the record sits under, if any.
         parent_data: The parent's values; without them a link keeps the value
@@ -197,11 +197,11 @@ def mark_auto_fields(
         The names of the fields shown as *(auto)*.
     """
     auto: set[str] = set()
-    if "miappe_version" in helper.all_fields:
-        values["miappe_version"] = facade.version
+    if "miappe_version" in schema.all_field_names:
+        values["miappe_version"] = client.version
         auto.add("miappe_version")
     if parent_type:
-        for link, target in helper.parent_links(parent_type).items():
+        for link, target in client.parent_links(schema.name, parent_type).items():
             if parent_data and parent_data.get(target) not in (None, ""):
                 values[link] = parent_data[target]
             auto.add(link)
@@ -259,16 +259,18 @@ def _cell_value(value: Any) -> Any:
     return value
 
 
-def collect_form_values(form_data: dict[str, Any], helper: Any) -> dict[str, Any]:
+def collect_form_values(
+    form_data: dict[str, Any], schema: EntitySchema
+) -> dict[str, Any]:
     """Collect form values into a dictionary."""
     values: dict[str, Any] = {}
-    for field_name in helper.all_fields:
+    for info in schema.fields:
+        field_name = info.name
         value = form_data.get(field_name)
         if value is None or value == "":
             continue
 
-        info = helper.field_info(field_name)
-        field_type = info["type"]
+        field_type = info.type
 
         # A number that does not parse is kept as typed: the model reports it on
         # its field. Left out, an edit erased the stored value (#833).
@@ -280,7 +282,7 @@ def collect_form_values(form_data: dict[str, Any], helper: Any) -> dict[str, Any
                 value = float(value)
         elif field_type == "boolean":
             value = value.lower() in ("true", "1", "yes", "on")
-        elif field_type == "list" and info.get("items") in PRIMITIVE_TYPES:
+        elif field_type == "list" and info.items in PRIMITIVE_TYPES:
             value = [line.strip() for line in str(value).split("\n") if line.strip()]
 
         values[field_name] = value
@@ -291,24 +293,24 @@ def collect_form_values(form_data: dict[str, Any], helper: Any) -> dict[str, Any
 def field_errors_from_validation(e: ValidationError) -> dict[str, str]:
     """Map each field to its first validation message, for inline highlighting.
 
-    Keyed by the top-level field name (``loc[0]``) so a form can mark exactly the
-    offending fields rather than only showing a summary. Keeps the first message
-    per field.
+    Keyed by the top-level field name (the first part of the error's dotted
+    ``field``) so a form can mark exactly the offending fields rather than only
+    showing a summary. Keeps the first message per field.
     """
     result: dict[str, str] = {}
-    for err in e.errors():
-        loc = err.get("loc") or ()
-        if loc:
-            result.setdefault(str(loc[0]), err.get("msg", "Invalid value"))
+    for err in e.errors:
+        top = str(err.get("field") or "").split(".")[0]
+        if top:
+            result.setdefault(top, err.get("message") or "Invalid value")
     return result
 
 
 def format_validation_errors(e: ValidationError) -> str:
     """Format validation errors for display with user-friendly messages."""
     friendly_messages = []
-    for err in e.errors():
-        field = ".".join(str(loc) for loc in err["loc"])
-        msg = err["msg"]
+    for err in e.errors:
+        field = str(err.get("field") or "")
+        msg = str(err.get("message") or "")
 
         # Make common error messages more user-friendly
         if "pattern" in msg.lower() and "email" in field.lower():
@@ -329,7 +331,7 @@ def format_validation_errors(e: ValidationError) -> str:
     return "; ".join(friendly_messages)
 
 
-def missing_required_fields(instance: Any, values: dict[str, Any]) -> list[str]:
+def missing_required_fields(schema: EntitySchema, record: dict[str, Any]) -> list[str]:
     """Return the profile-required fields this entity has not filled in yet.
 
     Required no longer stops an entity being built, so a missing value raises
@@ -337,18 +339,17 @@ def missing_required_fields(instance: Any, values: dict[str, Any]) -> list[str]:
     where it comes from.
 
     Args:
-        instance: The created entity instance.
-        values: The submitted values.
+        schema: The entity type's schema.
+        record: The values as checked, with the model's defaults filled in
+            (``MetaseedClient.check_data``).
 
     Returns:
         The names of required fields with no value, in the profile's order.
     """
-    required = getattr(type(instance), "spec_required_fields", lambda: ())()
     return [
         name
-        for name in required
-        if values.get(name) in (None, "", [], {})
-        and getattr(instance, name, None) in (None, "", [], {})
+        for name in schema.required_fields
+        if record.get(name) in (None, "", [], {})
     ]
 
 

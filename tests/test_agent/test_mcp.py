@@ -640,12 +640,13 @@ class TestMCPIntegration:
         assert info_fn is not None
 
         state = AppState(profile="miappe")
-        facade = state.get_or_create_facade()
-        investigation = facade.Investigation.create(unique_id="INV-001", title="Test")
+        investigation = {"unique_id": "INV-001", "title": "Test"}
         root = state.add_node("Investigation", investigation)
-        study = facade.Study.create(
-            unique_id="STU-001", investigation_id="INV-001", title="Test study"
-        )
+        study = {
+            "unique_id": "STU-001",
+            "investigation_id": "INV-001",
+            "title": "Test study",
+        }
         state.add_node("Study", study, parent_id=root.id)
 
         set_mcp_state(state)
@@ -660,12 +661,8 @@ class TestMCPIntegration:
         from metaseed.session.state import AppState
 
         state = AppState(profile="miappe")
-        facade = state.get_or_create_facade()
         # MIAPPE Person has 'name' as first field
-        instance = facade.Person.create(
-            name="Jane Doe",
-            email="jane@example.com",
-        )
+        instance = {"name": "Jane Doe", "email": "jane@example.com"}
         node = state.add_node("Person", instance)
         assert node.label == "Jane Doe"
 
@@ -674,12 +671,8 @@ class TestMCPIntegration:
         from metaseed.session.state import AppState
 
         state = AppState(profile="miappe")
-        facade = state.get_or_create_facade()
         # Create with minimal name
-        instance = facade.Person.create(
-            name="J",
-            email="j@example.com",
-        )
+        instance = {"name": "J", "email": "j@example.com"}
         node = state.add_node("Person", instance)
         assert node.label == "J"
 
@@ -865,9 +858,9 @@ class TestMCPIntegration:
             )
         )
         study_id = result["results"][0]["id"]
-        instance = state.nodes_by_id[study_id].instance
+        data = state.nodes_by_id[study_id].data
 
-        assert getattr(instance, "investigation_id", None) == "inv-batch"
+        assert data.get("investigation_id") == "inv-batch"
 
     def test_get_entity_tree_shows_hierarchy(self):
         """Test that get_entity_tree correctly shows parent-child relationships."""

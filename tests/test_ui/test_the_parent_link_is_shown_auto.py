@@ -61,6 +61,6 @@ def test_a_studys_row_form_shows_its_investigation_as_auto() -> None:
 def test_an_events_list_of_observation_units_stays_editable_in_its_table() -> None:
     _, state = _example()
 
-    columns = table_columns(state.get_or_create_facade(), "Event", "ObservationUnit")
+    columns = table_columns(state.get_or_create_client(), "Event", "ObservationUnit")
 
     assert "observation_unit_ids" not in columns["parent_id_fields"]

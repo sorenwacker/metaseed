@@ -1,21 +1,20 @@
-"""UI state management classes.
+"""The editing session a host renders from (ADR 009).
 
-Contains dataclasses for managing application state, tree nodes,
-and nested editing context.
-
-AppState now delegates entity storage to ProfileFacade while maintaining
-UI-specific state (editing_node_id, current_nested_items, etc.).
+``AppState`` holds the open dataset's records in a ``MetaseedClient`` (ADR 008)
+and the state of the forms being edited. ``TreeNode`` is one record of the
+session's tree, carrying its stored values as a read-only mapping.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Self
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from metaseed.facade import EntityNode, ProfileFacade
+    from metaseed.api import EntityNode, MetaseedClient
     from metaseed.repositories.dataset_repository import CatalogMetadata
     from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import ProfileSpec
@@ -30,54 +29,38 @@ def _get_default_profile() -> str:
 
 @dataclass
 class TreeNode:
-    """A node in the entity tree.
+    """One record of the session's tree.
 
-    Note: This class is maintained for backward compatibility with existing
-    UI code. New code should use EntityNode from facade.py directly.
-    TreeNode wraps EntityNode to provide the same interface.
+    Attributes:
+        id: The record's id.
+        entity_type: Its entity type.
+        data: Its stored values, read-only: a change goes through the client.
+        label: Its display label.
+        children: The records under it.
+        parent_id: The record it sits under, or None for a root.
+        parent_field: The parent's field that holds it (ADR 006).
     """
 
     id: str
     entity_type: str
-    instance: Any
+    data: Mapping[str, Any]
     label: str
     children: list[TreeNode] = field(default_factory=list)
     parent_id: str | None = None
     parent_field: str | None = None
 
     @classmethod
-    def from_entity_node(
-        cls, entity_node: EntityNode, facade: ProfileFacade
-    ) -> TreeNode:
-        """Create TreeNode from EntityNode for backward compatibility.
-
-        Args:
-            entity_node: The EntityNode to wrap.
-            facade: ProfileFacade for label derivation.
-
-        Returns:
-            TreeNode wrapping the EntityNode.
-        """
-        helper = facade.get_helper(entity_node.entity_type)
-        if helper and entity_node.instance:
-            label = helper.get_label(entity_node.instance)
-        else:
-            label = entity_node.label
-
-        node = cls(
-            id=entity_node.id,
-            entity_type=entity_node.entity_type,
-            instance=entity_node.instance,
-            label=label,
-            parent_id=entity_node.parent_id,
-            parent_field=entity_node.parent_field,
+    def from_client_node(cls, node: EntityNode) -> TreeNode:
+        """The session's node for a node of ``MetaseedClient.get_tree()``, with its subtree."""
+        return cls(
+            id=node.id,
+            entity_type=node.entity_type,
+            data=node.data,
+            label=node.label,
+            children=[cls.from_client_node(child) for child in node.children],
+            parent_id=node.parent_id,
+            parent_field=node.parent_field,
         )
-
-        # Recursively convert children
-        for child_entity_node in entity_node.children:
-            node.children.append(cls.from_entity_node(child_entity_node, facade))
-
-        return node
 
     def to_dict(self) -> dict[str, Any]:
         """Convert node to dictionary for template rendering."""
@@ -105,16 +88,10 @@ class NestedEditContext:
 
 @dataclass
 class AppState:
-    """Server-side state for the UI.
+    """The editing session: the open dataset's records and the forms' state.
 
-    AppState now delegates entity storage to ProfileFacade while maintaining
-    UI-specific state. This enables the facade to be the single source of truth
-    for entity data, usable across UI, CLI, MCP, and JupyterLab.
-
-    Storage delegation:
-    - Entity instances are stored in the facade (EntityNode objects)
-    - nodes_by_id and entity_tree provide TreeNode wrappers for backward compat
-    - Parent-child relationships are managed by facade
+    The records live in ``client`` (ADR 008); ``entity_tree`` and
+    ``nodes_by_id`` are read from it in one call and cached until a change.
 
     UI-only state:
     - editing_node_id: Currently selected node for editing
@@ -125,7 +102,7 @@ class AppState:
 
     profile: str = field(default_factory=_get_default_profile)
     version: str | None = None  # None means use latest
-    facade: ProfileFacade | None = None
+    client: MetaseedClient | None = None
     # The name the open dataset is saved under; None before its first save.
     # The one record of which dataset is open (#689, #794).
     dataset_name: str | None = None
@@ -146,38 +123,28 @@ class AppState:
     # progress and, once finished, for the result. See ``ui/routes/seek.py``.
     seek_sync: Any | None = None
 
-    # TreeNode caches for backward compatibility
     _tree_cache: list[TreeNode] = field(default_factory=list)
     _nodes_cache: dict[str, TreeNode] = field(default_factory=dict)
     _cache_valid: bool = field(default=False)
 
     def invalidate_cache(self: Self) -> None:
-        """Invalidate the TreeNode cache.
+        """Read the tree from the client again on next access.
 
-        Call this after modifying entities via MetaseedClient or facade
-        to ensure the tree cache is rebuilt on next access.
+        Call this after changing records through the client directly.
         """
         self._cache_valid = False
 
-    # Alias for backward compatibility
-    _invalidate_cache = invalidate_cache
-
     def _rebuild_cache(self: Self) -> None:
-        """Rebuild TreeNode cache from facade's EntityNodes."""
+        """Read the tree from the client, in one call."""
         if self._cache_valid:
             return
-
-        self._tree_cache = []
+        self._tree_cache = [
+            TreeNode.from_client_node(node)
+            for node in self.get_or_create_client().get_tree()
+        ]
         self._nodes_cache = {}
-
-        facade = self.get_or_create_facade()
-
-        # Build TreeNodes from EntityNodes
-        for root_entity_node in facade.get_roots():
-            tree_node = TreeNode.from_entity_node(root_entity_node, facade)
-            self._tree_cache.append(tree_node)
-            self._index_tree_node(tree_node)
-
+        for node in self._tree_cache:
+            self._index_tree_node(node)
         self._cache_valid = True
 
     def _index_tree_node(self: Self, node: TreeNode) -> None:
@@ -188,213 +155,123 @@ class AppState:
 
     @property
     def entity_tree(self: Self) -> list[TreeNode]:
-        """Get root TreeNodes (backward compatible property).
+        """The root records, each with its subtree.
 
-        Returns TreeNode wrappers around facade's EntityNodes.
+        A snapshot of the client's tree: a write replaces it, so read it again
+        after one rather than holding a node across it.
         """
         self._rebuild_cache()
         return self._tree_cache
 
-    @entity_tree.setter
-    def entity_tree(self: Self, value: list[TreeNode]) -> None:
-        """Set entity tree (for backward compatibility during reset)."""
-        self._tree_cache = value
-        self._nodes_cache = {}
-        for node in value:
-            self._index_tree_node(node)
-        self._cache_valid = True
-
     @property
     def nodes_by_id(self: Self) -> dict[str, TreeNode]:
-        """Get nodes indexed by ID (backward compatible property).
-
-        Returns TreeNode wrappers around facade's EntityNodes.
-        """
+        """Every record of the tree, by id; a snapshot, as ``entity_tree``."""
         self._rebuild_cache()
         return self._nodes_cache
 
-    @nodes_by_id.setter
-    def nodes_by_id(self: Self, value: dict[str, TreeNode]) -> None:
-        """Set nodes by ID (for backward compatibility during reset)."""
-        self._nodes_cache = value
-        self._cache_valid = True
+    def get_or_create_client(self: Self) -> MetaseedClient:
+        """The client holding the open dataset; an empty one for the session's profile."""
+        from metaseed.api import MetaseedClient
 
-    def get_or_create_facade(self: Self) -> ProfileFacade:
-        """Get existing facade or create new one."""
-        from metaseed.facade import ProfileFacade
-
-        # Case-insensitive comparison since ProfileFacade lowercases profile names
-        if self.facade is None or self.facade.profile.lower() != self.profile.lower():
-            self.facade = ProfileFacade(self.profile, self.version)
-            self._invalidate_cache()
-        return self.facade
+        # Case-insensitive: the client lowercases profile names.
+        if self.client is None or self.client.profile.lower() != self.profile.lower():
+            self.client = MetaseedClient(self.profile, self.version)
+            self.invalidate_cache()
+        return self.client
 
     def get_root_entity_types(self: Self) -> list[str]:
-        """Get entity types that can be created at root level.
+        """The entity types a record at the root of the tree may have.
 
-        Returns the profile's declared root_entity (typically Investigation),
-        as the facade's ``root_entity()`` reads it: from the supplied spec, or
-        from its loader.
+        The profile's declared root entity; else Investigation where the
+        profile has one.
         """
-        facade = self.get_or_create_facade()
-        root = facade.root_entity()
-        if root and root in facade.entities:
+        client = self.get_or_create_client()
+        types = client.list_entity_types()
+        root = client.root_entity
+        if root and root in types:
             return [root]
-
-        # Fallback to Investigation if available
-        if "Investigation" in facade.entities:
+        if "Investigation" in types:
             return ["Investigation"]
-
         return []
 
     def add_node(
         self: Self,
         entity_type: str,
-        instance: Any,
+        record: Mapping[str, Any],
         parent_id: str | None = None,
-        node_id: str | None = None,
         skip_validation: bool = False,
         parent_field: str | None = None,
     ) -> TreeNode:
-        """Add a new node to the tree.
-
-        Delegates to facade.add_entity() and returns a TreeNode wrapper.
-        Also updates any cached parent TreeNode's children list for
-        backward compatibility with code that holds TreeNode references.
+        """Store a new record and return its node.
 
         Args:
             entity_type: Type of entity.
-            instance: The entity instance.
-            parent_id: Optional parent node ID for hierarchy.
-            node_id: Optional node ID to preserve (for loading saved datasets).
-            skip_validation: If True, skip Pydantic validation when the facade
-                rebuilds the instance. Required to persist an incomplete draft;
-                without it the facade re-validates the dumped data and rejects it.
-            parent_field: The parent field the node goes into; required when
-                the parent holds the node's type in several fields (ADR 006).
+            record: Its values.
+            parent_id: The record it goes under, if any.
+            skip_validation: Store an incomplete draft without validating it.
+            parent_field: The parent field the record goes into; required when
+                the parent holds its type in several fields (ADR 006).
+
+        Raises:
+            MetaseedError: As ``MetaseedClient.create_entity`` raises it.
         """
-        facade = self.get_or_create_facade()
-
-        # Convert instance to data dict for facade
-        if hasattr(instance, "model_dump"):
-            data = instance.model_dump(exclude_none=True)
-        elif isinstance(instance, dict):
-            data = instance
-        else:
-            data = {}
-
-        # Add to facade
-        entity_node = facade.add_entity(
+        entity = self.get_or_create_client().create_entity(
             entity_type,
-            data,
-            node_id=node_id,
+            dict(record),
             parent_id=parent_id,
             skip_validation=skip_validation,
             parent_field=parent_field,
         )
-
-        # Create TreeNode wrapper for backward compatibility
-        helper = facade.get_helper(entity_type)
-        label = helper.get_label(entity_node.instance) if helper else entity_node.label
-
-        node = TreeNode(
-            id=entity_node.id,
-            entity_type=entity_node.entity_type,
-            instance=entity_node.instance,
-            label=label,
-            parent_id=entity_node.parent_id,
-            parent_field=entity_node.parent_field,
-        )
-
-        # Update cached TreeNode structures for backward compatibility
-        # This ensures code holding TreeNode references sees updates
-        if parent_id and parent_id in self._nodes_cache:
-            parent_tree_node = self._nodes_cache[parent_id]
-            parent_tree_node.children.append(node)
-        elif not parent_id:
-            self._tree_cache.append(node)
-
-        self._nodes_cache[node.id] = node
-
-        return node
+        self.invalidate_cache()
+        return self.nodes_by_id[entity.id]
 
     def update_node(
         self: Self,
         node_id: str,
-        instance: Any,
+        record: Mapping[str, Any],
         skip_validation: bool = False,
     ) -> TreeNode | None:
-        """Update an existing node.
-
-        Delegates to facade.update_entity() and returns updated TreeNode.
+        """Replace a record's values and return its node; None if it does not exist.
 
         Args:
-            node_id: ID of the node to update.
-            instance: The entity instance (or dict) with new values.
-            skip_validation: If True, skip Pydantic validation when the facade
-                rebuilds the instance. Required to persist an incomplete draft;
-                without it the facade re-validates the dumped data and rejects it.
+            node_id: The record's id.
+            record: Its new values.
+            skip_validation: Store an incomplete draft without validating it.
         """
-        facade = self.get_or_create_facade()
+        from metaseed.api.errors import EntityNotFoundError
 
-        # Convert instance to data
-        if hasattr(instance, "model_dump"):
-            data = instance.model_dump(exclude_none=True)
-        elif isinstance(instance, dict):
-            data = instance
-        else:
+        try:
+            self.get_or_create_client().update_entity(
+                node_id, dict(record), skip_validation=skip_validation
+            )
+        except EntityNotFoundError:
             return None
-
-        entity_node = facade.update_entity(
-            node_id, data, skip_validation=skip_validation
-        )
-        if not entity_node:
-            return None
-
-        self._invalidate_cache()
-
-        # Return TreeNode wrapper
-        helper = facade.get_helper(entity_node.entity_type)
-        label = helper.get_label(entity_node.instance) if helper else entity_node.label
-
-        return TreeNode(
-            id=entity_node.id,
-            entity_type=entity_node.entity_type,
-            instance=entity_node.instance,
-            label=label,
-            parent_id=entity_node.parent_id,
-            parent_field=entity_node.parent_field,
-        )
+        self.invalidate_cache()
+        return self.nodes_by_id.get(node_id)
 
     def delete_node(self: Self, node_id: str) -> bool:
-        """Delete a node and all its children.
+        """Delete a record and everything under it; False if it does not exist."""
+        from metaseed.api.errors import EntityNotFoundError
 
-        Delegates to facade.delete_entity().
-        """
-        facade = self.get_or_create_facade()
-
-        result = facade.delete_entity(node_id)
-        if result:
-            self._invalidate_cache()
-            if self.editing_node_id == node_id:
-                self.editing_node_id = None
-
-        return result
+        try:
+            self.get_or_create_client().delete_entity(node_id)
+        except EntityNotFoundError:
+            return False
+        self.invalidate_cache()
+        if self.editing_node_id == node_id:
+            self.editing_node_id = None
+        return True
 
     def get_tree_data(self: Self) -> list[dict[str, Any]]:
-        """Get tree data for template rendering.
-
-        Delegates to facade.get_tree().
-        """
-        facade = self.get_or_create_facade()
-        return facade.get_tree()
+        """The tree as the templates render it."""
+        return [node.to_dict() for node in self.get_or_create_client().get_tree()]
 
     def open_dataset(
         self: Self,
         profile: str,
         version: str | None = None,
         *,
-        facade: ProfileFacade | None = None,
+        client: MetaseedClient | None = None,
         catalog_metadata: CatalogMetadata | None = None,
         name: str | None = None,
         unplaced: Iterable[str] = (),
@@ -409,19 +286,19 @@ class AppState:
         Args:
             profile: The dataset's profile.
             version: Its profile version; ``None`` (or empty) means the latest.
-            facade: Its records, already built; ``None`` for a dataset with
-                none yet, whose facade is created on first use.
+            client: Its records, already loaded; ``None`` for a dataset with
+                none yet, whose client is created on first use.
             catalog_metadata: Its DCAT card, if it has one.
             name: The saved dataset it is, if any.
             unplaced: The stored entities a load could not place (#513).
         """
-        if self.facade is not None and self.facade is not facade:
-            self.facade.clear()
-        self.facade = None
+        if self.client is not None and self.client is not client:
+            self.client.clear()
+        self.client = None
         self.reset()
         self.profile = profile
         self.version = version or None
-        self.facade = facade
+        self.client = client
         self.catalog_metadata = catalog_metadata
         self.unplaced = list(unplaced)
         self.dataset_name = name
@@ -430,13 +307,13 @@ class AppState:
     def reset(self: Self) -> None:
         """Reset the working entity state to a clean datasets overview.
 
-        Clears the facade entities, tree caches, editing and nested-edit state,
-        the selected dataset, and the catalog metadata. ``profile`` and
-        ``version`` are deliberately left intact so callers such as the New
-        Dataset step can set them and then reset without losing the choice.
+        Clears the records, the tree cache, editing and nested-edit state, the
+        selected dataset, and the catalog metadata. ``profile`` and ``version``
+        are deliberately left intact so callers such as the New Dataset step can
+        set them and then reset without losing the choice.
         """
-        if self.facade:
-            self.facade.clear()
+        if self.client:
+            self.client.clear()
         self._tree_cache = []
         self._nodes_cache = {}
         self._cache_valid = True

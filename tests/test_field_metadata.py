@@ -68,7 +68,12 @@ def test_field_info_omits_absent_metadata():
 
 
 def test_get_field_data_carries_metadata():
-    fields = {f["name"]: f for f in get_field_data(_helper())}
+    fields = {
+        f["name"]: f
+        for f in get_field_data(
+            MetaseedClient.from_spec(_SPEC).get_entity_schema("Thing")
+        )
+    }
     assert fields["height"]["unit"] == "cm"
     assert fields["height"]["example"] == 42.0
     assert fields["status"]["allowed_values"] == ["a", "b"]

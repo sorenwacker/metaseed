@@ -78,19 +78,18 @@ def test_a_child_is_saved_into_the_named_field() -> None:
 
     from metaseed.ui.helpers import get_nested_items_for_edit
 
-    facade = state.get_or_create_facade()
     study = state.nodes_by_id[study_id]
     assert [c.parent_field for c in study.children] == ["experimentalists"]
-    tables = get_nested_items_for_edit(study, facade.Study, facade)
+    tables = get_nested_items_for_edit(study, state.get_or_create_client())
     assert [row["identifier"] for row in tables["experimentalists"]] == ["P-1"]
     assert not tables.get("person_responsible")
 
 
 def test_an_ambiguous_child_is_refused_with_the_candidates() -> None:
     client, state, study_id = _client_with_study()
-    before = len(state.get_or_create_facade().get_entity(study_id).children)
+    before = len(state.get_or_create_client().get_children(study_id))
 
     response = client.post("/entity", data={**PERSON, "_parent_id": study_id})
 
     assert "person_responsible" in response.text and "experimentalists" in response.text
-    assert len(state.get_or_create_facade().get_entity(study_id).children) == before
+    assert len(state.get_or_create_client().get_children(study_id)) == before

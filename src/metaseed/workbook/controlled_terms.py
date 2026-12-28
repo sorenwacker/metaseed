@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from openpyxl.workbook import Workbook
     from openpyxl.worksheet.worksheet import Worksheet
 
+    from metaseed.api import MetaseedClient
     from metaseed.specs.schema import FieldSpec
 
 #: Where the terms and their identifiers live. Hidden, because a scientist
@@ -209,7 +210,7 @@ def _term_range(ws: Worksheet, term_list: TermList, start_row: int) -> str:
 
 
 def apply_reference_validations(
-    facade: Any,
+    client: MetaseedClient,
     sheets: dict[str, Worksheet],
     columns_by_entity: dict[str, list[str]],
 ) -> None:
@@ -227,19 +228,17 @@ def apply_reference_validations(
     instead of retyping its name.
     """
     for entity, columns in columns_by_entity.items():
-        helper = facade.get_helper(entity)
+        schema = client.find_entity_schema(entity)
         ws = sheets.get(entity)
-        if helper is None or ws is None:
+        if schema is None or ws is None:
             continue
 
-        targets: dict[str, tuple[str, str]] = dict(
-            getattr(helper, "reference_fields", {}) or {}
-        )
+        targets: dict[str, tuple[str, str]] = dict(schema.reference_fields)
         # A reference declared to resolve outside the dataset is deliberately
         # left unrestricted: its value names a GBIF taxon or a museum record,
         # and offering only this dataset's rows would tell the person their
         # correct value is wrong.
-        for external in getattr(helper, "external_reference_fields", set()) or set():
+        for external in schema.external_reference_fields:
             targets.pop(external, None)
 
         for column, (target_entity, target_field) in targets.items():
@@ -279,7 +278,7 @@ def apply_reference_validations(
 
 
 def flag_invalid_cells(
-    facade: Any,
+    client: MetaseedClient,
     sheets: dict[str, Worksheet],
     columns_by_entity: dict[str, list[str]],
     fields_by_entity: dict[str, dict[str, Any]],
@@ -298,12 +297,11 @@ def flag_invalid_cells(
     """
     for entity, columns in columns_by_entity.items():
         ws = sheets.get(entity)
-        helper = facade.get_helper(entity)
-        if ws is None or helper is None:
+        if ws is None or client.find_entity_schema(entity) is None:
             continue
 
         fields = fields_by_entity.get(entity, {})
-        keys = key_columns(facade, entity, fields)
+        keys = key_columns(client, entity, fields)
 
         for column in columns:
             letter = get_column_letter(columns.index(column) + 1)
@@ -351,10 +349,12 @@ def flag_invalid_cells(
                 )
 
 
-def key_columns(facade: Any, entity: str, fields: dict[str, Any]) -> set[str]:
+def key_columns(
+    client: MetaseedClient, entity: str, fields: dict[str, Any]
+) -> set[str]:
     """Columns of ``entity`` that genuinely have to be unique.
 
-    Three things can make a column a key, and the facade's ``identifier_field``
+    Three things can make a column a key, and the schema's ``identifier_field``
     is not one of them on its own: it falls back to the first field when a
     profile declares nothing, which is how ``File.filename`` and attribute-style
     ``tag`` columns came to be treated as identifiers and flagged on every row
@@ -371,11 +371,10 @@ def key_columns(facade: Any, entity: str, fields: dict[str, Any]) -> set[str]:
         or getattr(field, "is_identifier", False)
     }
 
-    for other in getattr(facade, "entities", []) or []:
-        helper = facade.get_helper(other)
-        for target_entity, target_field in (
-            getattr(helper, "reference_fields", {}) or {}
-        ).values():
+    for other in client.list_entity_types():
+        for target_entity, target_field in client.get_entity_schema(
+            other
+        ).reference_fields.values():
             if target_entity == entity:
                 keys.add(target_field)
 
@@ -383,7 +382,7 @@ def key_columns(facade: Any, entity: str, fields: dict[str, Any]) -> set[str]:
 
 
 def apply_uniqueness_validations(
-    facade: Any,
+    client: MetaseedClient,
     sheets: dict[str, Worksheet],
     columns_by_entity: dict[str, list[str]],
     fields_by_entity: dict[str, dict[str, Any]],
@@ -401,8 +400,7 @@ def apply_uniqueness_validations(
     """
     for entity, columns in columns_by_entity.items():
         ws = sheets.get(entity)
-        helper = facade.get_helper(entity)
-        if ws is None or helper is None:
+        if ws is None or client.find_entity_schema(entity) is None:
             continue
 
         fields = fields_by_entity.get(entity, {})
@@ -411,7 +409,7 @@ def apply_uniqueness_validations(
         # legitimately repeated row) and adds referenced target fields. Using
         # anything else here made the typing-time dialog disagree with the
         # conditional formatting on the same sheet.
-        unique_columns = key_columns(facade, entity, fields)
+        unique_columns = key_columns(client, entity, fields)
 
         for column in unique_columns & set(columns):
             letter = get_column_letter(columns.index(column) + 1)

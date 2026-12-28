@@ -13,11 +13,7 @@ from metaseed.repositories.dataset_repository import (
     validate_dataset_name,
 )
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
-from metaseed.repositories.helpers import (
-    derive_label,
-    get_identifier,
-    update_parent_reference,
-)
+from metaseed.repositories.helpers import derive_label, get_identifier
 from metaseed.repositories.memory import MemoryEntityRepository
 
 __all__ = [
@@ -31,6 +27,5 @@ __all__ = [
     "MemoryEntityRepository",
     "derive_label",
     "get_identifier",
-    "update_parent_reference",
     "validate_dataset_name",
 ]

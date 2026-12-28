@@ -23,8 +23,8 @@ class EntityTreeNode(Protocol):
     Attributes:
         id: Node identifier, unique within the tree.
         entity_type: Entity type name (e.g. "Investigation").
-        label: Human-readable label derived from the instance.
-        instance: The entity instance (a generated Pydantic model).
+        label: Human-readable label derived from the record's values.
+        data: The record's stored values, read-only (ADR 008).
         parent_id: Identifier of the parent node, or None for a root.
         parent_field: The parent field that holds the node (ADR 006), or None.
     """
@@ -32,7 +32,7 @@ class EntityTreeNode(Protocol):
     id: str
     entity_type: str
     label: str
-    instance: Any
+    data: Mapping[str, Any]
     parent_id: str | None
     parent_field: str | None
 
@@ -51,13 +51,10 @@ class EntityTreeState(Protocol):
     Attributes:
         profile: Active profile name.
         version: Active profile version, or None for latest.
-        facade: The ProfileFacade backing the tree. Typed loosely to keep the
-            data layer independent of the facade's import.
     """
 
     profile: str
     version: str | None
-    facade: Any
 
     @property
     def entity_tree(self) -> Sequence[EntityTreeNode]:
@@ -69,14 +66,21 @@ class EntityTreeState(Protocol):
         """Every node in the tree, indexed by identifier."""
         ...
 
-    def get_or_create_facade(self) -> Any:
-        """The ProfileFacade for the active profile, created if needed."""
+    def invalidate_cache(self) -> None:
+        """Rebuild the tree from the client on the next read."""
+        ...
+
+    def get_or_create_client(self) -> Any:
+        """The MetaseedClient holding the records, created if needed.
+
+        Typed loosely to keep the data layer independent of the client's import.
+        """
         ...
 
     def add_node(
         self,
         entity_type: str,
-        instance: Any,
+        record: Mapping[str, Any],
         parent_id: str | None = None,
         *,
         parent_field: str | None = None,
@@ -84,8 +88,10 @@ class EntityTreeState(Protocol):
         """Add an entity to the tree and return the node created for it."""
         ...
 
-    def update_node(self, node_id: str, instance: Any) -> EntityTreeNode | None:
-        """Replace a node's instance, returning the updated node or None."""
+    def update_node(
+        self, node_id: str, record: Mapping[str, Any]
+    ) -> EntityTreeNode | None:
+        """Replace a node's values, returning the updated node or None."""
         ...
 
     def delete_node(self, node_id: str) -> bool:

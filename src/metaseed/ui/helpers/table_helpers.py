@@ -16,19 +16,19 @@ from metaseed.web.tables import (
 )
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
+    from metaseed.api import MetaseedClient
     from metaseed.session.state import AppState
 
 
 def infer_entity_type_from_field(
-    facade: ProfileFacade,
+    client: MetaseedClient,
     parent_entity_type: str,
     field_name: str,
 ) -> str | None:
     """Resolve the nested entity type for a field from the profile spec.
 
     Args:
-        facade: Profile facade for entity lookups.
+        client: The client holding the open dataset.
         parent_entity_type: Parent entity type (e.g., "Run").
         field_name: Nested field name (e.g., "files", "run_attributes").
 
@@ -37,17 +37,14 @@ def infer_entity_type_from_field(
         not a nested field of the parent. Resolution is spec-driven only - field
         names are never guessed into entity types.
     """
-    parent_helper = facade.get_helper(parent_entity_type)
-    if not parent_helper:
+    parent_schema = client.find_entity_schema(parent_entity_type)
+    if parent_schema is None:
         return None
-
-    nested_type: str | None = parent_helper.nested_fields.get(field_name)
-    return nested_type
+    return parent_schema.nested_fields.get(field_name)
 
 
 def editor_inline_tables(
     state: AppState,
-    facade: ProfileFacade,
     entity_type: str,
     items_source: dict[str, list[Any]] | None = None,
 ) -> dict[str, dict[str, Any]]:
@@ -59,16 +56,16 @@ def editor_inline_tables(
     the stored record it stands for, so its **Edit** opens that record.
 
     Args:
-        state: The session, with the open record and its rows.
-        facade: The open profile.
+        state: The session, with the open record, its rows and the client.
         entity_type: The type of the record whose form shows the tables.
         items_source: A nested form's rows, in place of the open record's.
 
     Returns:
         A table per nested field of ``entity_type``.
     """
-    helper = facade.get_helper(entity_type)
-    if not helper:
+    client = state.get_or_create_client()
+    schema = client.find_entity_schema(entity_type)
+    if schema is None:
         return {}
     source = items_source if items_source is not None else state.current_nested_items
     # The record whose form shows these tables. A nested form has no stored
@@ -79,7 +76,7 @@ def editor_inline_tables(
         else None
     )
     rows_by_field: dict[str, list[dict[str, Any]]] = {}
-    for field_name, nested_type in helper.nested_fields.items():
+    for field_name, nested_type in schema.nested_fields.items():
         rows = table_rows(source.get(field_name, []))
         if parent is not None:
             stored = stored_rows(parent, field_name, nested_type)
@@ -89,7 +86,7 @@ def editor_inline_tables(
                 for row, record in zip(rows, stored, strict=True):
                     row["_node_id"] = record["_node_id"]
         rows_by_field[field_name] = rows
-    return build_inline_tables(facade, entity_type, rows_by_field)
+    return build_inline_tables(client, entity_type, rows_by_field)
 
 
 def get_items_store(
@@ -157,7 +154,6 @@ def nested_row(state: AppState, depth: int) -> dict[str, Any] | None:
 
 def table_context(
     state: AppState,
-    facade: ProfileFacade,
     parent_entity_type: str,
     field_name: str,
     nested_entity_type: str,
@@ -172,8 +168,8 @@ def table_context(
     markers, and a Back button to the root form (#822).
 
     Args:
-        state: The session, for the open record, breadcrumb and nested context.
-        facade: Profile facade for the column metadata.
+        state: The session, for the open record, breadcrumb, nested context
+            and the client the column metadata comes from.
         parent_entity_type: The entity type holding the list field.
         field_name: The list field the table shows.
         nested_entity_type: The entity type of the field's rows.
@@ -185,7 +181,9 @@ def table_context(
     """
     from .navigation_helpers import build_breadcrumb
 
-    columns = table_columns(facade, nested_entity_type, parent_entity_type)
+    columns = table_columns(
+        state.get_or_create_client(), nested_entity_type, parent_entity_type
+    )
     return {
         **columns,
         "field_name": field_name,
