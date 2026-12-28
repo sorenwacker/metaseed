@@ -619,6 +619,21 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         entity_type = self._validate_entity_type(entity_type)
         return self._graph.parent_from_references(entity_type, dict(data))
 
+    def identifier_of(
+        self: Self, entity_type: str, data: Mapping[str, Any]
+    ) -> str | None:
+        """The identifier a reference names a record of ``entity_type`` by.
+
+        The value of the type's identifier field when it is a scalar; None for
+        a draft without one, or where the field holds an embedded record.
+
+        Raises:
+            EntityTypeNotFoundError: If entity type not found.
+        """
+        from metaseed.engine.flat_format import reference_value
+
+        return reference_value(self.get_entity_schema(entity_type), dict(data))
+
     def label_of(self: Self, entity_type: str, data: Mapping[str, Any]) -> str:
         """The label a record of ``entity_type`` with ``data`` gets, stored or not.
 
