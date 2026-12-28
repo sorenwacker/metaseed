@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.91.0 (261228)
+
 ### Added
 
 - **`metaseed.api` exports `LinkReport`** (part of #484, ADR 008). It is what `MetaseedClient.link_report()` returns, and a host named it only from `metaseed.engine.link_report`. `tests/test_the_client_returns_no_engine_object.py` fails when a public client member is annotated to return an engine type `metaseed.api` does not export.
