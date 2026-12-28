@@ -26,6 +26,7 @@ SPEC = {
                     "is_identifier": True,
                 },
                 {"name": "title", "type": "string"},
+                {"name": "year", "type": "integer"},
                 {"name": "sources", "type": "list", "items": "Source", "owns": True},
                 {"name": "units", "type": "list", "items": "Unit", "owns": True},
                 {"name": "lead", "type": "entity", "items": "Person", "owns": True},
@@ -159,3 +160,32 @@ def test_the_profile_spec_is_a_copy() -> None:
 
     assert "Unit" in client.profile_spec.entities
     assert client.get_entity_schema("Unit").name == "Unit"
+
+
+def test_data_is_checked_against_the_model_without_being_stored() -> None:
+    client = _client()
+
+    values = client.check_data("Study", {"study_id": "S1", "title": "Drought"})
+
+    assert values["study_id"] == "S1" and values["title"] == "Drought"
+    assert client.get_roots() == []
+
+
+def test_data_the_model_refuses_names_the_field() -> None:
+    from metaseed.api.errors import ValidationError
+
+    with pytest.raises(ValidationError) as refused:
+        _client().check_data("Study", {"study_id": "S1", "year": "last spring"})
+
+    assert [error["field"] for error in refused.value.errors] == ["year"]
+
+
+def test_the_parent_links_of_a_type_leave_out_list_references() -> None:
+    client = _client()
+
+    assert client.parent_links("Unit", "Study") == {"study_ref": "study_id"}
+    assert client.parent_links("Unit", "Source") == {}
+
+
+def test_the_root_entity_is_the_profile_s() -> None:
+    assert _client().root_entity == "Study"
