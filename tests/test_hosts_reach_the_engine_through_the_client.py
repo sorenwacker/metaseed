@@ -7,7 +7,8 @@ models around, so the client's promises (immutable results, only
 ``MetaseedError``) held for nobody but library callers. Each now goes through
 ``MetaseedClient``. This fails when a host imports the engine, asks for an
 ``EntityHelper``, uses ``ProfileFacade`` or reads a ``facade`` attribute.
-``metaseed.facade`` is exempt until step 4 builds it on the client.
+``metaseed.facade`` is a host too since step 4 built it on the client; its own
+modules and the package root may name ``ProfileFacade``.
 """
 
 from __future__ import annotations
@@ -19,13 +20,14 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 SOURCES = [REPO / "src" / "metaseed", *sorted(REPO.glob("packages/*/src/metaseed"))]
-#: The layers that are the engine, the client and the conveniences.
+#: The layers that are the engine and the client.
 EXEMPT = {
     REPO / "src" / "metaseed" / "engine",
     REPO / "src" / "metaseed" / "api",
-    REPO / "src" / "metaseed" / "facade",
 }
-#: The package root re-exports ``ProfileFacade`` for notebooks.
+#: Where ``ProfileFacade`` may be named: its own package, and the package root,
+#: which re-exports it for notebooks.
+FACADE = REPO / "src" / "metaseed" / "facade"
 REEXPORT = REPO / "src" / "metaseed" / "__init__.py"
 
 
@@ -58,7 +60,8 @@ def _reaches_past_the_client(path: Path) -> list[str]:
             "from_facade",
         }:
             hits.append(f"{node.lineno}: .{node.attr}")
-        if isinstance(node, ast.Name | ast.alias) and path != REEXPORT:
+        names_the_facade = path == REEXPORT or path.is_relative_to(FACADE)
+        if isinstance(node, ast.Name | ast.alias) and not names_the_facade:
             name = node.id if isinstance(node, ast.Name) else node.name
             if name == "ProfileFacade":
                 hits.append(f"{node.lineno}: ProfileFacade")
