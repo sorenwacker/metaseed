@@ -68,6 +68,12 @@ SPEC = {
                     "reference": "Source",
                 },
                 {"name": "study_ref", "type": "string", "reference": "Study.study_id"},
+                {
+                    "name": "replaces",
+                    "type": "string",
+                    "reference": "Unit.unit_id",
+                    "reference_scope": "external",
+                },
             ]
         },
     },
@@ -100,6 +106,7 @@ def test_the_schema_names_nesting_children_references_and_identifier() -> None:
     assert dict(unit.reference_fields) == {
         "Input": ("Source", "Source Name"),
         "study_ref": ("Study", "study_id"),
+        "replaces": ("Unit", "unit_id"),
     }
 
 
@@ -239,3 +246,10 @@ def test_a_type_the_profile_lacks_has_no_schema_to_find() -> None:
 
     assert client.find_entity_schema("unit").name == "Unit"
     assert client.find_entity_schema("Sample") is None
+
+
+def test_a_reference_that_may_resolve_elsewhere_is_named_by_the_schema() -> None:
+    schema = _client().get_entity_schema("Unit")
+
+    assert schema.external_reference_fields == frozenset({"replaces"})
+    assert "study_ref" in schema.reference_fields

@@ -563,6 +563,8 @@ schema.nested_fields     # Read-only {field: entity type} for fields holding ent
 schema.child_fields      # Read-only {field: entity type} for the tree's children
 schema.reference_fields  # Read-only {field: (entity type, identifier field)}
 schema.identifier_field  # The identifying field, or None
+schema.external_reference_fields  # Reference fields whose target may be outside the dataset
+schema.field("title")    # The FieldInfo of one field; KeyError if absent
 ```
 
 ### ValidationResult
