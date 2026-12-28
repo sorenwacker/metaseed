@@ -221,3 +221,21 @@ def test_a_record_not_stored_is_labelled_as_a_stored_one_would_be() -> None:
     assert (
         client.label_of("Study", {"study_id": "S1", "title": "Drought"}) == root.label
     )
+
+
+def test_the_parent_a_reference_names_is_found_before_the_record_is_stored() -> None:
+    client = _client()
+    client.load_nested(DOCUMENT)
+    (root,) = client.get_tree()
+
+    assert (
+        client.parent_named_by("Unit", {"unit_id": "U9", "study_ref": "S1"}) == root.id
+    )
+    assert client.parent_named_by("Unit", {"unit_id": "U9", "study_ref": "S7"}) is None
+
+
+def test_a_type_the_profile_lacks_has_no_schema_to_find() -> None:
+    client = _client()
+
+    assert client.find_entity_schema("unit").name == "Unit"
+    assert client.find_entity_schema("Sample") is None
