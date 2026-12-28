@@ -85,7 +85,7 @@ Each step keeps the suite green and is released only together with the last one,
     - `client.parent_links(entity_type, parent_type)` returns the fields of `entity_type` that link a record to a parent of `parent_type` ([parent links](../../specification/system-specification.md)). It replaces `EntityHelper.parent_links`.
     - `client.root_entity` is the profile's root entity type, or `None`. It replaces `facade.root_entity()`.
 - **The per-type schema comes from `client.get_entity_schema(type)`.** Hosts no longer call `facade.get_helper`.
-- **A gate holds the step.** An import-scanning test fails when a module outside `metaseed.engine`, `metaseed.api` and `metaseed.facade` imports `metaseed.engine`, or calls `get_helper`/`require_helper` on anything. `metaseed.facade` leaves the exemption in step 4.
+- **A gate holds the step.** `tests/test_hosts_reach_the_engine_through_the_client.py` scans metaseed and its plugin packages. It fails when a module outside `metaseed.engine`, `metaseed.api` and `metaseed.facade` imports `metaseed.engine`, calls `get_helper` or `require_helper`, uses `ProfileFacade`, or reads a `facade` attribute. The package root may re-export `ProfileFacade`. `metaseed.facade` leaves the exemption in step 4. When it was written, 29 modules failed it.
 
 The private-access gate (the second gate below) is turned on before step 3, since it needs only those seven reads replaced by the public members the client and the helper already have, and from then on no new one can be written while the hosts move.
 
