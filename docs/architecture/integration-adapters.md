@@ -121,7 +121,7 @@ The other plugins still load.
 Resolving the action is only half of an import: the returned `MetaseedClient`
 has to replace what the host is editing. `metaseed.session.datasets.import_from_source`
 does both — it looks the action up with `adapters.import_action_for_profile`,
-calls it, installs the resulting facade on the `AppState`, and returns the
+calls it, installs the resulting client on the `AppState`, and returns the
 imported profile, version and root count. Every host in this repository goes
 through it, so an importer cannot behave differently depending on where it was
 started from.
