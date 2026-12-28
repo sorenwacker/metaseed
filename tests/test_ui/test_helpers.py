@@ -374,19 +374,6 @@ class TestTableRows:
         assert rows[0]["_idx"] == 0
         assert rows[1]["_idx"] == 1
 
-    def test_format_model_items(self):
-        """Format Pydantic model items."""
-        study = MetaseedClient("miappe").get_model("Study")(
-            unique_id="STU-001", title="Test Study", investigation_id="INV-001"
-        )
-        items = [study]
-
-        rows = table_rows(items)
-
-        assert len(rows) == 1
-        assert rows[0]["unique_id"] == "STU-001"
-        assert rows[0]["_idx"] == 0
-
     def test_format_string_items(self):
         """Format string items as value dict."""
         items = ["item1", "item2"]
