@@ -23,6 +23,7 @@
 
 ### Removed
 
+- **`MetaseedClient.facade` and `MetaseedClient.from_facade`** (part of #484, ADR 008 step 4), deprecated since 0.78.0: a host uses the client's own methods, and `ProfileFacade(client)` puts a facade on a client.
 - **`metaseed.repositories.helpers.update_parent_reference` and `remove_parent_reference`** (part of #484). Naming a child in its parent had two homes, the memory repository and the store's unlink; the store owns it now (`MetaseedClient.name_in_parent`, ADR 005).
 
 ## v0.90.0 (261223)

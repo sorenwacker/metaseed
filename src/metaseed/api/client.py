@@ -171,25 +171,6 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         return instance
 
     @classmethod
-    def from_facade(cls, facade: EntityGraph) -> MetaseedClient:
-        """Wrap an already-configured ``ProfileFacade`` (or ``EntityGraph``) in a client.
-
-        Deprecated (ADR 008): ``ProfileFacade(client)`` replaces it once the
-        facade is built on the client.
-
-        Lets a consumer that already holds a facade (for example metaseed-hub's
-        ``AppState.facade``) reuse the client's serialization and validation
-        instead of reimplementing them, without reaching into a private field.
-
-        Args:
-            facade: The ``ProfileFacade`` to wrap.
-
-        Returns:
-            A :class:`MetaseedClient` backed by the given facade.
-        """
-        return cls._over(facade)
-
-    @classmethod
     def from_yaml(cls, path: str) -> MetaseedClient:
         """Create client from a custom spec YAML file.
 
@@ -763,18 +744,6 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
     def root_entity(self: Self) -> str | None:
         """The profile's root entity type, or ``None`` where it names none."""
         return self._graph.root_entity()
-
-    @property
-    def facade(self: Self) -> Any:
-        """The engine this client is built on.
-
-        Deprecated (ADR 008): a host uses the client's own methods; this is
-        removed once they cover what hosts need.
-
-        Returns:
-            The underlying ``EntityGraph``.
-        """
-        return self._graph
 
     def get_model(self: Self, entity_type: str) -> Any:
         """Get the Pydantic model class for an entity type.
