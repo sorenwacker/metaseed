@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **A release tests the hub branch named after its tag, when there is one** (part of #484). The release's `hub-suite` job ran metaseed-hub's `main` against the new wheels, so a release that removes a name hub `main` uses could not pass, and the hub could not adopt the replacement before it was published. v0.91.0 stopped there and was not published. The job now tests the hub branch `metaseed-<tag>`, such as `metaseed-v0.91.1`, when it exists, and `main` otherwise; the contract check reads the commit tested. `tests/test_repo/test_the_release_runs_the_hub_suite.py` fails when the job tests only `main`.
+
 ## v0.91.0 (261228)
 
 ### Added
