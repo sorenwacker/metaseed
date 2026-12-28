@@ -511,6 +511,41 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         except ParentFieldChoiceError as e:
             raise ParentFieldError(str(e)) from e
 
+    def check_data(
+        self: Self, entity_type: str, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        """``data`` as the model of ``entity_type`` normalizes it; nothing is stored.
+
+        What a form does before it stores a record.
+
+        Raises:
+            EntityTypeNotFoundError: If entity type not found.
+            ValidationError: If the model refuses a value; its ``errors`` name
+                each field.
+        """
+        entity_type = self._validate_entity_type(entity_type)
+        try:
+            instance = self._graph.require_helper(entity_type).create(**data)
+        except PydanticValidationError as e:
+            raise self._translate_validation_error(e) from e
+        values: dict[str, Any] = instance.model_dump(exclude_none=True)
+        return values
+
+    def parent_links(self: Self, entity_type: str, parent_type: str) -> dict[str, str]:
+        """The fields of ``entity_type`` that link a record to a parent of ``parent_type``.
+
+        Each is a single-valued reference to the parent's type, which the engine
+        sets from the record's place in the tree (#879).
+
+        Returns:
+            ``{field: target_field}``, e.g. ``{"investigation_id": "unique_id"}``.
+
+        Raises:
+            EntityTypeNotFoundError: If entity type not found.
+        """
+        entity_type = self._validate_entity_type(entity_type)
+        return self._graph.require_helper(entity_type).parent_links(parent_type)
+
     def get_entity_data(
         self: Self, entity_id: str, *, with_children: bool = False
     ) -> dict[str, Any]:
@@ -623,6 +658,11 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         entities against.
         """
         return self._graph.resolve_profile_spec().model_copy(deep=True)
+
+    @property
+    def root_entity(self: Self) -> str | None:
+        """The profile's root entity type, or ``None`` where it names none."""
+        return self._graph.root_entity()
 
     @property
     def facade(self: Self) -> Any:
