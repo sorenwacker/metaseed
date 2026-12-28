@@ -76,3 +76,27 @@ def test_nothing_is_published_before_the_hub_suite_passes() -> None:
 
     assert "hub-suite" in _needs(jobs["publish"])
     assert "hub-suite" in _needs(jobs["publish-adapter"])
+
+
+def test_a_hub_branch_named_after_the_tag_is_tested_in_place_of_main() -> None:
+    """A release that removes a name hub main uses can pass only on the hub's branch.
+
+    The hub cannot adopt the replacement before it is published, and publishing
+    waits for this job, so the hub's change waits on ``metaseed-<tag>``.
+    """
+    job = _jobs()["hub-suite"]
+    hub = next(
+        s
+        for s in job["steps"]
+        if s.get("with", {}).get("repository") == "sorenwacker/metaseed-hub"
+    )
+    chooser = next(
+        (s for s in job["steps"] if "metaseed-${GITHUB_REF_NAME}" in s.get("run", "")),
+        None,
+    )
+
+    assert chooser is not None, "no step looks for the hub branch named after the tag"
+    assert "main" in chooser["run"], "without that branch the job must test main"
+    assert hub["with"]["ref"] == "${{ steps." + chooser["id"] + ".outputs.ref }}"
+    check = next(r for r in _runs(job) if "regenerate_hub_contract.py" in r)
+    assert "HEAD" in check, "the contract check must read the hub commit tested"
