@@ -76,6 +76,17 @@ Each step keeps the suite green and is released only together with the last one,
 - Step 3 has not started. Outside `metaseed.engine` and `metaseed.api`, 11 metaseed modules import the engine and 39 use `ProfileFacade` as the engine. Seven reads of a private engine member remain, in four modules: `session/state.py` (`facade._instances`, `facade._spec`, `facade._loader`), `agent/mcp/tools/datasets.py` (`facade._root_entity()`), `agent/mcp/tools/entities.py` (`helper._spec`) and `cli/commands/datasets.py` (`client._graph`).
 - metaseed-hub imports no engine module and reads no private member; 17 of its modules use `ProfileFacade`.
 
+### Step 3 in detail (decided 2026-12-28)
+
+- **The editing session holds a client.** `AppState.client` (a `MetaseedClient`) replaces `AppState.facade`, and `AppState.open_dataset(profile, version, client=..., ...)` replaces its `facade=` argument. Every host that installs records in the session, metaseed-hub included, hands over a client.
+- **The session's tree carries data, not engine objects.** `TreeNode.data` is a read-only mapping of the record's stored values and replaces `TreeNode.instance`, the engine's own Pydantic model, through which a template or route could change a record without validation. The tree is built from `client.get_tree()` in one call.
+- **Three client contracts are added**, because the hosts use them and the client has no equivalent:
+    - `client.check_data(entity_type, data)` returns the values as the profile's model normalizes them, or raises the client's `ValidationError` with one issue per field. It stores nothing. It replaces `helper.create(**data)`, which the forms and the repository used to validate a record before storing it.
+    - `client.parent_links(entity_type, parent_type)` returns the fields of `entity_type` that link a record to a parent of `parent_type` ([parent links](../../specification/system-specification.md)). It replaces `EntityHelper.parent_links`.
+    - `client.root_entity` is the profile's root entity type, or `None`. It replaces `facade.root_entity()`.
+- **The per-type schema comes from `client.get_entity_schema(type)`.** Hosts no longer call `facade.get_helper`.
+- **A gate holds the step.** An import-scanning test fails when a module outside `metaseed.engine`, `metaseed.api` and `metaseed.facade` imports `metaseed.engine`, or calls `get_helper`/`require_helper` on anything. `metaseed.facade` leaves the exemption in step 4.
+
 The private-access gate (the second gate below) is turned on before step 3, since it needs only those seven reads replaced by the public members the client and the helper already have, and from then on no new one can be written while the hosts move.
 
 ## Gates

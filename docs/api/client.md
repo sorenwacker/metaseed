@@ -432,6 +432,23 @@ name = client.export_filename("xlsx")             # "261217-miappe-1-2-INV-1.xls
 spec = client.profile_spec                        # a copy of the profile it validates against
 ```
 
+### Checking data before it is stored
+
+A form checks what was entered before it stores it. `check_data` validates values against an entity type's model and returns them as the model normalizes them; it stores nothing:
+
+```python
+values = client.check_data("Study", {"unique_id": "STU-1", "title": "Drought trial"})
+# Values the model refuses raise ValidationError, with one issue per field;
+# without a title, the issue's field is "title".
+```
+
+`parent_links` names the fields of a type that link a record to a parent of the given type, which the engine sets from the record's place in the tree, and `root_entity` is the profile's root entity type:
+
+```python
+client.parent_links("Person", "Investigation")    # {"investigation_id": "unique_id"}
+client.root_entity                                # "Investigation", or None
+```
+
 ## Error Handling
 
 All errors inherit from `MetaseedError`:
