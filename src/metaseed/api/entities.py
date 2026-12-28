@@ -6,7 +6,9 @@ These types provide a stable public interface that wraps internal types.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any
 
 
@@ -85,6 +87,9 @@ class EntityNode:
         children: List of child nodes (lazy-loaded in some contexts).
         parent_field: The parent field that holds this node (ADR 006), or
             None for a root or a node linked only by its own reference field.
+        parent_id: The id of the node this one sits under, or None for a root.
+        data: The record's stored values, read-only (ADR 008). Filled by
+            ``MetaseedClient.get_tree``; empty where a view leaves them out.
     """
 
     id: str
@@ -93,6 +98,8 @@ class EntityNode:
     has_children: bool = False
     children: list[EntityNode] = field(default_factory=list)
     parent_field: str | None = None
+    parent_id: str | None = None
+    data: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
 
     def to_dict(self) -> dict[str, Any]:
         """Convert node to dictionary for serialization.

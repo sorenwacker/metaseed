@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
+from metaseed.engine.children import instance_data
 from metaseed.engine.node import EntityNode
 
 _LIST_SHOWN_INLINE = 3
@@ -26,6 +27,8 @@ __all__ = ["get_tree", "to_graph"]
 def get_tree(
     store: EntityStore,
     entities: dict[str, EntityHelper],
+    *,
+    with_data: bool = False,
 ) -> list[dict[str, Any]]:
     """Get hierarchical tree for visualization.
 
@@ -35,6 +38,8 @@ def get_tree(
     Args:
         store: EntityStore containing the entity instances.
         entities: Dictionary mapping entity type names to EntityHelpers.
+        with_data: Also give each node its ``parent_id`` and its stored values
+            as ``data``, so a host reads the whole dataset in one call.
 
     Returns:
         List of dicts representing the tree structure:
@@ -50,7 +55,7 @@ def get_tree(
         else:
             label = node.label
 
-        return {
+        tree_node = {
             "id": node.id,
             "entity_type": node.entity_type,
             "label": label,
@@ -58,6 +63,10 @@ def get_tree(
             "children": [node_to_dict(c) for c in node.children],
             "parent_field": node.parent_field,
         }
+        if with_data:
+            tree_node["parent_id"] = node.parent_id
+            tree_node["data"] = instance_data(node.instance)
+        return tree_node
 
     return [node_to_dict(r) for r in roots]
 

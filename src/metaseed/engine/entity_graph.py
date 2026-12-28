@@ -613,17 +613,20 @@ class EntityGraph:
     # Tree and Graph Methods
     # ========================================================================
 
-    def get_tree(self: Self) -> list[dict[str, Any]]:
+    def get_tree(self: Self, *, with_data: bool = False) -> list[dict[str, Any]]:
         """Get hierarchical tree for visualization.
 
         Returns tree structure starting from root nodes, with each node
         containing its children recursively.
 
+        Args:
+            with_data: Also give each node its ``parent_id`` and stored values.
+
         Returns:
             List of dicts representing the tree structure:
             [{"id": "...", "entity_type": "...", "label": "...", "children": [...]}]
         """
-        return get_tree(self._store, self._entities)
+        return get_tree(self._store, self._entities, with_data=with_data)
 
     def to_graph(self: Self) -> dict[str, Any]:
         """Export entity graph in vis.js format.

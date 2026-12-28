@@ -358,7 +358,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Returns:
             List of root EntityNodes with their children.
         """
-        tree_dicts = self._graph.get_tree()
+        tree_dicts = self._graph.get_tree(with_data=True)
         return [self._dict_to_node(d) for d in tree_dicts]
 
     def get_children(self: Self, entity_id: str) -> list[EntityNode]:
@@ -772,6 +772,8 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             has_children=d.get("has_children", False),
             children=[self._dict_to_node(c) for c in d.get("children", [])],
             parent_field=d.get("parent_field"),
+            parent_id=d.get("parent_id"),
+            data=MappingProxyType(d.get("data", {})),
         )
 
     def __repr__(self: Self) -> str:
