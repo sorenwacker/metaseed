@@ -135,13 +135,27 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Check out metaseed-hub's main
+      - name: Choose the hub branch
+        # A release that removes a name hub main uses cannot pass against main,
+        # and the hub cannot adopt the replacement before it is published: the
+        # hub's change waits on a branch named after the tag, metaseed-v1.2.3,
+        # and that branch is tested. Without one, main is.
+        id: hub-ref
+        run: |
+          branch="metaseed-${GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads https://github.com/sorenwacker/metaseed-hub "$branch" >/dev/null; then
+            echo "ref=$branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the hub
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: sorenwacker/metaseed-hub
-          ref: main
+          ref: ${{ steps.hub-ref.outputs.ref }}
           path: hub
-          fetch-depth: 0  # the contract check reads origin/main from git
+          fetch-depth: 0  # the contract check reads the hub commit from git
 
       - name: Download the built distributions
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -167,7 +181,8 @@ jobs:
         run: uv run --no-sync pytest tests/ -q -m "not selenium"
 
       - name: Check the hub contract is current
-        run: python3 scripts/regenerate_hub_contract.py hub --check
+        # HEAD: the hub commit the suite ran on, main or the release's branch.
+        run: python3 scripts/regenerate_hub_contract.py hub HEAD --check
 
   publish:
     # Publishes to PyPI via Trusted Publishing (OIDC): no API token is stored in
