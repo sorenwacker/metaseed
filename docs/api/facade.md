@@ -13,6 +13,9 @@ i = isa()
 
 # Or create directly with explicit version
 m = ProfileFacade("miappe", "1.1")
+
+# The records the facade stores are in its client
+m.client.get_tree()
 ```
 
 ### Profile shortcuts
@@ -38,7 +41,13 @@ m = ProfileFacade("miappe", "1.1")
 
 # Load ISA profile
 i = ProfileFacade("isa", "1.0")
+
+# A profile given as a spec, and a client that already holds a dataset
+custom = ProfileFacade("custom", spec=spec)
+m = ProfileFacade(client)
 ```
+
+`ProfileFacade(profile, version)` builds a `MetaseedClient` for the profile, `ProfileFacade(profile, spec=...)` one for a spec, and `ProfileFacade(client)` uses the client given. A missing profile raises `ProfileNotFoundError`.
 
 ### Properties
 
@@ -47,6 +56,7 @@ i = ProfileFacade("isa", "1.0")
 | `profile` | `str` | Profile name (e.g., "miappe") |
 | `version` | `str` | Profile version (e.g., "1.1") |
 | `entities` | `list[str]` | Available entity names |
+| `client` | `MetaseedClient` | The client the facade is built on; it holds the records the facade stores |
 
 ### Methods
 
@@ -86,9 +96,9 @@ inv_helper = m.Investigation
 inv_helper = m.investigation
 ```
 
-## EntityHelper
+## EntityType
 
-Each entity in a profile is wrapped in an `EntityHelper` that provides introspection and creation methods.
+Each entity type of the profile is a `metaseed.facade.EntityType`, built from the client's `get_entity_schema`, `get_model` and `profile_spec`, with introspection and creation methods.
 
 ### Properties
 
@@ -101,6 +111,11 @@ Each entity in a profile is wrapped in an `EntityHelper` that provides introspec
 | `optional_fields` | `list[str]` | Optional field names |
 | `all_fields` | `list[str]` | All field names |
 | `nested_fields` | `dict[str, str]` | Fields containing nested entities `{field: entity_type}` |
+| `child_fields` | `dict[str, str]` | The nested fields that contain their entities `{field: entity_type}` |
+| `reference_fields` | `dict[str, tuple[str, str]]` | Fields that refer to another entity `{field: (entity_type, target_field)}` |
+| `identifier_field` | `str \| None` | The field that identifies an entity of the type |
+| `fields_by_tier` | `dict[str, list[str]]` | Field names grouped into `required`, `recommended` and `optional` |
+| `model` | `type[BaseModel]` | The Pydantic model of the type |
 | `example_data` | `dict[str, Any]` | Example values from spec |
 
 ### Field Introspection
@@ -160,7 +175,7 @@ m.Investigation.example()
 
 #### `create(**kwargs) -> BaseModel`
 
-Create an entity instance with validated data.
+Create an entity instance with validated data. It is stored nowhere. A value the model refuses raises `metaseed.api.ValidationError`, whose `errors` name each field.
 
 ```python
 import datetime
@@ -173,14 +188,17 @@ investigation = m.Investigation.create(
 )
 ```
 
-#### Callable Shorthand
+#### Calling the type
 
-Call the helper directly as a shorthand for `create()`.
+Calling the type validates the values as `create()` does, stores the record in `m.client` with `client.create_entity`, and returns it as a model.
 
 ```python
-# These are equivalent
+# Validated, stored nowhere
 investigation = m.Investigation.create(unique_id="INV-001", title="My Study")
+
+# Validated and stored in m.client
 investigation = m.Investigation(unique_id="INV-001", title="My Study")
+m.client.get_tree()
 ```
 
 #### `get_label(instance) -> str`
@@ -191,6 +209,23 @@ Get a human-readable label for an entity instance.
 inv = m.Investigation(unique_id="INV-001", title="My Study")
 label = m.Investigation.get_label(inv)
 # "My Study"
+```
+
+#### `validate_ontology_terms(data, warn=True) -> list[str]`
+
+Check each ontology-term value of `data` against the ontologies its field names, and return a warning for each one that is wrong. A value that could not be checked, during an outage of the term service, is not reported.
+
+## The dataset
+
+The records the facade stores are in its client. Listing, validating, saving and loading go through it, `m.client`, with the [Client API](client.md):
+
+```python
+m = miappe("1.2")
+m.Investigation(unique_id="INV-001", title="My Investigation")
+
+m.client.get_tree()            # the stored records
+m.client.validate()            # the dataset checked against the profile
+document = m.client.serialize()
 ```
 
 ## Convenience Functions
@@ -215,7 +250,7 @@ i = isa("1.0")         # Explicit version
 
 ## Nested Structures
 
-Create complex nested entity structures by composing helpers.
+Create nested entity structures by composing entity types.
 
 ```python
 m = miappe()
