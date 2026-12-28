@@ -7,14 +7,15 @@ renaming or deleting any of these breaks metaseed's own CI rather than the
 hub's next upgrade (#70).
 """
 
-HUB_COMMIT = "71a5c9dc07060889e1642b70723e1826ff723cd2"
+HUB_COMMIT = "c1901198d130f0b860416cddfa322894c054e15a"
 
 HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed": [
         "EntityNotFoundError",
+        "EntitySchema",
+        "FieldInfo",
         "MetaseedClient",
         "MetaseedError",
-        "ProfileFacade",
         "SkippedNode",
         "adapters",
     ],
@@ -23,7 +24,6 @@ HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed.agent.mcp.server": ["SPEC_BUILDING_INSTRUCTIONS"],
     "metaseed.agent.mcp.spec_drafts": ["DraftEntry"],
     "metaseed.agent.mcp.tools.spec_builder": ["register_spec_builder_tools"],
-    "metaseed.api.client": ["MetaseedClient"],
     "metaseed.availability": ["service_did_not_answer"],
     "metaseed.dcat": [
         "DcatAgent",
@@ -38,7 +38,6 @@ HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed.dcat.export": ["build_card"],
     "metaseed.dcat.resolver": ["build_dcat_dataset_from_entities"],
     "metaseed.dcat.serialize": ["to_jsonld", "to_turtle"],
-    "metaseed.facade": ["ProfileFacade"],
     "metaseed.logging": ["OneLineFormatter"],
     "metaseed.provenance": ["normalize_license"],
     "metaseed.repositories": ["AsyncDatasetRepository"],
@@ -97,6 +96,6 @@ HUB_IMPORTS: dict[str, list[str]] = {
         "table_rows",
         "values_table",
     ],
-    "metaseed.workbook.export": ["build_workbook_from_facade", "workbook_bytes"],
+    "metaseed.workbook.export": ["build_workbook_from_client", "workbook_bytes"],
     "metaseed.workbook.reader": ["workbook_to_payload"],
 }
