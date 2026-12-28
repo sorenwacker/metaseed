@@ -31,6 +31,7 @@ from metaseed.api.schema import (
     ValidationResult,
 )
 from metaseed.api.serialization import SkippedNode
+from metaseed.engine.link_report import LinkReport
 from metaseed.engine.parent_links import ParentLinkReplaced, RelinkSink
 
 __all__ = [
@@ -41,6 +42,7 @@ __all__ = [
     "EntityTypeNotFoundError",
     "FieldInfo",
     "InvalidSpecError",
+    "LinkReport",
     "MetaseedClient",
     "MetaseedError",
     "ParentFieldError",
