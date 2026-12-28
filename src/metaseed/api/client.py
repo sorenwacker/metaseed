@@ -40,6 +40,8 @@ from metaseed.api.serialization import SerializationMixin
 from metaseed.api.validation import ValidationMixin
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from metaseed.engine import EntityGraph
     from metaseed.engine.link_report import LinkReport
     from metaseed.engine.node import EntityNode as InternalEntityNode
@@ -545,6 +547,18 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         """
         entity_type = self._validate_entity_type(entity_type)
         return self._graph.require_helper(entity_type).parent_links(parent_type)
+
+    def label_of(self: Self, entity_type: str, data: Mapping[str, Any]) -> str:
+        """The label a record of ``entity_type`` with ``data`` gets, stored or not.
+
+        For a row a form holds before it is stored, labelled as the tree labels
+        a stored record.
+
+        Raises:
+            EntityTypeNotFoundError: If entity type not found.
+        """
+        entity_type = self._validate_entity_type(entity_type)
+        return self._graph.require_helper(entity_type).get_label(dict(data))
 
     def get_entity_data(
         self: Self, entity_id: str, *, with_children: bool = False

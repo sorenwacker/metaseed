@@ -31,6 +31,7 @@ from metaseed.api.schema import (
     ValidationResult,
 )
 from metaseed.api.serialization import SkippedNode
+from metaseed.engine.parent_links import ParentLinkReplaced, RelinkSink
 
 __all__ = [
     "Entity",
@@ -43,7 +44,9 @@ __all__ = [
     "MetaseedClient",
     "MetaseedError",
     "ParentFieldError",
+    "ParentLinkReplaced",
     "ProfileNotFoundError",
+    "RelinkSink",
     "SkippedNode",
     "ValidationError",
     "ValidationIssue",
