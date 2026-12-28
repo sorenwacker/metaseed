@@ -1,15 +1,15 @@
-"""Entity helper for schema information and instance creation.
+"""The engine's view of one entity type: its spec, its model and its links.
 
-This module provides the EntityHelper class that wraps entity specifications
-and provides tab completion, field information, and guided entity creation.
+The engine builds records with :meth:`EntityHelper.create` and reads a type's
+nested, child and reference fields from it. The interactive members a notebook
+uses (help, examples, term checks) are on :class:`metaseed.facade.EntityType`.
 """
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 from contextlib import suppress
-from typing import Annotated, Any, Self, cast
+from typing import Annotated, Any, Self
 
 from pydantic import BaseModel, TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
@@ -17,12 +17,9 @@ from pydantic import ValidationError as PydanticValidationError
 from metaseed.specs.schema import (
     PRIMITIVE_TYPES,
     EntitySpec,
-    FieldSpec,
     FieldType,
     identifying_field,
 )
-
-_DESCRIPTION_WIDTH = 70
 
 #: The field types a permissive write converts when the value is accepted (#851).
 _CONVERTED_TYPES = frozenset(
@@ -34,45 +31,12 @@ _CONVERTED_TYPES = frozenset(
         FieldType.BOOLEAN,
     }
 )
-"""Characters of a field description the help shows before cutting it."""
 
-__all__ = ["EntityHelper", "validate_ontology_term"]
-
-logger = logging.getLogger(__name__)
-
-
-def validate_ontology_term(term_id: str) -> tuple[bool, str | None]:
-    """Validate an ontology term exists in OLS4, in any ontology.
-
-    Kept for callers that hold a term and no field: the exported public API and
-    the MCP tools. Where a :class:`~metaseed.specs.schema.FieldSpec` is at hand,
-    :func:`metaseed.services.term_check.check_term` is the better question — it
-    reads the ontologies the field names, and distinguishes "wrong" from "could
-    not be checked".
-
-    Asks the configured term sources — local vocabularies first, then OLS —
-    rather than OLS alone. Anything that could not be established, a network
-    failure or an ontology no source carries, is treated as valid rather than
-    blocking work on an answer nobody could give.
-
-    Args:
-        term_id: Ontology term ID (e.g., "PATO:0000001", "GO:0008150").
-
-    Returns:
-        Tuple of (is_valid, warning_message). Warning is None if valid.
-    """
-    from metaseed.services.term_check import check_term
-    from metaseed.services.terms import get_term_source
-
-    verdict = check_term(term_id, None, get_term_source())
-    return (not verdict.is_problem, verdict.message if verdict.is_problem else None)
+__all__ = ["EntityHelper"]
 
 
 class EntityHelper:
-    """Helper class providing info and creation methods for an entity.
-
-    Provides tab completion, field information, and guided entity creation.
-    """
+    """The spec, model, field kinds and links of one entity type, for the engine."""
 
     def __init__(
         self: Self,
@@ -81,7 +45,6 @@ class EntityHelper:
         model: type[BaseModel],
         profile: str,
         version: str,
-        store_callback: Callable[[str, dict[str, Any]], Any] | None = None,
         identifier_of: Callable[[str], str | None] | None = None,
     ) -> None:
         """Initialize the entity helper.
@@ -92,7 +55,6 @@ class EntityHelper:
             model: Generated Pydantic model class.
             profile: Profile name (e.g., "miappe", "isa").
             version: Profile version (e.g., "1.1").
-            store_callback: Optional callback to store created entities.
             identifier_of: Resolves another entity's identifier field by name,
                 for a ``reference`` that names only the entity. The facade
                 supplies it; without one such a reference has no target field.
@@ -102,11 +64,8 @@ class EntityHelper:
         self._model = model
         self._profile = profile
         self._version = version
-        self._store_callback = store_callback
         self._identifier_of = identifier_of
         self._scalar_adapters: dict[str, TypeAdapter[Any]] | None = None
-        # Set dynamic docstring for Jupyter ? support
-        self.__doc__ = self._build_docstring()
 
     @property
     def name(self: Self) -> str:
@@ -151,30 +110,6 @@ class EntityHelper:
     def all_fields(self: Self) -> list[str]:
         """List of all field names."""
         return [f.name for f in self._spec.fields]
-
-    @property
-    def fields_by_tier(self: Self) -> dict[str, list[str]]:
-        """Field names grouped into required / recommended / optional (#98).
-
-        A completeness indicator can read this instead of hard-coding per-profile
-        field lists. ``required`` remains the validation source of truth: any
-        field with ``required: true`` lands in ``required`` (as does a field
-        whose advisory ``tier`` is ``"required"``). Otherwise the advisory
-        ``tier`` decides, defaulting to ``optional``.
-        """
-        tiers: dict[str, list[str]] = {
-            "required": [],
-            "recommended": [],
-            "optional": [],
-        }
-        for f in self._spec.fields:
-            if f.required or f.tier == "required":
-                tiers["required"].append(f.name)
-            elif f.tier == "recommended":
-                tiers["recommended"].append(f.name)
-            else:
-                tiers["optional"].append(f.name)
-        return tiers
 
     @property
     def nested_fields(self: Self) -> dict[str, str]:
@@ -316,16 +251,6 @@ class EntityHelper:
         field = identifying_field(self._spec.fields)
         return field.name if field else None
 
-    @property
-    def example_data(self: Self) -> dict[str, Any]:
-        """Example values for this entity from the spec.
-
-        Returns:
-            Dictionary of field names to example values.
-            Empty dict if no example defined.
-        """
-        return self._spec.example or {}
-
     def field_info(self: Self, field_name: str) -> dict[str, Any]:
         """Get detailed information about a field.
 
@@ -333,7 +258,7 @@ class EntityHelper:
             field_name: Name of the field.
 
         Returns:
-            Dictionary with field details.
+            The field's ``FieldSpec.describe()``.
 
         Raises:
             KeyError: If field not found.
@@ -368,135 +293,6 @@ class EntityHelper:
             return f"{self._name}"
 
         return derive_label(self._name, data, spec=self._spec)
-
-    def help(self: Self) -> None:
-        """Print detailed help for this entity."""
-        print(self.help_text())  # noqa: T201 - interactive help: printing is its output
-
-    def help_text(self: Self) -> str:
-        """Detailed help for this entity: description, ontology term, fields."""
-        lines = [f"\n{'=' * 60}", f"{self._name} ({self._profile} v{self._version})"]
-        lines.append("=" * 60)
-        if self._spec.description:
-            lines.append(f"\n{self._spec.description}")
-        if self._spec.ontology_term:
-            lines.append(f"\nOntology: {self._spec.ontology_term}")
-        lines.append(f"\n--- Required Fields ({len(self.required_fields)}) ---")
-        for f in self._spec.fields:
-            if f.required:
-                lines.extend(self._field_lines(f))
-        lines.append(f"\n--- Optional Fields ({len(self.optional_fields)}) ---")
-        for f in self._spec.fields:
-            if not f.required:
-                lines.extend(self._field_lines(f))
-        lines.append("")
-        return "\n".join(lines)
-
-    @staticmethod
-    def _field_lines(f: FieldSpec) -> list[str]:
-        """One field's help: name and type, then its description, shortened."""
-        type_str = f.type.value
-        if f.items:
-            type_str = f"list[{f.items}]" if f.type == FieldType.LIST else f.items
-
-        req = "*" if f.required else " "
-        lines = [f"  {req} {f.name}: {type_str}"]
-        if f.description:
-            desc = (
-                f.description[:_DESCRIPTION_WIDTH] + "..."
-                if len(f.description) > _DESCRIPTION_WIDTH
-                else f.description
-            )
-            lines.append(f"      {desc}")
-        return lines
-
-    def example(self: Self) -> None:
-        """Print example code for creating this entity."""
-        print(self.example_text())  # noqa: T201 - interactive help: printing is its output
-
-    def example_text(self: Self) -> str:
-        """Example code creating this entity, from the spec's example values."""
-        lines = [
-            f"\n# Create a {self._name}",
-            f"{self._name} = profile.{self._name}",
-            "",
-        ]
-
-        # Use spec example if available
-        spec_example = self._spec.example or {}
-
-        # Build example with required fields
-        args = []
-        for f in self._spec.fields:
-            if f.required:
-                # Use spec example value if available
-                if f.name in spec_example:
-                    val = spec_example[f.name]
-                    if isinstance(val, str):
-                        args.append(f'{f.name}="{val}"')
-                    else:
-                        args.append(f"{f.name}={val}")
-                elif f.type == FieldType.STRING:
-                    args.append(f'{f.name}="..."')
-                elif f.type == FieldType.INTEGER:
-                    args.append(f"{f.name}=0")
-                elif f.type == FieldType.FLOAT:
-                    args.append(f"{f.name}=0.0")
-                elif f.type == FieldType.BOOLEAN:
-                    args.append(f"{f.name}=True")
-                elif f.type == FieldType.DATE:
-                    args.append(f"{f.name}=datetime.date.today()")
-                elif f.type == FieldType.LIST:
-                    args.append(f"{f.name}=[]")
-                else:
-                    args.append(f'{f.name}="..."')
-
-        args_str = ",\n    ".join(args)
-        lines.extend([f"instance = {self._name}.create(", f"    {args_str}", ")"])
-        return "\n".join(lines)
-
-    def validate_ontology_terms(
-        self: Self, data: dict[str, Any] | BaseModel, warn: bool = True
-    ) -> list[str]:
-        """Validate ontology term fields in entity data.
-
-        Checks each value against the ontologies its field names, not merely
-        that the term exists somewhere: a field declaring ``ontologies: ["to"]``
-        does not accept a phenotype term (issue #215).
-
-        A value that could not be checked — an OLS outage, or a label rather
-        than an identifier — is not reported. It is not a fault in the data,
-        and someone else's downtime must not fill a researcher's screen with
-        errors.
-
-        Args:
-            data: Entity data as dict or Pydantic model.
-            warn: If True, log warnings for invalid terms.
-
-        Returns:
-            List of warning messages for invalid terms.
-        """
-        warnings: list[str] = []
-
-        if hasattr(data, "model_dump"):
-            data = data.model_dump(exclude_none=True)
-        elif not isinstance(data, dict):
-            return warnings
-
-        from metaseed.services.term_check import check_entity_terms
-        from metaseed.services.terms import get_term_source
-
-        for field_name, verdict in check_entity_terms(
-            self._spec.fields, data, get_term_source()
-        ).items():
-            if not verdict.is_problem or not verdict.message:
-                continue
-            full_warning = f"{self._name}.{field_name}: {verdict.message}"
-            warnings.append(full_warning)
-            if warn:
-                logger.warning(full_warning)
-
-        return warnings
 
     def _converted(self: Self, values: dict[str, Any]) -> dict[str, Any]:
         """``values`` with each one its scalar field accepts converted to its type (#851).
@@ -585,64 +381,3 @@ class EntityHelper:
         # available as an explicit call (see the MCP ontology tools) and as part
         # of validation, where the cost is expected.
         return self._model(**kwargs)
-
-    def __call__(self: Self, **kwargs: Any) -> BaseModel:
-        """Create an instance and store it automatically.
-
-        Example:
-            >>> inv = m.Investigation(unique_id="INV-001", title="My Investigation")
-            >>> m.list_entities("Investigation")  # inv is stored
-        """
-        if self._store_callback:
-            node = self._store_callback(self._name, kwargs)
-            return cast("BaseModel", node.instance)
-        return self.create(**kwargs)
-
-    def __repr__(self: Self) -> str:
-        return f"<{self._name}: {len(self.required_fields)} required, {len(self.optional_fields)} optional fields>"
-
-    def _build_docstring(self: Self) -> str:
-        """Build a docstring with field information for Jupyter ? support."""
-        lines = [
-            f"{self._name} ({self._profile} v{self._version})",
-            "",
-            self._spec.description or "",
-            "",
-        ]
-
-        if self._spec.ontology_term:
-            lines.append(f"Ontology: {self._spec.ontology_term}")
-            lines.append("")
-
-        # Required fields
-        required = [f for f in self._spec.fields if f.required]
-        if required:
-            lines.append("Required Fields:")
-            for field in required:
-                field_type = self._format_field_type(field)
-                lines.append(f"    {field.name}: {field_type}")
-            lines.append("")
-
-        # Optional fields
-        optional = [f for f in self._spec.fields if not f.required]
-        if optional:
-            lines.append("Optional Fields:")
-            for field in optional:
-                field_type = self._format_field_type(field)
-                lines.append(f"    {field.name}: {field_type}")
-            lines.append("")
-
-        lines.append("Usage:")
-        lines.append(f"    inv = m.{self._name}(field=value, ...)")
-        lines.append(f"    m.{self._name}.help()  # Detailed field info")
-
-        return "\n".join(lines)
-
-    def _format_field_type(self: Self, field: FieldSpec) -> str:
-        """Format field type for display."""
-        if field.type == FieldType.LIST:
-            item_type = field.items or "any"
-            return f"list[{item_type}]"
-        if field.type == FieldType.ENTITY:
-            return field.items or "entity"
-        return field.type.value

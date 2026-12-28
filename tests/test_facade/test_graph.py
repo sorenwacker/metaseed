@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import pytest
 
-from metaseed.facade import ProfileFacade
+from metaseed.engine import EntityGraph
 
 
 @pytest.fixture
-def facade_with_event() -> ProfileFacade:
-    facade = ProfileFacade("miappe", "1.1")
+def facade_with_event() -> EntityGraph:
+    facade = EntityGraph("miappe", "1.1")
     inv = facade.add_entity("Investigation", {"unique_id": "INV-1", "title": "T"})
     study = facade.add_entity(
         "Study",
@@ -43,12 +43,12 @@ def facade_with_event() -> ProfileFacade:
     return facade
 
 
-def _graph(facade: ProfileFacade) -> dict:
+def _graph(facade: EntityGraph) -> dict:
     return facade.to_graph()
 
 
 def test_a_list_valued_reference_produces_one_edge_per_member(
-    facade_with_event: ProfileFacade,
+    facade_with_event: EntityGraph,
 ) -> None:
     graph = _graph(facade_with_event)
 
@@ -57,7 +57,7 @@ def test_a_list_valued_reference_produces_one_edge_per_member(
 
 
 def test_a_reference_parallel_to_containment_is_flagged(
-    facade_with_event: ProfileFacade,
+    facade_with_event: EntityGraph,
 ) -> None:
     graph = _graph(facade_with_event)
 

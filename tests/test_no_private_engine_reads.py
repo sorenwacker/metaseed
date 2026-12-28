@@ -1,4 +1,6 @@
-"""Nothing outside the engine, the client and the facade reads their private members (ADR 008, #484).
+"""Nothing outside the engine and the client reads their private members (ADR 008, #484).
+
+The facade is scanned too: since step 4 it is built on the client, as any host is.
 
 A host that reads ``facade._instances`` or ``helper._spec`` depends on how the
 engine stores a dataset, which no contract describes, and bypasses the copies
@@ -19,7 +21,7 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "metaseed"
 #: The layers whose own members these are (ADR 008).
-OWNERS = ("engine", "api", "facade")
+OWNERS = ("engine", "api")
 HOLDERS = ("facade", "graph", "client", "helper")
 
 

@@ -600,7 +600,7 @@ class TestValidateForm:
         state = client.app.state.ui_state
         state.profile = "miappe"
         state.version = "1.1"
-        state.facade = None
+        state.client = None
 
         captured: dict[str, str] = {}
         original = validation_module._validate_entity_deep

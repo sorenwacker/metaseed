@@ -773,7 +773,7 @@ def test_an_empty_assay_takes_the_data_file_template_its_assay_declares(
 
     seek = _seek_client()
     spec = _declared_data_file_spec()
-    profile = MetaseedClient.from_spec(spec).facade.profile_spec
+    profile = MetaseedClient.from_spec(spec).profile_spec
     assert not needs_generated_assay_template(profile)
     _install_profile_templates(seek, profile)
 

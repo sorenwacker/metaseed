@@ -40,7 +40,7 @@ def _defective() -> dict[str, Any]:
 
 
 def _profile(spec: dict[str, Any]):
-    return MetaseedClient.from_spec(spec).facade.profile_spec
+    return MetaseedClient.from_spec(spec).profile_spec
 
 
 def test_a_sound_template_bound_profile_has_no_problems() -> None:

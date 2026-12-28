@@ -3,14 +3,8 @@
 This module provides a user-friendly API with tab completion and help
 for creating MIAPPE, ISA, and other profile entities.
 
-ProfileFacade serves as the single source of truth for:
-- Entity schema helpers (EntityHelper instances)
-- Entity instance storage (via EntityStore)
-- Relationship resolution via reference fields
-- Tree/graph generation for visualization
-
-This enables reuse across JupyterLab, CLI, MCP, and UI without
-duplicating relationship logic.
+A facade is built on a ``MetaseedClient``, ``facade.client``, which holds the
+records it stores (ADR 008). Each entity type is an ``EntityType``.
 
 Example:
     >>> from metaseed.facade import ProfileFacade
@@ -18,6 +12,7 @@ Example:
     >>> miappe.entities  # List all entities
     >>> miappe.Investigation.help()  # Show help for Investigation
     >>> inv = miappe.Investigation(unique_id="INV-001", title="My Investigation")
+    >>> miappe.client.get_tree()  # inv is stored in the facade's client
 
 Convenience functions:
     >>> from metaseed.facade import miappe, isa, ena
@@ -26,10 +21,8 @@ Convenience functions:
     >>> e = ena()
 """
 
-from metaseed.engine.helper import EntityHelper, validate_ontology_term
-from metaseed.engine.node import IDENTIFIER_FIELDS, EntityNode
-from metaseed.engine.store import EntityStore
 from metaseed.facade.core import ProfileFacade
+from metaseed.facade.entity_type import EntityType, validate_ontology_term
 from metaseed.facade.profiles import (
     darwin_core,
     dissco,
@@ -43,10 +36,7 @@ from metaseed.facade.profiles import (
 )
 
 __all__ = [
-    "IDENTIFIER_FIELDS",
-    "EntityHelper",
-    "EntityNode",
-    "EntityStore",
+    "EntityType",
     "ProfileFacade",
     "darwin_core",
     "dissco",

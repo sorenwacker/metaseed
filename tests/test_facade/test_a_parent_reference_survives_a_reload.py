@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from tests.engine_of import engine_of
 
 from metaseed.engine.entity_graph import EntityGraph
 
@@ -137,6 +138,6 @@ def test_the_shipped_example_with_shared_identifiers_survives_a_reload() -> None
     client = MetaseedClient(profile="isa", version="1.0")
     client.load_yaml(str(example_dir("isa", "1.0") / "metabolomics-study.yaml"))
     reloaded = EntityGraph("isa", "1.0")
-    reloaded.load_from_dict(client.facade.to_dict())
+    reloaded.load_from_dict(engine_of(client).to_dict())
 
-    assert _tree(reloaded) == _tree(client.facade)
+    assert _tree(reloaded) == _tree(engine_of(client))

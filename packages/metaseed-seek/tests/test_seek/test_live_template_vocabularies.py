@@ -56,7 +56,7 @@ def _clashing_profile() -> Any:
                 "constraints": {"enum": terms},
             }
         )
-    return MetaseedClient.from_spec(spec).facade.profile_spec
+    return MetaseedClient.from_spec(spec).profile_spec
 
 
 def test_seek_gives_columns_of_one_name_the_first_columns_vocabulary() -> None:

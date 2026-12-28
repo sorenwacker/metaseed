@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from metaseed.facade import ProfileFacade
+from metaseed.engine import EntityGraph
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def facade():
     spec = ProfileSpec(
         name="selfref", version="1.0", root_entity="Event", entities={"Event": event}
     )
-    return ProfileFacade("selfref", "1.0", spec=spec)
+    return EntityGraph("selfref", "1.0", spec=spec)
 
 
 def _load(facade, rows):

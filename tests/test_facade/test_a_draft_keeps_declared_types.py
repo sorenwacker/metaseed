@@ -19,15 +19,15 @@ from typing import Any
 
 import pytest
 
-from metaseed.facade import ProfileFacade
+from metaseed.engine import EntityGraph
 
 
 @pytest.fixture
-def facade() -> ProfileFacade:
-    return ProfileFacade("ena", "1.0")
+def facade() -> EntityGraph:
+    return EntityGraph("ena", "1.0")
 
 
-def _run_nodes(facade: ProfileFacade) -> list[Any]:
+def _run_nodes(facade: EntityGraph) -> list[Any]:
     return [
         node for node in facade._store._instances.values() if node.entity_type == "Run"
     ]
@@ -36,18 +36,16 @@ def _run_nodes(facade: ProfileFacade) -> list[Any]:
 class TestADraftKeepsItsDeclaredTypes:
     """A missing required field must not cost the present fields their types."""
 
-    def test_a_complete_run_reads_its_date_as_a_date(
-        self, facade: ProfileFacade
-    ) -> None:
+    def test_a_complete_run_reads_its_date_as_a_date(self, facade: EntityGraph) -> None:
         """The baseline: full validation coerces, and always did."""
-        instance = facade.Run.create(
+        instance = facade.require_helper("Run").create(
             alias="ERR-1", experiment_ref="ERX-1", run_date="2024-04-01"
         )
 
         assert instance.run_date == dt.date(2024, 4, 1)
 
     def test_a_nested_document_reads_its_date_as_a_date(
-        self, facade: ProfileFacade
+        self, facade: EntityGraph
     ) -> None:
         """The path every shipped example and every exported YAML takes."""
         facade.load_nested(
@@ -69,7 +67,7 @@ class TestADraftKeepsItsDeclaredTypes:
         assert nodes[0].instance.run_date == dt.date(2024, 4, 1)
 
     def test_a_nested_document_keeps_its_numbers_numeric(
-        self, facade: ProfileFacade
+        self, facade: EntityGraph
     ) -> None:
         """Every declared type, not only dates: a workbook writes all of them as text."""
         facade.load_nested(
@@ -89,7 +87,7 @@ class TestADraftKeepsItsDeclaredTypes:
         assert node.instance.insert_size == 250
 
     def test_an_unparseable_value_is_kept_rather_than_dropped(
-        self, facade: ProfileFacade
+        self, facade: EntityGraph
     ) -> None:
         """Coercion must not delete what a person typed.
 

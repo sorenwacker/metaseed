@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pytest
 
+from metaseed.api import ValidationError
 from metaseed.facade import ProfileFacade
 
 
@@ -34,5 +35,7 @@ def test_an_absolute_local_path_is_still_rejected(version, link) -> None:
     # anyone else can resolve.
     facade = ProfileFacade("miappe", version)
 
-    with pytest.raises(ValueError, match="link"):
+    with pytest.raises(ValidationError) as caught:
         facade.DataFile.create(unique_id="DF-1", study_id="STU-1", name="x", link=link)
+
+    assert [error["field"] for error in caught.value.errors] == ["link"]

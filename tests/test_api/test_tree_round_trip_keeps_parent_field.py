@@ -5,11 +5,12 @@ experimentalists came back under whichever Person field matched first.
 """
 
 from metaseed.api import MetaseedClient
+from tests.engine_of import engine_of
 
 
 def _client_with_experimentalist() -> MetaseedClient:
     client = MetaseedClient("seek", "1.0")
-    facade = client.facade
+    facade = engine_of(client)
     investigation = facade.add_entity(
         "Investigation", {"identifier": "INV-1", "title": "I"}, skip_validation=True
     )
@@ -43,7 +44,7 @@ def test_tree_round_trip_keeps_the_parent_field() -> None:
     reloaded = MetaseedClient("seek", "1.0")
     reloaded.load(payload)
 
-    (investigation,) = reloaded.facade.get_roots()
+    (investigation,) = engine_of(reloaded).get_roots()
     (study,) = investigation.children
     assert [(p.entity_type, p.parent_field) for p in study.children] == [
         ("Person", "experimentalists")

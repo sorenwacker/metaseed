@@ -20,12 +20,13 @@ Three defects on the load/save path, all found by the 260816 review:
 from __future__ import annotations
 
 import pytest
+from tests.engine_of import engine_of
 
 from metaseed import MetaseedClient
-from metaseed.facade import ProfileFacade
+from metaseed.engine import EntityGraph
 
 
-def _roots(facade: ProfileFacade) -> list[tuple[str, int]]:
+def _roots(facade: EntityGraph) -> list[tuple[str, int]]:
     return [
         (node["entity_type"], len(node.get("children", [])))
         for node in facade.get_tree()
@@ -40,12 +41,12 @@ def test_a_rejected_payload_leaves_the_existing_dataset_alone() -> None:
     with pytest.raises(KeyError):
         client.load({"profile": "miappe", "version": "1.2", "tree": [{"data": {}}]})
 
-    remaining = [e.get("unique_id") for e in client.facade.to_dict()]
+    remaining = [e.get("unique_id") for e in engine_of(client).to_dict()]
     assert "INV-1" in remaining, f"the existing dataset was wiped: {remaining}"
 
 
 def test_a_child_survives_a_parent_that_has_no_identifier() -> None:
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     parent = facade.add_entity(
         "Investigation", {"title": "no id"}, skip_validation=True
     )
@@ -53,7 +54,7 @@ def test_a_child_survives_a_parent_that_has_no_identifier() -> None:
         "Study", {"unique_id": "ST-1"}, parent_id=parent.id, skip_validation=True
     )
 
-    reloaded = ProfileFacade("miappe", "1.2")
+    reloaded = EntityGraph("miappe", "1.2")
     reloaded.load_from_dict(facade.to_dict())
 
     assert _roots(reloaded) == [("Investigation", 1)], _roots(reloaded)
@@ -61,7 +62,7 @@ def test_a_child_survives_a_parent_that_has_no_identifier() -> None:
 
 def test_an_owned_single_entity_field_keeps_its_direction() -> None:
     """isa's `Process.executes_protocol` is `type: entity`, `owns: true`."""
-    facade = ProfileFacade("isa", "1.0")
+    facade = EntityGraph("isa", "1.0")
     facade.load_from_dict(
         [
             {"_type": "Process", "name": "P1", "executes_protocol": "PROTO-1"},
@@ -81,7 +82,7 @@ def test_the_identifier_link_is_preferred_over_the_node_id() -> None:
     pins that. The node id appears only where there is no identifier to use,
     which is the case that was orphaning children.
     """
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     identified = facade.add_entity(
         "Investigation",
         {"unique_id": "INV-1", "title": "has one"},

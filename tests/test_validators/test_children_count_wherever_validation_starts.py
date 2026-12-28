@@ -18,6 +18,7 @@ import pytest
 from metaseed import MetaseedClient
 from metaseed.engine.children import data_with_children, field_holding
 from tests.builtin_specs import example_dir
+from tests.engine_of import engine_of
 
 EXAMPLE = example_dir("ena", "1.0") / "arabidopsis-drought-rnaseq.yaml"
 SRC = Path("src/metaseed")
@@ -39,7 +40,7 @@ def ena() -> MetaseedClient:
 def _runs(client: MetaseedClient) -> list:
     return [
         n
-        for root in client.facade.get_roots()
+        for root in engine_of(client).get_roots()
         for n in _walk(root)
         if n.entity_type == "Run"
     ]
@@ -49,7 +50,7 @@ def test_a_run_is_given_its_files(ena: MetaseedClient) -> None:
     run = _runs(ena)[0]
     files = [child for child in run.children if child.entity_type == "File"]
     assert files, "the example run has files"
-    assert len(data_with_children(run, ena.facade)["files"]) == len(files)
+    assert len(data_with_children(run, engine_of(ena))["files"]) == len(files)
 
 
 def test_the_mcp_tool_counts_children(ena: MetaseedClient) -> None:
@@ -77,7 +78,7 @@ def test_the_mcp_tool_counts_children(ena: MetaseedClient) -> None:
 
 def test_a_child_linked_by_reference_alone_is_counted(ena: MetaseedClient) -> None:
     """The importer's shape: a File naming its Run by ``run_ref``, recorded in no field."""
-    for root in ena.facade.get_roots():
+    for root in engine_of(ena).get_roots():
         for node in _walk(root):
             if node.entity_type == "File":
                 node.parent_field = None
@@ -90,7 +91,7 @@ def test_the_field_is_the_one_that_takes_the_childs_type(ena: MetaseedClient) ->
     run = _runs(ena)[0]
     file = next(child for child in run.children if child.entity_type == "File")
     file.parent_field = None
-    assert field_holding(file, ena.facade.get_helper("Run")) == "files"
+    assert field_holding(file, engine_of(ena).get_helper("Run")) == "files"
 
 
 def test_a_field_is_not_guessed_between_several_of_one_type() -> None:

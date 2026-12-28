@@ -4,8 +4,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from metaseed.api import ProfileNotFoundError
+from metaseed.engine import EntityGraph
 from metaseed.facade import (
-    EntityHelper,
+    EntityType,
     ProfileFacade,
     isa,
     miappe,
@@ -58,7 +60,7 @@ class TestProfileFacade:
         facade = ProfileFacade("miappe", "1.1")
 
         helper = facade.Investigation
-        assert isinstance(helper, EntityHelper)
+        assert isinstance(helper, EntityType)
         assert helper.name == "Investigation"
 
     def test_case_insensitive_access(self) -> None:
@@ -83,7 +85,7 @@ class TestProfileFacade:
 
     def test_require_helper_resolves_case_insensitively(self) -> None:
         """require_helper matches an entity type ignoring case."""
-        facade = ProfileFacade("miappe", "1.1")
+        facade = EntityGraph("miappe", "1.1")
 
         helper = facade.require_helper("study")
         assert helper.name == "Study"
@@ -94,7 +96,7 @@ class TestProfileFacade:
         The LLM driving the MCP tools must learn what the active profile
         expects instead of receiving a dead-end rejection.
         """
-        facade = ProfileFacade("miappe", "1.1")
+        facade = EntityGraph("miappe", "1.1")
 
         with pytest.raises(
             ValueError, match=r"Entity type 'Banana' is not supported"
@@ -107,7 +109,7 @@ class TestProfileFacade:
 
     def test_require_helper_suggests_closest_match(self) -> None:
         """A near-miss type name yields a 'did you mean' suggestion."""
-        facade = ProfileFacade("miappe", "1.1")
+        facade = EntityGraph("miappe", "1.1")
 
         with pytest.raises(ValueError, match="Did you mean 'Investigation'"):
             facade.require_helper("Investigaton")
@@ -146,8 +148,8 @@ class TestProfileFacade:
         assert "Investigation" in facade.entities
 
 
-class TestEntityHelper:
-    """Tests for EntityHelper class."""
+class TestEntityType:
+    """Tests for the facade's EntityType."""
 
     @pytest.fixture
     def miappe_facade(self) -> ProfileFacade:
@@ -155,19 +157,19 @@ class TestEntityHelper:
         return ProfileFacade("miappe", "1.1")
 
     @pytest.fixture
-    def investigation_helper(self, miappe_facade: ProfileFacade) -> EntityHelper:
+    def investigation_helper(self, miappe_facade: ProfileFacade) -> EntityType:
         """Get Investigation entity helper."""
         return miappe_facade.Investigation
 
-    def test_name_property(self, investigation_helper: EntityHelper) -> None:
+    def test_name_property(self, investigation_helper: EntityType) -> None:
         """Get entity name."""
         assert investigation_helper.name == "Investigation"
 
-    def test_description_property(self, investigation_helper: EntityHelper) -> None:
+    def test_description_property(self, investigation_helper: EntityType) -> None:
         """Get entity description."""
         assert len(investigation_helper.description) > 0
 
-    def test_required_fields(self, investigation_helper: EntityHelper) -> None:
+    def test_required_fields(self, investigation_helper: EntityType) -> None:
         """Get required fields."""
         required = investigation_helper.required_fields
 
@@ -175,14 +177,14 @@ class TestEntityHelper:
         assert "unique_id" in required
         assert "title" in required
 
-    def test_optional_fields(self, investigation_helper: EntityHelper) -> None:
+    def test_optional_fields(self, investigation_helper: EntityType) -> None:
         """Get optional fields."""
         optional = investigation_helper.optional_fields
 
         assert "description" in optional
         assert "unique_id" not in optional
 
-    def test_all_fields(self, investigation_helper: EntityHelper) -> None:
+    def test_all_fields(self, investigation_helper: EntityType) -> None:
         """Get all fields."""
         all_fields = investigation_helper.all_fields
         required = investigation_helper.required_fields
@@ -190,7 +192,7 @@ class TestEntityHelper:
 
         assert len(all_fields) == len(required) + len(optional)
 
-    def test_nested_fields(self, investigation_helper: EntityHelper) -> None:
+    def test_nested_fields(self, investigation_helper: EntityType) -> None:
         """Get nested entity fields."""
         nested = investigation_helper.nested_fields
 
@@ -200,7 +202,7 @@ class TestEntityHelper:
         assert nested["studies"] == "Study"
 
     def test_child_fields_equals_nested_when_none_marked(
-        self, investigation_helper: EntityHelper
+        self, investigation_helper: EntityType
     ) -> None:
         # miappe declares no ``owns`` markers, so child_fields is all nested.
         assert investigation_helper.child_fields == investigation_helper.nested_fields
@@ -225,7 +227,7 @@ class TestEntityHelper:
         assert "measurement_type" in assay.nested_fields
         assert assay.nested_fields["measurement_type"] == "OntologyAnnotation"
 
-    def test_field_info(self, investigation_helper: EntityHelper) -> None:
+    def test_field_info(self, investigation_helper: EntityType) -> None:
         """Get detailed field information."""
         info = investigation_helper.field_info("unique_id")
 
@@ -234,14 +236,14 @@ class TestEntityHelper:
         assert "type" in info
         assert "description" in info
 
-    def test_field_info_not_found(self, investigation_helper: EntityHelper) -> None:
+    def test_field_info_not_found(self, investigation_helper: EntityType) -> None:
         """Getting info for unknown field raises KeyError."""
         with pytest.raises(KeyError) as exc_info:
             investigation_helper.field_info("nonexistent_field")
 
         assert "nonexistent_field" in str(exc_info.value)
 
-    def test_create_entity(self, investigation_helper: EntityHelper) -> None:
+    def test_create_entity(self, investigation_helper: EntityType) -> None:
         """Create an entity instance."""
         inv = investigation_helper.create(
             unique_id="INV-001",
@@ -251,7 +253,7 @@ class TestEntityHelper:
         assert inv.unique_id == "INV-001"
         assert inv.title == "Test Investigation"
 
-    def test_call_creates_entity(self, investigation_helper: EntityHelper) -> None:
+    def test_call_creates_entity(self, investigation_helper: EntityType) -> None:
         """Calling helper creates entity."""
         inv = investigation_helper(
             unique_id="INV-002",
@@ -260,7 +262,7 @@ class TestEntityHelper:
 
         assert inv.unique_id == "INV-002"
 
-    def test_repr(self, investigation_helper: EntityHelper) -> None:
+    def test_repr(self, investigation_helper: EntityType) -> None:
         """Repr shows field counts."""
         repr_str = repr(investigation_helper)
 
@@ -268,9 +270,7 @@ class TestEntityHelper:
         assert "required" in repr_str
         assert "optional" in repr_str
 
-    def test_get_label_uses_first_field(
-        self, investigation_helper: EntityHelper
-    ) -> None:
+    def test_get_label_uses_first_field(self, investigation_helper: EntityType) -> None:
         """get_label uses first field (unique_id for Investigation) by convention."""
         inv = investigation_helper.create(
             unique_id="INV-001",
@@ -280,7 +280,7 @@ class TestEntityHelper:
         # By convention, first field (unique_id) is used as label
         assert label == "INV-001"
 
-    def test_get_label_with_dict(self, investigation_helper: EntityHelper) -> None:
+    def test_get_label_with_dict(self, investigation_helper: EntityType) -> None:
         """get_label works with dict input, using first field by convention."""
         data = {"unique_id": "INV-002", "title": "Dict Investigation"}
         label = investigation_helper.get_label(data)
@@ -288,7 +288,7 @@ class TestEntityHelper:
         assert label == "INV-002"
 
     def test_get_label_with_only_first_field(
-        self, investigation_helper: EntityHelper
+        self, investigation_helper: EntityType
     ) -> None:
         """get_label uses first field value."""
         data = {"unique_id": "INV-003"}
@@ -376,8 +376,8 @@ class TestISAFacade:
         assert nested["studies"] == "Study"
 
 
-class TestEntityHelperOutput:
-    """Tests for EntityHelper output methods (help, example)."""
+class TestEntityTypeOutput:
+    """Tests for EntityType output methods (help, example)."""
 
     @pytest.fixture
     def miappe_facade(self) -> ProfileFacade:
@@ -491,15 +491,13 @@ class TestProfileFacadeOutput:
         assert any("unique_id" in r for r in results)
 
     def test_invalid_profile_raises(self) -> None:
-        """Creating facade with invalid profile raises."""
-        from metaseed.specs.loader import SpecLoadError
-
-        with pytest.raises(SpecLoadError):
+        """Creating facade with invalid profile raises the client's error."""
+        with pytest.raises(ProfileNotFoundError, match="nonexistent_profile"):
             ProfileFacade("nonexistent_profile", "1.0")
 
 
 class TestDependencyInjection:
-    """Tests for ProfileFacade dependency injection support."""
+    """The engine's injected loader and spec; a facade takes a spec, or a client."""
 
     @pytest.fixture
     def mock_loader(self) -> MagicMock:
@@ -550,8 +548,8 @@ class TestDependencyInjection:
         )
 
     def test_inject_loader(self, mock_loader: MagicMock) -> None:
-        """ProfileFacade uses injected loader."""
-        facade = ProfileFacade("miappe", version="2.0", loader=mock_loader)
+        """The engine uses an injected loader."""
+        facade = EntityGraph("miappe", version="2.0", loader=mock_loader)
 
         # Should use the mock loader's list_entities
         mock_loader.list_entities.assert_called_once_with("2.0")
@@ -559,7 +557,7 @@ class TestDependencyInjection:
 
     def test_inject_loader_version_autodetect(self, mock_loader: MagicMock) -> None:
         """Injected loader used for version autodetection."""
-        facade = ProfileFacade("miappe", loader=mock_loader)
+        facade = EntityGraph("miappe", loader=mock_loader)
 
         # Should call list_versions on mock loader
         mock_loader.list_versions.assert_called_once()
@@ -570,7 +568,7 @@ class TestDependencyInjection:
         """Injected spec bypasses loader for entity loading."""
         mock_loader = MagicMock(spec=SpecLoader)
 
-        facade = ProfileFacade("test-profile", loader=mock_loader, spec=sample_spec)
+        facade = EntityGraph("test-profile", loader=mock_loader, spec=sample_spec)
 
         # Loader should not be used for entity loading
         mock_loader.list_entities.assert_not_called()
@@ -591,7 +589,7 @@ class TestDependencyInjection:
         self, mock_loader: MagicMock, sample_spec: ProfileSpec
     ) -> None:
         """Both loader and spec can be provided; spec is used for entities."""
-        facade = ProfileFacade("test-profile", loader=mock_loader, spec=sample_spec)
+        facade = EntityGraph("test-profile", loader=mock_loader, spec=sample_spec)
 
         # Loader should not be used since spec is provided
         mock_loader.list_entities.assert_not_called()
@@ -730,25 +728,31 @@ class TestOntologyValidation:
         assert warning is None
 
     def test_entity_helper_validate_ontology_terms(self) -> None:
-        """EntityHelper can validate ontology terms in data."""
+        """An entity type can validate ontology terms in data."""
         # Create a spec with an ontology_term field
-        spec = EntitySpec(
-            name="TestEntity",
+        spec = ProfileSpec(
+            name="test",
             version="1.0",
-            fields=[
-                FieldSpec(name="identifier", type=FieldType.STRING, required=True),
-                FieldSpec(
-                    name="organism", type=FieldType.ONTOLOGY_TERM, required=False
-                ),
-            ],
+            entities={
+                "TestEntity": EntityDefSpec(
+                    fields=[
+                        FieldSpec(
+                            name="identifier", type=FieldType.STRING, required=True
+                        ),
+                        FieldSpec(
+                            name="organism",
+                            type=FieldType.ONTOLOGY_TERM,
+                            required=False,
+                        ),
+                    ],
+                )
+            },
         )
         import time
 
-        from metaseed.models.factory import create_model_from_spec
         from metaseed.services.ontology import CacheEntry
 
-        model = create_model_from_spec(spec)
-        helper = EntityHelper("TestEntity", spec, model, "test", "1.0")
+        helper = ProfileFacade("test", spec=spec).TestEntity
 
         # Pre-populate the service cache: the ontology is hosted, and this
         # term is not in it. Both halves are needed — a term missing from an
@@ -837,9 +841,7 @@ class TestOwnershipContainment:
     """owned_child_fields / uses_ownership -- declared tree containment (#137)."""
 
     def test_owned_child_fields_is_owns_only_and_may_be_empty(self) -> None:
-        from metaseed.facade import ProfileFacade
-
-        facade = ProfileFacade("isa", "1.0")
+        facade = EntityGraph("isa", "1.0")
         # Person's only nested fields are value-objects (roles, comments) -- a
         # profile using ownership must be able to say it has no tree children.
         assert facade.get_helper("Person").owned_child_fields == {}
@@ -847,9 +849,7 @@ class TestOwnershipContainment:
         assert "studies" in facade.get_helper("Investigation").owned_child_fields
 
     def test_uses_ownership_reflects_whether_markers_exist(self) -> None:
-        from metaseed.facade import ProfileFacade
-
-        assert ProfileFacade("isa", "1.0").uses_ownership() is True
+        assert EntityGraph("isa", "1.0").uses_ownership() is True
         # A profile with no owns markers falls back to treating all nested as
         # containment, so it must report False.
-        assert ProfileFacade("miappe", "1.2").uses_ownership() is False
+        assert EntityGraph("miappe", "1.2").uses_ownership() is False

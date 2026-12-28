@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 import pytest
+from tests.engine_of import engine_of
 
 
 def _ontology_service() -> Any:
@@ -103,7 +104,7 @@ def test_a_failure_finding_the_parent_is_raised_not_read_as_no_parent(
     from metaseed.session.state import AppState
 
     state = AppState(profile="miappe", version="1.2")
-    facade = state.get_or_create_client().facade
+    facade = engine_of(state.get_or_create_client())
     helper = facade.get_helper("ObservationUnit")
     reference = next(iter(helper.reference_fields), None)
     assert reference, "ObservationUnit should reference another entity"

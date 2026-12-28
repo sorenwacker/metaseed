@@ -9,17 +9,18 @@ with an `_id` suffix, so:
 - ENA names every reference `_ref` (`Experiment.study_ref`), which the suffix
   list did not cover at all.
 
-`EntityHelper.parent_links` reads the profile's `reference:` declarations, and
-the engine, the forms and the tables all ask it.
+`EntityHelper.parent_links` reads the profile's `reference:` declarations; the
+engine asks it, and the forms and the tables ask `MetaseedClient.parent_links`,
+which answers from it.
 """
 
 from __future__ import annotations
 
-from metaseed.facade import ProfileFacade
+from metaseed import MetaseedClient
 
 
 def _links(profile: str, version: str, entity: str, parent: str) -> dict[str, str]:
-    return getattr(ProfileFacade(profile, version), entity).parent_links(parent)
+    return MetaseedClient(profile, version).parent_links(entity, parent)
 
 
 def test_a_multi_word_parent_is_found() -> None:

@@ -59,7 +59,7 @@ def _clashing() -> dict[str, Any]:
 
 
 def _profile(spec: dict[str, Any]):
-    return MetaseedClient.from_spec(spec).facade.profile_spec
+    return MetaseedClient.from_spec(spec).profile_spec
 
 
 def _install(tmp_path: Path, monkeypatch, spec: dict[str, Any]) -> str:

@@ -19,14 +19,14 @@ A field entry that NAMES a child (a plain string) is a reference and is kept.
 
 from __future__ import annotations
 
-from metaseed.facade import ProfileFacade
+from metaseed.engine import EntityGraph
 
 
-def _entities(facade: ProfileFacade) -> list[dict]:
+def _entities(facade: EntityGraph) -> list[dict]:
     return facade.to_dict()
 
 
-def _of_type(facade: ProfileFacade, entity_type: str) -> list[dict]:
+def _of_type(facade: EntityGraph, entity_type: str) -> list[dict]:
     return [e for e in _entities(facade) if e.get("_type") == entity_type]
 
 
@@ -39,7 +39,7 @@ def _nested_document() -> dict:
 
 
 def test_a_child_is_not_also_embedded_in_its_parent() -> None:
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     facade.load_nested(_nested_document())
 
     investigation = _of_type(facade, "Investigation")[0]
@@ -50,7 +50,7 @@ def test_a_child_is_not_also_embedded_in_its_parent() -> None:
 
 
 def test_every_entity_appears_exactly_once() -> None:
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     facade.load_nested(_nested_document())
 
     identifiers = [e.get("unique_id") for e in _entities(facade)]
@@ -60,7 +60,7 @@ def test_every_entity_appears_exactly_once() -> None:
 
 def test_deleting_a_child_removes_the_record_entirely() -> None:
     """The delete finding, which the duplicate made unfixable at the unlink."""
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     facade.load_nested(_nested_document())
     study_node = _of_type(facade, "Study")[0]["_node_id"]
 
@@ -76,7 +76,7 @@ def test_deleting_a_child_removes_the_record_entirely() -> None:
 
 def test_a_named_child_is_a_reference_and_is_kept() -> None:
     """A plain string names a child; only an embedded object is a copy."""
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     facade.load_nested(
         {"unique_id": "INV-1", "title": "I", "studies": ["ST-ELSEWHERE"]}
     )
@@ -87,7 +87,7 @@ def test_a_named_child_is_a_reference_and_is_kept() -> None:
 
 
 def test_a_mixed_field_keeps_its_names_and_loads_its_objects() -> None:
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     facade.load_nested(
         {
             "unique_id": "INV-1",
@@ -111,7 +111,7 @@ def test_a_shipped_example_loads_each_entity_once() -> None:
     examples = sorted(example_dir("miappe", "1.2").glob("*.yaml"))
     assert examples, "no shipped miappe 1.2 example to load"
 
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     facade.load_nested(read_yaml(examples[0]))
 
     embedded = [

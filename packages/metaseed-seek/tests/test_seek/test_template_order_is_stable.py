@@ -71,7 +71,7 @@ import json, sys
 from metaseed import MetaseedClient
 from metaseed.seek.templates import to_isa_template_json
 spec = json.load(open(sys.argv[1]))
-profile = MetaseedClient.from_spec(spec).facade.profile_spec
+profile = MetaseedClient.from_spec(spec).profile_spec
 sys.stdout.write(json.dumps(to_isa_template_json(profile)))
 """
 
