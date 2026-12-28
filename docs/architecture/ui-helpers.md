@@ -89,7 +89,7 @@ Handles entity traversal and nested item extraction. It is part of the editing s
 
 | Function | Purpose |
 |----------|---------|
-| `to_dict(item)` | Convert Pydantic model or dict to plain dict |
+| `to_dict(item)` | A copy of a record's mapping; None for anything else |
 | `walk_nested_entities(data, entity_type, client)` | Recursively traverse nested entities, yielding (type, data) tuples |
 | `extract_nested_items(record, schema)` | The nested fields of a record's values, by field |
 | `collect_entities_by_type(state)` | Collect all entities (root and nested) organized by type |
@@ -123,7 +123,7 @@ A record's form shows each nested field as a table under **Related Entities**. T
 | `inline_table(client, parent_entity_type, field_name, rows)` | One field's table: `kind` is `"values"` for a list of plain values, `"entities"` otherwise; `required`, `single` (ADR 006), and `error` for an item type the profile does not define |
 | `values_table(field_name, item_type, rows)` | The table of a list of plain values: one `value` column of the item type |
 | `table_columns(client, entity_type, parent_entity_type)` | The column metadata (below) |
-| `table_rows(items)` | Rows from records or values, each with its position `_idx`; a plain value becomes `{"value": ...}` |
+| `table_rows(items)` | Rows from records (mappings) or values, each with its position `_idx`; a plain value becomes `{"value": ...}` |
 | `stored_rows(parent, field_name, entity_type)` | Rows from the stored children of `parent` in one field, each with its node id `_node_id` |
 | `reference_targets(client, entity_type)` | The reference columns of a type, with the entity and field each names |
 | `get_parent_id_fields(client, entity_type, parent_entity_type)` | Of those, the columns naming the parent's type, by the field they target |

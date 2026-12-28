@@ -16,24 +16,16 @@ if TYPE_CHECKING:
     from metaseed.session.state import AppState, NestedEditContext
 
 
-def to_dict(item: Any, exclude_none: bool = True) -> dict[str, Any] | None:
-    """Convert an item to a plain dictionary.
-
-    Handles Pydantic models, mappings, and other types consistently.
+def to_dict(item: Any) -> dict[str, Any] | None:
+    """A record's values as a plain dictionary.
 
     Args:
-        item: Item to convert (Pydantic model, mapping, or other).
-        exclude_none: Whether to exclude None values from model_dump.
+        item: A record (a mapping) or anything else.
 
     Returns:
-        Dictionary representation, or None if item cannot be converted.
+        A copy of the mapping, or None for anything that is not one.
     """
-    if hasattr(item, "model_dump"):
-        dumped: dict[str, Any] = item.model_dump(exclude_none=exclude_none)
-        return dumped
-    if isinstance(item, Mapping):
-        return dict(item)
-    return None
+    return dict(item) if isinstance(item, Mapping) else None
 
 
 def walk_nested_entities(

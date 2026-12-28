@@ -9,6 +9,7 @@ them in the session until Save, the hub's cells save each stored record on blur.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from metaseed.specs.heading_note import heading_note
@@ -204,19 +205,14 @@ def table_rows(items: list[Any]) -> list[dict[str, Any]]:
     """Rows from records or values, each with its position ``_idx``.
 
     Args:
-        items: Records (a Pydantic model or a dict) or plain values.
+        items: Records (mappings) or plain values.
 
     Returns:
         One row per item; a plain value becomes ``{"value": ...}``.
     """
     rows: list[dict[str, Any]] = []
     for index, item in enumerate(items):
-        if hasattr(item, "model_dump"):
-            row = item.model_dump(exclude_none=True)
-        elif isinstance(item, dict):
-            row = dict(item)
-        else:
-            row = {"value": item}
+        row = dict(item) if isinstance(item, Mapping) else {"value": item}
         row["_idx"] = index
         rows.append(row)
     return rows
