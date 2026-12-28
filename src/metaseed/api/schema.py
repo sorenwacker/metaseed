@@ -107,6 +107,17 @@ class EntitySchema:
         """Get all field names."""
         return tuple(f.name for f in self.fields)
 
+    def field(self, name: str) -> FieldInfo:
+        """The field called ``name``.
+
+        Raises:
+            KeyError: If the entity type has no such field.
+        """
+        for info in self.fields:
+            if info.name == name:
+                return info
+        raise KeyError(name)
+
 
 @dataclass(frozen=True, slots=True)
 class ValidationIssue:

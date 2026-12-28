@@ -450,6 +450,13 @@ client.parent_links("Person", "Investigation")    # {"investigation_id": "unique
 client.root_entity                                # "Investigation", or None
 ```
 
+A row a form holds before it is stored is labelled as the tree would label it, and one field of a schema is looked up by name:
+
+```python
+client.label_of("Study", {"unique_id": "STU-1", "title": "Drought trial"})  # "Drought trial"
+client.get_entity_schema("Study").field("title").required   # a FieldInfo; KeyError if absent
+```
+
 ## Error Handling
 
 All errors inherit from `MetaseedError`:

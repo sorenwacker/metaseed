@@ -202,3 +202,22 @@ def test_the_tree_carries_each_record_s_values_and_parent_in_one_call() -> None:
     assert unit.data["unit_id"] == "U1" and unit.parent_id == root.id
     with pytest.raises(TypeError):
         unit.data["unit_id"] = "U2"  # type: ignore[index]
+
+
+def test_one_field_of_the_schema_is_looked_up_by_name() -> None:
+    schema = _client().get_entity_schema("Unit")
+
+    assert schema.field("study_ref").reference == "Study.study_id"
+    assert schema.field("Input").items == "string"
+    with pytest.raises(KeyError, match="no_such_field"):
+        schema.field("no_such_field")
+
+
+def test_a_record_not_stored_is_labelled_as_a_stored_one_would_be() -> None:
+    client = _client()
+    client.load_nested(DOCUMENT)
+    (root,) = client.get_tree()
+
+    assert (
+        client.label_of("Study", {"study_id": "S1", "title": "Drought"}) == root.label
+    )
