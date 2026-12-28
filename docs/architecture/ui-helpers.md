@@ -128,7 +128,10 @@ A record's form shows each nested field as a table under **Related Entities**. T
 | `reference_targets(client, entity_type)` | The reference columns of a type, with the entity and field each names |
 | `get_parent_id_fields(client, entity_type, parent_entity_type)` | Of those, the columns naming the parent's type, by the field they target |
 | `parent_reference_values(client, parent_entity_type, parent_data, entity_type)` | The values a new row takes for its columns naming the parent: each such column's target field, read from the parent |
+
 | `field_notes(client, entity_type)` | The note each field's label and column heading show |
+
+`MetaseedClient.profile_spec` is a copy of the whole profile on each read. `build_inline_tables` reads it once and passes it to each table as `spec=`, which `field_notes`, `table_columns` and `inline_table` also take; reading it for each table made opening a nested MIAPPE Study row three times slower. `tests/test_web/test_inline_tables.py` fails when a record's tables read it more than once.
 
 `table_columns` returns:
 

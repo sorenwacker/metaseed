@@ -18,6 +18,7 @@ from metaseed.specs.schema import PRIMITIVE_TYPES, applies_to_entity
 if TYPE_CHECKING:
     from metaseed.api import MetaseedClient
     from metaseed.session.state import TreeNode
+    from metaseed.specs.schema import ProfileSpec
 
 __all__ = [
     "build_inline_tables",
@@ -47,7 +48,9 @@ _NO_COLUMN_METADATA: dict[str, Any] = {
 }
 
 
-def field_notes(client: MetaseedClient, entity_type: str) -> dict[str, str]:
+def field_notes(
+    client: MetaseedClient, entity_type: str, *, spec: ProfileSpec | None = None
+) -> dict[str, str]:
     """Field name -> the note its form label and its column heading show.
 
     Built by :func:`heading_note`, the note on an exported column heading, so
@@ -59,6 +62,8 @@ def field_notes(client: MetaseedClient, entity_type: str) -> dict[str, str]:
     Args:
         client: The client holding the open dataset.
         entity_type: The entity type whose fields to describe.
+        spec: The client's ``profile_spec``, where the caller has read it:
+            each read is a copy of the whole profile.
 
     Returns:
         A note for each field that has something to say; nothing for a type
@@ -67,7 +72,7 @@ def field_notes(client: MetaseedClient, entity_type: str) -> dict[str, str]:
     schema = client.find_entity_schema(entity_type)
     if schema is None:
         return {}
-    profile = client.profile_spec
+    profile = spec if spec is not None else client.profile_spec
     rules = [
         rule
         for rule in profile.validation_rules
@@ -129,7 +134,11 @@ def get_parent_id_fields(
 
 
 def table_columns(
-    client: MetaseedClient, entity_type: str, parent_entity_type: str | None = None
+    client: MetaseedClient,
+    entity_type: str,
+    parent_entity_type: str | None = None,
+    *,
+    spec: ProfileSpec | None = None,
 ) -> dict[str, Any]:
     """The column metadata of a table of ``entity_type`` rows.
 
@@ -138,6 +147,8 @@ def table_columns(
         entity_type: The type of the rows.
         parent_entity_type: The type the rows are nested in, whose reference
             columns are ``parent_id_fields``; ``None`` names no parent.
+        spec: The client's ``profile_spec``, for the notes; see
+            :func:`field_notes`.
 
     Returns:
         ``columns`` (the fields that hold a value, required first),
@@ -189,7 +200,7 @@ def table_columns(
         "column_ontologies": column_ontologies,
         "column_allowed": column_allowed,
         "column_suggestions": column_suggestions,
-        "column_notes": field_notes(client, entity_type),
+        "column_notes": field_notes(client, entity_type, spec=spec),
         "required_columns": list(schema.required_fields),
         "reference_fields": references,
         "parent_id_fields": get_parent_id_fields(
@@ -284,6 +295,8 @@ def inline_table(
     parent_entity_type: str,
     field_name: str,
     rows: list[dict[str, Any]],
+    *,
+    spec: ProfileSpec | None = None,
 ) -> dict[str, Any]:
     """One nested field's table, with the rows the host passes.
 
@@ -294,6 +307,8 @@ def inline_table(
             list of plain values.
         rows: The rows, each with ``_idx``, and ``_node_id`` where it stands
             for a stored record.
+        spec: The client's ``profile_spec``, for the notes; see
+            :func:`field_notes`.
 
     Returns:
         The table's context: ``kind`` (``"entities"`` or ``"values"``), the
@@ -327,7 +342,10 @@ def inline_table(
             "rows": [],
             "error": f"Unknown entity type: {item_type}",
         }
-    return {**table_columns(client, item_type, parent_entity_type), **table}
+    return {
+        **table_columns(client, item_type, parent_entity_type, spec=spec),
+        **table,
+    }
 
 
 def build_inline_tables(
@@ -343,10 +361,12 @@ def build_inline_tables(
         rows_by_field: The rows of each nested field to show, from the host.
 
     Returns:
-        :func:`inline_table` of each field, in the order given.
+        :func:`inline_table` of each field, in the order given. The profile
+        is read once for all of them.
     """
+    spec = client.profile_spec
     return {
-        field_name: inline_table(client, entity_type, field_name, rows)
+        field_name: inline_table(client, entity_type, field_name, rows, spec=spec)
         for field_name, rows in rows_by_field.items()
     }
 

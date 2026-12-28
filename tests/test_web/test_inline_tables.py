@@ -184,3 +184,27 @@ def test_a_note_lists_the_rules_of_a_profile_loaded_by_name() -> None:
     note = field_notes(MetaseedClient("miappe"), "Investigation")["unique_id"]
 
     assert "Rules: Unique IDs must contain no whitespace" in note
+
+
+def test_a_records_tables_copy_the_profile_once(monkeypatch) -> None:
+    """``profile_spec`` is a fresh copy on each read, about 12 ms for MIAPPE.
+
+    Read for each table's notes, it made opening a nested MIAPPE Study row
+    three times slower than reading the engine's spec had (ten tables, ten
+    copies).
+    """
+    client = MetaseedClient("miappe", "1.2")
+    copies = []
+    read = MetaseedClient.profile_spec.fget
+
+    def counted(self):
+        copies.append(1)
+        return read(self)
+
+    monkeypatch.setattr(MetaseedClient, "profile_spec", property(counted))
+    fields = client.get_entity_schema("Study").nested_fields
+
+    build_inline_tables(client, "Study", {field: [] for field in fields})
+
+    assert len(fields) > 1
+    assert len(copies) == 1
