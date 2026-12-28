@@ -189,3 +189,16 @@ def test_the_parent_links_of_a_type_leave_out_list_references() -> None:
 
 def test_the_root_entity_is_the_profile_s() -> None:
     assert _client().root_entity == "Study"
+
+
+def test_the_tree_carries_each_record_s_values_and_parent_in_one_call() -> None:
+    client = _client()
+    client.load_nested(DOCUMENT)
+
+    (root,) = client.get_tree()
+    unit = next(child for child in root.children if child.entity_type == "Unit")
+
+    assert root.data["title"] == "Drought" and root.parent_id is None
+    assert unit.data["unit_id"] == "U1" and unit.parent_id == root.id
+    with pytest.raises(TypeError):
+        unit.data["unit_id"] = "U2"  # type: ignore[index]
