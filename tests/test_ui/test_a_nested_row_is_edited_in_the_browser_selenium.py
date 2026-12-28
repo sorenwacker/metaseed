@@ -178,6 +178,7 @@ def test_a_row_saved_in_its_form_is_shown_and_written(investigation) -> None:
 def test_a_row_inside_a_row_is_saved_and_its_parent_form_resumes(investigation) -> None:
     driver, data_dir = investigation
     _open_new_row(driver, "studies")
+    _heading_is(driver, "Edit Study")
     _type(
         driver,
         {"unique_id": STUDY_ID, "title": STUDY_TITLE},
