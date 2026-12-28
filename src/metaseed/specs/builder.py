@@ -792,8 +792,8 @@ class SpecBuilder:
     def validate(self: Self) -> list[str]:
         """Validate the draft via a full model build plus reference checks.
 
-        Constructs a :class:`ProfileFacade` from the in-memory spec, which runs
-        every entity through the model factory, and additionally checks that the
+        Constructs a :class:`~metaseed.api.MetaseedClient` from the in-memory
+        spec, which runs every entity through the model factory, and additionally checks that the
         root entity and all entity references resolve.
 
         The ``version`` format is reported here rather than raised on
@@ -826,9 +826,11 @@ class SpecBuilder:
         issues.extend(profile_condition_issues(spec))
 
         try:
-            from metaseed.facade.core import ProfileFacade
+            from metaseed.api import MetaseedClient
 
-            ProfileFacade(spec.name or "draft", spec.version, spec=spec)
+            MetaseedClient.from_spec(
+                spec if spec.name else spec.model_copy(update={"name": "draft"})
+            )
         except Exception as exc:  # noqa: BLE001 - a draft may break the model build anywhere; the failure is the issue reported
             issues.append(f"model build failed: {exc}")
 

@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from metaseed.facade import ProfileFacade
 from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
 
@@ -43,9 +42,7 @@ def test_the_header_names_the_file_with_safe_characters_only(
 
 
 def test_a_record_identifier_cannot_add_a_header_parameter() -> None:
-    state = AppState()
-    state.facade = ProfileFacade("miappe", "1.2")
-    state.profile, state.version = state.facade.profile, state.facade.version
+    state = AppState(profile="miappe", version="1.2")
     state.add_node(
         "Investigation", {"unique_id": EVIL, "title": "T"}, skip_validation=True
     )

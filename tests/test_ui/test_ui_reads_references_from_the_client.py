@@ -1,4 +1,4 @@
-"""The UI reads references and identifiers from the engine's helper.
+"""The UI reads references and identifiers from the client's schema.
 
 Finding 42: the reference lookup took an entity's identifier from the first of
 ``unique_id``, ``identifier``, ``name``, ``title``, so a Darwin Core Occurrence
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from metaseed.facade import ProfileFacade
+from metaseed.api import MetaseedClient
 from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
 from metaseed.ui.app import create_app
@@ -29,7 +29,7 @@ def _lookup(state: AppState, entity_type: str) -> list[dict]:
 
 def test_the_lookup_offers_an_entity_keyed_otherwise() -> None:
     state = AppState(profile="darwin-core", version="1.0")
-    state.get_or_create_facade().add_entity(
+    state.add_node(
         "Occurrence",
         {"occurrenceID": "urn:occ:1", "basisOfRecord": "HumanObservation"},
     )
@@ -39,8 +39,7 @@ def test_the_lookup_offers_an_entity_keyed_otherwise() -> None:
 
 def test_the_lookup_offers_an_isa_assay_by_its_filename() -> None:
     state = AppState(profile="isa", version="1.0")
-    facade = state.get_or_create_facade()
-    facade.add_entity(
+    state.add_node(
         "Assay", {"filename": "a_test.txt", "study_id": "S1"}, skip_validation=True
     )
 
@@ -55,7 +54,7 @@ def test_references_come_from_the_open_profile_not_the_disk() -> None:
         .model_copy(update={"name": "test-unsaved-profile"})
     )
     state = AppState(profile="test-unsaved-profile", version="1.2")
-    state.facade = ProfileFacade("test-unsaved-profile", "1.2", spec=spec)
+    state.client = MetaseedClient.from_spec(spec)
     client = TestClient(create_app(state))
 
     refs = client.get("/api/reference-fields/Study").json()

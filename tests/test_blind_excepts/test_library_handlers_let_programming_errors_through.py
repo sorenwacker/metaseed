@@ -8,7 +8,6 @@ not hosted, an export without its dropdowns, an entity without its parent.
 from __future__ import annotations
 
 import logging
-from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -68,14 +67,20 @@ def test_a_source_failing_to_say_what_it_holds_is_logged(caplog) -> None:
 
 
 def test_an_export_without_its_specification_says_why(caplog) -> None:
+    from metaseed.specs.loader import SpecLoadError
     from metaseed.workbook.export import _load_spec
 
-    facade = SimpleNamespace(
-        profile_spec=None, profile="test-no-such-profile", version="9.9"
-    )
+    class Unloadable:
+        """A client whose profile can no longer be read."""
+
+        profile, version = "test-no-such-profile", "9.9"
+
+        @property
+        def profile_spec(self) -> None:
+            raise SpecLoadError("Version not found: test-no-such-profile v9.9")
 
     with caplog.at_level(logging.WARNING, logger="metaseed.workbook.export"):
-        assert _load_spec(facade) is None
+        assert _load_spec(Unloadable()) is None
 
     assert "test-no-such-profile" in caplog.text
 
@@ -98,7 +103,7 @@ def test_a_failure_finding_the_parent_is_raised_not_read_as_no_parent(
     from metaseed.session.state import AppState
 
     state = AppState(profile="miappe", version="1.2")
-    facade = state.get_or_create_facade()
+    facade = state.get_or_create_client().facade
     helper = facade.get_helper("ObservationUnit")
     reference = next(iter(helper.reference_fields), None)
     assert reference, "ObservationUnit should reference another entity"

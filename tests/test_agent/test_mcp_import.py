@@ -68,8 +68,8 @@ def test_import_loads_the_record_and_saves_it(import_tool):
 
     state = srv.get_mcp_state()
     assert state.profile == "pride"
-    (imported,) = state.get_or_create_facade().get_roots()
-    assert imported.instance.model_dump()["accession"] == "PXD000001"
+    (imported,) = state.entity_tree
+    assert dict(imported.data)["accession"] == "PXD000001"
 
     saved = json.loads((datasets_dir / "test-imported.json").read_text())
     assert saved["profile"] == "pride"
@@ -132,9 +132,7 @@ class TestANameThatCannotBeUsed:
         return tool, datasets_dir, state
 
     def _session(self, state: AppState) -> tuple:
-        titles = [
-            n.instance.title for n in state.get_or_create_facade().list_entities()
-        ]
+        titles = [n.data.get("title") for n in state.nodes_by_id.values()]
         return state.dataset_name, state.profile, titles
 
     def test_an_invalid_name_is_refused_before_anything_is_fetched(self, open_dataset):

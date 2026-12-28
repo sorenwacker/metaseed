@@ -178,7 +178,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "table_rows",
         "values_table",
     ),
-    "metaseed.workbook.export": ("build_workbook_from_facade", "workbook_bytes"),
+    "metaseed.workbook.export": ("build_workbook_from_client", "workbook_bytes"),
     "metaseed.workbook.reader": ("workbook_to_payload",),
 }
 

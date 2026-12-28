@@ -17,13 +17,12 @@ from metaseed.ui.helpers.validation import materialize_nested_children
 
 def _study() -> tuple[AppState, object]:
     state = AppState(profile="isa", version="1.0")
-    facade = state.get_or_create_facade()
     investigation = state.add_node(
-        "Investigation", facade.Investigation.create(identifier="I-1", title="Test")
+        "Investigation", {"identifier": "I-1", "title": "Test"}
     )
     study = state.add_node(
         "Study",
-        facade.Study.create(identifier="S-1", investigation_id="I-1", title="Test"),
+        {"identifier": "S-1", "investigation_id": "I-1", "title": "Test"},
         parent_id=investigation.id,
     )
     return state, study
@@ -33,7 +32,6 @@ def _save(state: AppState, study: object, rows: dict) -> object:
     state.current_nested_items = rows
     return materialize_nested_children(
         state=state,
-        facade=state.get_or_create_facade(),
         node_id=study.id,
         entity_type="Study",
     )
@@ -45,8 +43,9 @@ def test_a_value_row_stays_in_the_table_after_save() -> None:
     result = _save(state, study, {"unit_categories": [{"term": "kilogram"}]})
 
     assert result.errors == []
-    facade = state.get_or_create_facade()
-    rows = get_nested_items_for_edit(state.nodes_by_id[study.id], facade.Study, facade)
+    rows = get_nested_items_for_edit(
+        state.nodes_by_id[study.id], state.get_or_create_client()
+    )
     assert [row.get("term") for row in rows.get("unit_categories", [])] == ["kilogram"]
 
 
@@ -59,7 +58,7 @@ def test_a_value_row_is_stored_in_the_record_not_as_a_record_of_its_own() -> Non
         "Investigation",
         "Study",
     ]
-    stored = state.nodes_by_id[study.id].instance.model_dump()
+    stored = dict(state.nodes_by_id[study.id].data)
     assert [u["term"] for u in stored["unit_categories"]] == ["kilogram"]
 
 
@@ -75,12 +74,13 @@ def test_an_owned_row_is_still_a_child_record() -> None:
 def test_a_value_row_survives_writing_and_reopening() -> None:
     state, study = _study()
     _save(state, study, {"unit_categories": [{"term": "kilogram"}]})
-    written = state.get_or_create_facade().to_dict()
+    written = state.get_or_create_client().serialize()
 
     reopened = AppState(profile="isa", version="1.0")
-    facade = reopened.get_or_create_facade()
-    facade.load_from_dict(written)
+    client = reopened.get_or_create_client()
+    client.load(written)
+    reopened.invalidate_cache()
 
     (stored,) = [n for n in reopened.nodes_by_id.values() if n.entity_type == "Study"]
-    rows = get_nested_items_for_edit(stored, facade.Study, facade)
+    rows = get_nested_items_for_edit(stored, client)
     assert [row.get("term") for row in rows["unit_categories"]] == ["kilogram"]

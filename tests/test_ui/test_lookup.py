@@ -6,7 +6,7 @@ Tests the autocomplete API and reference field detection.
 import pytest
 from fastapi.testclient import TestClient
 
-from metaseed.facade import ProfileFacade
+from metaseed.api import MetaseedClient
 from metaseed.repositories.helpers import normalize_reference_fields
 from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
@@ -30,11 +30,11 @@ def state():
 
 
 class TestGetReferenceFields:
-    """Tests for reference_targets, the reference fields read from the helper."""
+    """Tests for reference_targets, the reference fields read from the schema."""
 
     def test_sample_has_observation_unit_reference(self):
         """Sample entity should have observation_unit_id reference field."""
-        ref_fields = reference_targets(ProfileFacade("miappe", "1.1"), "Sample")
+        ref_fields = reference_targets(MetaseedClient("miappe", "1.1"), "Sample")
 
         assert "observation_unit_id" in ref_fields
         assert ref_fields["observation_unit_id"]["target_entity"] == "ObservationUnit"
@@ -43,7 +43,7 @@ class TestGetReferenceFields:
     def test_observation_unit_has_biological_material_reference(self):
         """ObservationUnit should have biological_material_id reference."""
         ref_fields = reference_targets(
-            ProfileFacade("miappe", "1.1"), "ObservationUnit"
+            MetaseedClient("miappe", "1.1"), "ObservationUnit"
         )
 
         assert "biological_material_id" in ref_fields
@@ -55,19 +55,19 @@ class TestGetReferenceFields:
 
     def test_event_has_observation_unit_ids_reference(self):
         """Event should have observation_unit_ids reference."""
-        ref_fields = reference_targets(ProfileFacade("miappe", "1.1"), "Event")
+        ref_fields = reference_targets(MetaseedClient("miappe", "1.1"), "Event")
 
         assert "observation_unit_ids" in ref_fields
         assert ref_fields["observation_unit_ids"]["target_entity"] == "ObservationUnit"
 
     def test_entity_without_references_returns_empty(self):
         """Entity without reference fields returns empty dict."""
-        ref_fields = reference_targets(ProfileFacade("miappe", "1.1"), "Investigation")
+        ref_fields = reference_targets(MetaseedClient("miappe", "1.1"), "Investigation")
         assert ref_fields == {}
 
     def test_unknown_entity_type_returns_empty(self):
         """An entity type the profile does not define has no reference fields."""
-        ref_fields = reference_targets(ProfileFacade("miappe", "1.1"), "NoSuchType")
+        ref_fields = reference_targets(MetaseedClient("miappe", "1.1"), "NoSuchType")
         assert ref_fields == {}
 
 
@@ -76,8 +76,7 @@ class TestCollectEntitiesByType:
 
     def test_empty_state_returns_empty(self, state):
         """Empty state returns empty dict."""
-        facade = state.get_or_create_facade()
-        result = collect_entities_by_type(state, facade)
+        result = collect_entities_by_type(state)
         assert result == {}
 
     def test_collects_root_entities(self, client):
@@ -95,9 +94,8 @@ class TestCollectEntitiesByType:
 
         # Access state through app
         state = client.app.state.ui_state
-        facade = state.get_or_create_facade()
 
-        result = collect_entities_by_type(state, facade)
+        result = collect_entities_by_type(state)
 
         assert "Investigation" in result
         assert len(result["Investigation"]) == 1
@@ -117,7 +115,6 @@ class TestCollectEntitiesByType:
         assert response.status_code == 200
 
         state = client.app.state.ui_state
-        facade = state.get_or_create_facade()
 
         # Simulate adding nested studies
         state.current_nested_items["studies"] = [
@@ -125,7 +122,7 @@ class TestCollectEntitiesByType:
             {"unique_id": "STUDY-002", "title": "Study Two"},
         ]
 
-        result = collect_entities_by_type(state, facade)
+        result = collect_entities_by_type(state)
 
         assert "Study" in result
         assert len(result["Study"]) == 2
@@ -305,10 +302,10 @@ class TestNormalizeReferenceFields:
 
     def test_extracts_ids_from_embedded_objects_in_list(self):
         """Embedded objects in list fields are converted to IDs."""
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
 
-        facade = ProfileFacade("isa", "1.0")
-        helper = facade.Sample
+        client = MetaseedClient("isa", "1.0")
+        schema = client.get_entity_schema("Sample")
 
         # Input with embedded Source objects
         data = {
@@ -319,7 +316,7 @@ class TestNormalizeReferenceFields:
             ],
         }
 
-        result = normalize_reference_fields(data, helper, facade)
+        result = normalize_reference_fields(data, schema, client.get_entity_schema)
 
         # Should extract just the names (identifiers)
         assert result["derives_from"] == ["SOURCE-001", "SOURCE-002"]
@@ -328,26 +325,26 @@ class TestNormalizeReferenceFields:
 
     def test_preserves_string_ids_in_list(self):
         """String IDs in list fields are preserved as-is."""
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
 
-        facade = ProfileFacade("isa", "1.0")
-        helper = facade.Sample
+        client = MetaseedClient("isa", "1.0")
+        schema = client.get_entity_schema("Sample")
 
         data = {
             "name": "Sample-001",
             "derives_from": ["SOURCE-001", "SOURCE-002"],
         }
 
-        result = normalize_reference_fields(data, helper, facade)
+        result = normalize_reference_fields(data, schema, client.get_entity_schema)
 
         assert result["derives_from"] == ["SOURCE-001", "SOURCE-002"]
 
     def test_handles_mixed_list(self):
         """Mixed lists with objects and strings are normalized."""
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
 
-        facade = ProfileFacade("isa", "1.0")
-        helper = facade.Sample
+        client = MetaseedClient("isa", "1.0")
+        schema = client.get_entity_schema("Sample")
 
         data = {
             "name": "Sample-001",
@@ -357,16 +354,16 @@ class TestNormalizeReferenceFields:
             ],
         }
 
-        result = normalize_reference_fields(data, helper, facade)
+        result = normalize_reference_fields(data, schema, client.get_entity_schema)
 
         assert result["derives_from"] == ["SOURCE-001", "SOURCE-002"]
 
     def test_extracts_id_from_single_embedded_object(self):
         """Single embedded object fields are converted to ID."""
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
 
-        facade = ProfileFacade("miappe", "1.2")
-        helper = facade.Study
+        client = MetaseedClient("miappe", "1.2")
+        schema = client.get_entity_schema("Study")
 
         # Location's first field (identifier) is unique_id, not name
         data = {
@@ -379,23 +376,23 @@ class TestNormalizeReferenceFields:
             },
         }
 
-        result = normalize_reference_fields(data, helper, facade)
+        result = normalize_reference_fields(data, schema, client.get_entity_schema)
 
         assert result["geographic_location"] == "LOC-001"
 
     def test_ignores_non_reference_fields(self):
         """Non-reference fields are not modified."""
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
 
-        facade = ProfileFacade("isa", "1.0")
-        helper = facade.Sample
+        client = MetaseedClient("isa", "1.0")
+        schema = client.get_entity_schema("Sample")
 
         data = {
             "name": "Sample-001",
             "characteristics": [{"category": "organism", "value": "human"}],
         }
 
-        result = normalize_reference_fields(data, helper, facade)
+        result = normalize_reference_fields(data, schema, client.get_entity_schema)
 
         # characteristics is a list of Characteristic entities (nested, not reference)
         # But the normalization should still extract IDs if it can
@@ -404,34 +401,34 @@ class TestNormalizeReferenceFields:
 
     def test_handles_empty_list(self):
         """Empty list fields are handled."""
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
 
-        facade = ProfileFacade("isa", "1.0")
-        helper = facade.Sample
+        client = MetaseedClient("isa", "1.0")
+        schema = client.get_entity_schema("Sample")
 
         data = {
             "name": "Sample-001",
             "derives_from": [],
         }
 
-        result = normalize_reference_fields(data, helper, facade)
+        result = normalize_reference_fields(data, schema, client.get_entity_schema)
 
         # Empty list after normalization (no valid IDs)
         assert "derives_from" not in result or result.get("derives_from") == []
 
     def test_handles_none_value(self):
         """None values are handled."""
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
 
-        facade = ProfileFacade("isa", "1.0")
-        helper = facade.Sample
+        client = MetaseedClient("isa", "1.0")
+        schema = client.get_entity_schema("Sample")
 
         data = {
             "name": "Sample-001",
             "derives_from": None,
         }
 
-        result = normalize_reference_fields(data, helper, facade)
+        result = normalize_reference_fields(data, schema, client.get_entity_schema)
 
         assert result.get("derives_from") is None
 
@@ -459,11 +456,11 @@ class TestEveryOptionIsOfferedOnce:
         from metaseed.ui.helpers import collect_entities_by_type
 
         state = AppState(profile="miappe", version="1.1")
-        facade = state.get_or_create_facade()
         example = example_dir("miappe", "1.1") / "wheat-drought-study.yaml"
         document = yaml.safe_load(example.read_text())
-        facade.load_nested(document, "Investigation")
-        return collect_entities_by_type(state, facade)
+        state.get_or_create_client().load_nested(document, "Investigation")
+        state.invalidate_cache()
+        return collect_entities_by_type(state)
 
     def test_no_type_offers_a_duplicate_value(self) -> None:
         doubled = {}

@@ -9,6 +9,13 @@ from metaseed.session.state import AppState
 from metaseed.ui.helpers.validation import materialize_nested_children
 
 
+def _node_with_alias(state: AppState, alias: str):
+    """The session's record whose ``alias`` is ``alias``, or None."""
+    return next(
+        (n for n in state.nodes_by_id.values() if n.data.get("alias") == alias), None
+    )
+
+
 class TestNestedEntityItemsBecomeChildNodes:
     """Saving a spec nested entity field (e.g. Run.files) must create child nodes.
 
@@ -18,13 +25,13 @@ class TestNestedEntityItemsBecomeChildNodes:
     """
 
     def _run_node(self, state):
-        facade = state.get_or_create_facade()
-        run = facade.Run.create(alias="run1", experiment_ref="exp1")
-        return facade, state.add_node("Run", run)
+        client = state.get_or_create_client()
+        run = {"alias": "run1", "experiment_ref": "exp1"}
+        return client, state.add_node("Run", run)
 
     def test_nested_file_item_creates_one_child_node(self):
         state = AppState(profile="ena", version="1.0")
-        facade, run_node = self._run_node(state)
+        _, run_node = self._run_node(state)
 
         state.current_nested_items = {
             "files": [
@@ -38,19 +45,18 @@ class TestNestedEntityItemsBecomeChildNodes:
         }
         materialize_nested_children(
             state=state,
-            facade=facade,
             node_id=run_node.id,
             entity_type="Run",
         )
 
         files = [n for n in state.nodes_by_id.values() if n.entity_type == "File"]
         assert len(files) == 1
-        assert files[0].instance.run_ref == "run1"
+        assert files[0].data.get("run_ref") == "run1"
         assert files[0].parent_id == run_node.id
 
     def test_nested_file_item_is_not_duplicated_in_edit_view(self):
         state = AppState(profile="ena", version="1.0")
-        facade, run_node = self._run_node(state)
+        client, run_node = self._run_node(state)
 
         state.current_nested_items = {
             "files": [
@@ -64,14 +70,11 @@ class TestNestedEntityItemsBecomeChildNodes:
         }
         materialize_nested_children(
             state=state,
-            facade=facade,
             node_id=run_node.id,
             entity_type="Run",
         )
 
-        items = get_nested_items_for_edit(
-            state.nodes_by_id[run_node.id], facade.Run, facade
-        )
+        items = get_nested_items_for_edit(state.nodes_by_id[run_node.id], client)
         assert len(items.get("files", [])) == 1
 
 
@@ -114,23 +117,20 @@ class TestReferenceLinkedChildren:
         state.version = "1.0"
 
         # Add Run
-        run_instance = state.get_or_create_facade().Run.create(
-            alias="run1",
-            experiment_ref="exp1",
-        )
+        run_instance = {"alias": "run1", "experiment_ref": "exp1"}
         run_node = state.add_node("Run", run_instance)
 
         # Verify Run is in tree
         assert run_node.id in state.nodes_by_id
 
         # Add File linked to Run
-        file_instance = state.get_or_create_facade().File.create(
-            filename="test.fastq.gz",
-            filetype="fastq",
-            run_ref="run1",
-            checksum_method="MD5",
-            checksum="0123456789abcdef0123456789abcdef",
-        )
+        file_instance = {
+            "filename": "test.fastq.gz",
+            "filetype": "fastq",
+            "run_ref": "run1",
+            "checksum_method": "MD5",
+            "checksum": "0123456789abcdef0123456789abcdef",
+        }
         file_node = state.add_node("File", file_instance, parent_id=run_node.id)
 
         # File should be in cache
@@ -146,24 +146,23 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
 
         # Add Run
-        run_instance = facade.Run.create(alias="run1", experiment_ref="exp1")
+        run_instance = {"alias": "run1", "experiment_ref": "exp1"}
         run_node = state.add_node("Run", run_instance)
 
         # Add File linked to Run
-        file_instance = facade.File.create(
-            filename="test.fastq.gz",
-            filetype="fastq",
-            run_ref="run1",
-            checksum_method="MD5",
-            checksum="0123456789abcdef0123456789abcdef",
-        )
+        file_instance = {
+            "filename": "test.fastq.gz",
+            "filetype": "fastq",
+            "run_ref": "run1",
+            "checksum_method": "MD5",
+            "checksum": "0123456789abcdef0123456789abcdef",
+        }
         state.add_node("File", file_instance, parent_id=run_node.id)
 
         # Invalidate and rebuild cache
-        state._invalidate_cache()
+        state.invalidate_cache()
         state._rebuild_cache()
 
         # After rebuild, Run should still have File as child
@@ -177,28 +176,27 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Add Run
-        run_instance = facade.Run.create(alias="run1", experiment_ref="exp1")
+        run_instance = {"alias": "run1", "experiment_ref": "exp1"}
         run_node = state.add_node("Run", run_instance)
 
         # Add File linked to Run
-        file_instance = facade.File.create(
-            filename="test.fastq.gz",
-            filetype="fastq",
-            run_ref="run1",
-            checksum_method="MD5",
-            checksum="0123456789abcdef0123456789abcdef",
-        )
+        file_instance = {
+            "filename": "test.fastq.gz",
+            "filetype": "fastq",
+            "run_ref": "run1",
+            "checksum_method": "MD5",
+            "checksum": "0123456789abcdef0123456789abcdef",
+        }
         state.add_node("File", file_instance, parent_id=run_node.id)
 
         # Get Run's TreeNode
         run_tree_node = state.nodes_by_id[run_node.id]
-        run_helper = facade.Run
 
         # get_nested_items_for_edit should find the File
-        nested_items = get_nested_items_for_edit(run_tree_node, run_helper, facade)
+        nested_items = get_nested_items_for_edit(run_tree_node, client)
 
         # Files should be in nested_items under "files" key
         assert "files" in nested_items, (
@@ -211,26 +209,24 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Add Run
-        run_instance = facade.Run.create(alias="run1", experiment_ref="exp1")
+        run_instance = {"alias": "run1", "experiment_ref": "exp1"}
         run_node = state.add_node("Run", run_instance)
 
         # Simulate save: first update the node (which invalidates cache)
-        updated_run = facade.Run.create(
-            alias="run1", experiment_ref="exp1", center_name="Test"
-        )
+        updated_run = {"alias": "run1", "experiment_ref": "exp1", "center_name": "Test"}
         state.update_node(run_node.id, updated_run)
 
         # Then add a new child (File)
-        file_instance = facade.File.create(
-            filename="test.fastq.gz",
-            filetype="fastq",
-            run_ref="run1",
-            checksum_method="MD5",
-            checksum="0123456789abcdef0123456789abcdef",
-        )
+        file_instance = {
+            "filename": "test.fastq.gz",
+            "filetype": "fastq",
+            "run_ref": "run1",
+            "checksum_method": "MD5",
+            "checksum": "0123456789abcdef0123456789abcdef",
+        }
         file_node = state.add_node("File", file_instance, parent_id=run_node.id)
 
         # Now get the updated node (this may trigger cache rebuild)
@@ -244,8 +240,7 @@ class TestReferenceLinkedChildren:
         assert updated_run_node.children[0].id == file_node.id
 
         # Get nested items should also work
-        run_helper = facade.Run
-        nested_items = get_nested_items_for_edit(updated_run_node, run_helper, facade)
+        nested_items = get_nested_items_for_edit(updated_run_node, client)
         assert "files" in nested_items, "Expected 'files' in nested_items after save"
 
     def test_extract_nested_from_tree_with_reference_children(self):
@@ -253,27 +248,27 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Add Run
-        run_instance = facade.Run.create(alias="run1", experiment_ref="exp1")
+        run_instance = {"alias": "run1", "experiment_ref": "exp1"}
         run_node = state.add_node("Run", run_instance)
 
         # Add File linked to Run
-        file_instance = facade.File.create(
-            filename="test.fastq.gz",
-            filetype="fastq",
-            run_ref="run1",
-            checksum_method="MD5",
-            checksum="0123456789abcdef0123456789abcdef",
-        )
+        file_instance = {
+            "filename": "test.fastq.gz",
+            "filetype": "fastq",
+            "run_ref": "run1",
+            "checksum_method": "MD5",
+            "checksum": "0123456789abcdef0123456789abcdef",
+        }
         state.add_node("File", file_instance, parent_id=run_node.id)
 
         # Get Run's TreeNode
         run_tree_node = state.nodes_by_id[run_node.id]
 
         # extract_nested_from_tree should find the File
-        tree_items = extract_nested_from_tree(run_tree_node, facade)
+        tree_items = extract_nested_from_tree(run_tree_node, client)
 
         # Files should be found (Run doesn't have "files" in nested_fields, but File.run_ref -> Run)
         assert "files" in tree_items, (
@@ -285,20 +280,20 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Create Run with existing File children
-        run_instance = facade.Run.create(alias="run1", experiment_ref="exp1")
+        run_instance = {"alias": "run1", "experiment_ref": "exp1"}
         run_node = state.add_node("Run", run_instance)
 
         # Add existing File as child
-        existing_file = facade.File.create(
-            filename="existing.fastq.gz",
-            filetype="fastq",
-            run_ref="run1",
-            checksum_method="MD5",
-            checksum="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        )
+        existing_file = {
+            "filename": "existing.fastq.gz",
+            "filetype": "fastq",
+            "run_ref": "run1",
+            "checksum_method": "MD5",
+            "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        }
         _existing_file_node = state.add_node(
             "File", existing_file, parent_id=run_node.id
         )
@@ -306,12 +301,9 @@ class TestReferenceLinkedChildren:
         # Simulate user opening edit form for Run
         state.editing_node_id = run_node.id
         run_tree_node = state.nodes_by_id[run_node.id]
-        run_helper = facade.Run
 
         # get_nested_items_for_edit called when opening form
-        state.current_nested_items = get_nested_items_for_edit(
-            run_tree_node, run_helper, facade
-        )
+        state.current_nested_items = get_nested_items_for_edit(run_tree_node, client)
 
         assert "files" in state.current_nested_items
         assert len(state.current_nested_items["files"]) == 1
@@ -330,9 +322,11 @@ class TestReferenceLinkedChildren:
         # === SAVE FLOW (from update_entity in core.py) ===
 
         # 1. Update the Run node (invalidates cache)
-        updated_run = facade.Run.create(
-            alias="run1", experiment_ref="exp1", center_name="Updated"
-        )
+        updated_run = {
+            "alias": "run1",
+            "experiment_ref": "exp1",
+            "center_name": "Updated",
+        }
         state.update_node(run_node.id, updated_run)
 
         # 2. For each item in current_nested_items["files"]:
@@ -355,20 +349,18 @@ class TestReferenceLinkedChildren:
 
             if existing_node:
                 # Update existing
-                child_instance = facade.File.create(**cleaned)
+                child_instance = {**cleaned}
                 state.update_node(existing_node.id, child_instance)
             else:
                 # Create new
-                child_instance = facade.File.create(**cleaned)
+                child_instance = {**cleaned}
                 state.add_node("File", child_instance, parent_id=run_node.id)
 
         # 3. Rebuild nested items from tree
         updated_run_node = state.nodes_by_id.get(run_node.id)
         assert updated_run_node is not None
 
-        state.current_nested_items = get_nested_items_for_edit(
-            updated_run_node, run_helper, facade
-        )
+        state.current_nested_items = get_nested_items_for_edit(updated_run_node, client)
 
         # After save, should have both files
         assert "files" in state.current_nested_items, (
@@ -385,31 +377,30 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Create Run
-        run_instance = facade.Run.create(alias="run1", experiment_ref="exp1")
+        run_instance = {"alias": "run1", "experiment_ref": "exp1"}
         run_node = state.add_node("Run", run_instance)
 
         # Invalidate cache (simulating update_node)
-        state._invalidate_cache()
+        state.invalidate_cache()
         assert not state._cache_valid
 
         # Add File while cache is invalid
-        file_instance = facade.File.create(
-            filename="test.fastq.gz",
-            filetype="fastq",
-            run_ref="run1",
-            checksum_method="MD5",
-            checksum="0123456789abcdef0123456789abcdef",
-        )
+        file_instance = {
+            "filename": "test.fastq.gz",
+            "filetype": "fastq",
+            "run_ref": "run1",
+            "checksum_method": "MD5",
+            "checksum": "0123456789abcdef0123456789abcdef",
+        }
         _file_node = state.add_node("File", file_instance, parent_id=run_node.id)
 
-        # Check facade state
-        run_entity_node = facade.get_entity(run_node.id)
-        assert run_entity_node is not None
-        assert len(run_entity_node.children) == 1, (
-            f"Facade Run should have 1 child, got {len(run_entity_node.children)}"
+        # Check the client's state
+        run_children = client.get_children(run_node.id)
+        assert len(run_children) == 1, (
+            f"The client's Run should have 1 child, got {len(run_children)}"
         )
 
         # Now access nodes_by_id (triggers rebuild)
@@ -427,10 +418,9 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Simulate loading a dataset with Run and Files
-        # This is how data comes from facade.load_from_dict
         entities = [
             {
                 "_type": "Run",
@@ -457,15 +447,14 @@ class TestReferenceLinkedChildren:
             },
         ]
 
-        # Load via facade
-        count = facade.load_from_dict(entities)
+        count = client.load({"entities": entities})
         assert count == 3
 
-        # Invalidate state cache so it rebuilds from facade
-        state._invalidate_cache()
+        # Invalidate the state's cache so it rebuilds from the client
+        state.invalidate_cache()
 
         # Get Run's TreeNode
-        run_entity = facade.get_entity_by_ref("DRR000618")
+        run_entity = _node_with_alias(state, "DRR000618")
         assert run_entity is not None
 
         run_tree_node = state.nodes_by_id.get(run_entity.id)
@@ -476,10 +465,7 @@ class TestReferenceLinkedChildren:
 
         # Now simulate editing the Run
         state.editing_node_id = run_entity.id
-        run_helper = facade.Run
-        state.current_nested_items = get_nested_items_for_edit(
-            run_tree_node, run_helper, facade
-        )
+        state.current_nested_items = get_nested_items_for_edit(run_tree_node, client)
 
         assert "files" in state.current_nested_items
         assert len(state.current_nested_items["files"]) == 2
@@ -495,7 +481,7 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Load dataset
         entities = [
@@ -510,18 +496,15 @@ class TestReferenceLinkedChildren:
                 "_parent_unique_id": "run1",
             },
         ]
-        facade.load_from_dict(entities)
-        state._invalidate_cache()
+        client.load({"entities": entities})
+        state.invalidate_cache()
 
         # Get Run and set up editing state
-        run_entity = facade.get_entity_by_ref("run1")
+        run_entity = _node_with_alias(state, "run1")
         run_tree_node = state.nodes_by_id[run_entity.id]
-        run_helper = facade.Run
 
         state.editing_node_id = run_entity.id
-        state.current_nested_items = get_nested_items_for_edit(
-            run_tree_node, run_helper, facade
-        )
+        state.current_nested_items = get_nested_items_for_edit(run_tree_node, client)
 
         # Get the File's _node_id from current_nested_items
         file_dict = state.current_nested_items["files"][0]
@@ -529,9 +512,11 @@ class TestReferenceLinkedChildren:
         assert file_node_id is not None
 
         # Now simulate save: update Run (invalidates cache)
-        updated_run = facade.Run.create(
-            alias="run1", experiment_ref="exp1", center_name="Updated"
-        )
+        updated_run = {
+            "alias": "run1",
+            "experiment_ref": "exp1",
+            "center_name": "Updated",
+        }
         state.update_node(run_entity.id, updated_run)
 
         # Try to look up the File by _node_id (this triggers cache rebuild)
@@ -549,7 +534,7 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Load dataset with Run and existing File
         entities = [
@@ -564,18 +549,15 @@ class TestReferenceLinkedChildren:
                 "_parent_unique_id": "run1",
             },
         ]
-        facade.load_from_dict(entities)
-        state._invalidate_cache()
+        client.load({"entities": entities})
+        state.invalidate_cache()
 
         # Get Run and set up editing state
-        run_entity = facade.get_entity_by_ref("run1")
+        run_entity = _node_with_alias(state, "run1")
         run_tree_node = state.nodes_by_id[run_entity.id]
-        run_helper = facade.Run
 
         state.editing_node_id = run_entity.id
-        state.current_nested_items = get_nested_items_for_edit(
-            run_tree_node, run_helper, facade
-        )
+        state.current_nested_items = get_nested_items_for_edit(run_tree_node, client)
 
         # Verify initial state
         assert len(state.current_nested_items["files"]) == 1
@@ -592,9 +574,11 @@ class TestReferenceLinkedChildren:
 
         # === SAVE FLOW ===
         # 1. Update Run
-        updated_run = facade.Run.create(
-            alias="run1", experiment_ref="exp1", center_name="Updated"
-        )
+        updated_run = {
+            "alias": "run1",
+            "experiment_ref": "exp1",
+            "center_name": "Updated",
+        }
         state.update_node(run_entity.id, updated_run)
 
         # 2. Process each file
@@ -613,18 +597,16 @@ class TestReferenceLinkedChildren:
 
             if existing_node:
                 # Update existing File - THIS INVALIDATES CACHE
-                child_instance = facade.File.create(**cleaned)
+                child_instance = {**cleaned}
                 state.update_node(existing_node.id, child_instance)
             else:
                 # Create new File
-                child_instance = facade.File.create(**cleaned)
+                child_instance = {**cleaned}
                 state.add_node("File", child_instance, parent_id=run_entity.id)
 
         # 3. Rebuild nested items
         updated_run_node = state.nodes_by_id.get(run_entity.id)
-        state.current_nested_items = get_nested_items_for_edit(
-            updated_run_node, run_helper, facade
-        )
+        state.current_nested_items = get_nested_items_for_edit(updated_run_node, client)
 
         # Verify both files are in nested items
         assert "files" in state.current_nested_items, (
@@ -680,10 +662,10 @@ class TestReferenceLinkedChildren:
         state = AppState()
         state.profile = "ena"
         state.version = "1.0"
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # Create Experiment with Run, and Run with File
-        exp_node = facade.add_entity(
+        exp_node = client.create_entity(
             "Experiment",
             {
                 "alias": "exp1",
@@ -698,12 +680,12 @@ class TestReferenceLinkedChildren:
                 "instrument_model": "Illumina HiSeq 2500",
             },
         )
-        run_node = facade.add_entity(
+        run_node = client.create_entity(
             "Run",
             {"alias": "run1", "experiment_ref": "exp1"},
             parent_id=exp_node.id,
         )
-        _file_node = facade.add_entity(
+        _file_node = client.create_entity(
             "File",
             {
                 "filename": "file1.fastq.gz",
@@ -715,16 +697,13 @@ class TestReferenceLinkedChildren:
             parent_id=run_node.id,
         )
 
-        state._invalidate_cache()
+        state.invalidate_cache()
 
         # Simulate opening Experiment edit form
         exp_tree_node = state.nodes_by_id[exp_node.id]
-        exp_helper = facade.Experiment
 
         state.editing_node_id = exp_node.id
-        state.current_nested_items = get_nested_items_for_edit(
-            exp_tree_node, exp_helper, facade
-        )
+        state.current_nested_items = get_nested_items_for_edit(exp_tree_node, client)
 
         # Experiment should have "runs" in nested items
         assert "runs" in state.current_nested_items
@@ -737,10 +716,9 @@ class TestReferenceLinkedChildren:
         # Simulate what edit_entity_form does:
         if switching_entity or not state.current_nested_items:
             run_tree_node = state.nodes_by_id[run_node.id]
-            run_helper = facade.Run
             state.editing_node_id = run_node.id
             state.current_nested_items = get_nested_items_for_edit(
-                run_tree_node, run_helper, facade
+                run_tree_node, client
             )
 
         # Run should have "files" in nested items

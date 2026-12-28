@@ -13,7 +13,6 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
-from metaseed.engine.linking import holds_exactly_one
 from metaseed.web.tables import parent_reference_values, table_columns
 
 from ..helpers import (
@@ -29,11 +28,12 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
+    from metaseed.api import MetaseedClient
     from metaseed.session.state import AppState
 
 
 def _writable_fields(
-    facade: Any, parent_entity_type: str, field_name: str
+    client: MetaseedClient, parent_entity_type: str, field_name: str
 ) -> set[str] | None:
     """The fields a cell, a bulk edit or a paste may write in a row of ``field_name``.
 
@@ -43,7 +43,7 @@ def _writable_fields(
     share this one answer.
 
     Args:
-        facade: The open profile.
+        client: The client holding the open dataset.
         parent_entity_type: The type holding the list field.
         field_name: The list field.
 
@@ -51,20 +51,20 @@ def _writable_fields(
         The writable field names, or ``None`` when the field's row type is not
         known, which leaves the rows' keys unchecked as before.
     """
-    entity_type = infer_entity_type_from_field(facade, parent_entity_type, field_name)
+    entity_type = infer_entity_type_from_field(client, parent_entity_type, field_name)
     if entity_type is None:
         return None
-    child_helper = facade.get_helper(entity_type)
-    if child_helper is None:
+    child_schema = client.find_entity_schema(entity_type)
+    if child_schema is None:
         return None
-    parent_columns = table_columns(facade, entity_type, parent_entity_type)[
+    parent_columns = table_columns(client, entity_type, parent_entity_type)[
         "parent_id_fields"
     ]
-    return set(child_helper.all_fields) - set(parent_columns)
+    return set(child_schema.all_field_names) - set(parent_columns)
 
 
 def _refuse_a_second_entity(
-    facade: Any, parent_entity_type: str, field_name: str, items: list[Any]
+    client: MetaseedClient, parent_entity_type: str, field_name: str, items: list[Any]
 ) -> None:
     """Refuse a row for a field that already holds its one entity (ADR 006).
 
@@ -75,8 +75,11 @@ def _refuse_a_second_entity(
         HTTPException: 409 when ``field_name`` holds exactly one entity and
             already has a row.
     """
-    parent_helper = facade.get_helper(parent_entity_type)
-    if parent_helper and items and holds_exactly_one(parent_helper, field_name):
+    if (
+        items
+        and client.find_entity_schema(parent_entity_type) is not None
+        and client.holds_exactly_one(parent_entity_type, field_name)
+    ):
         raise HTTPException(
             status_code=409,
             detail=f"{parent_entity_type}.{field_name} holds exactly one entity",
@@ -102,21 +105,18 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
     ) -> HTMLResponse:
         """Render the nested table view for a list field."""
         state = get_state()
-        facade = state.get_or_create_facade()
-
-        try:
-            helper = getattr(facade, entity_type)
-        except AttributeError as e:
+        schema = state.get_or_create_client().find_entity_schema(entity_type)
+        if schema is None:
             raise HTTPException(
                 status_code=404, detail=f"Entity type not found: {entity_type}"
-            ) from e
+            )
 
         if state.editing_node_id:
             root_node = state.nodes_by_id.get(state.editing_node_id)
             if root_node and root_node.entity_type == entity_type:
                 state.nested_edit_stack = []
 
-        nested_fields = helper.nested_fields
+        nested_fields = schema.nested_fields
         if field_name not in nested_fields:
             raise HTTPException(
                 status_code=404, detail=f"Field not found: {field_name}"
@@ -128,9 +128,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         return templates.TemplateResponse(
             request,
             "partials/table.html",
-            table_context(
-                state, facade, entity_type, field_name, nested_entity_type, items
-            ),
+            table_context(state, entity_type, field_name, nested_entity_type, items),
         )
 
     @app.post(
@@ -141,20 +139,20 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
     ) -> HTMLResponse:
         """Add a new row to the nested table."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         _, items = get_items_store(state, parent_entity_type, field_name)
 
         entity_type = infer_entity_type_from_field(
-            facade, parent_entity_type, field_name
+            client, parent_entity_type, field_name
         )
         if entity_type is None:
             raise HTTPException(
                 status_code=404,
                 detail=f"'{field_name}' is not a nested field of {parent_entity_type}",
             )
-        _refuse_a_second_entity(facade, parent_entity_type, field_name, items)
-        columns = table_columns(facade, entity_type, parent_entity_type)
+        _refuse_a_second_entity(client, parent_entity_type, field_name, items)
+        columns = table_columns(client, entity_type, parent_entity_type)
 
         # The parent's values, for the new row's columns naming it: the open
         # record, or the nested form's row it sits in (#744).
@@ -162,8 +160,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         node = state.nodes_by_id.get(state.editing_node_id or "")
         if columns["parent_id_fields"] and node is not None:
             if node.entity_type == parent_entity_type:
-                if hasattr(node.instance, "model_dump"):
-                    parent_data = node.instance.model_dump(exclude_none=True)
+                parent_data = dict(node.data)
             elif state.nested_edit_stack:
                 stack = state.nested_edit_stack
                 for depth in range(len(stack) - 1, -1, -1):
@@ -174,7 +171,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         new_row: dict[str, Any] = dict.fromkeys(columns["columns"], "")
         new_row.update(
             parent_reference_values(
-                facade, parent_entity_type, parent_data, entity_type
+                client, parent_entity_type, parent_data, entity_type
             )
         )
         new_row["_idx"] = len(items)
@@ -228,9 +225,9 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
     ) -> HTMLResponse:
         """Update a cell value in the nested table."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
         _, items = get_items_store(state, parent_entity_type, field_name)
-        writable = _writable_fields(facade, parent_entity_type, field_name)
+        writable = _writable_fields(client, parent_entity_type, field_name)
 
         if 0 <= idx < len(items):
             form_data = await request.form()
@@ -256,7 +253,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
     ) -> HTMLResponse:
         """Bulk update multiple rows with the same value."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         form_data = await request.form()
         field_raw = form_data.get("bulk-edit-field", "")
@@ -274,14 +271,13 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         except ValueError:
             return error_response(request, templates, "Invalid indices format")
 
-        try:
-            helper = getattr(facade, parent_entity_type)
-        except AttributeError as e:
+        parent_schema = client.find_entity_schema(parent_entity_type)
+        if parent_schema is None:
             raise HTTPException(
                 status_code=404, detail=f"Entity type not found: {parent_entity_type}"
-            ) from e
+            )
 
-        nested_entity_type = helper.nested_fields.get(field_name)
+        nested_entity_type = parent_schema.nested_fields.get(field_name)
         if nested_entity_type is None:
             raise HTTPException(
                 status_code=404,
@@ -291,7 +287,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         # The cell editor's gate: all three routes mutate the same items
         # store, so a bulk edit must not write a field the cell editor
         # refuses, the columns naming the parent among them.
-        writable = _writable_fields(facade, parent_entity_type, field_name)
+        writable = _writable_fields(client, parent_entity_type, field_name)
         if field.startswith("_") or (writable is not None and field not in writable):
             return error_response(
                 request,
@@ -315,7 +311,6 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
             {
                 **table_context(
                     state,
-                    facade,
                     parent_entity_type,
                     field_name,
                     nested_entity_type,
@@ -336,7 +331,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
     ) -> HTMLResponse:
         """Apply pasted cell values from clipboard."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
         form_data = await request.form()
         changes_raw = form_data.get("changes", "[]")
         changes_json = changes_raw if isinstance(changes_raw, str) else "[]"
@@ -354,7 +349,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         # The cell editor's gate: a pasted bogus field name, the internal
         # '_idx' marker or a column naming the parent must not change the
         # rows, and a malformed entry is skipped, not a 500.
-        writable = _writable_fields(facade, parent_entity_type, field_name)
+        writable = _writable_fields(client, parent_entity_type, field_name)
 
         updated_count = 0
         for change in changes:

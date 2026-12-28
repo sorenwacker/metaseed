@@ -76,14 +76,12 @@ class TestWhichFieldsGetADropdown:
 class TestTheExportedWorkbook:
     def _workbook(self):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
-        investigation = facade.Investigation.create(
-            unique_id="INV1",
-            title="An investigation",
-            description="a valid long description " * 3,
-            skip_validation=True,
-        )
-        state.add_node("Investigation", investigation)
+        investigation = {
+            "unique_id": "INV1",
+            "title": "An investigation",
+            "description": "a valid long description " * 3,
+        }
+        state.add_node("Investigation", investigation, skip_validation=True)
         return build_workbook(state)
 
     def test_the_terms_sheet_exists_and_is_hidden(self) -> None:
@@ -131,14 +129,12 @@ class TestTheSheetIsReadable:
 
     def _sheet(self, entity: str = "Study"):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
-        study = facade.Study.create(
-            unique_id="STU1",
-            title="Site A 2026",
-            description="Rain-fed plots across two irrigation regimes. " * 3,
-            skip_validation=True,
-        )
-        state.add_node("Study", study)
+        study = {
+            "unique_id": "STU1",
+            "title": "Site A 2026",
+            "description": "Rain-fed plots across two irrigation regimes. " * 3,
+        }
+        state.add_node("Study", study, skip_validation=True)
         return build_workbook(state)[entity]
 
     def test_the_heading_row_and_first_column_stay_on_screen(self) -> None:
@@ -203,12 +199,8 @@ class TestTheStructuralColumn:
 
     def _study_sheet(self):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
         state.add_node(
-            "Study",
-            facade.Study.create(
-                unique_id="STU1", title="A study", skip_validation=True
-            ),
+            "Study", {"unique_id": "STU1", "title": "A study"}, skip_validation=True
         )
         return build_workbook(state)["Study"]
 
@@ -237,10 +229,8 @@ class TestEachSheetIsATable:
 
     def _sheet(self, entity: str = "Study"):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
         state.add_node(
-            "Study",
-            facade.Study.create(unique_id="STU1", title="One", skip_validation=True),
+            "Study", {"unique_id": "STU1", "title": "One"}, skip_validation=True
         )
         return build_workbook(state)[entity]
 
@@ -267,7 +257,7 @@ class TestEachSheetIsATable:
 
     def test_table_names_do_not_collide(self) -> None:
         state = AppState(profile="miappe", version="1.2")
-        state.get_or_create_facade()
+        state.get_or_create_client()
         wb = build_workbook(state)
         names = [name for sheet in wb.worksheets for name in sheet.tables]
         assert len(names) == len(set(names)), f"duplicate table names: {names}"
@@ -280,12 +270,8 @@ class TestIdentifiersMustBeUnique:
 
     def _sheet(self):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
         state.add_node(
-            "Investigation",
-            facade.Investigation.create(
-                unique_id="INV1", title="One", skip_validation=True
-            ),
+            "Investigation", {"unique_id": "INV1", "title": "One"}, skip_validation=True
         )
         return build_workbook(state)["Investigation"]
 
@@ -321,21 +307,13 @@ class TestPastedValuesAreStillCaught:
 
     def _sheet(self, entity: str = "Investigation"):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
         state.add_node(
-            "Investigation",
-            facade.Investigation.create(
-                unique_id="INV1", title="One", skip_validation=True
-            ),
+            "Investigation", {"unique_id": "INV1", "title": "One"}, skip_validation=True
         )
         state.add_node(
             "Study",
-            facade.Study.create(
-                unique_id="STU1",
-                title="A",
-                growth_facility_type="field",
-                skip_validation=True,
-            ),
+            {"unique_id": "STU1", "title": "A", "growth_facility_type": "field"},
+            skip_validation=True,
         )
         return build_workbook(state)[entity]
 
@@ -366,15 +344,10 @@ class TestExcelActuallyEnforcesTheRules:
 
     def _validations(self):
         state = AppState(profile="miappe", version="1.2")
-        facade = state.get_or_create_facade()
         state.add_node(
             "Study",
-            facade.Study.create(
-                unique_id="STU1",
-                title="A",
-                growth_facility_type="field",
-                skip_validation=True,
-            ),
+            {"unique_id": "STU1", "title": "A", "growth_facility_type": "field"},
+            skip_validation=True,
         )
         wb = build_workbook(state)
         return [v for sheet in wb.worksheets for v in _validations(sheet)]
@@ -428,7 +401,7 @@ class TestAnEntityAppearsOnce:
             parent_id=study.id,
             skip_validation=True,
         )
-        return collect_rows_by_type(client.facade)
+        return collect_rows_by_type(client)
 
     def test_the_embedded_copy_is_not_a_second_row(self) -> None:
         samples = self._collected()["Sample"]
@@ -446,14 +419,14 @@ class TestOnlyRealKeysMustBeUnique:
     design."""
 
     def _keys(self, entity: str) -> set[str]:
-        from metaseed.facade import ProfileFacade
+        from metaseed.api import MetaseedClient
         from metaseed.specs.loader import SpecLoader
         from metaseed.workbook.controlled_terms import key_columns
 
-        facade = ProfileFacade("ena", "1.0")
+        client = MetaseedClient("ena", "1.0")
         spec = SpecLoader().load_profile("1.0", "ena")
         fields = {f.name: f for f in spec.entities[entity].fields}
-        return key_columns(facade, entity, fields)
+        return key_columns(client, entity, fields)
 
     def test_a_column_other_rows_point_at_is_a_key(self) -> None:
         assert "alias" in self._keys("Study")

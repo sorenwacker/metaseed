@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 from metaseed import MetaseedClient
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 from metaseed.workbook.reader import workbook_to_payload
 
 PROFILE, VERSION = "miappe", "1.2"
@@ -81,7 +81,7 @@ def _client(payload: dict[str, Any]) -> MetaseedClient:
 
 
 def _workbook(payload: dict[str, Any]) -> Any:
-    return build_workbook_from_facade(_client(payload).facade)
+    return build_workbook_from_client(_client(payload))
 
 
 def _import(workbook: Any) -> MetaseedClient:
@@ -89,7 +89,7 @@ def _import(workbook: Any) -> MetaseedClient:
     workbook.save(raw)
     fresh = MetaseedClient(PROFILE, VERSION)
     payload = workbook_to_payload(
-        raw.getvalue(), profile=PROFILE, version=VERSION, facade=fresh.facade
+        raw.getvalue(), profile=PROFILE, version=VERSION, client=fresh
     )
     fresh.load(payload)
     return fresh
@@ -338,7 +338,7 @@ def _refusal(workbook: Any) -> str:
             raw.getvalue(),
             profile=PROFILE,
             version=VERSION,
-            facade=MetaseedClient(PROFILE, VERSION).facade,
+            client=MetaseedClient(PROFILE, VERSION),
         )
     return str(refused.value)
 

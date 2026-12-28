@@ -1,71 +1,77 @@
-"""`update_parent_reference` must respect the field's declared shape.
+"""Naming a child in its parent's field respects the field's declared shape.
 
 `nested_fields` includes both LIST and ENTITY (exactly-one-child) fields, and
-the helper unconditionally treated the target as a list: an ENTITY-typed
-reference was rewritten from a scalar into a list — a shape the models never
-validate (entity fields are typed Any) — and a second child was appended to a
-field the profile declares holds exactly one.
+the applier once treated the target as a list: an ENTITY-typed reference was
+rewritten from a scalar into a list, a shape the models never validate (entity
+fields are typed Any), and a second child was appended to a field the profile
+declares holds exactly one. The client names a child in its parent with
+``name_in_parent``; the engine removes the name again on delete (ADR 005).
 """
 
 from __future__ import annotations
 
-from metaseed.facade import ProfileFacade
-from metaseed.repositories.helpers import update_parent_reference
+from metaseed import MetaseedClient
+
+
+def _seek_study_with_people(*names: str) -> tuple[MetaseedClient, str]:
+    client = MetaseedClient("seek", "1.0")
+    inv = client.create_entity("Investigation", {"title": "T"}, skip_validation=True)
+    study = client.create_entity(
+        "Study", {"title": "S"}, parent_id=inv.id, skip_validation=True
+    )
+    for name in names:
+        person = client.create_entity(
+            "Person",
+            {"name": name},
+            parent_id=study.id,
+            parent_field="person_responsible",
+            skip_validation=True,
+        )
+        client.name_in_parent(person.id)
+    return client, study.id
 
 
 def test_an_entity_typed_reference_stays_scalar() -> None:
-    facade = ProfileFacade("seek", "1.0")
-    parent_data: dict = {}
+    client, study_id = _seek_study_with_people("Dr. One")
 
-    field = update_parent_reference(
-        facade=facade,
-        parent_data=parent_data,
-        parent_type="Study",
-        child_data={"name": "Dr. One"},
-        child_type="Person",
-        child_id="node-1",
-        parent_field="person_responsible",
-    )
-
-    assert field == "person_responsible"
-    assert isinstance(parent_data["person_responsible"], str)
+    assert isinstance(client.get_entity(study_id).data["person_responsible"], str)
 
 
 def test_a_second_child_does_not_stack_onto_an_exactly_one_field() -> None:
-    facade = ProfileFacade("seek", "1.0")
-    parent_data: dict = {}
+    client, study_id = _seek_study_with_people("Dr. One")
+    named = client.get_entity(study_id).data["person_responsible"]
 
-    for name, node in (("Dr. One", "n1"), ("Dr. Two", "n2")):
-        update_parent_reference(
-            facade=facade,
-            parent_data=parent_data,
-            parent_type="Study",
-            child_data={"name": name},
-            child_type="Person",
-            child_id=node,
-            parent_field="person_responsible",
+    second = client.create_entity(
+        "Person",
+        {"name": "Dr. Two"},
+        parent_id=study_id,
+        parent_field="person_responsible",
+        skip_validation=True,
+    )
+    client.name_in_parent(second.id)
+
+    assert client.get_entity(study_id).data["person_responsible"] == named
+
+
+def test_a_list_typed_reference_appends_and_names_the_field() -> None:
+    client = MetaseedClient("miappe", "1.1")
+    inv = client.create_entity("Investigation", {"unique_id": "INV-1", "title": "T"})
+    fields = []
+    for uid in ("S1", "S2"):
+        study = client.create_entity(
+            "Study", {"unique_id": uid, "title": uid}, parent_id=inv.id
         )
-        if node == "n1":
-            first_ref = parent_data["person_responsible"]
+        fields.append(client.name_in_parent(study.id))
 
-    assert parent_data["person_responsible"] == first_ref
+    assert fields == ["studies", "studies"]
+    assert client.get_entity(inv.id).data["studies"] == ["S1", "S2"]
 
 
-def test_a_list_typed_reference_still_appends() -> None:
-    facade = ProfileFacade("miappe", "1.1")
-    parent_data: dict = {}
+def test_a_root_record_has_no_parent_to_be_named_in() -> None:
+    client = MetaseedClient("miappe", "1.1")
+    inv = client.create_entity("Investigation", {"unique_id": "INV-1", "title": "T"})
 
-    for uid, node in (("S1", "n1"), ("S2", "n2")):
-        update_parent_reference(
-            facade=facade,
-            parent_data=parent_data,
-            parent_type="Investigation",
-            child_data={"unique_id": uid, "title": uid},
-            child_type="Study",
-            child_id=node,
-        )
-
-    assert parent_data["studies"] == ["S1", "S2"]
+    assert client.name_in_parent(inv.id) is None
 
 
 class TestDeleteRemovesTheParentReference:

@@ -49,10 +49,7 @@ the components apply them to their own representation.
   node carrying `id`, `children`, and `parent_id`, which both `EntityData`
   and `EntityNode` do.
 
-`repositories.helpers.update_parent_reference` and
-`remove_parent_reference` keep their public signatures and become thin
-appliers of these decisions onto a data dict. The store's instance-side
-removal applies the same decision via `model_copy`.
+The store applies both decisions to the parent's instance via `model_copy`: `EntityStore.name_in_parent` when a caller asks for the child to be named in its parent (`MetaseedClient.name_in_parent`; the MCP entity service does after each create), and the removal on delete. Amended 2026-12-28 (ADR 008, step 3): the data-dict appliers `repositories.helpers.update_parent_reference` and `remove_parent_reference` were removed; the first was the repository's own copy of the store's link, the second had no caller.
 
 ## Enforcement
 
@@ -67,5 +64,4 @@ the gate red.
 - A future field shape (or a change to the first-match rule) is one edit.
 - The dangling-reference class of bug requires editing `linking.py` to
   reintroduce, where the whole invariant is in view.
-- The appliers stay per-representation, so no component takes on the other's
-  mutation model.
+- Both appliers act on the store's instances, so the shape a parent field takes is decided and written in one component.

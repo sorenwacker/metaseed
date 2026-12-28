@@ -35,13 +35,11 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
-    from metaseed.facade import ProfileFacade
+    from metaseed.api import EntitySchema
     from metaseed.session.state import AppState
 
 
-def _save_through_the_open_record(
-    state: AppState, facade: ProfileFacade, request: Request
-) -> str | None:
+def _save_through_the_open_record(state: AppState, request: Request) -> str | None:
     """Store the open record's rows and the rows of the open nested forms, then write.
 
     A row being edited at depth k lives in the rows of the form at depth k-1,
@@ -67,7 +65,6 @@ def _save_through_the_open_record(
     open_row = nested_row(state, 0) if stack else None
     stored, save_error = store_children_and_save(
         resolve_dataset_manager(request.app, state),
-        facade,
         state.editing_node_id,
         form_rows=None if open_row is None else (open_row, stack[0].nested_items),
     )
@@ -112,7 +109,7 @@ def _row_data(item: Any) -> dict[str, Any]:
 
 def _open_form(
     row: dict[str, Any],
-    nested_helper: Any,
+    nested_schema: EntitySchema | None,
     *,
     parent_type: str,
     field_name: str,
@@ -126,8 +123,8 @@ def _open_form(
         entity_type=nested_type,
         parent_entity_type=parent_type,
     )
-    if nested_helper:
-        for nested_field in nested_helper.nested_fields:
+    if nested_schema:
+        for nested_field in nested_schema.nested_fields:
             rows = row.get(nested_field)
             if rows and isinstance(rows, list):
                 context.nested_items[nested_field] = [
@@ -136,7 +133,9 @@ def _open_form(
     return context
 
 
-def _apply_form(item: dict[str, Any], form_data: Any, nested_helper: Any) -> None:
+def _apply_form(
+    item: dict[str, Any], form_data: Any, nested_schema: EntitySchema | None
+) -> None:
     """Write a submitted row form's values into ``item``.
 
     The form's own rows are not copied here: saving stores them
@@ -146,8 +145,8 @@ def _apply_form(item: dict[str, Any], form_data: Any, nested_helper: Any) -> Non
         if key.startswith("_") or not isinstance(value, str):
             continue
         field_type = None
-        if nested_helper and key in nested_helper.all_fields:
-            field_type = nested_helper.field_info(key).get("type")
+        if nested_schema and key in nested_schema.all_field_names:
+            field_type = nested_schema.field(key).type
         coerced = _coerce_form_value(value, field_type)
         if coerced is not None:
             item[key] = coerced
@@ -160,21 +159,21 @@ def _apply_form(item: dict[str, Any], form_data: Any, nested_helper: Any) -> Non
 
 def _row_form(
     state: AppState,
-    facade: ProfileFacade,
     row: dict[str, Any],
     *,
     parent_type: str,
     field_name: str,
     idx: int,
     nested_type: str | None,
-    nested_helper: Any,
+    nested_schema: EntitySchema | None,
 ) -> dict[str, Any]:
     """The context of ``partials/nested_form.html`` for one row.
 
     The one builder for opening a row's form and answering its save, which
     each built it in full.
     """
-    fields = get_field_data(nested_helper) if nested_helper else []
+    client = state.get_or_create_client()
+    fields = get_field_data(nested_schema) if nested_schema else []
     values = dict(row)
     # A row directly in the open record takes the record's values for its
     # links; one deeper keeps those it holds, which the save sets (#879).
@@ -185,15 +184,13 @@ def _row_form(
     )
     auto_fields = (
         mark_auto_fields(
-            facade,
-            nested_helper,
+            client,
+            nested_schema,
             values,
             parent_type,
-            holder.instance.model_dump(exclude_none=True)
-            if holder is not None and holder.instance is not None
-            else None,
+            dict(holder.data) if holder is not None else None,
         )
-        if nested_helper
+        if nested_schema
         else set()
     )
     inline_tables = {}
@@ -201,16 +198,16 @@ def _row_form(
         ctx = state.nested_edit_stack[-1]
         values.update(ctx.nested_items)
         inline_tables = editor_inline_tables(
-            state, facade, nested_type or "", items_source=ctx.nested_items
+            state, nested_type or "", items_source=ctx.nested_items
         )
     return {
-        "field_notes": field_notes(facade, nested_helper.name) if nested_helper else {},
+        "field_notes": field_notes(client, nested_schema.name) if nested_schema else {},
         "entity_type": nested_type,
         "parent_entity_type": parent_type,
         "field_name": field_name,
         "row_idx": idx,
-        "description": nested_helper.description if nested_helper else "",
-        "ontology_term": nested_helper.ontology_term if nested_helper else "",
+        "description": nested_schema.description if nested_schema else "",
+        "ontology_term": nested_schema.ontology_term if nested_schema else "",
         **form_field_groups(fields),
         "values": values,
         "auto_fields": auto_fields,
@@ -239,23 +236,22 @@ def register_nested_routes(
     ) -> HTMLResponse:
         """Edit a nested item (e.g., a Study within an Investigation)."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
         is_resume = request.query_params.get("resume") == "true"
 
-        try:
-            parent_helper = getattr(facade, parent_type)
-        except AttributeError as e:
+        parent_schema = client.find_entity_schema(parent_type)
+        if parent_schema is None:
             raise HTTPException(
                 status_code=404, detail=f"Entity type not found: {parent_type}"
-            ) from e
+            )
 
-        if field_name not in parent_helper.nested_fields:
+        if field_name not in parent_schema.nested_fields:
             raise HTTPException(
                 status_code=404, detail=f"Field not found: {field_name}"
             )
 
-        nested_entity_type = parent_helper.nested_fields[field_name]
-        nested_helper = facade.get_helper(nested_entity_type)
+        nested_entity_type = parent_schema.nested_fields[field_name]
+        nested_schema = client.find_entity_schema(nested_entity_type)
         _, items = get_items_store(state, parent_type, field_name)
 
         if idx < 0 or idx >= len(items):
@@ -268,7 +264,7 @@ def register_nested_routes(
             state.nested_edit_stack.append(
                 _open_form(
                     row,
-                    nested_helper,
+                    nested_schema,
                     parent_type=parent_type,
                     field_name=field_name,
                     idx=idx,
@@ -280,13 +276,12 @@ def register_nested_routes(
             "partials/nested_form.html",
             _row_form(
                 state,
-                facade,
                 row,
                 parent_type=parent_type,
                 field_name=field_name,
                 idx=idx,
                 nested_type=nested_entity_type,
-                nested_helper=nested_helper,
+                nested_schema=nested_schema,
             ),
         )
 
@@ -296,7 +291,7 @@ def register_nested_routes(
     ) -> HTMLResponse:
         """Save changes to a nested item."""
         state = get_state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
 
         # The save is for the form at the top of the stack; its row is in the
         # rows that form sits in, at whatever depth (#828).
@@ -318,22 +313,24 @@ def register_nested_routes(
         form_data = await request.form()
         go_back = form_data.get("_action") == "back"
 
-        parent_helper = facade.get_helper(parent_type)
+        parent_schema = client.find_entity_schema(parent_type)
         nested_entity_type = (
-            parent_helper.nested_fields.get(field_name) if parent_helper else None
+            parent_schema.nested_fields.get(field_name) if parent_schema else None
         )
-        nested_helper = (
-            facade.get_helper(nested_entity_type) if nested_entity_type else None
+        nested_schema = (
+            client.find_entity_schema(nested_entity_type)
+            if nested_entity_type
+            else None
         )
 
         item = items[idx]
         if isinstance(item, dict):
-            _apply_form(item, form_data, nested_helper)
+            _apply_form(item, form_data, nested_schema)
 
         # Saving the row's form writes the dataset, as the open record's Save
         # does; answering "Saved" for a change held only in the session lost
         # the record when the session ended (#356).
-        save_error = _save_through_the_open_record(state, facade, request)
+        save_error = _save_through_the_open_record(state, request)
 
         if go_back:
             if state.nested_edit_stack:
@@ -344,7 +341,6 @@ def register_nested_routes(
                 "partials/table.html",
                 table_context(
                     state,
-                    facade,
                     parent_type,
                     field_name,
                     nested_entity_type or "",
@@ -354,13 +350,12 @@ def register_nested_routes(
 
         context = _row_form(
             state,
-            facade,
             item if isinstance(item, dict) else {},
             parent_type=parent_type,
             field_name=field_name,
             idx=idx,
             nested_type=nested_entity_type,
-            nested_helper=nested_helper,
+            nested_schema=nested_schema,
         )
         context["success_message"] = None if save_error else "Saved"
         context["error_message"] = f"Not saved: {save_error}" if save_error else None

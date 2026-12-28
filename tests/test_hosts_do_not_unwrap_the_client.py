@@ -3,9 +3,9 @@
 `MetaseedClient.facade` and `MetaseedClient.from_facade` are deprecated: they
 hand out, or wrap, the engine the client exists to hide. A host that reads a
 helper or the profile through `client.facade` has bypassed every contract the
-client states. The web UI still holds a facade in `AppState` and wraps it until
-it moves to a client; its modules are listed here and leave the list as they
-move. No new module may join it.
+client states. Unlike tests/test_hosts_reach_the_engine_through_the_client.py,
+this also covers `metaseed.facade`, which may use the engine but not unwrap a
+client.
 """
 
 from __future__ import annotations
@@ -18,15 +18,6 @@ SOURCES = [ROOT / "src" / "metaseed", *sorted((ROOT / "packages").glob("*/src"))
 
 #: The client itself, which defines both members.
 DEFINES = {Path("src/metaseed/api/client.py")}
-
-#: Hosts still unwrapping a client; each leaves as it moves to the client.
-NOT_YET_MOVED = {
-    Path("src/metaseed/session/datasets.py"),
-    Path("src/metaseed/ui/routes/dcat.py"),
-    Path("src/metaseed/ui/routes/import_export.py"),
-    Path("packages/metaseed-seek/src/metaseed/seek/ui/routes.py"),
-    Path("src/metaseed/workbook/export.py"),
-}
 
 
 def _unwraps_a_client(source: str) -> bool:
@@ -51,15 +42,10 @@ def _offenders() -> set[Path]:
     return found
 
 
-def test_no_host_outside_the_web_ui_unwraps_a_client() -> None:
-    offenders = sorted(str(p) for p in _offenders() - NOT_YET_MOVED)
+def test_no_host_unwraps_a_client() -> None:
+    offenders = sorted(str(p) for p in _offenders())
     assert not offenders, (
         f"{offenders} reach the engine through MetaseedClient.facade or "
         "from_facade. Ask the client: get_entity_schema, profile_spec, "
         "serialize (ADR 008)."
     )
-
-
-def test_a_moved_host_leaves_the_list() -> None:
-    stale = sorted(str(p) for p in NOT_YET_MOVED - _offenders())
-    assert not stale, f"{stale} no longer unwrap a client; remove them from the list"

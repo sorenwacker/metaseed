@@ -44,16 +44,7 @@ def _empty_client(_accession: str, **_kwargs: object) -> MetaseedClient:
 
 def _root_accessions(state: AppState) -> list[str]:
     """The ``accession`` of every root entity currently in ``state``."""
-    accessions = []
-    for node in state.get_or_create_facade().get_roots():
-        instance = node.instance
-        data = (
-            instance.model_dump()
-            if hasattr(instance, "model_dump")
-            else dict(instance or {})
-        )
-        accessions.append(data.get("accession"))
-    return accessions
+    return [node.data.get("accession") for node in state.entity_tree]
 
 
 class TestImportOptions:

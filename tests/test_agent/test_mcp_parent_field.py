@@ -43,7 +43,7 @@ def study():
 
 
 def _study_data(state: AppState, study_id: str) -> dict:
-    return state.get_or_create_facade().get_entity(study_id).instance.model_dump()
+    return dict(state.get_or_create_client().get_entity(study_id).data)
 
 
 def test_create_entity_writes_the_named_field(study) -> None:

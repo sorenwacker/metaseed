@@ -1,4 +1,4 @@
-"""The Excel workbook of a dataset: built from the facade holding it.
+"""The Excel workbook of a dataset: built from the client holding it.
 
 What the web interface's Export Excel writes, its Import reads back, and the
 command line writes with ``metaseed dataset export -f xlsx`` and
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 from io import BytesIO
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from openpyxl import Workbook
 
@@ -28,6 +28,11 @@ from metaseed.workbook.controlled_terms import (
     flag_invalid_cells,
 )
 from metaseed.workbook.instructions import write_instructions
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from metaseed.api import MetaseedClient
 from metaseed.workbook.sheet_style import ParentLinks, parent_link_note, style_sheet
 
 # Characters that make Excel/LibreOffice interpret a cell as a formula. A string
@@ -120,7 +125,7 @@ def _is_contained_in(candidate: dict[str, Any], rows: list[dict[str, Any]]) -> b
     )
 
 
-def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
+def _stored_rows(client: MetaseedClient) -> list[tuple[str, dict[str, Any]]]:
     """Every stored entity as ``(type, data)``, carrying where it sits.
 
     ``_parent`` is the holding record's identifier, which the copy check and
@@ -130,9 +135,6 @@ def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
     **Belongs to type** cell, because an identifier alone cannot tell an
     investigation's contact from a study's person.
     """
-    from metaseed import MetaseedClient
-
-    client = MetaseedClient.from_facade(facade)
     nodes: dict[str, Any] = {}
 
     def walk(node: Any) -> None:
@@ -153,13 +155,13 @@ def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
         parent_id = client.get_entity(node.id).parent_id if node else None
         parent = client.get_entity(parent_id) if parent_id else None
         if node is not None and parent is not None:
-            identifier = _identifier_of(facade, parent.entity_type, parent.data)
+            identifier = _identifier_of(client, parent.entity_type, parent.data)
             data["_parent"] = identifier
             data["_parent_type"] = parent.entity_type
             data["_parent_field"] = node.parent_field
             if identifier and node.parent_field:
                 data["_belongs_to_type"] = type_for(
-                    facade,
+                    client,
                     entity_type,
                     Placement(parent.entity_type, identifier, node.parent_field),
                 )
@@ -168,7 +170,7 @@ def _stored_rows(facade: Any) -> list[tuple[str, dict[str, Any]]]:
 
 
 def _parent_links(
-    facade: Any, entity_type: str, rows: list[dict[str, Any]]
+    client: MetaseedClient, entity_type: str, rows: list[dict[str, Any]]
 ) -> ParentLinks:
     """Where the rows of ``entity_type`` have a parent link (#879).
 
@@ -179,13 +181,12 @@ def _parent_links(
     without a holder, whose **Belongs to** is empty, has none: its link places
     it.
     """
-    helper = facade.get_helper(entity_type)
-    if helper is None:
+    if client.find_entity_schema(entity_type) is None:
         return ParentLinks()
     by_holder: dict[str, set[str]] = {}
-    for holder in holders(facade, entity_type):
+    for holder in holders(client, entity_type):
         by_holder.setdefault(holder.entity_type, set()).update(
-            helper.parent_links(holder.entity_type)
+            client.parent_links(entity_type, holder.entity_type)
         )
     notes = {}
     for column in sorted(set().union(*by_holder.values())):
@@ -205,18 +206,20 @@ def _parent_links(
     )
 
 
-def _identifier_of(facade: Any, entity_type: str, data: dict[str, Any]) -> str:
-    helper = facade.get_helper(entity_type)
-    field = getattr(helper, "identifier_field", None) if helper else None
+def _identifier_of(
+    client: MetaseedClient, entity_type: str, data: Mapping[str, Any]
+) -> str:
+    schema = client.find_entity_schema(entity_type)
+    field = schema.identifier_field if schema else None
     return str(data.get(field, "")) if field else ""
 
 
-def collect_rows_by_type(facade: Any) -> dict[str, list[dict[str, Any]]]:
+def collect_rows_by_type(client: MetaseedClient) -> dict[str, list[dict[str, Any]]]:
     # Renamed from collect_entities_by_type: helpers/entity_helpers.py exports
     # a same-named function with a different signature and meaning (dropdown
     # entries), and two public names that differ only by import path invite
     # the wrong one.
-    """Group every entity in ``facade`` by its type, each appearing once.
+    """Group every entity ``client`` holds by its type, each appearing once.
 
     An entity can be present twice over: as a stored row of its own, and as the
     dict still embedded in its parent's data. Emitting both put every child in
@@ -239,11 +242,11 @@ def collect_rows_by_type(facade: Any) -> dict[str, list[dict[str, Any]]]:
         emitted.setdefault((entity_type, parent), []).append(data)
 
     def walk_embedded(entity_type: str, data: dict[str, Any]) -> None:
-        helper = facade.get_helper(entity_type)
-        if helper is None:
+        schema = client.find_entity_schema(entity_type)
+        if schema is None:
             return
-        parent = _identifier_of(facade, entity_type, data)
-        for field_name, nested_type in helper.nested_fields.items():
+        parent = _identifier_of(client, entity_type, data)
+        for field_name, nested_type in schema.nested_fields.items():
             if (nested_type, parent) in stored_children:
                 continue
             for item in data.get(field_name) or []:
@@ -253,7 +256,7 @@ def collect_rows_by_type(facade: Any) -> dict[str, list[dict[str, Any]]]:
                     emit(nested_type, parent, item)
                 walk_embedded(nested_type, item)
 
-    rows = _stored_rows(facade)
+    rows = _stored_rows(client)
     stored_children = {
         (entity_type, str(data["_parent"]))
         for entity_type, data in rows
@@ -267,15 +270,15 @@ def collect_rows_by_type(facade: Any) -> dict[str, list[dict[str, Any]]]:
     return by_type
 
 
-def build_workbook_from_facade(facade: Any) -> Workbook:
-    """Build the workbook for a dataset, from the facade holding it.
+def build_workbook_from_client(client: MetaseedClient) -> Workbook:
+    """Build the workbook for a dataset, from the client holding it.
 
-    Takes the facade rather than an application's own state object, because
+    Takes the client rather than an application's own state object, because
     that is the one thing every caller has: the hub kept a copy of this
     function for exactly that reason, and the copy did not gain the dropdowns,
     the tables or the descriptions this one has.
     """
-    entities_by_type = collect_rows_by_type(facade)
+    entities_by_type = collect_rows_by_type(client)
 
     # Children live on their own sheet, linked by ``_parent``; a parent's own
     # copy of its nested list is emptied by the flat serialization. So count the
@@ -295,7 +298,7 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
                 )
                 child_counts[key] = child_counts.get(key, 0) + 1
 
-    spec = _load_spec(facade)
+    spec = _load_spec(client)
 
     wb = Workbook()
     wb.remove(wb.active)
@@ -306,16 +309,14 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
     columns_by_entity: dict[str, list[str]] = {}
     fields_by_entity: dict[str, dict[str, Any]] = {}
 
-    for entity_type in facade.entities:
-        helper = facade.get_helper(entity_type)
-        if not helper:
-            continue
+    for entity_type in client.list_entity_types():
+        schema = client.get_entity_schema(entity_type)
 
         ws = wb.create_sheet(entity_type)
         sheets[entity_type] = ws
-        nested_types = helper.nested_fields  # field name -> contained entity type
-        columns = list(helper.all_fields)
-        if holders(facade, entity_type):
+        nested_types = schema.nested_fields  # field name -> contained entity type
+        columns = list(schema.all_field_names)
+        if holders(client, entity_type):
             columns += [BELONGS_TO_TYPE, BELONGS_TO]
         columns_by_entity[entity_type] = columns
         fields_by_entity[entity_type] = _field_specs(spec, entity_type)
@@ -324,7 +325,7 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
 
         entities = entities_by_type.get(entity_type, [])
         for row_offset, entity_data in enumerate(entities, start=2):
-            parent_id = _identifier_of(facade, entity_type, entity_data)
+            parent_id = _identifier_of(client, entity_type, entity_data)
             for col_offset, col in enumerate(columns, start=1):
                 if col == BELONGS_TO_TYPE:
                     text = _format_cell_value(
@@ -359,7 +360,7 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
             fields_by_entity[entity_type],
             len(entities),
             _rules_for(spec, entity_type),
-            _parent_links(facade, entity_type, entities),
+            _parent_links(client, entity_type, entities),
         )
 
     # A column the specification controls becomes a dropdown, and the terms are
@@ -367,33 +368,31 @@ def build_workbook_from_facade(facade: Any) -> Workbook:
     # metaseed.workbook.controlled_terms.
     term_ranges: dict[tuple[str, str], str] = {}
     apply_validations(wb, sheets, columns_by_entity, fields_by_entity, term_ranges)
-    apply_reference_validations(facade, sheets, columns_by_entity)
-    apply_belongs_to_validation(wb, facade, sheets, columns_by_entity)
-    apply_uniqueness_validations(facade, sheets, columns_by_entity, fields_by_entity)
+    apply_reference_validations(client, sheets, columns_by_entity)
+    apply_belongs_to_validation(wb, client, sheets, columns_by_entity)
+    apply_uniqueness_validations(client, sheets, columns_by_entity, fields_by_entity)
     # Validation stops at the keyboard; pasted values need a check that keeps
     # looking.
-    flag_invalid_cells(facade, sheets, columns_by_entity, fields_by_entity, term_ranges)
+    flag_invalid_cells(client, sheets, columns_by_entity, fields_by_entity, term_ranges)
 
     return wb
 
 
-def _load_spec(facade: Any) -> Any:
+def _load_spec(client: MetaseedClient) -> Any:
     """The dataset's :class:`ProfileSpec`, or ``None`` when it cannot be loaded.
 
     A workbook must still export when the specification cannot be loaded, just
     without the dropdowns, notes and rules that come from it.
     """
-    from metaseed.specs.loader import SpecLoader, SpecLoadError
+    from metaseed.specs.loader import SpecLoadError
 
     try:
-        return facade.profile_spec or SpecLoader().load_profile(
-            facade.version, facade.profile
-        )
+        return client.profile_spec
     except SpecLoadError as exc:
         logger.warning(
             "exporting %s %s without its specification: %s",
-            facade.profile,
-            facade.version,
+            client.profile,
+            client.version,
             exc,
         )
         return None
@@ -419,12 +418,12 @@ def _rules_for(spec: Any, entity_type: str) -> list[Any]:
     ]
 
 
-def workbook_bytes(facade: Any) -> bytes:
-    """The ``.xlsx`` file of the workbook for the dataset ``facade`` holds.
+def workbook_bytes(client: MetaseedClient) -> bytes:
+    """The ``.xlsx`` file of the workbook for the dataset ``client`` holds.
 
     What the interface's Export Excel writes and its Import reads back; the
     command line writes the same file (#665).
     """
     output = BytesIO()
-    build_workbook_from_facade(facade).save(output)
+    build_workbook_from_client(client).save(output)
     return output.getvalue()

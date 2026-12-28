@@ -15,20 +15,19 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from metaseed import MetaseedClient
-from metaseed.facade import ProfileFacade
 from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
 from metaseed.ui.app import create_app
 
 
-def _validate(facade: ProfileFacade, build: Any) -> dict[str, Any]:
-    """``GET /api/validate`` over the dataset ``build`` adds to ``facade``."""
+def _validate(client: MetaseedClient, build: Any) -> dict[str, Any]:
+    """``GET /api/validate`` over the dataset ``build`` adds to ``client``."""
     state = AppState()
-    state.profile, state.version = facade.profile, facade.version
-    state.facade = facade
+    state.profile, state.version = client.profile, client.version
+    state.client = client
     build(state)
-    client = TestClient(create_app(state), base_url="http://127.0.0.1")
-    response = client.get("/api/validate")
+    http = TestClient(create_app(state), base_url="http://127.0.0.1")
+    response = http.get("/api/validate")
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -60,7 +59,7 @@ def _messages(report: dict[str, Any]) -> dict[str, list[str]]:
 
 def test_a_reference_to_a_record_that_does_not_exist_is_reported() -> None:
     report = _validate(
-        ProfileFacade("miappe", "1.2"), _investigation_with_a_dangling_reference
+        MetaseedClient("miappe", "1.2"), _investigation_with_a_dangling_reference
     )
 
     unit = _messages(report)["ObservationUnit"]
@@ -68,10 +67,10 @@ def test_a_reference_to_a_record_that_does_not_exist_is_reported() -> None:
 
 
 def test_the_button_reports_what_validate_reports() -> None:
-    facade = ProfileFacade("miappe", "1.2")
-    report = _validate(facade, _investigation_with_a_dangling_reference)
+    client = MetaseedClient("miappe", "1.2")
+    report = _validate(client, _investigation_with_a_dangling_reference)
 
-    issues = MetaseedClient.from_facade(facade).validate().issues
+    issues = client.validate().issues
     by_entity: dict[str, list[str]] = {}
     for issue in issues:
         by_entity.setdefault(issue.entity_id or "", []).append(issue.message)
@@ -88,14 +87,12 @@ def test_the_button_reports_what_validate_reports() -> None:
 
 def test_a_facade_over_a_supplied_spec_is_checked_against_that_spec() -> None:
     listed = SpecLoader().load_profile("1.2", "miappe")
-    unlisted = ProfileFacade(
-        "unlisted", spec=listed.model_copy(update={"name": "unlisted"})
-    )
+    unlisted = MetaseedClient.from_spec(listed.model_copy(update={"name": "unlisted"}))
 
     supplied = _messages(_validate(unlisted, _investigation_with_a_dangling_reference))
     by_name = _messages(
         _validate(
-            ProfileFacade("miappe", "1.2"), _investigation_with_a_dangling_reference
+            MetaseedClient("miappe", "1.2"), _investigation_with_a_dangling_reference
         )
     )
 
@@ -141,7 +138,7 @@ def test_the_button_lists_a_term_it_could_not_look_up_as_not_checked(
     """An outage is said, not hidden and not counted against the record."""
     term_sources(_Down())
 
-    report = _validate(ProfileFacade("miappe", "1.2"), _investigation_with_a_trait)
+    report = _validate(MetaseedClient("miappe", "1.2"), _investigation_with_a_trait)
 
     assert [
         (w["entity_type"], w["label"], w["field"]) for w in report["not_checked"]

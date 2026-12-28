@@ -137,8 +137,8 @@ class TestImportRefuses:
 
         assert "Import failed" in response.text
         assert "NoSuchEntity" in response.text
-        entities = state.get_or_create_facade().list_entities()
-        assert [e.instance.title for e in entities] == ["Kept"]
+        entities = state.nodes_by_id.values()
+        assert [e.data.get("title") for e in entities] == ["Kept"]
 
 
 class TestAPartialLoadIsNotSaved:

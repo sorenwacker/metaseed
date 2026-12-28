@@ -9,7 +9,7 @@ where it is a value to type.
 from __future__ import annotations
 
 from metaseed import MetaseedClient
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 from metaseed.workbook.sheet_style import SYSTEM_FILL
 
 
@@ -48,7 +48,7 @@ def test_each_row_greys_the_link_to_what_holds_it() -> None:
         skip_validation=True,
     )
 
-    sheet = build_workbook_from_facade(client._graph)["Person"]
+    sheet = build_workbook_from_client(client)["Person"]
 
     assert _greyed(sheet, "Contact Example") == {"investigation_id"}
     assert _greyed(sheet, "Staff Example") == {"study_id"}

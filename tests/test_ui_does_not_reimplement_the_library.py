@@ -24,7 +24,7 @@ UI = Path("src/metaseed/ui")
 #: walking an entity tree itself, whatever the body says.
 #:
 #: Deliberately narrow: metaseed's ``ui`` package is library code that the hub
-#: imports, so it *defines* things like ``build_workbook_from_facade`` rather
+#: imports, so it *defines* things like ``build_workbook_from_client`` rather
 #: than copying them. What must not appear here is a second implementation of
 #: something the facade already owns.
 LIBRARY_FUNCTIONS = frozenset(

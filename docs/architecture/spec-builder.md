@@ -174,11 +174,11 @@ The `spec_update_field` MCP tool runs `update_field` and `update_field_constrain
 ### Validation
 
 `validate()` performs a full model build, not only structural checks. It
-constructs `ProfileFacade(spec.name, spec.version, spec=self.spec)`, which runs
-every entity through `models.factory.create_model_from_spec`. This exercises the
-same code path a real load uses, so type, constraint, and reference errors
-surface during authoring. The facade accepts a pre-loaded `spec`
-(`facade/core.py`), so validation runs in memory without writing a file.
+constructs `MetaseedClient.from_spec(spec)`, which runs every entity through
+`models.factory.create_model_from_spec`. This exercises the same code path a
+real load uses, so type, constraint, and reference errors surface during
+authoring. `from_spec` takes the spec in memory, so validation writes no file;
+a draft with no name yet is built under the name `draft`.
 
 `validate()` also reports a `version` that is not `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`. `ProfileSpec`
 rejects such a value when a spec is *loaded*, but attribute assignment on an

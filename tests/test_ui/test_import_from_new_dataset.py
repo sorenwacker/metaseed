@@ -266,7 +266,5 @@ class TestAnImportThatIsNotSaved:
         assert 'data-status="duplicate"' in response.text
         assert state.dataset_name == "test-open"
         assert state.profile == "miappe"
-        titles = [
-            n.instance.title for n in state.get_or_create_facade().list_entities()
-        ]
+        titles = [n.data.get("title") for n in state.nodes_by_id.values()]
         assert titles == ["Keep me"]

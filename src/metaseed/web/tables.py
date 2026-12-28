@@ -11,12 +11,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from metaseed.engine.linking import holds_exactly_one
 from metaseed.specs.heading_note import heading_note
 from metaseed.specs.schema import PRIMITIVE_TYPES, applies_to_entity
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
+    from metaseed.api import MetaseedClient
     from metaseed.session.state import TreeNode
 
 __all__ = [
@@ -47,55 +46,57 @@ _NO_COLUMN_METADATA: dict[str, Any] = {
 }
 
 
-def field_notes(facade: ProfileFacade, entity_type: str) -> dict[str, str]:
+def field_notes(client: MetaseedClient, entity_type: str) -> dict[str, str]:
     """Field name -> the note its form label and its column heading show.
 
     Built by :func:`heading_note`, the note on an exported column heading, so
     the editor and the workbook describe a field in the same words. The rules
-    come from the profile however it was given: ``facade.profile_spec`` is
-    ``None`` for a profile loaded by name, and reading it left the rules out of
-    every note of metaseed's MIAPPE form.
+    come from the profile however it was given, by name or as a spec: a
+    profile loaded by name once had no spec to read them from, which left the
+    rules out of every note of metaseed's MIAPPE form.
 
     Args:
-        facade: The open profile.
+        client: The client holding the open dataset.
         entity_type: The entity type whose fields to describe.
 
     Returns:
         A note for each field that has something to say; nothing for a type
         the profile does not define.
     """
-    helper = facade.get_helper(entity_type)
-    if helper is None:
+    schema = client.find_entity_schema(entity_type)
+    if schema is None:
         return {}
+    profile = client.profile_spec
     rules = [
         rule
-        for rule in facade.resolve_profile_spec().validation_rules
-        if applies_to_entity(rule.applies_to, helper.name)
+        for rule in profile.validation_rules
+        if applies_to_entity(rule.applies_to, schema.name)
     ]
     notes = {
         field.name: heading_note(field.name, field, rules)
-        for field in helper.spec.fields
+        for field in profile.entities[schema.name].fields
     }
     return {name: note for name, note in notes.items() if note}
 
 
 def reference_targets(
-    facade: ProfileFacade, entity_type: str
+    client: MetaseedClient, entity_type: str
 ) -> dict[str, dict[str, str]]:
     """The reference fields of ``entity_type``, each with what it targets.
 
-    ``EntityHelper.reference_fields``, the engine's one reference resolver
-    (#756), in the shape the tables and ``/api/reference-fields`` give it.
+    ``EntitySchema.reference_fields``, from the engine's one reference
+    resolver (#756), in the shape the tables and ``/api/reference-fields``
+    give it.
 
     Args:
-        facade: The open profile.
+        client: The client holding the open dataset.
         entity_type: The entity type; unknown or empty gives no fields.
 
     Returns:
         ``{field: {"target_entity": ..., "target_field": ...}}``.
     """
-    helper = facade.get_helper(entity_type) if entity_type else None
-    references = helper.reference_fields if helper else {}
+    schema = client.find_entity_schema(entity_type) if entity_type else None
+    references = schema.reference_fields if schema else {}
     return {
         field: {"target_entity": target_type, "target_field": target_field}
         for field, (target_type, target_field) in references.items()
@@ -103,35 +104,36 @@ def reference_targets(
 
 
 def get_parent_id_fields(
-    facade: ProfileFacade, entity_type: str, parent_entity_type: str
+    client: MetaseedClient, entity_type: str, parent_entity_type: str
 ) -> dict[str, str]:
     """The columns a nested ``entity_type`` row names its parent in.
 
-    Its parent links (:meth:`~metaseed.engine.helper.EntityHelper.parent_links`,
+    Its parent links (:meth:`~metaseed.api.MetaseedClient.parent_links`,
     #879): read-only in its table and filled from the parent. Taken by what
     they reference, not by their name, so a child naming its Study in
     ``study_ref`` is read as one naming it in ``study_id``; a list reference,
     such as MIAPPE's ``Event.observation_unit_ids``, is not one.
 
     Args:
-        facade: The open profile.
+        client: The client holding the open dataset.
         entity_type: The nested type.
         parent_entity_type: The type it is nested in.
 
     Returns:
         ``{field: target_field}``, e.g. ``{"study_id": "unique_id"}``.
     """
-    helper = facade.get_helper(entity_type) if entity_type else None
-    return helper.parent_links(parent_entity_type) if helper else {}
+    if not entity_type or client.find_entity_schema(entity_type) is None:
+        return {}
+    return client.parent_links(entity_type, parent_entity_type)
 
 
 def table_columns(
-    facade: ProfileFacade, entity_type: str, parent_entity_type: str | None = None
+    client: MetaseedClient, entity_type: str, parent_entity_type: str | None = None
 ) -> dict[str, Any]:
     """The column metadata of a table of ``entity_type`` rows.
 
     Args:
-        facade: The open profile.
+        client: The client holding the open dataset.
         entity_type: The type of the rows.
         parent_entity_type: The type the rows are nested in, whose reference
             columns are ``parent_id_fields``; ``None`` names no parent.
@@ -146,18 +148,18 @@ def table_columns(
         ``has_nested_children``. A type the profile does not define gives one
         ``value`` column.
     """
-    helper = facade.get_helper(entity_type)
-    if helper is None:
+    schema = client.find_entity_schema(entity_type)
+    if schema is None:
         return {
             "columns": ["value"],
             "column_types": {"value": "string"},
             **_NO_COLUMN_METADATA,
         }
 
-    nested = set(helper.nested_fields)
+    nested = set(schema.nested_fields)
     columns = [
         name
-        for name in [*helper.required_fields, *helper.optional_fields]
+        for name in [*schema.required_fields, *schema.optional_fields]
         if name not in nested
     ]
     column_types: dict[str, str] = {}
@@ -166,19 +168,19 @@ def table_columns(
     column_allowed: dict[str, list[Any]] = {}
     column_suggestions: dict[str, list[Any]] = {}
     for column in columns:
-        info = helper.field_info(column)
-        column_types[column] = info.get("type", "string")
-        if info.get("constraints"):
-            column_constraints[column] = info["constraints"]
-        if info.get("ontologies"):
-            column_ontologies[column] = info["ontologies"]
+        info = schema.field(column)
+        column_types[column] = info.type
+        if info.constraints:
+            column_constraints[column] = info.constraints
+        if info.ontologies:
+            column_ontologies[column] = info.ontologies
         if column_types[column] == "string":
-            if info.get("allowed_values"):
-                column_allowed[column] = info["allowed_values"]
-            elif info.get("options"):
-                column_suggestions[column] = info["options"]
+            if info.allowed_values:
+                column_allowed[column] = info.allowed_values
+            elif info.options:
+                column_suggestions[column] = info.options
 
-    references = reference_targets(facade, entity_type)
+    references = reference_targets(client, entity_type)
     return {
         "columns": columns,
         "column_types": column_types,
@@ -186,11 +188,11 @@ def table_columns(
         "column_ontologies": column_ontologies,
         "column_allowed": column_allowed,
         "column_suggestions": column_suggestions,
-        "column_notes": field_notes(facade, entity_type),
-        "required_columns": list(helper.required_fields),
+        "column_notes": field_notes(client, entity_type),
+        "required_columns": list(schema.required_fields),
         "reference_fields": references,
         "parent_id_fields": get_parent_id_fields(
-            facade, entity_type, parent_entity_type
+            client, entity_type, parent_entity_type
         )
         if parent_entity_type
         else {},
@@ -243,9 +245,7 @@ def stored_rows(
         for child in parent.children
         if child.entity_type == entity_type and child.parent_field in (None, field_name)
     ]
-    rows = table_rows(
-        [child.instance if child.instance is not None else {} for child in children]
-    )
+    rows = table_rows([dict(child.data) for child in children])
     for row, child in zip(rows, children, strict=True):
         row["_node_id"] = child.id
     return rows
@@ -284,7 +284,7 @@ def values_table(
 
 
 def inline_table(
-    facade: ProfileFacade,
+    client: MetaseedClient,
     parent_entity_type: str,
     field_name: str,
     rows: list[dict[str, Any]],
@@ -292,7 +292,7 @@ def inline_table(
     """One nested field's table, with the rows the host passes.
 
     Args:
-        facade: The open profile.
+        client: The client holding the open dataset.
         parent_entity_type: The type of the record whose form shows the table.
         field_name: The nested field: a list of entities, one entity, or a
             list of plain values.
@@ -308,9 +308,9 @@ def inline_table(
     Raises:
         KeyError: If ``field_name`` is not a field of ``parent_entity_type``.
     """
-    parent_helper = facade.require_helper(parent_entity_type)
-    item_type = parent_helper.field_info(field_name).get("items") or ""
-    required = field_name in parent_helper.required_fields
+    parent_schema = client.get_entity_schema(parent_entity_type)
+    item_type = parent_schema.field(field_name).items or ""
+    required = field_name in parent_schema.required_fields
     if item_type.lower() in PRIMITIVE_TYPES:
         return values_table(field_name, item_type, rows, required=required)
     table = {
@@ -319,10 +319,10 @@ def inline_table(
         "nested_entity_type": item_type,
         "rows": rows,
         "required": required,
-        "single": holds_exactly_one(parent_helper, field_name),
+        "single": client.holds_exactly_one(parent_entity_type, field_name),
         "error": None,
     }
-    if facade.get_helper(item_type) is None:
+    if client.find_entity_schema(item_type) is None:
         return {
             **table,
             "columns": [],
@@ -331,18 +331,18 @@ def inline_table(
             "rows": [],
             "error": f"Unknown entity type: {item_type}",
         }
-    return {**table_columns(facade, item_type, parent_entity_type), **table}
+    return {**table_columns(client, item_type, parent_entity_type), **table}
 
 
 def build_inline_tables(
-    facade: ProfileFacade,
+    client: MetaseedClient,
     entity_type: str,
     rows_by_field: dict[str, list[dict[str, Any]]],
 ) -> dict[str, dict[str, Any]]:
     """The tables of a record's form, one per field named in ``rows_by_field``.
 
     Args:
-        facade: The open profile.
+        client: The client holding the open dataset.
         entity_type: The type of the record whose form shows the tables.
         rows_by_field: The rows of each nested field to show, from the host.
 
@@ -350,13 +350,13 @@ def build_inline_tables(
         :func:`inline_table` of each field, in the order given.
     """
     return {
-        field_name: inline_table(facade, entity_type, field_name, rows)
+        field_name: inline_table(client, entity_type, field_name, rows)
         for field_name, rows in rows_by_field.items()
     }
 
 
 def parent_reference_values(
-    facade: ProfileFacade,
+    client: MetaseedClient,
     parent_entity_type: str,
     parent_data: dict[str, Any],
     entity_type: str,
@@ -368,7 +368,7 @@ def parent_reference_values(
     has no value in is left out.
 
     Args:
-        facade: The open profile.
+        client: The client holding the open dataset.
         parent_entity_type: The type of the parent.
         parent_data: The parent's values.
         entity_type: The type of the new row.
@@ -376,7 +376,7 @@ def parent_reference_values(
     Returns:
         ``{column: value}``.
     """
-    columns = get_parent_id_fields(facade, entity_type, parent_entity_type)
+    columns = get_parent_id_fields(client, entity_type, parent_entity_type)
     return {
         column: str(parent_data[target])
         for column, target in columns.items()

@@ -17,7 +17,6 @@ import pytest
 
 from metaseed import MetaseedClient
 from metaseed.agent.mcp.server import create_server, reset_mcp_state, set_mcp_state
-from metaseed.facade import ProfileFacade
 from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
 from tests.test_ui.test_the_validate_button_is_the_one_validator import (
@@ -27,12 +26,12 @@ from tests.test_ui.test_the_validate_button_is_the_one_validator import (
 
 @pytest.fixture
 def ask():
-    """Run an MCP tool on a session holding ``facade`` with the dataset built."""
+    """Run an MCP tool on a session holding ``client`` with the dataset built."""
 
-    def _ask(facade: ProfileFacade, tool: str, **arguments: Any) -> dict[str, Any]:
+    def _ask(client: MetaseedClient, tool: str, **arguments: Any) -> dict[str, Any]:
         state = AppState()
-        state.profile, state.version = facade.profile, facade.version
-        state.facade = facade
+        state.profile, state.version = client.profile, client.version
+        state.client = client
         _investigation_with_a_dangling_reference(state)
         set_mcp_state(state)
         if "node_type" in arguments:
@@ -57,18 +56,18 @@ def _by_record(report: dict[str, Any]) -> dict[str, list[str]]:
 
 
 def test_validate_dataset_reports_a_dangling_reference(ask) -> None:
-    report = ask(ProfileFacade("miappe", "1.2"), "validate_dataset")
+    report = ask(MetaseedClient("miappe", "1.2"), "validate_dataset")
 
     messages = [m for found in _by_record(report).values() for m in found]
     assert any("BM-9" in message for message in messages), report
 
 
 def test_validate_dataset_reports_what_validate_reports(ask) -> None:
-    facade = ProfileFacade("miappe", "1.2")
-    report = ask(facade, "validate_dataset")
+    client = MetaseedClient("miappe", "1.2")
+    report = ask(client, "validate_dataset")
 
     expected: dict[str, list[str]] = {}
-    for issue in MetaseedClient.from_facade(facade).validate().issues:
+    for issue in client.validate().issues:
         expected.setdefault(issue.entity_id or "", []).append(issue.message)
     assert _by_record(report) == {k: sorted(v) for k, v in expected.items()}
     assert report["invalid"] == len(expected)
@@ -76,7 +75,7 @@ def test_validate_dataset_reports_what_validate_reports(ask) -> None:
 
 def test_validate_entity_reports_its_dangling_reference(ask) -> None:
     report = ask(
-        ProfileFacade("miappe", "1.2"), "validate_entity", node_type="ObservationUnit"
+        MetaseedClient("miappe", "1.2"), "validate_entity", node_type="ObservationUnit"
     )
 
     assert any("BM-9" in e["message"] for e in report["errors"]), report
@@ -84,9 +83,7 @@ def test_validate_entity_reports_its_dangling_reference(ask) -> None:
 
 def test_a_facade_over_a_supplied_spec_is_checked_against_that_spec(ask) -> None:
     listed = SpecLoader().load_profile("1.2", "miappe")
-    unlisted = ProfileFacade(
-        "unlisted", spec=listed.model_copy(update={"name": "unlisted"})
-    )
+    unlisted = MetaseedClient.from_spec(listed.model_copy(update={"name": "unlisted"}))
 
     report = ask(unlisted, "validate_dataset")
 

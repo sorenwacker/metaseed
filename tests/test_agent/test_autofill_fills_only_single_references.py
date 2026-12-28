@@ -41,8 +41,8 @@ class Session:
         return json.loads(self._batch(entities=json.dumps(items)))
 
     def stored(self, node_id: str) -> dict[str, Any]:
-        entity = self.state.get_or_create_facade().get_entity(node_id)
-        return entity.instance.model_dump()
+        entity = self.state.get_or_create_client().get_entity(node_id)
+        return dict(entity.data)
 
 
 @pytest.fixture(autouse=True)

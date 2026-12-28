@@ -14,7 +14,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from metaseed.facade import ProfileFacade
+from metaseed.api import MetaseedClient
 from metaseed.forms import get_field_data
 from metaseed.session.state import AppState
 from metaseed.ui.app import create_app
@@ -25,16 +25,15 @@ UI_SRC = Path(__file__).resolve().parents[2] / "src" / "metaseed" / "ui"
 def _assay(with_type: bool = False) -> tuple[TestClient, str]:
     """A SEEK Assay: ``assay_type`` is a required single-entity field."""
     state = AppState(profile="seek", version="1.0")
-    facade = state.get_or_create_facade()
     assay = state.add_node(
         "Assay",
-        facade.Assay.create(skip_validation=True, identifier="ASSAY-1", title="A"),
+        {"identifier": "ASSAY-1", "title": "A"},
         skip_validation=True,
     )
     if with_type:
         state.add_node(
             "OntologyAnnotation",
-            facade.OntologyAnnotation.create(skip_validation=True, term="metabolomics"),
+            {"term": "metabolomics"},
             parent_id=assay.id,
             skip_validation=True,
             parent_field="assay_type",
@@ -45,7 +44,9 @@ def _assay(with_type: bool = False) -> tuple[TestClient, str]:
 def test_the_field_lists_have_one_home() -> None:
     from metaseed.forms import form_field_groups
 
-    groups = form_field_groups(get_field_data(ProfileFacade("seek", "1.0").Assay))
+    groups = form_field_groups(
+        get_field_data(MetaseedClient("seek", "1.0").get_entity_schema("Assay"))
+    )
 
     required = [f["name"] for f in groups["required_fields"]]
     optional = [f["name"] for f in groups["optional_fields"]]

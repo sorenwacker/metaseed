@@ -132,13 +132,9 @@ class TestSaveDataset:
     def test_save_with_entities(self, temp_datasets_dir, factory):
         """Should save state with entities."""
         state = AppState(profile="miappe")
-        facade = state.get_or_create_facade()
 
         # Create an investigation
-        inv = facade.Investigation.create(
-            unique_id="INV-001",
-            title="Test Investigation",
-        )
+        inv = {"unique_id": "INV-001", "title": "Test Investigation"}
         state.add_node("Investigation", inv)
 
         result = _manager(factory, state).save_dataset("test-with-entities")

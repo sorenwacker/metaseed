@@ -22,7 +22,6 @@ from typer.testing import CliRunner
 
 from metaseed import MetaseedClient
 from metaseed.examples import read_example
-from metaseed.facade import ProfileFacade
 from metaseed.services.terms import TermRouter
 from metaseed.settings import Settings
 
@@ -92,10 +91,8 @@ def web(tmp_path, term_sources):
     from metaseed.ui.app import create_app
 
     term_sources(_Down())
-    state = AppState()
-    state.profile, state.version = "pride", "2.0"
-    state.facade = ProfileFacade("pride", "2.0")
-    state.facade.load_nested(_without_a_lab_head(), "Dataset")
+    state = AppState(profile="pride", version="2.0")
+    state.get_or_create_client().load_nested(_without_a_lab_head(), "Dataset")
     app = create_app(state)
     app.state.settings = Settings(tmp_path / "settings.json")
     return app
@@ -126,10 +123,8 @@ def mcp_validate(term_sources):
 
     def ask() -> str:
         reset_mcp_state()
-        state = AppState()
-        state.profile, state.version = "pride", "2.0"
-        state.facade = ProfileFacade("pride", "2.0")
-        state.facade.load_nested(_without_a_lab_head(), "Dataset")
+        state = AppState(profile="pride", version="2.0")
+        state.get_or_create_client().load_nested(_without_a_lab_head(), "Dataset")
         set_mcp_state(state)
         return str(create_server()._tool_manager._tools["validate_dataset"].fn())
 

@@ -1,7 +1,7 @@
 """Shared helper functions for repositories.
 
 These utilities are used by the entity and dataset repositories for common
-operations like finding parent references, deriving labels and writing files.
+operations like normalizing references, deriving labels and writing files.
 """
 
 from __future__ import annotations
@@ -9,14 +9,15 @@ from __future__ import annotations
 import copy
 import datetime
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from pydantic import AnyUrl
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
-    from metaseed.facade import EntityHelper
+    from metaseed.api import EntitySchema
 
 
 def write_json_atomic(path: Path, data: Any) -> None:
@@ -39,23 +40,33 @@ def write_json_atomic(path: Path, data: Any) -> None:
         tmp_path.unlink(missing_ok=True)
 
 
+class HasIdentifierField(Protocol):
+    """A per-type description that names the type's identifier field."""
+
+    @property
+    def identifier_field(self) -> str | None:
+        """The field holding a record's identifier, if the type has one."""
+        ...
+
+
 def get_identifier(
-    data: dict[str, Any], helper: EntityHelper | None = None
+    data: dict[str, Any], schema: HasIdentifierField | None = None
 ) -> str | None:
     """Get identifier value from entity data.
 
-    Uses the helper's identifier field (the first non-reference field in the
-    spec) when a helper is given.
+    Uses the type's identifier field (the first non-reference field in the
+    spec) when its schema is given.
 
     Args:
         data: Entity data dictionary.
-        helper: EntityHelper for spec-based lookup.
+        schema: The entity type's schema, or anything naming its identifier
+            field.
 
     Returns:
         Identifier string if found, None otherwise.
     """
-    if helper and helper.identifier_field:
-        value = data.get(helper.identifier_field)
+    if schema and schema.identifier_field:
+        value = data.get(schema.identifier_field)
         if value:
             return str(value)
     return None
@@ -124,111 +135,10 @@ def derive_label(entity_type: str, data: dict[str, Any], spec: Any = None) -> st
     return f"New {entity_type}"
 
 
-def update_parent_reference(
-    facade: Any,
-    parent_data: dict[str, Any],
-    parent_type: str,
-    child_data: dict[str, Any],
-    child_type: str,
-    child_id: str,
-    parent_field: str | None = None,
-) -> str | None:
-    """Update parent's reference field to include child.
-
-    Adds the child's identifier to ``parent_field``, or to the parent's single
-    field for the child's type when no field is named (ADR 006).
-
-    Args:
-        facade: ProfileFacade instance.
-        parent_data: Parent entity data (will be modified).
-        parent_type: Parent entity type name.
-        child_data: Child entity data.
-        child_type: Child entity type name.
-        child_id: Child's node ID (fallback if no identifier).
-        parent_field: The parent field the child goes into.
-
-    Returns:
-        Name of updated field, or None if no matching field found.
-
-    Raises:
-        ValueError: If the field is ambiguous or does not hold the child's type.
-    """
-    from metaseed.engine.linking import (
-        NO_CHANGE,
-        choose_parent_field,
-        linked_reference_value,
-    )
-
-    parent_helper = facade.get_helper(parent_type)
-    if not parent_helper:
-        return None
-
-    target_field = choose_parent_field(parent_helper, child_type, parent_field)
-    if not target_field:
-        return None
-
-    # Get child's identifier using spec
-    child_helper = facade.get_helper(child_type)
-    child_ref = get_identifier(child_data, child_helper) or child_id
-
-    # The decision — including the LIST-vs-ENTITY shape rule — is owned by
-    # facade.linking (ADR 005); this applier only lands it on the data dict.
-    new_value = linked_reference_value(
-        parent_helper, target_field, parent_data.get(target_field), child_ref
-    )
-    if new_value is not NO_CHANGE:
-        parent_data[target_field] = new_value
-
-    return target_field
-
-
-def remove_parent_reference(
-    facade: Any,
-    parent_data: dict[str, Any],
-    parent_type: str,
-    child_data: dict[str, Any],
-    child_type: str,
-    child_id: str,
-    parent_field: str | None = None,
-) -> str | None:
-    """Undo :func:`update_parent_reference` when the child is deleted.
-
-    ``create`` writes the child's identifier into the parent's nested
-    reference field; a delete that leaves it there hands every export and
-    reload a reference to a record that no longer exists.
-
-    Returns:
-        Name of the field the reference was removed from, or None.
-    """
-    from metaseed.engine.linking import (
-        NO_CHANGE,
-        field_naming_child,
-        unlinked_reference_value,
-    )
-
-    parent_helper = facade.get_helper(parent_type)
-    if not parent_helper:
-        return None
-
-    child_helper = facade.get_helper(child_type)
-    child_ref = get_identifier(child_data, child_helper) or child_id
-
-    target_field = parent_field or field_naming_child(
-        parent_helper, parent_data, child_type, {str(child_ref)}
-    )
-    if not target_field:
-        return None
-
-    new_value = unlinked_reference_value(
-        parent_helper, target_field, parent_data.get(target_field), {child_ref}
-    )
-    if new_value is not NO_CHANGE:
-        parent_data[target_field] = new_value
-    return target_field
-
-
 def normalize_reference_fields(
-    data: dict[str, Any], helper: EntityHelper, facade: Any = None
+    data: dict[str, Any],
+    schema: EntitySchema,
+    schema_of: Callable[[str], EntitySchema],
 ) -> dict[str, Any]:
     """Normalize reference fields in entity data to store IDs instead of embedded objects.
 
@@ -238,8 +148,9 @@ def normalize_reference_fields(
 
     Args:
         data: Entity data dictionary (will NOT be modified in-place).
-        helper: EntityHelper for the entity type.
-        facade: Optional ProfileFacade for looking up target entity helpers.
+        schema: The entity type's schema.
+        schema_of: The schema of a target type, by name
+            (``MetaseedClient.get_entity_schema``).
 
     Returns:
         New dictionary with normalized reference fields.
@@ -248,7 +159,7 @@ def normalize_reference_fields(
     result = copy.copy(data)
 
     # Get fields that reference other entities
-    nested_fields = helper.nested_fields
+    nested_fields = schema.nested_fields
 
     for field_name, target_type in nested_fields.items():
         if field_name not in result:
@@ -258,8 +169,8 @@ def normalize_reference_fields(
         if value is None:
             continue
 
-        # Get target entity helper for identifier lookup
-        target_helper = facade.get_helper(target_type) if facade else None
+        # The target type's identifier field names an embedded object
+        target_schema = schema_of(target_type)
 
         # Handle list fields
         if isinstance(value, list):
@@ -267,7 +178,7 @@ def normalize_reference_fields(
             for item in value:
                 if isinstance(item, dict):
                     # Extract identifier from embedded object
-                    item_id = get_identifier(item, target_helper)
+                    item_id = get_identifier(item, target_schema)
                     if item_id:
                         normalized_list.append(item_id)
                 elif isinstance(item, str):
@@ -279,7 +190,7 @@ def normalize_reference_fields(
         # Handle single entity fields
         elif isinstance(value, dict):
             # Extract identifier from embedded object
-            item_id = get_identifier(value, target_helper)
+            item_id = get_identifier(value, target_schema)
             if item_id:
                 result[field_name] = item_id
 

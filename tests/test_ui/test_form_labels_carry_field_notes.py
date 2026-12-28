@@ -34,18 +34,18 @@ def _label_note(page: str, field: str) -> str | None:
 
 def test_required_and_optional_labels_carry_their_note() -> None:
     page, state = _form()
-    helper = state.get_or_create_facade().Investigation
-    required = next(f for f in helper.required_fields if f != "unique_id")
+    schema = state.get_or_create_client().get_entity_schema("Investigation")
+    required = next(f for f in schema.required_fields if f != "unique_id")
     optional = next(
         f
-        for f in helper.all_fields
-        if f not in helper.required_fields and f not in helper.child_fields
+        for f in schema.all_field_names
+        if f not in schema.required_fields and f not in schema.child_fields
     )
 
     for field in (required, optional):
         note = _label_note(page, field)
         assert note, f"no note on {field}"
-        assert (helper.field_info(field).get("description") or "").strip()[:20] in note
+        assert schema.field(field).description.strip()[:20] in note
     assert "Required" in _label_note(page, required)
     assert "Optional" in _label_note(page, optional)
 

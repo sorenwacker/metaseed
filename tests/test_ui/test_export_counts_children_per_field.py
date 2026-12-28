@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from metaseed.api.client import MetaseedClient
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 
 
 def _field(name: str, items: str | None = None) -> dict[str, Any]:
@@ -51,9 +51,9 @@ def _cell(sheet: Any, column: str, row: int = 2) -> Any:
 
 
 def _workbook(document: dict[str, Any]) -> Any:
-    facade = MetaseedClient.from_spec(_SPEC)._graph
-    facade.load_nested(document, "Catalog")
-    return build_workbook_from_facade(facade)
+    client = MetaseedClient.from_spec(_SPEC)
+    client.load_nested(document, "Catalog")
+    return build_workbook_from_client(client)
 
 
 def test_each_field_counts_its_own_children() -> None:

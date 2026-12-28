@@ -1,11 +1,8 @@
 """Tests for UI helper functions."""
 
-from unittest.mock import MagicMock
-
 import pytest
-from pydantic import BaseModel, ValidationError
 
-from metaseed.facade import ProfileFacade
+from metaseed.api import EntitySchema, FieldInfo, MetaseedClient, ValidationError
 from metaseed.session.state import AppState, NestedEditContext
 from metaseed.ui.helpers import (
     build_breadcrumb,
@@ -16,6 +13,23 @@ from metaseed.ui.helpers import (
     is_nested_field,
 )
 from metaseed.web.tables import table_columns, table_rows
+
+
+def _schema(
+    *names: str, type_: str = "string", items: str | None = None
+) -> EntitySchema:
+    """A schema whose fields all have one type, for the form-value conversions."""
+    return EntitySchema(
+        name="Thing",
+        description="",
+        ontology_term=None,
+        fields=tuple(
+            FieldInfo(name=name, type=type_, required=False, items=items)
+            for name in names
+        ),
+        required_fields=(),
+        optional_fields=names,
+    )
 
 
 class TestIsNestedField:
@@ -56,100 +70,80 @@ class TestCollectFormValues:
     """Tests for collect_form_values function."""
 
     @pytest.fixture
-    def facade(self):
-        """Create test facade."""
-        return ProfileFacade("miappe")
+    def investigation(self) -> EntitySchema:
+        """MIAPPE's Investigation schema."""
+        return MetaseedClient("miappe").get_entity_schema("Investigation")
 
-    def test_collect_string_value(self, facade):
+    def test_collect_string_value(self, investigation):
         """Collect string values."""
         form_data = {"unique_id": "TEST-001", "title": "Test Title"}
-        values = collect_form_values(form_data, facade.Investigation)
+        values = collect_form_values(form_data, investigation)
         assert values["unique_id"] == "TEST-001"
         assert values["title"] == "Test Title"
 
-    def test_skip_empty_values(self, facade):
+    def test_skip_empty_values(self, investigation):
         """Skip empty string values."""
         form_data = {"unique_id": "TEST-001", "title": "", "description": None}
-        values = collect_form_values(form_data, facade.Investigation)
+        values = collect_form_values(form_data, investigation)
         assert "title" not in values
         assert "description" not in values
 
     def test_convert_integer_value(self):
         """Convert integer values."""
-        # Study has latitude/longitude which could be numeric
-        # Let's use a mock helper with integer field
-        helper = MagicMock()
-        helper.all_fields = ["count"]
-        helper.field_info.return_value = {"type": "integer", "required": False}
+        schema = _schema("count", type_="integer")
 
         form_data = {"count": "42"}
-        values = collect_form_values(form_data, helper)
+        values = collect_form_values(form_data, schema)
         assert values["count"] == 42
 
     def test_an_unreadable_integer_is_kept_as_typed(self):
         """Dropped, it erased the stored value on an edit (#833); kept, the
         model reports it."""
-        helper = MagicMock()
-        helper.all_fields = ["count"]
-        helper.field_info.return_value = {"type": "integer", "required": False}
+        schema = _schema("count", type_="integer")
 
         form_data = {"count": "not-a-number"}
-        values = collect_form_values(form_data, helper)
+        values = collect_form_values(form_data, schema)
         assert values["count"] == "not-a-number"
 
     def test_convert_float_value(self):
         """Convert float values."""
-        helper = MagicMock()
-        helper.all_fields = ["latitude"]
-        helper.field_info.return_value = {"type": "float", "required": False}
+        schema = _schema("latitude", type_="float")
 
         form_data = {"latitude": "51.5074"}
-        values = collect_form_values(form_data, helper)
+        values = collect_form_values(form_data, schema)
         assert values["latitude"] == 51.5074
 
     def test_an_unreadable_float_is_kept_as_typed(self):
         """As for an integer (#833)."""
-        helper = MagicMock()
-        helper.all_fields = ["latitude"]
-        helper.field_info.return_value = {"type": "float", "required": False}
+        schema = _schema("latitude", type_="float")
 
         form_data = {"latitude": "invalid"}
-        values = collect_form_values(form_data, helper)
+        values = collect_form_values(form_data, schema)
         assert values["latitude"] == "invalid"
 
     def test_convert_boolean_true(self):
         """Convert boolean true values."""
-        helper = MagicMock()
-        helper.all_fields = ["active"]
-        helper.field_info.return_value = {"type": "boolean", "required": False}
+        schema = _schema("active", type_="boolean")
 
         for true_value in ["true", "1", "yes", "on", "TRUE", "Yes"]:
             form_data = {"active": true_value}
-            values = collect_form_values(form_data, helper)
+            values = collect_form_values(form_data, schema)
             assert values["active"] is True
 
     def test_convert_boolean_false(self):
         """Convert boolean false values."""
-        helper = MagicMock()
-        helper.all_fields = ["active"]
-        helper.field_info.return_value = {"type": "boolean", "required": False}
+        schema = _schema("active", type_="boolean")
 
         form_data = {"active": "false"}
-        values = collect_form_values(form_data, helper)
+        values = collect_form_values(form_data, schema)
         assert values["active"] is False
 
     def test_convert_string_list(self):
         """Convert newline-separated string list."""
-        helper = MagicMock()
-        helper.all_fields = ["tags"]
-        helper.field_info.return_value = {
-            "type": "list",
-            "items": "string",
-            "required": False,
-        }
+        schema = _schema("tags", type_="list", items="string")
 
         form_data = {"tags": "tag1\ntag2\n\ntag3"}
-        values = collect_form_values(form_data, helper)
+        values = collect_form_values(form_data, schema)
         assert values["tags"] == ["tag1", "tag2", "tag3"]
 
     @pytest.mark.parametrize(
@@ -166,15 +160,9 @@ class TestCollectFormValues:
     def test_a_list_of_any_value_type_is_split_per_line(self, items, text, expected):
         """A list of IRIs or dates arrives from the same one-per-line text box as a
         list of strings; submitting it as one string failed validation."""
-        helper = MagicMock()
-        helper.all_fields = ["values"]
-        helper.field_info.return_value = {
-            "type": "list",
-            "items": items,
-            "required": False,
-        }
+        schema = _schema("values", type_="list", items=items)
 
-        values = collect_form_values({"values": text}, helper)
+        values = collect_form_values({"values": text}, schema)
         assert values["values"] == expected
 
 
@@ -184,50 +172,68 @@ class TestFormatValidationErrors:
     def test_format_required_error(self):
         """Format required field error."""
 
-        class TestModel(BaseModel):
-            name: str
+        error = ValidationError(
+            [{"field": "name", "message": "Field required", "rule": "missing"}]
+        )
 
-        with pytest.raises(ValidationError) as caught:
-            TestModel()
-
-        result = format_validation_errors(caught.value)
+        result = format_validation_errors(error)
         assert "name" in result
         assert "required" in result.lower()
 
     def test_format_email_pattern_error(self):
         """Format email pattern error with friendly message."""
         # Simulate an email validation error
-        error = MagicMock()
-        error.errors.return_value = [
-            {"loc": ("email",), "msg": "String should match pattern"}
-        ]
+        error = ValidationError(
+            [
+                {
+                    "field": "email",
+                    "message": "String should match pattern",
+                    "rule": "string_pattern_mismatch",
+                }
+            ]
+        )
         result = format_validation_errors(error)
         assert "Invalid email format" in result
 
     def test_format_date_pattern_error(self):
         """Format date pattern error with friendly message."""
-        error = MagicMock()
-        error.errors.return_value = [
-            {"loc": ("start_date",), "msg": "String should match pattern"}
-        ]
+        error = ValidationError(
+            [
+                {
+                    "field": "start_date",
+                    "message": "String should match pattern",
+                    "rule": "string_pattern_mismatch",
+                }
+            ]
+        )
         result = format_validation_errors(error)
         assert "Invalid date format" in result
 
     def test_format_orcid_pattern_error(self):
         """Format ORCID pattern error with friendly message."""
-        error = MagicMock()
-        error.errors.return_value = [
-            {"loc": ("orcid",), "msg": "String should match pattern"}
-        ]
+        error = ValidationError(
+            [
+                {
+                    "field": "orcid",
+                    "message": "String should match pattern",
+                    "rule": "string_pattern_mismatch",
+                }
+            ]
+        )
         result = format_validation_errors(error)
         assert "Invalid ORCID format" in result
 
     def test_format_generic_pattern_error(self):
         """Format generic pattern error."""
-        error = MagicMock()
-        error.errors.return_value = [
-            {"loc": ("some_field",), "msg": "String should match pattern xyz"}
-        ]
+        error = ValidationError(
+            [
+                {
+                    "field": "some_field",
+                    "message": "String should match pattern xyz",
+                    "rule": "string_pattern_mismatch",
+                }
+            ]
+        )
         result = format_validation_errors(error)
         assert "Invalid format" in result
 
@@ -237,8 +243,8 @@ class TestTableColumnNames:
 
     def test_get_columns_for_entity(self):
         """Get columns for a known entity type."""
-        facade = ProfileFacade("miappe")
-        columns = table_columns(facade, "Study")["columns"]
+        client = MetaseedClient("miappe")
+        columns = table_columns(client, "Study")["columns"]
         assert "unique_id" in columns
         assert "title" in columns
         # Nested fields should be excluded
@@ -246,25 +252,22 @@ class TestTableColumnNames:
 
     def test_get_columns_for_unknown_entity(self):
         """Get default columns for unknown entity type."""
-        facade = ProfileFacade("miappe")
-        columns = table_columns(facade, "UnknownEntity")["columns"]
+        client = MetaseedClient("miappe")
+        columns = table_columns(client, "UnknownEntity")["columns"]
         assert columns == ["value"]
 
 
 class TestCleanItemForChildEntity:
     """Tests for _clean_item_for_child_entity."""
 
-    def _helper(self):
-        helper = MagicMock()
-        helper.all_fields = ["count", "active", "label"]
-        return helper
-
     def test_preserves_falsy_but_meaningful_values(self):
         """Integer 0 and boolean False must survive cleaning."""
         from metaseed.ui.helpers.validation import _clean_item_for_child_entity
 
         item = {"count": 0, "active": False, "label": "x", "_meta": "skip"}
-        cleaned = _clean_item_for_child_entity(item, self._helper(), {})
+        cleaned = _clean_item_for_child_entity(
+            item, _schema("count", "active", "label"), {}
+        )
 
         assert cleaned == {"count": 0, "active": False, "label": "x"}
 
@@ -273,7 +276,9 @@ class TestCleanItemForChildEntity:
         from metaseed.ui.helpers.validation import _clean_item_for_child_entity
 
         item = {"count": None, "active": "", "label": "x"}
-        cleaned = _clean_item_for_child_entity(item, self._helper(), {})
+        cleaned = _clean_item_for_child_entity(
+            item, _schema("count", "active", "label"), {}
+        )
 
         assert cleaned == {"label": "x"}
 
@@ -283,8 +288,8 @@ class TestTableColumns:
 
     def test_get_info_for_entity(self):
         """Get column info for a known entity type."""
-        facade = ProfileFacade("miappe")
-        info = table_columns(facade, "Study")
+        client = MetaseedClient("miappe")
+        info = table_columns(client, "Study")
 
         assert "columns" in info
         assert "column_types" in info
@@ -298,8 +303,8 @@ class TestTableColumns:
 
     def test_get_info_for_unknown_entity(self):
         """Get default info for unknown entity type."""
-        facade = ProfileFacade("miappe")
-        info = table_columns(facade, "UnknownEntity")
+        client = MetaseedClient("miappe")
+        info = table_columns(client, "UnknownEntity")
 
         assert info["columns"] == ["value"]
         assert info["column_types"] == {"value": "string"}
@@ -307,9 +312,9 @@ class TestTableColumns:
 
     def test_unknown_entity_fallback_includes_all_keys(self):
         """Fallback returns the same keys as the success path (callers index them)."""
-        facade = ProfileFacade("miappe")
-        known = table_columns(facade, "Study")
-        unknown = table_columns(facade, "UnknownEntity")
+        client = MetaseedClient("miappe")
+        known = table_columns(client, "Study")
+        unknown = table_columns(client, "UnknownEntity")
 
         assert set(unknown.keys()) == set(known.keys())
         assert unknown["column_ontologies"] == {}
@@ -371,8 +376,7 @@ class TestTableRows:
 
     def test_format_model_items(self):
         """Format Pydantic model items."""
-        facade = ProfileFacade("miappe")
-        study = facade.Study(
+        study = MetaseedClient("miappe").get_model("Study")(
             unique_id="STU-001", title="Test Study", investigation_id="INV-001"
         )
         items = [study]
@@ -408,9 +412,9 @@ class TestBuildBreadcrumb:
         By convention, the first field (unique_id for Investigation) is used as label.
         """
         state = AppState()
-        facade = state.get_or_create_facade()
-        instance = facade.Investigation(unique_id="INV-001", title="Test Investigation")
-        node = state.add_node("Investigation", instance)
+        node = state.add_node(
+            "Investigation", {"unique_id": "INV-001", "title": "Test Investigation"}
+        )
         state.editing_node_id = node.id
 
         breadcrumb = build_breadcrumb(state)
@@ -427,9 +431,9 @@ class TestBuildBreadcrumb:
         By convention, the first field (unique_id) is used as label.
         """
         state = AppState()
-        facade = state.get_or_create_facade()
-        instance = facade.Investigation(unique_id="INV-001", title="Root")
-        node = state.add_node("Investigation", instance)
+        node = state.add_node(
+            "Investigation", {"unique_id": "INV-001", "title": "Root"}
+        )
         state.editing_node_id = node.id
 
         # Add nested items and context
@@ -467,9 +471,10 @@ class TestGetFieldData:
     """Tests for get_field_data function."""
 
     def test_get_field_data(self):
-        """Get field data from helper."""
-        facade = ProfileFacade("miappe")
-        fields = get_field_data(facade.Investigation)
+        """Get field data from a schema."""
+        fields = get_field_data(
+            MetaseedClient("miappe").get_entity_schema("Investigation")
+        )
 
         assert len(fields) > 0
         # Check structure of field data
@@ -485,11 +490,10 @@ class TestParentIdFields:
 
     def test_person_investigation_id_detected(self) -> None:
         """Person.investigation_id should be detected as parent ref field."""
-        from metaseed.facade import ProfileFacade
         from metaseed.web.tables import get_parent_id_fields
 
         parent_fields = get_parent_id_fields(
-            ProfileFacade("isa", "1.0"), "Person", "Investigation"
+            MetaseedClient("isa", "1.0"), "Person", "Investigation"
         )
 
         assert "investigation_id" in parent_fields
@@ -497,11 +501,10 @@ class TestParentIdFields:
 
     def test_person_study_id_detected(self) -> None:
         """Person.study_id should be detected as parent ref field."""
-        from metaseed.facade import ProfileFacade
         from metaseed.web.tables import get_parent_id_fields
 
         parent_fields = get_parent_id_fields(
-            ProfileFacade("isa", "1.0"), "Person", "Study"
+            MetaseedClient("isa", "1.0"), "Person", "Study"
         )
 
         assert "study_id" in parent_fields
@@ -509,11 +512,10 @@ class TestParentIdFields:
 
     def test_sample_study_id_detected(self) -> None:
         """Sample.study_id should be detected as parent ref field."""
-        from metaseed.facade import ProfileFacade
         from metaseed.web.tables import get_parent_id_fields
 
         parent_fields = get_parent_id_fields(
-            ProfileFacade("isa", "1.0"), "Sample", "Study"
+            MetaseedClient("isa", "1.0"), "Sample", "Study"
         )
 
         assert "study_id" in parent_fields

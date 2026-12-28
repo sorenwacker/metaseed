@@ -347,14 +347,11 @@ def export_dataset(
     client, data = open_dataset(name)
     files: dict[str, str | bytes]
     if fmt == "xlsx":
-        from metaseed.facade import ProfileFacade
         from metaseed.workbook.export import workbook_bytes
 
         # open_dataset has refused a dataset the profile cannot place in full,
-        # so the facade holds every stored entity.
-        facade = ProfileFacade(data.profile, data.version)
-        facade.load_from_dict(data.entities)
-        files = {f"{name}.xlsx": workbook_bytes(facade)}
+        # so the client holds every stored entity.
+        files = {f"{name}.xlsx": workbook_bytes(client)}
     elif fmt in ("json", "yaml"):
         payload = {
             "profile": data.profile,

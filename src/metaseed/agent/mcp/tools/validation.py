@@ -215,12 +215,10 @@ def register_validation_tools(mcp: FastMCP, resolve_context: ResolveContext) -> 
             JSON with linked, unplaced, total_warnings and a warnings list of
             {entity, type, issue}.
         """
-        from metaseed.engine.link_report import link_report
-
         state = current_state()
 
         try:
-            report = link_report(state.get_or_create_facade())
+            report = state.get_or_create_client().link_report()
             return json.dumps(report.to_dict(), indent=2, cls=DateAwareEncoder)
 
         except Exception as e:
@@ -231,11 +229,11 @@ def _issues_by_record(issues: list[ValidationIssue]) -> dict[str, list[dict[str,
     """The one validator's issues on the session's dataset, by record.
 
     From ``validate_open_dataset``: ``MetaseedClient.validate()`` on the
-    session's facade -- the per-entity checks against its own spec, ontology
+    session's client -- the per-entity checks against its own spec, ontology
     terms included, then references, declared uniqueness and reference cycles
     (docs/specification/system-specification.md). The same call the Validate
-    button makes, through the one module that wraps a facade (ADR 008). An
-    issue that names no record is listed under the empty key.
+    button makes. An issue that names no record is listed under the empty
+    key.
     """
     grouped: dict[str, list[dict[str, str]]] = {}
     for issue in issues:

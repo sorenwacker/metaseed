@@ -24,7 +24,7 @@ def _events_when_reopened() -> dict[str, dict]:
     state, client = _session()
     client.get(f"/dataset/{_DATASET}/edit")
     return {
-        n.instance.unique_id: n.instance.model_dump(exclude_none=True)
+        n.data.get("unique_id"): dict(n.data)
         for n in state.nodes_by_id.values()
         if n.entity_type == "Event"
     }
@@ -56,7 +56,7 @@ def test_a_row_saved_from_its_own_form_is_there_when_reopened() -> None:
         "the saved record is gone when the dataset is reopened"
     )
     assert events["EVT-ADDED"]["event_type"] == "Irrigation"
-    assert events["EVT-ADDED"]["study_id"] == study.instance.unique_id
+    assert events["EVT-ADDED"]["study_id"] == study.data.get("unique_id")
 
 
 def test_an_edit_saved_from_a_stored_rows_form_is_there_when_reopened() -> None:

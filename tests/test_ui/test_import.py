@@ -60,19 +60,22 @@ class TestImportDatasetHelper:
         assert result["entity_count"] == 1
 
     def test_roundtrip_with_saved_format(self, temp_datasets_dir):
-        """Importing the exact output of facade.to_dict() restores the entities."""
+        """Importing the entities a saved dataset holds restores them."""
         source = AppState(profile="miappe")
-        facade = source.get_or_create_facade()
-        facade.add_entity("Investigation", {"unique_id": "INV-9", "title": "Roundtrip"})
+        source.add_node("Investigation", {"unique_id": "INV-9", "title": "Roundtrip"})
         payload = json.dumps(
-            {"profile": "miappe", "version": "1.2", "entities": facade.to_dict()}
+            {
+                "profile": "miappe",
+                "version": "1.2",
+                "entities": source.get_or_create_client().serialize()["entities"],
+            }
         )
 
         target = AppState(profile="isa")
         result = import_dataset(target, payload)
 
         assert result["entity_count"] == 1
-        assert target.entity_tree[0].instance.unique_id == "INV-9"
+        assert target.entity_tree[0].data.get("unique_id") == "INV-9"
 
     def test_invalid_json_raises(self, temp_datasets_dir):
         """Non-JSON content raises ValueError, not a JSON decode error."""

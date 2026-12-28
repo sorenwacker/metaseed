@@ -28,11 +28,10 @@ if TYPE_CHECKING:
 
 def _missing(state: AppState) -> list[str]:
     """The DCAT-AP mandatory properties the loaded dataset does not supply."""
-    from metaseed.api.client import MetaseedClient
     from metaseed.dcat.export import mandatory_properties_not_supplied
 
     return mandatory_properties_not_supplied(
-        MetaseedClient.from_facade(state.get_or_create_facade()),
+        state.get_or_create_client(),
         catalog_metadata=state.catalog_metadata,
     )
 
@@ -53,18 +52,16 @@ def _build_card(state: AppState) -> tuple[DcatDataset, str, str]:
     Returns the dataset model plus its Turtle and JSON-LD serializations.
     Raises ModuleNotFoundError if the ``dcat`` extra (rdflib) is not installed.
     """
-    from metaseed.api.client import MetaseedClient
     from metaseed.dcat.export import build_card
     from metaseed.dcat.model import DcatDataset
     from metaseed.dcat.serialize import to_jsonld, to_turtle
 
-    facade = state.get_or_create_facade()
     name = state.dataset_name or "dataset"
 
     # Resolved through the same builder the export action uses, so the page and
     # the downloaded file cannot describe the dataset differently.
     dataset = build_card(
-        MetaseedClient.from_facade(facade),
+        state.get_or_create_client(),
         catalog_metadata=state.catalog_metadata,
         identifier=name,
     ) or DcatDataset(identifier=name)

@@ -20,8 +20,7 @@ from metaseed.ui.app import create_app
 
 def _state_with_an_entity() -> AppState:
     state = AppState(profile="miappe", version="1.1")
-    facade = state.get_or_create_facade()
-    facade.add_entity("Investigation", {"unique_id": "inv-1", "title": "Unsaved"})
+    state.add_node("Investigation", {"unique_id": "inv-1", "title": "Unsaved"})
     return state
 
 

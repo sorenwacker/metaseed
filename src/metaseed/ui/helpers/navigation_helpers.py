@@ -94,10 +94,9 @@ def build_breadcrumb(state: AppState) -> list[dict[str, Any]]:
         item = nested_row(state, i)
         if item is not None:
             # Use the first field from spec as label (convention)
-            facade = state.get_or_create_facade()
-            helper = facade.get_helper(ctx.entity_type)
-            if helper and helper.identifier_field:
-                value = item.get(helper.identifier_field)
+            schema = state.get_or_create_client().find_entity_schema(ctx.entity_type)
+            if schema and schema.identifier_field:
+                value = item.get(schema.identifier_field)
                 if value:
                     item_label = str(value)
 

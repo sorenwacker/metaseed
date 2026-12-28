@@ -104,7 +104,7 @@ def test_a_write_lands_in_the_calling_session_s_state(tools: dict) -> None:
     _create(fns, "Investigation", {"unique_id": "A1", "title": "ALICE"})
 
     alice_nodes = list(contexts["alice"].state.nodes_by_id.values())
-    assert [getattr(n.instance, "title", None) for n in alice_nodes] == ["ALICE"]
+    assert [n.data.get("title") for n in alice_nodes] == ["ALICE"]
     assert contexts["bob"].state.nodes_by_id == {}
 
 

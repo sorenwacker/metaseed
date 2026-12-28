@@ -425,7 +425,7 @@ def dataset_bar_context(
     return {
         "current_dataset": name,
         "current_profile": state.profile,
-        "version": state.get_or_create_facade().version,
+        "version": state.get_or_create_client().version,
         "tree_nodes": state.get_tree_data(),
         "export_options": export_options_for_profile(
             state.profile, adapter_switch(request)

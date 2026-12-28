@@ -2,13 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+- **The client answers what the hosts asked the engine** (part of #484, ADR 008 step 3). `MetaseedClient.check_data(entity_type, data)` checks values without storing them; `parent_links`, `root_entity`, `name_in_parent(entity_id)` (names a child in its parent's field, as the MCP `create_entity` tool does), `parent_named_by(entity_type, data)` (the parent a record's references name), `identifier_of`, `label_of` and `find_entity_schema` (None for a type the profile does not define). `EntitySchema` gains `field(name)` and `external_reference_fields`; `get_tree(with_data=True)` gives each `EntityNode` its `data` and `parent_id`. `ParentLinkReplaced` and `RelinkSink` are exported from `metaseed.api`.
+
 ### Changed
 
+- **The web interface, the editing session, the MCP server, the CLI, the repositories, the workbook and the SEEK plugin reach records through `MetaseedClient`** (part of #484, ADR 008 step 3). None of them imports the engine, asks for an `EntityHelper` or uses `ProfileFacade` any more; `tests/test_hosts_reach_the_engine_through_the_client.py` fails on a module that does. For an integrator this changes these signatures:
+    - `AppState.client` (a `MetaseedClient`) and `get_or_create_client()` replace `AppState.facade` and `get_or_create_facade()`; `open_dataset(..., client=...)` takes the client. `AppState.entity_tree` and `nodes_by_id` are a snapshot of the client's tree, rebuilt after each write: read them again after one. `add_node` and `update_node` take the values as a mapping.
+    - `TreeNode.data`, a read-only mapping of the record's values, replaces `TreeNode.instance`.
+    - `metaseed.workbook.export.build_workbook_from_client(client)` replaces `build_workbook_from_facade(facade)`; `workbook_bytes(client)` and `metaseed.workbook.reader.workbook_to_payload(..., client=...)` take a client.
+    - `metaseed.web.tables` functions take a client where they took a facade; `metaseed.forms` functions (`get_field_data`, `collect_form_values`, `missing_required_fields`, `FormContext.schema`) take an `EntitySchema` where they took an `EntityHelper`, and `format_validation_errors` and `field_errors_from_validation` the client's `ValidationError`.
+    - `ProfileFactory.create` returns a `MetaseedClient`.
 - **MIAPPE declares the references three parent fields lacked** (#878). MIAPPE 1.1 `Study.investigation_id` and MIAPPE 1.1 and 1.2 `FactorValue.factor_id` named the record that holds them without declaring a `reference`, and everything that follows a parent link reads the reference, never the name: they were typed, never set from the parent, and never checked. They now reference `Investigation.unique_id` and `Factor.unique_id`. Under a Factor, a FactorValue's `factor_id` is its parent link, and a 1.1 Study's `investigation_id` is too, as in 1.2: shown *(auto)* and set from the parent (#879). Under an ObservationUnit, a FactorValue's `factor_id` names the Factor the value is a level of: still typed, and now checked. **Validation can report what it did not before:** a FactorValue under an ObservationUnit whose `factor_id` names no Factor in the dataset. A Study or a FactorValue whose stored link names another record than its holder has the link replaced on load, and the load reports it. The shipped examples have neither. The version numbers stay 1.1 and 1.2, MIAPPE's own; the 1.1 → 1.2 comparison lists five breaking changes instead of six. A shipped profile's field named after the type its entity is nested under must now declare the reference, unless it is the record's identifier; `tests/test_specs/test_a_field_named_after_its_holder_declares_it.py` is the gate.
 
 ### Fixed
 
 - **The workbook greys a parent link only in the rows it links** (#878). A field can be the parent link under one holder and an ordinary value under another: a MIAPPE Person's `investigation_id` as a contact under the Investigation, its `study_id` as staff under a Study. The export greyed every such column down every row, so a cell to type in read *set from Belongs to*. Each row now greys the links of the record that holds it, and a column that is a link under some holders only says under which.
+
+### Removed
+
+- **`metaseed.repositories.helpers.update_parent_reference` and `remove_parent_reference`** (part of #484). Naming a child in its parent had two homes, the memory repository and the store's unlink; the store owns it now (`MetaseedClient.name_in_parent`, ADR 005).
 
 ## v0.90.0 (261223)
 

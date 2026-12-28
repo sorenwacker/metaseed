@@ -62,7 +62,7 @@ def _save_unit(client: TestClient, unit: dict[str, str]) -> str:
 
 def _records(state, entity_type: str) -> dict[str, object]:
     return {
-        node.instance.unique_id: node
+        node.data.get("unique_id"): node
         for node in state.nodes_by_id.values()
         if node.entity_type == entity_type
     }
@@ -118,24 +118,23 @@ def test_saving_a_record_s_rows_keeps_the_copies_a_row_holds() -> None:
 
     example = read_example("rembi", "1.5")
     state = AppState(profile="rembi", version="1.5")
-    facade = state.get_or_create_facade()
-    facade.load_nested(example.document, example.root_entity)
+    client = state.get_or_create_client()
+    client.load_nested(example.document, example.root_entity)
+    state.invalidate_cache()
     (annotation,) = [
         n
         for n in state.nodes_by_id.values()
-        if n.entity_type == "Annotation" and n.instance.model_dump().get("authors")
+        if n.entity_type == "Annotation" and dict(n.data).get("authors")
     ]
-    held = annotation.instance.model_dump(exclude_none=True)
+    held = dict(annotation.data)
     parent = state.nodes_by_id[annotation.parent_id]
     state.editing_node_id = parent.id
-    state.current_nested_items = get_nested_items_for_edit(
-        parent, facade.get_helper(parent.entity_type), facade
-    )
+    state.current_nested_items = get_nested_items_for_edit(parent, client)
 
-    result = materialize_nested_children(state, facade, parent.id, parent.entity_type)
+    result = materialize_nested_children(state, parent.id, parent.entity_type)
 
     assert result.errors == []
-    stored = state.nodes_by_id[annotation.id].instance.model_dump(exclude_none=True)
+    stored = dict(state.nodes_by_id[annotation.id].data)
     assert stored["authors"] == held["authors"]
     assert stored["file_metadata"] == held["file_metadata"]
     assert [n for n in state.nodes_by_id.values() if n.parent_id == annotation.id] == []

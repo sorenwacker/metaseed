@@ -8,7 +8,6 @@ joins into one cell.
 
 from __future__ import annotations
 
-from metaseed import MetaseedClient
 from metaseed.session.dataset_manager import DatasetManagerFactory
 from metaseed.session.datasets import import_payload
 from metaseed.session.state import AppState
@@ -18,31 +17,26 @@ from metaseed.workbook.reader import workbook_to_payload
 
 def _exported_state() -> bytes:
     state = AppState(profile="miappe", version="1.1")
-    facade = state.get_or_create_facade()
-    inv = facade.Investigation.create(
-        unique_id="0001", title="SEPT1 trial", skip_validation=True
-    )
-    inv_node = state.add_node("Investigation", inv)
-    study = facade.Study.create(
-        unique_id="st-01",
-        title="field study",
-        investigation_id="0001",
-        observation_unit_level_hierarchy=["block", "plot"],
-        skip_validation=True,
-    )
-    state.add_node("Study", study, parent_id=inv_node.id)
+    inv = {"unique_id": "0001", "title": "SEPT1 trial"}
+    inv_node = state.add_node("Investigation", inv, skip_validation=True)
+    study = {
+        "unique_id": "st-01",
+        "title": "field study",
+        "investigation_id": "0001",
+        "observation_unit_level_hierarchy": ["block", "plot"],
+    }
+    state.add_node("Study", study, parent_id=inv_node.id, skip_validation=True)
     return export_to_bytes(state).getvalue()
 
 
 def _reimport(raw: bytes) -> list[dict]:
     fresh = AppState(profile="miappe", version="1.1")
     payload = workbook_to_payload(
-        raw, profile="miappe", version="1.1", facade=fresh.get_or_create_facade()
+        raw, profile="miappe", version="1.1", client=fresh.get_or_create_client()
     )
     info = import_payload(DatasetManagerFactory().get_manager(fresh), payload)
     assert info["entity_count"] == 2, info
-    client = MetaseedClient.from_facade(fresh.get_or_create_facade())
-    return client.serialize()["entities"]
+    return fresh.get_or_create_client().serialize()["entities"]
 
 
 def test_the_tree_and_the_fragile_values_survive() -> None:
@@ -72,7 +66,7 @@ def test_a_workbook_from_another_profile_is_refused_naming_its_sheets() -> None:
             raw,
             profile="darwin-core",
             version="1.0",
-            facade=other.get_or_create_facade(),
+            client=other.get_or_create_client(),
         )
     # MIAPPE's Event and Location sheets share their names with Darwin Core, so
     # the message names both what it read and found empty and what is foreign.
@@ -92,7 +86,7 @@ def test_an_untouched_empty_export_is_refused_naming_the_empty_sheets() -> None:
             raw,
             profile="miappe",
             version="1.2",
-            facade=state.get_or_create_facade(),
+            client=state.get_or_create_client(),
         )
     assert "Investigation" in str(refusal.value)
     assert "different profile" not in str(refusal.value)
