@@ -140,18 +140,6 @@ class EntityGraph:
             skip_validation=skip_validation, **data
         )
 
-    def _store_entity(self: Self, entity_type: str, data: dict[str, Any]) -> EntityNode:
-        """Store an entity (callback for EntityHelper).
-
-        Args:
-            entity_type: Name of the entity type.
-            data: Field values for the entity.
-
-        Returns:
-            EntityNode for the stored entity.
-        """
-        return self._store.add_entity(entity_type, data)
-
     def _load_entities(self: Self) -> None:
         """Load all entity helpers for this profile.
 
@@ -190,7 +178,6 @@ class EntityGraph:
                 model=model,
                 profile=self._profile,
                 version=self._version,
-                store_callback=self._store_entity,
                 identifier_of=self._identifier_field_of,
             )
 
@@ -717,8 +704,8 @@ class EntityGraph:
     def get_helper(self: Self, entity_type: str) -> EntityHelper | None:
         """Get an EntityHelper by entity type name.
 
-        Matches exactly first, then case-insensitively, as looking a helper up
-        by attribute on ``ProfileFacade`` always has.
+        Matches exactly first, then case-insensitively, as looking an entity
+        type up by attribute on ``ProfileFacade`` does.
 
         Args:
             entity_type: Name of the entity type.

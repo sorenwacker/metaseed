@@ -1,6 +1,6 @@
 """Test reference-linked children (e.g., File linked to Run via run_ref)."""
 
-from metaseed.facade import ProfileFacade
+from metaseed.engine import EntityGraph
 from metaseed.session.nested_items import (
     extract_nested_from_tree,
     get_nested_items_for_edit,
@@ -83,7 +83,7 @@ class TestReferenceLinkedChildren:
 
     def test_facade_adds_child_to_parent_children_list(self):
         """Test that facade.add_entity properly links child to parent."""
-        facade = ProfileFacade("ena", "1.0")
+        facade = EntityGraph("ena", "1.0")
 
         # Create Run
         run_node = facade.add_entity(
@@ -619,7 +619,7 @@ class TestReferenceLinkedChildren:
 
     def test_facade_preserves_children_after_update(self):
         """Test that facade preserves children when updating parent."""
-        facade = ProfileFacade("ena", "1.0")
+        facade = EntityGraph("ena", "1.0")
 
         # Add Run with File children
         run_node = facade.add_entity("Run", {"alias": "run1", "experiment_ref": "exp1"})

@@ -40,7 +40,7 @@ class TestParentLinkage:
 
         client.load(payload)
 
-        roots = client.facade.get_roots()
+        roots = client.get_roots()
         assert [r.entity_type for r in roots] == ["Investigation"]
         assert [c.entity_type for c in roots[0].children] == ["Study"]
 
@@ -59,7 +59,7 @@ class TestParentLinkage:
 
         client.load(payload)
 
-        roots = client.facade.get_roots()
+        roots = client.get_roots()
         assert len(roots) == 1
         study = roots[0].children[0]
         assert [c.entity_type for c in study.children] == ["ObservationUnit"]
@@ -73,7 +73,7 @@ class TestParentLinkage:
 
         client.load(payload)
 
-        roots = client.facade.get_roots()
+        roots = client.get_roots()
         assert roots[0].id == "inv1"
         assert roots[0].children[0].id == "s1"
 
@@ -114,7 +114,7 @@ class TestPermissiveLoad:
         loaded = client.load(payload, on_skip=skipped.append)
 
         assert loaded == 1
-        assert [r.entity_type for r in client.facade.get_roots()] == ["Investigation"]
+        assert [r.entity_type for r in client.get_roots()] == ["Investigation"]
         assert len(skipped) == 1
         assert skipped[0].entity_type == "NotAThing"
         assert "NotAThing" in skipped[0].reason
@@ -149,7 +149,7 @@ class TestPermissiveLoad:
         loaded = client.load(payload, on_skip=skipped.append)
 
         assert loaded == 0
-        assert client.facade.get_roots() == []
+        assert client.get_roots() == []
         assert len(skipped) == 1
         assert skipped[0].descendants_dropped == 2
 
@@ -169,9 +169,9 @@ class TestPermissiveLoad:
         loaded = client.load(payload, on_skip=skipped.append)
 
         assert loaded == 1
-        roots = client.facade.get_roots()
+        roots = client.get_roots()
         assert roots[0].children == []
-        assert client.facade.list_entities("Study") == []
+        assert [root.entity_type for root in roots] == ["Investigation"]
         assert len(skipped) == 1
 
     def test_skipped_payload_node_is_available_for_recovery(
@@ -242,7 +242,7 @@ class TestPermissiveLoad:
 
         client.load(payload, on_skip=skipped.append)
 
-        roots = client.facade.get_roots()
+        roots = client.get_roots()
         assert len(roots) == 1
         assert [c.entity_type for c in roots[0].children] == ["Study"]
 

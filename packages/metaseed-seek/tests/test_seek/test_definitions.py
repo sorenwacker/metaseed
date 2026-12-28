@@ -142,7 +142,7 @@ def _profile_spec() -> dict[str, Any]:
 def test_the_derived_entity_renders_back_to_the_template_column_for_column() -> None:
     # The exactness gate: what the sync will build the type from is what the
     # definition says, attribute by attribute.
-    profile = MetaseedClient.from_spec(_profile_spec()).facade.profile_spec
+    profile = MetaseedClient.from_spec(_profile_spec()).profile_spec
     rendered = {
         t["metadata"]["name"]: t for t in to_isa_template_json(profile)["data"]
     }[_TEMPLATE["metadata"]["name"]]
@@ -219,7 +219,7 @@ def test_a_missing_instance_vocabulary_is_an_error_naming_the_column() -> None:
 
 
 def test_provisioning_does_not_copy_an_instance_bound_vocabulary() -> None:
-    profile = MetaseedClient.from_spec(_profile_spec()).facade.profile_spec
+    profile = MetaseedClient.from_spec(_profile_spec()).profile_spec
     assert build_provisioning_plan(profile).cvs == ()
 
 

@@ -9,6 +9,8 @@ rendered as containment only: no edge from an observation unit to its source.
 
 from __future__ import annotations
 
+from tests.engine_of import engine_of
+
 from metaseed import MetaseedClient
 
 SPEC = {
@@ -79,14 +81,14 @@ def _client() -> MetaseedClient:
 def test_a_bare_entity_reference_names_the_targets_identifier() -> None:
     client = _client()
 
-    assert client.facade.get_helper("Unit").reference_fields == {
+    assert engine_of(client).get_helper("Unit").reference_fields == {
         "Input": ("Source", "Source Name"),
         "study_ref": ("Study", "study_id"),
     }
 
 
 def test_the_graph_draws_one_edge_per_input_member() -> None:
-    graph = _client().facade.to_graph()
+    graph = engine_of(_client()).to_graph()
     types = {n["id"]: n.get("group") for n in graph["nodes"]}
 
     inputs = [e for e in graph["edges"] if e.get("label") == "Input"]
@@ -98,6 +100,6 @@ def test_the_graph_draws_one_edge_per_input_member() -> None:
 
 
 def test_a_field_qualified_reference_is_unchanged() -> None:
-    graph = _client().facade.to_graph()
+    graph = engine_of(_client()).to_graph()
 
     assert [e for e in graph["edges"] if e.get("label") == "study_ref"], "still drawn"

@@ -33,7 +33,7 @@ def _spec(**profile_seek: Any) -> dict[str, Any]:
 
 
 def _templates(spec: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    profile = MetaseedClient.from_spec(spec).facade.profile_spec
+    profile = MetaseedClient.from_spec(spec).profile_spec
     return {
         t["metadata"]["name"]: t["metadata"]
         for t in to_isa_template_json(profile)["data"]
@@ -62,9 +62,7 @@ def test_an_assay_entity_s_types_are_written_on_its_template() -> None:
 
 
 def test_both_settings_survive_the_linkml_round_trip() -> None:
-    profile = MetaseedClient.from_spec(
-        _spec(template_group="CropXR")
-    ).facade.profile_spec
+    profile = MetaseedClient.from_spec(_spec(template_group="CropXR")).profile_spec
 
     back = from_linkml(to_linkml(profile))
 
@@ -78,7 +76,7 @@ def test_both_settings_survive_the_linkml_round_trip() -> None:
 
 
 def test_import_templates_reads_the_assay_types_back() -> None:
-    profile = MetaseedClient.from_spec(_spec()).facade.profile_spec
+    profile = MetaseedClient.from_spec(_spec()).profile_spec
     templates = to_isa_template_json(profile)["data"]
     document = copy.deepcopy(_SPEC)
 

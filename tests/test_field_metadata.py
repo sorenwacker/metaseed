@@ -10,6 +10,7 @@ suggestions and never stand in for it (#776).
 from __future__ import annotations
 
 from metaseed.api.client import MetaseedClient
+from metaseed.facade import ProfileFacade
 from metaseed.forms import get_field_data
 from metaseed.specs.schema import Constraints, FieldSpec, FieldType
 
@@ -45,7 +46,7 @@ _META_KEYS = ("example", "options", "unit", "label", "tier")
 
 
 def _helper():
-    return MetaseedClient.from_spec(_SPEC)._graph.get_helper("Thing")
+    return ProfileFacade(MetaseedClient.from_spec(_SPEC)).Thing
 
 
 def test_field_info_carries_declared_metadata():

@@ -150,7 +150,7 @@ def _push_study(seek, spec: dict, created_in_seek) -> dict:
 def test_values_of_any_type_fill_a_fair_ds_type_as_text(created_in_seek):
     # SEEK answers the TTL preview after running SPARQL over the file: slow.
     seek = _seek_client(timeout=600)
-    profile = MetaseedClient.from_spec(_SPEC).facade.profile_spec
+    profile = MetaseedClient.from_spec(_SPEC).profile_spec
     _install_profile_templates(seek, profile)
     type_id = _install_fair_ds_types(seek, profile)
 
@@ -185,11 +185,11 @@ def test_a_type_seek_reuses_under_another_profile_s_title_is_filled(
     seek = _seek_client(timeout=600)
     first = MetaseedClient.from_spec(
         _variant("test-fds-shared-a", terms=True)
-    ).facade.profile_spec
+    ).profile_spec
     _install_profile_templates(seek, first)
     type_id = _install_fair_ds_types(seek, first)
     spec = _variant("test-fds-shared-b", terms=True)
-    second = MetaseedClient.from_spec(spec).facade.profile_spec
+    second = MetaseedClient.from_spec(spec).profile_spec
     _install_profile_templates(seek, second)
     own_title = fair_ds_extended_metadata_title("Study", second.name, second.version)
 
@@ -208,11 +208,11 @@ def test_a_profile_sharing_only_field_names_gets_a_type_of_its_own(
     """Field names alone no longer make two profiles one SEEK type: the
     second's .ttl creates its own Study type and the sync fills it (#609)."""
     seek = _seek_client(timeout=600)
-    first = MetaseedClient.from_spec(_SPEC).facade.profile_spec
+    first = MetaseedClient.from_spec(_SPEC).profile_spec
     _install_profile_templates(seek, first)
     first_type = _install_fair_ds_types(seek, first)
     spec = _variant("test-fds-separate", terms=False)
-    second = MetaseedClient.from_spec(spec).facade.profile_spec
+    second = MetaseedClient.from_spec(spec).profile_spec
     _install_profile_templates(seek, second)
 
     own_type = _install_fair_ds_types(seek, second)

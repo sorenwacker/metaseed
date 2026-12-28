@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from metaseed.facade import ProfileFacade
+from metaseed.engine import EntityGraph
 from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
 
 CATALOG = "https://example.org/catalog"
@@ -49,11 +49,11 @@ def _spec() -> ProfileSpec:
     )
 
 
-def _facade() -> ProfileFacade:
-    return ProfileFacade("test-parent-field", "1.0", spec=_spec())
+def _facade() -> EntityGraph:
+    return EntityGraph("test-parent-field", "1.0", spec=_spec())
 
 
-def _field_of(facade: ProfileFacade, email_or_id: str) -> str | None:
+def _field_of(facade: EntityGraph, email_or_id: str) -> str | None:
     root = facade.get_roots()[0]
     for child in root.children:
         data = child.instance.model_dump()
@@ -63,7 +63,7 @@ def _field_of(facade: ProfileFacade, email_or_id: str) -> str | None:
 
 
 @pytest.fixture
-def built() -> ProfileFacade:
+def built() -> EntityGraph:
     facade = _facade()
     catalog = facade.add_entity("Catalog", {"identifier": CATALOG})
     facade.add_entity(
@@ -83,14 +83,14 @@ def built() -> ProfileFacade:
 
 
 def test_a_child_records_the_field_it_was_created_for(
-    built: ProfileFacade,
+    built: EntityGraph,
 ) -> None:
     assert _field_of(built, "creator@example.org") == "creator"
     assert _field_of(built, "publisher@example.org") == "publisher"
 
 
 def test_a_field_is_not_needed_when_the_parent_has_one_for_the_type(
-    built: ProfileFacade,
+    built: EntityGraph,
 ) -> None:
     assert _field_of(built, "ds-1") == "datasets"
 
@@ -116,7 +116,7 @@ def test_a_field_that_does_not_hold_the_type_is_rejected() -> None:
         )
 
 
-def test_the_parent_field_survives_a_save_and_reload(built: ProfileFacade) -> None:
+def test_the_parent_field_survives_a_save_and_reload(built: EntityGraph) -> None:
     saved = built.to_dict()
     assert {e.get("_parent_field") for e in saved if e["_type"] == "Agent"} == {
         "creator",

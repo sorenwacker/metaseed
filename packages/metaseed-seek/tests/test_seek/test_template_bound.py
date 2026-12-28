@@ -105,7 +105,7 @@ _SPEC: dict[str, Any] = {
 
 
 def _profile():
-    return MetaseedClient.from_spec(_SPEC).facade.profile_spec
+    return MetaseedClient.from_spec(_SPEC).profile_spec
 
 
 def _dataset() -> MetaseedClient:
@@ -514,7 +514,7 @@ class TestTheSeekPageReflectsTheTemplates:
 
         spec = copy.deepcopy(_SPEC)
         spec["entities"]["Source"]["fields"][1]["constraints"] = {"enum": ["NL", "DE"]}
-        profile = MetaseedClient.from_spec(spec).facade.profile_spec
+        profile = MetaseedClient.from_spec(spec).profile_spec
         plan = build_provisioning_plan(profile)
         assert not plan.sample_types
         assert [cv.title for cv in plan.cvs] == ["cropxr-mini Source.country"]
@@ -586,7 +586,7 @@ class TestAnAssayWithNothingUnderIt:
         from metaseed.seek.required_templates import required_lookups
 
         c = self._empty_assay_dataset()
-        profile = c.facade.profile_spec
+        profile = c.profile_spec
         lookups = required_lookups(profile, {}, c.get_tree(), {})
         assert ("assay", None) not in lookups
         assert [e.seek.template for _, e in lookups if e is not None].count(
@@ -600,7 +600,7 @@ class TestAnAssayWithNothingUnderIt:
 
         profile = MetaseedClient.from_spec(
             _with_an_assay_declaring_no_template()
-        ).facade.profile_spec
+        ).profile_spec
         names = [t["metadata"]["name"] for t in to_isa_template_json(profile)["data"]]
         assert "cropxr-mini assay - data file (1.0)" in names
         assert build_model_preview(profile).generated_template == (

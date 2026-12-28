@@ -72,9 +72,9 @@ class TestALoadThatDropsEverythingSaysSo:
     """Returning 0 quietly is how a whole dataset went missing unnoticed."""
 
     def test_dropping_every_entity_is_logged(self, caplog) -> None:
-        from metaseed.facade import ProfileFacade
+        from metaseed.engine import EntityGraph
 
-        facade = ProfileFacade("miappe", "1.1")
+        facade = EntityGraph("miappe", "1.1")
 
         with caplog.at_level("WARNING"):
             loaded = facade.load_from_dict(
@@ -88,9 +88,9 @@ class TestALoadThatDropsEverythingSaysSo:
         )
 
     def test_a_successful_load_says_nothing(self, caplog) -> None:
-        from metaseed.facade import ProfileFacade
+        from metaseed.engine import EntityGraph
 
-        facade = ProfileFacade("miappe", "1.1")
+        facade = EntityGraph("miappe", "1.1")
 
         with caplog.at_level("WARNING"):
             facade.load_from_dict(
@@ -104,9 +104,9 @@ class TestLoadNestedIsUsableOnItsOwn:
     """A consumer holding a parsed document should not have to write it to disk."""
 
     def test_a_document_loads_without_a_file(self) -> None:
-        from metaseed.facade import ProfileFacade
+        from metaseed.engine import EntityGraph
 
-        facade = ProfileFacade("miappe", "1.1")
+        facade = EntityGraph("miappe", "1.1")
 
         loaded = facade.load_nested(
             {
@@ -120,9 +120,9 @@ class TestLoadNestedIsUsableOnItsOwn:
         assert len(facade.get_roots()) == 1
 
     def test_a_string_in_a_child_field_is_a_reference_not_a_child(self) -> None:
-        from metaseed.facade import ProfileFacade
+        from metaseed.engine import EntityGraph
 
-        facade = ProfileFacade("miappe", "1.1")
+        facade = EntityGraph("miappe", "1.1")
 
         loaded = facade.load_nested(
             {"unique_id": "INV-1", "title": "T", "studies": ["STU-1"]}

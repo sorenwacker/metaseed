@@ -1,22 +1,23 @@
-"""``ProfileFacade``: conveniences for interactive use (ADR 008).
+"""``ProfileFacade``: conveniences for interactive use, built on a client (ADR 008).
 
-Tab completion of entity types (``m.Investigation``), help and search on top
-of the engine. Step 1 of ADR 008 keeps it a subclass of ``EntityGraph`` so the
-hosts keep working while they move to ``MetaseedClient``; step 2 rebuilds it
-on the client.
+Tab completion of entity types (``m.Investigation``), help and search. The
+records a facade stores are in its client, ``m.client``.
 """
 
 from __future__ import annotations
 
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
-from metaseed.engine.entity_graph import EntityGraph
-from metaseed.engine.helper import EntityHelper
+from metaseed.api import MetaseedClient
+from metaseed.facade.entity_type import EntityType
+
+if TYPE_CHECKING:
+    from metaseed.specs.schema import ProfileSpec
 
 __all__ = ["ProfileFacade"]
 
 
-class ProfileFacade(EntityGraph):
+class ProfileFacade:
     """Interactive facade for a profile (MIAPPE, ISA, etc.).
 
     Provides tab completion and help for all entities in the profile.
@@ -27,47 +28,116 @@ class ProfileFacade(EntityGraph):
         >>> miappe.entities  # List all entities
         >>> miappe.Investigation.help()  # Show help for Investigation
         >>> inv = miappe.Investigation(unique_id="INV-001", title="My Investigation")
+        >>> miappe.client.get_tree()  # inv is stored in the facade's client
     """
 
-    def __getattr__(self: Self, name: str) -> EntityHelper:
-        """Get an entity helper by name (enables tab completion).
+    def __init__(
+        self: Self,
+        profile: str | MetaseedClient = "miappe",
+        version: str | None = None,
+        *,
+        spec: ProfileSpec | None = None,
+    ) -> None:
+        """A facade on a new client for ``profile``, or on the client given.
 
         Args:
-            name: Entity name (e.g., "Investigation", "Study").
+            profile: A profile name, or the client to build the facade on.
+            version: The profile version; the latest when ``None``.
+            spec: The profile as a spec, in place of the installed one.
+
+        Raises:
+            TypeError: If a client is given with a version or a spec.
+            ProfileNotFoundError: If the profile or version is not installed.
+            InvalidSpecError: If the profile cannot be read.
+        """
+        if isinstance(profile, MetaseedClient):
+            if version is not None or spec is not None:
+                raise TypeError("A facade on a client takes no version or spec")
+            self._client = profile
+        elif spec is not None:
+            self._client = MetaseedClient.from_spec(
+                spec.model_copy(update={"name": profile})
+            )
+        else:
+            self._client = MetaseedClient(profile, version)
+        self._spec: ProfileSpec | None = None
+        self._types: dict[str, EntityType] = {}
+
+    @property
+    def client(self: Self) -> MetaseedClient:
+        """The client the facade is built on; it holds the records stored here."""
+        return self._client
+
+    @property
+    def profile(self: Self) -> str:
+        """Profile name."""
+        return self._client.profile
+
+    @property
+    def version(self: Self) -> str:
+        """Profile version."""
+        return self._client.version
+
+    @property
+    def entities(self: Self) -> list[str]:
+        """List of available entity names in hierarchical order."""
+        return self._client.list_entity_types()
+
+    def __getattr__(self: Self, name: str) -> EntityType:
+        """Get an entity type by name (enables tab completion).
+
+        Args:
+            name: Entity name (e.g., "Investigation", "Study"), matched
+                case-insensitively.
 
         Returns:
-            EntityHelper for the entity.
+            The :class:`EntityType`.
 
         Raises:
             AttributeError: If entity not found.
         """
         if name.startswith("_"):
             raise AttributeError(name)
-
-        # Try exact match
-        if name in self._entities:
-            return self._entities[name]
-
-        # Try case-insensitive match
-        for entity_name, helper in self._entities.items():
+        for entity_name in self.entities:
             if entity_name.lower() == name.lower():
-                return helper
-
+                return self._entity_type(entity_name)
         raise AttributeError(
-            f"Entity '{name}' not found in {self._profile} v{self._version}. "
+            f"Entity '{name}' not found in {self.profile} v{self.version}. "
             f"Available: {', '.join(self.entities)}"
         )
+
+    def _entity_type(self: Self, name: str) -> EntityType:
+        """The :class:`EntityType` of ``name``, made once.
+
+        Each reads its spec from one copy of the client's ``profile_spec``:
+        every read of it is a copy of the whole profile.
+        """
+        if name not in self._types:
+            if self._spec is None:
+                self._spec = self._client.profile_spec
+            self._types[name] = EntityType(
+                self._client, name, self._spec.entities[name]
+            )
+        return self._types[name]
 
     def __dir__(self: Self) -> list[str]:
         """Enable tab completion for entities."""
         return [
-            *list(self._entities.keys()),
+            *self.entities,
+            "client",
             "profile",
             "version",
             "entities",
             "help",
+            "help_text",
             "search",
         ]
+
+    def __repr__(self: Self) -> str:
+        return (
+            f"<{type(self).__name__}: {self.profile} v{self.version} "
+            f"({len(self.entities)} entities)>"
+        )
 
     def help(self: Self, entity_name: str | None = None) -> None:
         """Print help for the profile or a specific entity.
@@ -77,20 +147,20 @@ class ProfileFacade(EntityGraph):
                         If None, show profile overview.
         """
         if entity_name:
-            helper = getattr(self, entity_name)
-            helper.help()
+            getattr(self, entity_name).help()
             return
         print(self.help_text())  # noqa: T201 - interactive help: printing is its output
 
     def help_text(self: Self) -> str:
         """The profile overview: its entities with field counts, and usage."""
-        lines = [f"\n{'=' * 60}", f"{self._profile.upper()} Profile v{self._version}"]
+        names = self.entities
+        lines = [f"\n{'=' * 60}", f"{self.profile.upper()} Profile v{self.version}"]
         lines.append("=" * 60)
-        lines.append(f"\nEntities ({len(self._entities)}):")
-        for name in sorted(self._entities.keys()):
-            helper = self._entities[name]
-            req = len(helper.required_fields)
-            opt = len(helper.optional_fields)
+        lines.append(f"\nEntities ({len(names)}):")
+        for name in sorted(names):
+            schema = self._client.get_entity_schema(name)
+            req = len(schema.required_fields)
+            opt = len(schema.optional_fields)
             lines.append(f"  {name}: {req} required, {opt} optional fields")
         lines.extend(
             [
@@ -117,15 +187,12 @@ class ProfileFacade(EntityGraph):
         query = query.lower()
         results = []
 
-        for name, helper in self._entities.items():
-            # Check entity name
+        for name in self.entities:
             if query in name.lower():
                 results.append(f"{name} (entity)")
-
-            # Check field names
             results.extend(
                 f"{name}.{field_name}"
-                for field_name in helper.all_fields
+                for field_name in self._client.get_entity_schema(name).all_field_names
                 if query in field_name.lower()
             )
 

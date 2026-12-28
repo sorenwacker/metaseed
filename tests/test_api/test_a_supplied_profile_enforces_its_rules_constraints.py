@@ -17,6 +17,7 @@ from metaseed.api.client import MetaseedClient
 from metaseed.api.errors import ValidationError
 from metaseed.facade import ProfileFacade
 from metaseed.specs.schema import ProfileSpec
+from tests.engine_of import engine_of
 
 
 def _profile() -> dict[str, Any]:
@@ -68,7 +69,7 @@ def _profile() -> dict[str, Any]:
 )
 def test_a_value_breaking_a_rule_is_reported(field: str, value: object) -> None:
     client = MetaseedClient.from_spec(_profile())
-    client.facade.load_from_dict(
+    engine_of(client).load_from_dict(
         [{"_type": "Sample", "_id": "s1", "unique_id": "S1", field: value}]
     )
 
@@ -87,7 +88,7 @@ def test_a_new_record_breaking_a_rule_is_refused() -> None:
 def test_the_editor_offers_the_rules_values() -> None:
     facade = ProfileFacade("test-rule-constraints", spec=ProfileSpec(**_profile()))
 
-    assert facade.get_helper("Sample").field_info("kind")["allowed_values"] == [
+    assert facade.Sample.field_info("kind")["allowed_values"] == [
         "a",
         "b",
     ]

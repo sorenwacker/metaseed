@@ -13,12 +13,13 @@ profile:version and resolves with it.
 
 from __future__ import annotations
 
+from metaseed.engine import EntityGraph
 from metaseed.facade import ProfileFacade
 
 
 def test_a_second_facade_does_not_hijack_the_firsts_nested_resolution() -> None:
-    miappe = ProfileFacade("miappe", "1.2")
-    ProfileFacade("isa", "1.0")  # mutates the ambient context last
+    miappe = EntityGraph("miappe", "1.2")
+    EntityGraph("isa", "1.0")  # mutates the ambient context last
 
     node = miappe.add_entity(
         "Investigation",

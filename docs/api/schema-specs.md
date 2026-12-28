@@ -437,7 +437,7 @@ through `get_field_data()`, the client's `FieldInfo`, and the MCP field tools so
 consumers can generate forms, spreadsheet templates, dropdowns and completeness
 indicators from the spec. `options` are suggestions and are never enforced; a field's allowed values are its `constraints.enum`, which `FieldSpec.allowed_values()` returns. Before #776, `options` stood for the allowed values wherever `constraints.enum` was unset, yet validation never checked them;
 `tier` is advisory only — `required` remains the validation source of truth. The
-`EntityHelper.fields_by_tier` helper groups an entity's fields into
+facade's `fields_by_tier` (`m.Investigation.fields_by_tier`) groups an entity's fields into
 required/recommended/optional.
 
 ## Field Types

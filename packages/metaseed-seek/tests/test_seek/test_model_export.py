@@ -106,7 +106,7 @@ def _spec() -> dict[str, Any]:
 
 
 def _profile(spec: dict[str, Any] | None = None):
-    return MetaseedClient.from_spec(spec or _spec()).facade.profile_spec
+    return MetaseedClient.from_spec(spec or _spec()).profile_spec
 
 
 def _by_title(definitions) -> dict[str, Any]:

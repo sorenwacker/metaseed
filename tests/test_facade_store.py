@@ -5,8 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from metaseed.engine import EntityGraph
 from metaseed.engine.store import EntityStore
-from metaseed.facade import ProfileFacade
 
 
 class _FakeHelper:
@@ -232,7 +232,7 @@ def test_incomplete_draft_survives_reload() -> None:
     entities with only a log warning, so a saved draft vanished the moment any
     route reloaded the dataset from disk.
     """
-    facade = ProfileFacade("miappe", "1.2")
+    facade = EntityGraph("miappe", "1.2")
     root = facade.add_entity(
         "Investigation", {"unique_id": "INV-1", "title": "root"}, skip_validation=True
     )
@@ -244,7 +244,7 @@ def test_incomplete_draft_survives_reload() -> None:
     serialized = facade.to_dict()
     assert len(serialized) == 2
 
-    reloaded = ProfileFacade("miappe", "1.2")
+    reloaded = EntityGraph("miappe", "1.2")
     reloaded.load_from_dict(serialized)
 
     types = _walk_types(reloaded.get_roots(), [])
@@ -280,7 +280,7 @@ def test_hierarchy_survives_reload_without_a_unique_id_parent() -> None:
     every child came back as a root. The parent's declared identifier field is
     consulted instead.
     """
-    facade = ProfileFacade("pride", "1.0")
+    facade = EntityGraph("pride", "1.0")
     root = facade.add_entity(
         "Dataset",
         {
@@ -307,7 +307,7 @@ def test_hierarchy_survives_reload_without_a_unique_id_parent() -> None:
         f"child must reference its parent by identifier value, got {child}"
     )
 
-    reloaded = ProfileFacade("pride", "1.0")
+    reloaded = EntityGraph("pride", "1.0")
     reloaded.load_from_dict(serialized)
 
     roots = reloaded.get_roots()
