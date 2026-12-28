@@ -184,9 +184,9 @@ def _examples() -> list[tuple[str, Path]]:
 
 def _export(key: str, path: Path) -> rdflib.Graph:
     profile, version = key.split("/")
-    facade = ProfileFactory().create(profile, version)
-    facade.load_nested(copy.deepcopy(yaml.safe_load(path.read_text())), None)
-    return _turtle(to_dcat(MetaseedClient.from_facade(facade))["dcat.ttl"])
+    client = ProfileFactory().create(profile, version)
+    client.load_nested(copy.deepcopy(yaml.safe_load(path.read_text())), None)
+    return _turtle(to_dcat(client)["dcat.ttl"])
 
 
 def test_every_shipped_example_is_pinned() -> None:
@@ -205,17 +205,13 @@ def test_a_record_rooted_export_conforms_once_catalogue_metadata_is_given(
     """The title and description a record cannot carry come from the catalogue (#577)."""
     ((_, path),) = [(k, p) for k, p in _examples() if k == key]
     profile, version = key.split("/")
-    facade = ProfileFactory().create(profile, version)
-    facade.load_nested(copy.deepcopy(yaml.safe_load(path.read_text())), None)
+    client = ProfileFactory().create(profile, version)
+    client.load_nested(copy.deepcopy(yaml.safe_load(path.read_text())), None)
     metadata = CatalogMetadata(
         title="Test occurrence records", description="Test records for the export"
     )
 
-    graph = _turtle(
-        to_dcat(MetaseedClient.from_facade(facade), catalog_metadata=metadata)[
-            "dcat.ttl"
-        ]
-    )
+    graph = _turtle(to_dcat(client, catalog_metadata=metadata)["dcat.ttl"])
 
     assert _violations(graph, DCAT_AP_3) == set()
 

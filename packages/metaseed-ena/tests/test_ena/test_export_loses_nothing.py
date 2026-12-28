@@ -34,9 +34,9 @@ EXAMPLE = PLUGIN.examples_dir / "ena" / "1.0" / "arabidopsis-drought-rnaseq.yaml
 
 @pytest.fixture(scope="module")
 def client() -> MetaseedClient:
-    facade = ProfileFactory().create("ena", "1.0")
-    facade.load_nested(copy.deepcopy(yaml.safe_load(EXAMPLE.read_text())), "Study")
-    return MetaseedClient.from_facade(facade)
+    client = ProfileFactory().create("ena", "1.0")
+    client.load_nested(copy.deepcopy(yaml.safe_load(EXAMPLE.read_text())), "Study")
+    return client
 
 
 @pytest.fixture(scope="module")

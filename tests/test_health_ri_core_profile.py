@@ -15,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from metaseed import MetaseedClient, health_ri_core
+from metaseed import health_ri_core
 from metaseed.profiles import ProfileFactory
 from tests.builtin_specs import builtin_only_loader, example_dir
 
@@ -44,12 +44,12 @@ def test_the_accessor_opens_the_profile() -> None:
 
 
 def test_the_example_is_a_consistent_catalogue() -> None:
-    facade = ProfileFactory().create("health-ri-core", "2.0")
-    facade.load_nested(
+    client = ProfileFactory().create("health-ri-core", "2.0")
+    client.load_nested(
         copy.deepcopy(yaml.safe_load(next(EXAMPLE.glob("*.yaml")).read_text())),
         "Catalog",
     )
-    result = MetaseedClient.from_facade(facade).validate()
+    result = client.validate()
 
     assert result.valid, [f"{i.field}: {i.message}" for i in result.issues]
 
