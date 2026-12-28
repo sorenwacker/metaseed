@@ -27,8 +27,9 @@ separately.
 | **Entity** | An instance of an entity type holding user data. |
 | **Root entity** | The single entity type that sits at the top of a profile's hierarchy. |
 | **Dataset** | A collection of entities for one profile and version, forming a tree. |
-| **Facade** | `ProfileFacade`, the in-process store and single source of truth for a dataset's entity graph. |
-| **Client** | `MetaseedClient`, the public boundary that wraps the facade and returns immutable domain objects. |
+| **Engine** | `EntityGraph` (`metaseed.engine`), the in-process store and single source of truth for a dataset's entity graph. Only the client reaches it. |
+| **Client** | `MetaseedClient`, the public boundary over the engine; it returns immutable domain objects and raises only `MetaseedError`. |
+| **Facade** | `ProfileFacade`, conveniences for interactive use built on a client: an `EntityType` per entity type, help and search. |
 
 The normative definition of the profile file format — every field type, marker,
 constraint, and rule — is the [Specification Language](../api/schema-specs.md)

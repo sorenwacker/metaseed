@@ -29,7 +29,7 @@ m.help()
 
 ## 3. Read field documentation
 
-An entity type is an attribute of the facade, matched case-insensitively. Its helper documents the fields.
+An entity type is an attribute of the facade, matched case-insensitively. The `EntityType` it returns documents the fields.
 
 ```python
 inv = m.Investigation
@@ -53,7 +53,7 @@ m.Study.example()
 
 ## 5. Create entities
 
-`create()` builds a validated model instance; calling the helper is shorthand for it. In MIAPPE 1.2 a Study refers to its Investigation through `investigation_id`.
+`create()` builds a validated model instance and stores it nowhere. Calling the type also stores the record in the facade's client, `m.client`, and returns it as a model. In MIAPPE 1.2 a Study refers to its Investigation through `investigation_id`.
 
 ```python
 import datetime
@@ -82,7 +82,20 @@ studies = [
 print(investigation.title, [s.investigation_id for s in studies])
 ```
 
-## 6. Search fields
+## 6. The stored records
+
+The records the calls stored are in the facade's client. `m.client` is a [`MetaseedClient`](client.md), so it lists, validates, saves and loads them; `ProfileFacade(client)` puts a facade on a client that already holds a dataset.
+
+```python
+from metaseed import ProfileFacade
+
+client = m.client
+print([node.entity_type for node in client.get_tree()])
+print(len(client.serialize()["entities"]))
+assert ProfileFacade(client).client is client
+```
+
+## 7. Search fields
 
 `search()` returns the entity types and fields whose names contain a keyword.
 
@@ -91,7 +104,7 @@ for hit in m.search("date"):
     print(hit)
 ```
 
-## 7. Other profiles
+## 8. Other profiles
 
 The same calls work for every profile. ISA identifies an Investigation by `identifier`:
 
@@ -135,6 +148,6 @@ print(assay.technology_type, assay.samples)
 | Tab completion | Yes | No |
 | Creating an entity | `m.Investigation(...)` | `client.create_entity("Investigation", {...})` |
 | Field documentation | `help()`, `example()`, `field_info()` | `get_entity_fields()`, `get_entity_schema()` |
-| Entity storage | `add_entity()` | Built in, with an entity tree |
-| Validation | On model construction | `validate()`, `validate_entity()` |
-| Serialization | `to_dict()`, `load_from_dict()` | `serialize()`, `load()` |
+| Entity storage | In `m.client` | Built in, with an entity tree |
+| Validation | On model construction; the dataset through `m.client.validate()` | `validate()`, `validate_entity()` |
+| Serialization | Through `m.client` | `serialize()`, `load()` |

@@ -22,7 +22,7 @@ print(metaseed.__all__)
 | Symbol | Kind | Contract |
 |--------|------|----------|
 | `MetaseedClient` | class | The primary boundary: create/edit/validate/serialize a dataset for one profile. |
-| `ProfileFacade` | class | In-process entity store; the interactive/notebook entry point. |
+| `ProfileFacade` | class | The interactive/notebook entry point, built on a `MetaseedClient` (`facade.client`), which holds the records. |
 | `get_model` | function | Return the generated Pydantic model for an entity type. |
 | `SpecLoader` | class | Load and cache profile specifications. |
 | `validate` | function | Validate a dataset and return a `ValidationResult`. |

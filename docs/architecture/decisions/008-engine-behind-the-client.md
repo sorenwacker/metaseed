@@ -1,7 +1,7 @@
 # ADR 008: The Engine Sits Behind MetaseedClient; ProfileFacade Is Built on the Client
 
 **Date:** 261201
-**Status:** Accepted (261201), amended 261201 (schema contract, order of work) and 261223 (progress, the private-access gate first)
+**Status:** Accepted (261201), amended 261201 (schema contract, order of work), 261223 (progress, the private-access gate first) and 261228 (steps 3 and 4 in detail)
 **Context:** Issue #484; supersedes the layering of [ADR 001](001-facade-as-entity-storage.md), whose single source of truth for the entity graph it keeps
 
 ## Decision
@@ -69,11 +69,11 @@ Each step keeps the suite green and is released only together with the last one,
 5. Move metaseed-hub to the client, in a pull request released with this metaseed release.
 6. Turn on the gates.
 
-### Progress (measured 2026-12-23)
+### Progress (measured 2026-12-23, step 3 updated 2026-12-28)
 
 - Step 1 is done: the engine is `metaseed.engine.EntityGraph`, and `tests/test_engine_layers.py` fails when the engine imports a layer above it.
 - Step 2 is done: the client has the contracts of both tables (`get_entity_schema`, `holds_exactly_one`, `choose_parent_field`, `get_entity_data`, `load_nested`, `to_graph`).
-- Step 3 has not started. Outside `metaseed.engine` and `metaseed.api`, 11 metaseed modules import the engine and 39 use `ProfileFacade` as the engine. Seven reads of a private engine member remain, in four modules: `session/state.py` (`facade._instances`, `facade._spec`, `facade._loader`), `agent/mcp/tools/datasets.py` (`facade._root_entity()`), `agent/mcp/tools/entities.py` (`helper._spec`) and `cli/commands/datasets.py` (`client._graph`).
+- Step 3 is done (2026-12-28): no metaseed module outside `metaseed.engine`, `metaseed.api` and `metaseed.facade` imports the engine, asks for an `EntityHelper` or uses `ProfileFacade`. On 2026-12-23, 11 modules imported the engine and 39 used `ProfileFacade` as the engine.
 - metaseed-hub imports no engine module and reads no private member; 17 of its modules use `ProfileFacade`.
 
 ### Step 3 in detail (decided 2026-12-28)
@@ -86,6 +86,16 @@ Each step keeps the suite green and is released only together with the last one,
     - `client.root_entity` is the profile's root entity type, or `None`. It replaces `facade.root_entity()`.
 - **The per-type schema comes from `client.get_entity_schema(type)`.** Hosts no longer call `facade.get_helper`.
 - **A gate holds the step.** `tests/test_hosts_reach_the_engine_through_the_client.py` scans metaseed and its plugin packages. It fails when a module outside `metaseed.engine`, `metaseed.api` and `metaseed.facade` imports `metaseed.engine`, calls `get_helper` or `require_helper`, uses `ProfileFacade`, or reads a `facade` attribute. The package root may re-export `ProfileFacade`. `metaseed.facade` leaves the exemption in step 4. When it was written, 29 modules failed it.
+
+### Step 4 in detail (proposed 2026-12-28)
+
+- **`ProfileFacade` holds a client.** It no longer subclasses `EntityGraph`. `ProfileFacade(profile, version)` and `ProfileFacade(profile, spec=...)` build a `MetaseedClient`; `ProfileFacade(client)` wraps an existing one; `facade.client` returns it. The accessors (`miappe()`, `isa()`, ...) are unchanged.
+- **What a notebook session uses stays:** `profile`, `version`, `entities`, `help()`, `help_text()`, `search()` and the per-type object `m.Investigation`, with `create(**values)` (a validated model of the type, stored nowhere) and calling it (stores the record through the client and returns it as a model, as now), `help()`, `help_text()`, `example()`, `example_text()`, `example_data`, `field_info(name)`, `fields_by_tier`, `validate_ontology_terms(...)` and the field lists (`required_fields`, `optional_fields`, `all_fields`, `nested_fields`, `child_fields`, `reference_fields`, `identifier_field`).
+- **The per-type object is the facade's, built on the client.** `m.Investigation` is a `metaseed.facade.EntityType` made from `client.get_entity_schema`, `client.get_model` and `client.profile_spec`. The interactive members (`help`, `help_text`, `example`, `example_text`, `example_data`, `field_info`, `fields_by_tier`, `validate_ontology_terms` and the docstring Jupyter shows for `m.Investigation?`) move from `EntityHelper` to it, so they keep one implementation; `EntityHelper` keeps the schema, the model, `create` (the engine builds drafts with it), `get_label` and the linking the engine needs. `create(**values)` checks the values with `client.check_data` and calling the type stores them with `client.create_entity`, so both raise `metaseed.api.ValidationError` where they raised pydantic's.
+- **The dataset is the client's.** The engine members `ProfileFacade` inherited (`add_entity`, `get_entity`, `update_entity`, `delete_entity`, `get_roots`, `get_children`, `get_tree`, `list_entities`, `to_dict`, `load_from_dict`, `load_nested`, `load_yaml`, `to_graph`, `get_helper`, `require_helper`, `profile_spec`, ...) are removed from it. A notebook that stores records calls the client: `m.client.create_entity(...)`, `m.client.serialize()`, `m.client.load(...)`, `m.client.get_tree()`, `m.client.validate()`.
+- **`MetaseedClient.facade` and `MetaseedClient.from_facade` are removed.** They have been deprecated since 261201; no metaseed module uses them after step 3, and metaseed-hub stops in step 5.
+- **The facade exports no engine name.** `metaseed.facade` stops re-exporting `EntityHelper`, `EntityNode`, `EntityStore` and `IDENTIFIER_FIELDS`, which the [API contract](../../specification/api-contract.md) never listed. `validate_ontology_term`, a documented entry point, moves from `metaseed.engine.helper` into `metaseed.facade` and keeps its import path.
+- **The gate covers the facade.** `metaseed.facade` leaves the exemption of `tests/test_hosts_reach_the_engine_through_the_client.py`: it may not import the engine or ask for a helper. Its own modules and the package root may name `ProfileFacade`.
 
 The private-access gate (the second gate below) is turned on before step 3, since it needs only those seven reads replaced by the public members the client and the helper already have, and from then on no new one can be written while the hosts move.
 
