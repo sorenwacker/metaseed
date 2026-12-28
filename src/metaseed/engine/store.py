@@ -524,15 +524,75 @@ class EntityStore(FlatFormatReader):
         remove_recursively(node)
         return True
 
+    def name_in_parent(self: Self, node_id: str) -> str | None:
+        """Write the child's identifier into the parent field that holds it.
+
+        A create places the child under its parent but leaves the parent's
+        data alone; a caller that wants the parent to name its children (the
+        MCP entity service does) asks for it here. The field is the one the
+        child was created into, else the parent's single field for its type
+        (ADR 006). The child's identifier, or its node id where it has none, is
+        written as ``engine.linking`` decides: an exactly-one field keeps its
+        first child, a list gains the child once (ADR 005).
+
+        Args:
+            node_id: ID of the child node.
+
+        Returns:
+            The parent field that names the child, or None when the node has
+            no parent or the parent has no field for its type.
+
+        Raises:
+            KeyError: If no node has ``node_id``.
+            ParentFieldChoiceError: If several parent fields hold the type and
+                the child recorded none.
+        """
+        from metaseed.engine.linking import (
+            NO_CHANGE,
+            choose_parent_field,
+            linked_reference_value,
+        )
+
+        child = self._instances[node_id]
+        parent = self._instances.get(child.parent_id) if child.parent_id else None
+        if parent is None or parent.instance is None:
+            return None
+        helper = self._get_helper(parent.entity_type)
+        target_field = choose_parent_field(
+            helper, child.entity_type, child.parent_field
+        )
+        if target_field is None:
+            return None
+
+        child_helper = self._get_helper(child.entity_type)
+        child_data = instance_data(child.instance)
+        identifier = (
+            child_data.get(child_helper.identifier_field)
+            if child_helper.identifier_field
+            else None
+        )
+        child_ref = str(identifier) if identifier else child.id
+
+        new_value = linked_reference_value(
+            helper,
+            target_field,
+            getattr(parent.instance, target_field, None),
+            child_ref,
+        )
+        if new_value is not NO_CHANGE:
+            parent.instance = parent.instance.model_copy(
+                update={target_field: new_value}
+            )
+        return target_field
+
     def _remove_reference_from_parent(
         self: Self, parent: EntityNode, child: EntityNode
     ) -> None:
         """Take the deleted child's identifier out of the parent's data.
 
-        The repositories write that identifier into the parent's reference
-        field when the child is created; this store does not, so on many
-        profiles there is nothing to remove and the decision below reports
-        ``NO_CHANGE``. Where the reference does exist, leaving it after a
+        ``name_in_parent`` writes that identifier into the parent's reference
+        field; a plain create does not, so on many datasets there is nothing
+        to remove and the decision below reports ``NO_CHANGE``. Where the reference does exist, leaving it after a
         delete hands every save and export a pointer to a record that no
         longer exists. The instance is immutable-by-convention, so the cleaned
         value goes in via ``model_copy``.

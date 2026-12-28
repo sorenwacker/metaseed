@@ -409,6 +409,8 @@ print(f"Refers to: {dict(schema.reference_fields)}")
 print(f"Identified by: {schema.identifier_field}")
 ```
 
+`get_entity_schema` raises `EntityTypeNotFoundError` for a type the profile does not define; `find_entity_schema` returns `None` instead, for data whose types have not been checked. A client's schemas do not change, so each type's schema is built once.
+
 ### Containment: where a child goes
 
 The shape of a containment field decides how many entities it holds and which field a new child lands in ([ADR 005](../architecture/decisions/005-the-tree-owns-link-and-unlink.md), [ADR 006](../architecture/decisions/006-relationships-are-recorded-edges.md)):
@@ -418,6 +420,14 @@ client.holds_exactly_one("Study", "contact")        # True for a `type: entity` 
 client.choose_parent_field("Investigation", "Study")  # "studies"
 # Several fields holding the type and none named raises ParentFieldError,
 # which names them: choose_parent_field("Catalog", "Agent", "publisher").
+```
+
+`create_entity` places a child under its parent without changing the parent's values. `name_in_parent` also writes the child's identifier into the parent field that holds it: a list field gains it once, an exactly-one field keeps the first child it names. `delete_entity` removes the identifier again. `parent_named_by` finds the record a reference field of new data names, the parent `create_entity` picks when none is given, before anything is stored:
+
+```python
+study = client.create_entity("Study", {"unique_id": "STU-1", "title": "S"}, parent_id=inv.id)
+client.name_in_parent(study.id)                        # "studies"; inv's studies: ["STU-1"]
+client.parent_named_by("Sample", {"study_ref": "STU-1"})  # study.id, or None
 ```
 
 ### Documents, entity data and the graph

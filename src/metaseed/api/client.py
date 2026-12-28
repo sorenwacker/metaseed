@@ -119,6 +119,15 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             raise ProfileNotFoundError(profile, version) from e
         except (SpecLoadError, ValueError) as e:
             raise InvalidSpecError(str(e)) from e
+        self._schemas: dict[str, EntitySchema] = {}
+
+    @classmethod
+    def _over(cls, graph: EntityGraph) -> MetaseedClient:
+        """A client over ``graph``, for the constructors that build their own."""
+        instance = cls.__new__(cls)
+        instance._graph = graph
+        instance._schemas = {}
+        return instance
 
     @classmethod
     def from_spec(cls, spec: dict[str, Any] | ProfileSpec) -> MetaseedClient:
@@ -156,8 +165,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
                 spec = ProfileSpecCls(
                     **spec
                 )  # pydantic ValidationError is a ValueError
-            instance = cls.__new__(cls)
-            instance._graph = EntityGraph(spec.name, spec=spec)
+            instance = cls._over(EntityGraph(spec.name, spec=spec))
         except (ValueError, SpecLoadError) as e:
             raise InvalidSpecError(str(e)) from e
         return instance
@@ -179,9 +187,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         Returns:
             A :class:`MetaseedClient` backed by the given facade.
         """
-        instance = cls.__new__(cls)
-        instance._graph = facade
-        return instance
+        return cls._over(facade)
 
     @classmethod
     def from_yaml(cls, path: str) -> MetaseedClient:
@@ -202,8 +208,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         from metaseed.specs.loader import SpecLoadError
 
         try:
-            instance = cls.__new__(cls)
-            instance._graph = EntityGraph.from_yaml(path)
+            instance = cls._over(EntityGraph.from_yaml(path))
         except (OSError, ValueError, SpecLoadError, yaml.YAMLError) as e:
             raise InvalidSpecError(str(e)) from e
         return instance
@@ -333,6 +338,35 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         if not self._graph.delete_entity(entity_id):
             raise EntityNotFoundError(entity_id)
 
+    def name_in_parent(self: Self, entity_id: str) -> str | None:
+        """Write the record's identifier into the parent field that holds it.
+
+        ``create_entity`` places a child under its parent without changing
+        the parent's values. This names the child there as well: an
+        exactly-one field keeps the first child it names, a list field gains
+        the child once. ``delete_entity`` takes the name out again.
+
+        Args:
+            entity_id: ID of the child record.
+
+        Returns:
+            The parent field that names the record, or None for a record
+            without a parent or a parent without a field for its type.
+
+        Raises:
+            EntityNotFoundError: If entity not found.
+            ParentFieldError: If several parent fields hold the record's type
+                and the record was created into none of them.
+        """
+        from metaseed.engine.linking import ParentFieldChoiceError
+
+        try:
+            return self._graph.name_in_parent(entity_id)
+        except KeyError:
+            raise EntityNotFoundError(entity_id) from None
+        except ParentFieldChoiceError as e:
+            raise ParentFieldError(str(e)) from e
+
     def remove_undeclared(self: Self, entity_id: str, field: str) -> None:
         """Remove a value stored under a field the profile does not define.
 
@@ -456,11 +490,16 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             EntityTypeNotFoundError: If entity type not found.
         """
         entity_type = self._validate_entity_type(entity_type)
+        # A client's profile does not change, so neither does a type's schema;
+        # the web tables ask for it once per row.
+        schemas = self._schemas
+        if entity_type in schemas:
+            return schemas[entity_type]
         helper = self._graph.require_helper(entity_type)
 
         fields = tuple(self.get_entity_fields(entity_type))
 
-        return EntitySchema(
+        schemas[entity_type] = EntitySchema(
             name=helper.name,
             description=helper.description,
             ontology_term=helper.ontology_term,
@@ -472,6 +511,18 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             reference_fields=MappingProxyType(dict(helper.reference_fields)),
             identifier_field=helper.identifier_field,
         )
+        return schemas[entity_type]
+
+    def find_entity_schema(self: Self, entity_type: str) -> EntitySchema | None:
+        """The schema of ``entity_type``, or None for a type the profile lacks.
+
+        For a host that reads stored or submitted data whose types it has not
+        checked; :meth:`get_entity_schema` raises instead.
+        """
+        try:
+            return self.get_entity_schema(entity_type)
+        except EntityTypeNotFoundError:
+            return None
 
     def holds_exactly_one(self: Self, entity_type: str, field: str) -> bool:
         """Whether ``field`` of ``entity_type`` holds exactly one entity.
@@ -547,6 +598,25 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         """
         entity_type = self._validate_entity_type(entity_type)
         return self._graph.require_helper(entity_type).parent_links(parent_type)
+
+    def parent_named_by(
+        self: Self, entity_type: str, data: Mapping[str, Any]
+    ) -> str | None:
+        """The record a new ``entity_type`` with ``data`` would be placed under.
+
+        The record a reference field of ``data`` names (a Sample's
+        ``study_ref`` naming a Study): the parent ``create_entity`` chooses
+        when none is given, found before anything is stored.
+
+        Returns:
+            The parent record's ID, or None when no reference names a stored
+            record.
+
+        Raises:
+            EntityTypeNotFoundError: If entity type not found.
+        """
+        entity_type = self._validate_entity_type(entity_type)
+        return self._graph.parent_from_references(entity_type, dict(data))
 
     def label_of(self: Self, entity_type: str, data: Mapping[str, Any]) -> str:
         """The label a record of ``entity_type`` with ``data`` gets, stored or not.

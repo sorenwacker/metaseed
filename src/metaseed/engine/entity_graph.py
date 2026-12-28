@@ -347,6 +347,10 @@ class EntityGraph:
         """
         return self._store.delete_entity(node_id)
 
+    def name_in_parent(self: Self, node_id: str) -> str | None:
+        """Write the child's identifier into its parent's field; see the store."""
+        return self._store.name_in_parent(node_id)
+
     def get_children(self: Self, node_id: str) -> list[EntityNode]:
         """Get all direct children of a node.
 
