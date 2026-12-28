@@ -438,8 +438,9 @@ A form checks what was entered before it stores it. `check_data` validates value
 
 ```python
 values = client.check_data("Study", {"unique_id": "STU-1", "title": "Drought trial"})
-# Values the model refuses raise ValidationError, with one issue per field;
-# without a title, the issue's field is "title".
+# A value the model refuses raises ValidationError; its .errors hold one entry
+# per field, so a year given as "last spring" gives an entry whose "field" is "year".
+# Required values are not checked here: client.validate() reports them.
 ```
 
 `parent_links` names the fields of a type that link a record to a parent of the given type, which the engine sets from the record's place in the tree, and `root_entity` is the profile's root entity type:
