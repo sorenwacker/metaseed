@@ -4,6 +4,7 @@
 
 ### Added
 
+- **`metaseed.api` exports `LinkReport`** (part of #484, ADR 008). It is what `MetaseedClient.link_report()` returns, and a host named it only from `metaseed.engine.link_report`. `tests/test_the_client_returns_no_engine_object.py` fails when a public client member is annotated to return an engine type `metaseed.api` does not export.
 - **The client answers what the hosts asked the engine** (part of #484, ADR 008 step 3). `MetaseedClient.check_data(entity_type, data)` checks values without storing them; `parent_links`, `root_entity`, `name_in_parent(entity_id)` (names a child in its parent's field, as the MCP `create_entity` tool does), `parent_named_by(entity_type, data)` (the parent a record's references name), `identifier_of`, `label_of` and `find_entity_schema` (None for a type the profile does not define). `EntitySchema` gains `field(name)` and `external_reference_fields`; `get_tree(with_data=True)` gives each `EntityNode` its `data` and `parent_id`. `ParentLinkReplaced` and `RelinkSink` are exported from `metaseed.api`.
 
 ### Changed
