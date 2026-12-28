@@ -510,6 +510,7 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
             child_fields=MappingProxyType(dict(helper.child_fields)),
             reference_fields=MappingProxyType(dict(helper.reference_fields)),
             identifier_field=helper.identifier_field,
+            external_reference_fields=frozenset(helper.external_reference_fields),
         )
         return schemas[entity_type]
 

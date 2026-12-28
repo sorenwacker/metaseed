@@ -89,6 +89,10 @@ class EntitySchema:
             entity by identifier, to ``(entity type, its identifier field)``.
         identifier_field: The field that identifies an entity of this type,
             or ``None`` when the type declares none.
+        external_reference_fields: The reference fields whose target may
+            live outside the dataset (``reference_scope: external``): a
+            picker or a spreadsheet dropdown does not restrict them to the
+            dataset's own records.
     """
 
     name: str
@@ -101,6 +105,7 @@ class EntitySchema:
     child_fields: Mapping[str, str] = field(default_factory=_no_fields)
     reference_fields: Mapping[str, tuple[str, str]] = field(default_factory=_no_fields)
     identifier_field: str | None = None
+    external_reference_fields: frozenset[str] = frozenset()
 
     @property
     def all_field_names(self) -> tuple[str, ...]:
