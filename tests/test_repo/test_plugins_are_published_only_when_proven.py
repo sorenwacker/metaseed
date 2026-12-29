@@ -34,6 +34,11 @@ INSTANCES = {"seek": SEEK_INSTANCE, "brapi": BRAPI_INSTANCE}
 LIVE = ROOT / ".github" / "workflows" / "plugin-live.yml"
 
 
+def _needs(job: dict) -> set[str]:
+    needs = job.get("needs", [])
+    return {needs} if isinstance(needs, str) else set(needs)
+
+
 def _publish_job() -> dict:
     return yaml.safe_load(RELEASE.read_text())["jobs"]["publish-adapter"]
 
@@ -240,3 +245,50 @@ def test_the_plugin_tests_get_the_extras_they_import() -> None:
 
     for install in (leg_install, live_install):
         assert "--extra ui" in install and "--extra dcat" in install, install
+
+
+def _step(steps: list[dict], needle: str) -> dict | None:
+    return next((s for s in steps if needle in s.get("run", "")), None)
+
+
+def test_a_held_back_leg_proves_the_last_published_plugin_on_this_release() -> None:
+    """``metaseed[all]`` pairs the new core with a held-back plugin's last version (#888).
+
+    The leg of a plugin it holds back installs this release's wheels with that
+    version from PyPI and runs that version's tests, from its tag, without the
+    live and browser tests.
+    """
+    steps = _steps()
+    tested = next(
+        s
+        for s in steps
+        if "packages/metaseed-${{ matrix.adapter }}/tests" in s.get("run", "")
+    )
+    pairing = _step(steps, "git worktree add")
+
+    assert tested.get("continue-on-error") is True, (
+        "a failed plugin must reach the pairing"
+    )
+    assert pairing is not None, "no step tests the last published plugin"
+    assert "steps." + tested["id"] + ".outcome" in pairing["if"]
+    run = pairing["run"]
+    assert "pypi.org/pypi/metaseed-${{ matrix.adapter }}/json" in run
+    assert "dist/" in run and "install" in run
+    assert '-m "not network and not selenium"' in run
+    publish = next(s for s in steps if "pypi-publish" in s.get("uses", ""))
+    assert "steps." + tested["id"] + ".outcome == 'success'" in publish["if"]
+
+
+def test_metaseed_waits_for_every_plugin_or_its_proven_pairing() -> None:
+    """A held-back plugin whose last version fails on this release holds metaseed back."""
+    jobs = yaml.safe_load(RELEASE.read_text())["jobs"]
+    publish = jobs["publish"]
+    record = _step(_steps(), "adapter-state")
+
+    assert "publish-adapter" in _needs(publish)
+    assert "always()" in publish["if"], "a held-back plugin must not skip the core"
+    assert "needs.hub-suite.result == 'success'" in publish["if"]
+    assert record is not None and record.get("if") == "always()"
+    states = _step(publish["steps"], "adapter-state")
+    assert states is not None, "the core does not read the legs' outcomes"
+    assert "proven" in states["run"] and "exit 1" in states["run"]
