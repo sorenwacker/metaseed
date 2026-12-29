@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Self
 
 from metaseed.api import MetaseedClient
 from metaseed.facade.entity_type import EntityType
+from metaseed.wording import count_of
 
 if TYPE_CHECKING:
     from metaseed.specs.schema import ProfileSpec
@@ -136,7 +137,7 @@ class ProfileFacade:
     def __repr__(self: Self) -> str:
         return (
             f"<{type(self).__name__}: {self.profile} v{self.version} "
-            f"({len(self.entities)} entities)>"
+            f"({count_of(len(self.entities), 'entity', 'entities')})>"
         )
 
     def help(self: Self, entity_name: str | None = None) -> None:

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from metaseed.paths import get_datasets_dir
+from metaseed.wording import count_of
 
 
 def is_node_id(value: str) -> bool:
@@ -178,7 +179,9 @@ def print_migration_report(reports: list[dict[str, Any]]) -> None:
             migrated_count += 1
             total_changes += len(changes)
 
-            print(f"\n{report['dataset']} ({report['entity_count']} entities)")
+            print(
+                f"\n{report['dataset']} ({count_of(report['entity_count'], 'entity', 'entities')})"
+            )
             print("-" * 40)
 
             for change in changes:
@@ -192,7 +195,7 @@ def print_migration_report(reports: list[dict[str, Any]]) -> None:
 
     print(f"\n{'=' * 40}")
     print(
-        f"Total: {len(reports)} datasets, {migrated_count} need migration, {total_changes} changes"
+        f"Total: {count_of(len(reports), 'dataset')}, {migrated_count} need migration, {total_changes} changes"
     )
 
 

@@ -28,6 +28,7 @@ from metaseed.session.datasets import (
 )
 from metaseed.ui.dataset_access import resolve_dataset_manager
 from metaseed.web.downloads import attachment_headers
+from metaseed.wording import count_of
 
 from ..services.export import export_to_bytes
 
@@ -337,7 +338,7 @@ def register_import_routes(
             templates,
             "success",
             _with_relinked(
-                f"Imported {info['entity_count']} entities into {open_dataset}",
+                f"Imported {count_of(info['entity_count'], 'entity', 'entities')} into {open_dataset}",
                 info["relinked"],
             ),
         )
@@ -409,7 +410,7 @@ def register_import_routes(
             templates,
             "success",
             (
-                f"Imported {info['entity_count']} entities "
+                f"Imported {count_of(info['entity_count'], 'entity', 'entities')} "
                 f"from {value.strip()} into profile '{info['profile']}'"
             ),
         )

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from metaseed.engine.children import instance_data
 from metaseed.engine.node import EntityNode
+from metaseed.wording import count_of
 
 _LIST_SHOWN_INLINE = 3
 """A list this long or shorter is shown in a tooltip; a longer one as a count."""
@@ -91,7 +92,7 @@ def _format_value(value: Any, max_len: int = 50) -> str:
             return ""
         if len(value) <= _LIST_SHOWN_INLINE:
             return ", ".join(str(v) for v in value)
-        return f"{len(value)} items"
+        return count_of(len(value), "item")
     if isinstance(value, dict):
         return "[object]"
     text = str(value)

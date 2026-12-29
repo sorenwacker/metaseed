@@ -23,6 +23,7 @@ from metaseed.cli.workspace import (
     repository,
 )
 from metaseed.repositories.dataset_repository import DatasetData
+from metaseed.wording import count_of
 
 app = typer.Typer(name="dataset", no_args_is_help=True, help="Saved datasets.")
 
@@ -180,7 +181,7 @@ def import_dataset(
         # Stored as loaded, so storing would drop them with nothing but a lower
         # count to show for it (#513).
         echo_error(
-            f"{source} holds {len(unplaced)} entities {profile_name} "
+            f"{source} holds {count_of(len(unplaced), 'entity', 'entities')} {profile_name} "
             f"{profile_version} cannot place; nothing was written: "
             + "; ".join(sorted(set(unplaced))[:5])
         )
@@ -196,7 +197,9 @@ def import_dataset(
     except ValueError as exc:
         echo_error(str(exc))
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc
-    echo_success(f"Wrote {info.entity_count} entities into '{name}'.")
+    echo_success(
+        f"Wrote {count_of(info.entity_count, 'entity', 'entities')} into '{name}'."
+    )
     # Each parent link the file contradicted, set from the record holding it (#879).
     for line in relinked:
         typer.echo(line)
@@ -247,7 +250,9 @@ def import_record(
     except ValueError as exc:
         echo_error(str(exc))
         raise typer.Exit(ExitCode.INPUT_ERROR) from exc
-    echo_success(f"Imported {accession} into '{name}' ({info.entity_count} entities).")
+    echo_success(
+        f"Imported {accession} into '{name}' ({count_of(info.entity_count, 'entity', 'entities')})."
+    )
 
 
 @app.command("validate")
