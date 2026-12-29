@@ -114,6 +114,7 @@
                             &#9660;
                         </button>
                         <button class="btn-icon danger"
+                                aria-label="Delete field {{ field.name }}"
                                 hx-delete="{{ editor_url }}/entity/{{ entity_name }}/field/{{ loop.index0 }}"
                                 hx-target="#editor-content"
                                 hx-swap="innerHTML"

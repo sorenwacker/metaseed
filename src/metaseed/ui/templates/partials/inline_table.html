@@ -1,3 +1,4 @@
+{% from "components/count.html" import count %}
 {# Extract table data from context #}
 {% set field_name = field.name %}
 {% set columns = table_data.columns %}
@@ -22,7 +23,7 @@
             {% if table_data.single %}
             <span class="inline-table-count" data-testid="inline-table-single-{{ field_name }}">({{ table_data.nested_entity_type }}, exactly one)</span>
             {% else %}
-            <span class="inline-table-count">({{ rows|length }} items)</span>
+            <span class="inline-table-count">({{ count(rows|length, "item") }})</span>
             {% endif %}
         </div>
         {% if not (table_data.single and rows|length) %}
@@ -50,13 +51,10 @@
                 </tr>
             </thead>
             <tbody id="inline-table-body-{{ field_name }}">
-                {% for row in rows %}
-                {% include "partials/inline_table_row.html" %}
-                {% endfor %}
+                {% include "partials/inline_table_rows.html" %}
             </tbody>
         </table>
-        {% if rows|length == 0 %}
-        <p class="text-muted text-center" style="padding: 1rem;">No items yet. Click "+ Add" to create one.</p>
-        {% endif %}
+        {# Kept in the page while hidden: adding or deleting a row shows or hides it. #}
+        <p class="text-muted text-center inline-table-empty" style="padding: 1rem;"{% if rows %} hidden{% endif %}>No items yet. Click "+ Add" to create one.</p>
     </div>
 </div>

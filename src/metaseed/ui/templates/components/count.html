@@ -1,0 +1,7 @@
+{# A count with its noun in the number it needs: count(1, "item") is "1 item",
+   count(2, "entity", "entities") "2 entities" (docs/architecture/ui-helpers.md).
+   A macro rather than a filter, so a host's or a plugin's own Jinja2
+   environment renders it too. #}
+{% macro count(n, singular, plural=none) -%}
+{{ n }} {{ singular if n == 1 else (plural or singular ~ "s") }}
+{%- endmacro %}

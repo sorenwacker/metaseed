@@ -57,9 +57,9 @@ function renderDatasetList(datasets) {
         html += '<div class="dataset-item-main" data-name="' + name + '" onclick="loadDataset(this.dataset.name)">';
         html += '<span class="dataset-item-name">' + name + '</span>';
         html += '<span class="dataset-item-meta">' + escapeHtml(ds.profile) + ' ' + escapeHtml(ds.version);
-        html += ' - ' + escapeHtml(ds.entity_count) + ' entities</span>';
+        html += ' - ' + escapeHtml(countOf(ds.entity_count, 'entity', 'entities')) + '</span>';
         html += '</div>';
-        html += '<button class="btn-dataset-delete" data-name="' + name + '" onclick="deleteDataset(this.dataset.name, event)" title="Delete">&times;</button>';
+        html += '<button class="btn-dataset-delete" data-name="' + name + '" onclick="deleteDataset(this.dataset.name, event)" aria-label="Delete dataset ' + name + '" title="Delete dataset ' + name + '">&times;</button>';
         html += '</div>';
     });
     listDiv.innerHTML = html;

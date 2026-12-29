@@ -163,7 +163,7 @@
             <aside class="erd-editor-panel" id="editor-panel">
                 <div class="editor-panel-header">
                     <h3 id="editor-title">Entity Details</h3>
-                    <button class="btn-close" onclick="closeEditorPanel()">&times;</button>
+                    <button class="btn-close" aria-label="Close the editor" onclick="closeEditorPanel()">&times;</button>
                 </div>
                 <div class="editor-panel-content" id="editor-content">
                     <div class="editor-placeholder">
@@ -559,7 +559,7 @@
             el.className = `notification notification-${type}`;
             // Text, not markup: the message can be a server's error, which
             // can repeat what was sent (#722).
-            el.innerHTML = '<span></span><button class="notification-close" onclick="this.parentElement.remove()">&times;</button>';
+            el.innerHTML = '<span></span><button class="notification-close" aria-label="Dismiss" onclick="this.parentElement.remove()">&times;</button>';
             el.querySelector('span').textContent = message;
             container.appendChild(el);
             setTimeout(() => el.remove(), 5000);

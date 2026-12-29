@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
-from metaseed.web.tables import parent_reference_values, table_columns
+from metaseed.web.tables import parent_reference_values, table_columns, table_rows
 
 from ..helpers import (
     error_response,
@@ -61,6 +61,31 @@ def _writable_fields(
         "parent_id_fields"
     ]
     return set(child_schema.all_field_names) - set(parent_columns)
+
+
+def _inline(request: Request) -> bool:
+    """Whether the request comes from a record form's inline table.
+
+    Its rows target ``#inline-table-body-<field>``; the nested table's,
+    ``#table-body``. The two render their rows with different partials.
+    """
+    return "inline" in request.headers.get("hx-target", "")
+
+
+def _row_context(
+    columns: dict[str, Any],
+    field_name: str,
+    parent_entity_type: str,
+    entity_type: str,
+) -> dict[str, Any]:
+    """What a table row partial renders with, besides the row itself."""
+    return {
+        **columns,
+        "field_name": field_name,
+        "parent_entity_type": parent_entity_type,
+        "entity_type": entity_type,
+        "nested_entity_type": entity_type,
+    }
 
 
 def _refuse_a_second_entity(
@@ -177,23 +202,17 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         new_row["_idx"] = len(items)
         items.append(new_row)
 
-        hx_target = request.headers.get("hx-target", "")
-        is_inline = "inline" in hx_target
-
         template_name = (
-            "partials/inline_table_row.html" if is_inline else "partials/table_row.html"
+            "partials/inline_table_row.html"
+            if _inline(request)
+            else "partials/table_row.html"
         )
-
         return templates.TemplateResponse(
             request,
             template_name,
             {
-                **columns,
+                **_row_context(columns, field_name, parent_entity_type, entity_type),
                 "row": new_row,
-                "field_name": field_name,
-                "parent_entity_type": parent_entity_type,
-                "entity_type": entity_type,
-                "nested_entity_type": entity_type,
             },
         )
 
@@ -202,10 +221,16 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
         response_class=HTMLResponse,
     )
     async def delete_table_row(
-        parent_entity_type: str, field_name: str, idx: int
+        request: Request, parent_entity_type: str, field_name: str, idx: int
     ) -> HTMLResponse:
-        """Delete a row from the nested table."""
+        """Delete a row from the nested table and answer with the rows left.
+
+        The rows after it are renumbered, so the page gets them all again: a
+        row that kept its old number sent its next delete or cell edit to its
+        neighbour (docs/architecture/ui-helpers.md).
+        """
         state = get_state()
+        client = state.get_or_create_client()
         _, items = get_items_store(state, parent_entity_type, field_name)
 
         if 0 <= idx < len(items):
@@ -214,7 +239,23 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                 if isinstance(item, dict):
                     item["_idx"] = i
 
-        return HTMLResponse(content="")
+        entity_type = (
+            infer_entity_type_from_field(client, parent_entity_type, field_name) or ""
+        )
+        columns = table_columns(client, entity_type, parent_entity_type)
+        template_name = (
+            "partials/inline_table_rows.html"
+            if _inline(request)
+            else "partials/table_rows.html"
+        )
+        return templates.TemplateResponse(
+            request,
+            template_name,
+            {
+                **_row_context(columns, field_name, parent_entity_type, entity_type),
+                "rows": table_rows(items),
+            },
+        )
 
     @app.post(
         "/table/{parent_entity_type}/{field_name}/row/{idx}/cell",

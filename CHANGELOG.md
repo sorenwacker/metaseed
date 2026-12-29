@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- **A row deleted from a table no longer leaves the next delete pointing at its neighbour** (no issue; found walking through a record form). The server renumbered the rows after a delete while the page kept their old numbers, so the next delete or cell edit on a later row reached the row after it or nothing, and a row the person had deleted stayed in the dataset. A delete now answers with the table's rows rendered again; `tests/test_ui/test_a_deleted_row_renumbers_the_rows_after_it.py` is the gate.
+- **Validate in the dataset bar fills its panel from a record's form.** The form's own result had the panel's id, so the dataset's result went below the form's buttons and the panel stayed empty. `tests/test_ui/test_page_ids_are_not_repeated.py` fails when a partial reuses an id of the page.
+- **Counts agree with their noun** (*1 item*, *1 root entity*, not *1 items*), by the `count` macro and `countOf`; `tests/test_ui/test_counts_agree_with_their_noun.py`. A row added with **+ Add** is counted at once and the "No items yet" line goes.
+- **Every button showing only "×" has an accessible name**, such as *Delete INV-001 and the records under it*; `tests/test_ui/test_close_and_delete_buttons_are_named.py`.
+
 ### Changed
 
 - **Starting a dataset in the web interface reads as it should** (no issue; found walking through New Dataset in a browser). The Datasets page and the name step sat below an empty band as tall as the free space: the empty dataset-bar slot took the grid row that fills the screen, so on a 1000-pixel window **+ New Dataset** was below the fold. A name written as text, such as *Wheat drought 2024*, was refused by a script of the page's own in a message that disagreed with the hint and with the server's; it is now saved as `wheat-drought-2024`, by the rule imports already follow, and a valid name is kept as typed. A record's form labels each field with its profile's label, else its name in words (`unique_id` as *Unique id*), and the entity tables head their columns the same way, from `FieldInfo.display_label`; the form printed the machine name and the tables title-cased it. A required field turns red once left empty, not when the form opens. `tests/test_ui/test_starting_a_dataset_reads_as_it_should_selenium.py` and `tests/test_ui/test_fields_are_labelled_for_people.py` are the gates.

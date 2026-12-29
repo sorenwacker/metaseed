@@ -1,3 +1,4 @@
+{% from "components/count.html" import count %}
 <div class="card">
     {% if breadcrumb %}
     <nav class="breadcrumb" data-testid="breadcrumb">
@@ -25,7 +26,7 @@
                 {{ field_name|replace('_', ' ')|title }}
             </h2>
         </div>
-        <span class="text-muted" data-testid="table-count">{{ rows|length }} items</span>
+        <span class="text-muted" data-testid="table-count">{{ count(rows|length, "item") }}</span>
     </div>
 
     <div class="table-actions">
@@ -107,9 +108,7 @@
             </tr>
         </thead>
         <tbody id="table-body">
-            {% for row in rows %}
-            {% include "partials/table_row.html" with context %}
-            {% endfor %}
+            {% include "partials/table_rows.html" with context %}
         </tbody>
     </table>
 </div>

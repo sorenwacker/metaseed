@@ -1,3 +1,4 @@
+{% from "components/count.html" import count %}
 <div class="datasets-page" id="datasets-page">
     {% if profile_missing %}
     <div class="notification notification-warning mb-4" data-testid="dataset-profile-missing">{{ profile_missing }}</div>
@@ -87,7 +88,7 @@
                 <div class="dataset-card-meta">
                     <span class="dataset-card-profile">{{ ds.profile }} {{ ds.version }}</span>
                     <span class="dataset-card-dot"></span>
-                    <span class="dataset-card-count">{{ ds.entity_count }} entities</span>
+                    <span class="dataset-card-count">{{ count(ds.entity_count, "entity", "entities") }}</span>
                 </div>
                 <div class="dataset-card-modified">
                     {% if ds.created %}Created {{ ds.created[:10] }} · {% endif %}Modified {{ ds.modified[:10] if ds.modified else 'recently' }}
@@ -130,7 +131,7 @@
            hx-get="{{ base_url }}/?q={{ query | urlencode }}&page={{ page - 1 }}" hx-target="#datasets-page"
            hx-select="#datasets-page" hx-swap="outerHTML" hx-push-url="true" data-testid="pager-previous">Previous</a>
         {% endif %}
-        <span class="datasets-pager-status" data-testid="pager-status">Page {{ page }} of {{ pages }} &middot; {{ matching }} datasets</span>
+        <span class="datasets-pager-status" data-testid="pager-status">Page {{ page }} of {{ pages }} &middot; {{ count(matching, "dataset") }}</span>
         {% if page < pages %}
         <a href="{{ base_url }}/?q={{ query | urlencode }}&page={{ page + 1 }}" class="btn btn-sm btn-secondary"
            hx-get="{{ base_url }}/?q={{ query | urlencode }}&page={{ page + 1 }}" hx-target="#datasets-page"

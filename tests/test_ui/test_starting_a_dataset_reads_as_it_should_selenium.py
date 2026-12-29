@@ -7,7 +7,11 @@ Found walking through New Dataset as a researcher would:
   the screen (docs/architecture/ui-helpers.md);
 - a name written as text ("Wheat drought trial") was refused by a script of
   its own, in a message that disagreed with the hint and with the server's;
-- every empty required field of a new form was red before anything was typed.
+- every empty required field of a new form was red before anything was typed;
+- a row added under Related Entities left the count at its old number and
+  "No items yet" beside the row;
+- on a record's form, Validate in the dataset bar left its panel empty: the
+  form's own result shared the panel's id and took the result.
 
 See docs/getting-started/quickstart.md, *Web UI*.
 """
@@ -105,3 +109,37 @@ def test_a_required_field_turns_red_only_once_left_empty(driver) -> None:
     field.send_keys("x", Keys.BACKSPACE, Keys.TAB)
     # The border colour eases in (--transition-fast).
     WebDriverWait(driver, 5).until(lambda _: border() == "error")
+
+
+def _first_record(driver, name: str) -> None:
+    _name_step(driver).send_keys(name, Keys.RETURN)
+    _visible(driver, "#field-unique_id").send_keys("INV-1")
+    driver.find_element(By.ID, "field-title").send_keys("Wheat trial", Keys.RETURN)
+    _visible(driver, "[data-testid='inline-table-contacts']")
+
+
+def test_a_row_added_to_a_table_is_counted_at_once(driver) -> None:
+    _first_record(driver, "test-row-count")
+    table = driver.find_element(
+        By.CSS_SELECTOR, "[data-testid='inline-table-contacts']"
+    )
+    add = table.find_element(By.CSS_SELECTOR, "[data-testid='inline-add-row-contacts']")
+    driver.execute_script(
+        "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'})", add
+    )
+
+    add.click()
+
+    count = table.find_element(By.CSS_SELECTOR, ".inline-table-count")
+    WebDriverWait(driver, 10).until(lambda _: count.text == "(1 item)")
+    assert not table.find_element(By.CSS_SELECTOR, ".inline-table-empty").is_displayed()
+
+
+def test_validate_in_the_dataset_bar_fills_its_panel_from_a_record_form(driver) -> None:
+    _first_record(driver, "test-validate-panel")
+
+    driver.find_element(By.ID, "validate-btn").click()
+
+    panel = _visible(driver, "#validation-panel #validation-results")
+    WebDriverWait(driver, 10).until(lambda _: panel.text.strip())
+    assert "Investigation: INV-1" in panel.text
