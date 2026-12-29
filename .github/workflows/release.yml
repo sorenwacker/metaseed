@@ -189,12 +189,38 @@ jobs:
     # the repo. Requires a matching publisher on PyPI for this repo + workflow +
     # environment. Runs only after the release job's tests and build succeed AND
     # the wheel survives a fresh-resolution install (fresh-install-smoke).
-    needs: [release, fresh-install-smoke, hub-suite]
+    # It also waits for every plugin leg (#888): metaseed[all] pairs this core
+    # with a held-back plugin's last version, so the core is published only
+    # when each leg published its plugin or proved that pairing. always():
+    # a held-back plugin fails its leg and would otherwise skip this job.
+    needs: [release, fresh-install-smoke, hub-suite, publish-adapter]
+    if: always() && needs.release.result == 'success' && needs.fresh-install-smoke.result == 'success' && needs.hub-suite.result == 'success'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write  # mint the short-lived OIDC token PyPI verifies
     steps:
+      - name: Download each plugin leg's outcome
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: adapter-state-*
+          path: adapter-state/
+          merge-multiple: true
+
+      - name: Hold metaseed back if a held-back plugin's pairing is unproven
+        # The list is publish-adapter's matrix; a test keeps the two equal.
+        run: |
+          status=0
+          for adapter in ena pride metabolights brapi seek; do
+            state=$(cat "adapter-state/$adapter" 2>/dev/null || echo missing)
+            echo "metaseed-$adapter: $state"
+            case "$state" in
+              published|proven) ;;
+              *) echo "::error::metaseed-$adapter is held back and its last version is not proven on this release; metaseed is not published."; status=1 ;;
+            esac
+          done
+          if [ "$status" != 0 ]; then exit 1; fi
+
       - name: Download the built distributions
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -265,7 +291,10 @@ jobs:
         # does not start; they are not the plugin's.
         # A plugin with an instance directory is tested against the throwaway
         # service its run.sh starts (SEEK, BrAPI); the others against the
-        # public service.
+        # public service. A failure holds the plugin back and goes on to the
+        # pairing below (#888); the leg still fails at its end.
+        id: tested
+        continue-on-error: true
         run: |
           instance=packages/metaseed-${{ matrix.adapter }}/tests/${{ matrix.adapter }}_instance/run.sh
           if [ -x "$instance" ]; then
@@ -277,6 +306,9 @@ jobs:
 
       - name: Hold the plugin back if any test skipped
         # A live test that skipped proved nothing about the service.
+        id: complete
+        if: steps.tested.outcome == 'success'
+        continue-on-error: true
         run: |
           skipped=$(uv run python -c "import xml.etree.ElementTree as E; r = E.parse('plugin-tests.xml').getroot(); print(sum(int(s.get('skipped', 0)) for s in r.iter('testsuite')))")
           if [ "$skipped" != "0" ]; then
@@ -291,12 +323,66 @@ jobs:
           path: dist/
 
       - name: Keep this adapter's distribution
+        if: steps.tested.outcome == 'success' && steps.complete.outcome == 'success'
         run: |
-          find dist -type f ! -name 'metaseed_${{ matrix.adapter }}-*' -delete
-          ls dist
-          test -n "$(ls dist)"
+          mkdir publish
+          cp dist/metaseed_${{ matrix.adapter }}-* publish/
+          ls publish
 
       - name: Publish to PyPI
+        if: steps.tested.outcome == 'success' && steps.complete.outcome == 'success'
         uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
         with:
+          packages-dir: publish/
           attestations: true
+
+      - name: Prove the last published plugin on this release
+        # The plugin is held back, so metaseed[all] will pair this release's
+        # core with the plugin's last published version (plugins require
+        # metaseed by a range, #888). Install exactly that pairing and run the
+        # last version's own tests, from its tag, without the live and browser
+        # tests: its service was proven when it was released. pythonpath is
+        # overridden so the tag's src/ does not shadow the wheels.
+        id: pairing
+        if: steps.tested.outcome != 'success' || steps.complete.outcome != 'success'
+        run: |
+          last=$(curl -fsS https://pypi.org/pypi/metaseed-${{ matrix.adapter }}/json | python3 -c 'import json, sys; print(json.load(sys.stdin)["info"]["version"])')
+          echo "metaseed-${{ matrix.adapter }} $last on this release's core"
+          git worktree add "$RUNNER_TEMP/last" "v$last"
+          uv venv "$RUNNER_TEMP/pair" --python 3.12
+          core=$(ls dist/metaseed-[0-9]*.whl)
+          uv pip install --python "$RUNNER_TEMP/pair" "$core[dev,ui,dcat]" dist/metaseed_profiles-*.whl "metaseed-${{ matrix.adapter }}==$last"
+          "$RUNNER_TEMP/pair/bin/python" -c "import importlib.metadata as m; print('metaseed', m.version('metaseed'), 'with metaseed-${{ matrix.adapter }}', m.version('metaseed-${{ matrix.adapter }}'))"
+          cd "$RUNNER_TEMP/last"
+          "$RUNNER_TEMP/pair/bin/python" -m pytest packages/metaseed-${{ matrix.adapter }}/tests \
+            -m "not network and not selenium" -p no:randomly -o pythonpath=.
+
+      - name: Record the leg's outcome for the core
+        # publish reads one file per leg: published, proven (held back, its
+        # last version works on this release) or failed. A leg that wrote
+        # nothing counts as failed there.
+        if: always()
+        run: |
+          mkdir -p adapter-state
+          if [ "${{ steps.tested.outcome }}" = success ] && [ "${{ steps.complete.outcome }}" = success ]; then
+            state=published
+          elif [ "${{ steps.pairing.outcome }}" = success ]; then
+            state=proven
+          else
+            state=failed
+          fi
+          echo "$state" > adapter-state/${{ matrix.adapter }}
+          echo "metaseed-${{ matrix.adapter }}: $state"
+
+      - name: Upload the leg's outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: adapter-state-${{ matrix.adapter }}
+          path: adapter-state/
+
+      - name: Fail the leg of a held-back plugin
+        if: steps.tested.outcome != 'success' || steps.complete.outcome != 'success'
+        run: |
+          echo "::error::metaseed-${{ matrix.adapter }} is held back: it is not published from this run."
+          exit 1
