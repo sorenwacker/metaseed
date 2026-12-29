@@ -142,6 +142,14 @@ Issues = "https://github.com/sorenwacker/metaseed/issues"
 [project.scripts]
 metaseed = "metaseed.cli:app"
 
+[tool.uv]
+# Every Sphinx for Python 3.11 and 3.12 caps docutils below 0.23, and 0.23.1
+# fixes an XSS in its HTML writer and a TeX injection in its LaTeX writer
+# (GHSA-v94f-35v7-v735, GHSA-c3cf-rq9c-2hg9). Sphinx arrives only through
+# linkml in the dev extra and nothing here imports it or docutils. Remove when
+# the Sphinx Python 3.11 resolves accepts docutils 0.23.
+override-dependencies = ["docutils>=0.23.1,<1"]
+
 [tool.uv.workspace]
 members = ["packages/*"]
 
