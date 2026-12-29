@@ -124,7 +124,8 @@ body::before {
 
 /* With a dataset open its bar is a row of its own under the header; without
    this the bar took the row that fills the screen. */
-.layout:has(> .dataset-bar) {
+.layout:has(> .dataset-bar),
+.layout:has(> #dataset-bar-slot) {
     grid-template-rows: auto auto 1fr auto;
 }
 
@@ -583,7 +584,7 @@ body::before {
     box-shadow: 0 0 0 3px rgba(74, 124, 89, 0.12);
 }
 
-.form-input:invalid:not(:placeholder-shown) {
+.form-input:user-invalid {
     border-color: var(--clr-error);
 }
 
@@ -789,7 +790,7 @@ body::before {
     background: var(--clr-success-bg);
 }
 
-.data-table td .form-input:invalid,
+.data-table td .form-input:user-invalid,
 .data-table td .form-input.invalid {
     background-color: var(--clr-error-bg);
 }

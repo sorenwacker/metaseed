@@ -147,6 +147,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         step with the reason: pointing the session at a saved dataset's name
         made the first record saved replace that dataset (#656).
         """
+        from metaseed.repositories.dataset_repository import dataset_name_from
         from metaseed.session.datasets import validate_dataset_name
         from metaseed.ui.dataset_access import resolve_dataset_manager
 
@@ -155,7 +156,11 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             raise HTTPException(
                 status_code=404, detail=f"No profile {profile} version {version}"
             )
+        # Text that is not a name is made into one, the rule imports follow:
+        # "Wheat drought 2024" -> "wheat-drought-2024". A name is kept as typed.
         dataset = dataset.strip()
+        if validate_dataset_name(dataset) is not None:
+            dataset = dataset_name_from(dataset, fallback="")
         problem = validate_dataset_name(dataset)
         if problem is None and resolve_dataset_manager(
             request.app, get_state()

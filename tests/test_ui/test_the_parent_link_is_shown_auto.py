@@ -32,7 +32,9 @@ def _input(html: str, name: str) -> str:
 
 def _shown_auto(html: str, name: str) -> bool:
     label = re.search(
-        rf"{name}\s*(<span[^>]*>\*</span>\s*)?<span class=\"auto-field\">", html
+        rf'<label class="form-label" for="field-{name}"[^>]*>[^<]*'
+        rf'(<span[^>]*>\*</span>\s*)?<span class="auto-field">',
+        html,
     )
     return label is not None and " readonly" in _input(html, name)
 

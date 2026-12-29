@@ -99,7 +99,7 @@
                 </th>
                 {% for col in columns %}
                 <th>
-                    {{ col|replace('_', ' ')|title }}{% if required_columns and col in required_columns %}<span class="required">*</span>{% endif %}
+                    {{ column_labels[col] }}{% if required_columns and col in required_columns %}<span class="required">*</span>{% endif %}
                     <input type="hidden" name="_col_{{ col }}" value="{{ col }}">
                 </th>
                 {% endfor %}

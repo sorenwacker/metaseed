@@ -158,30 +158,6 @@ function deleteDataset(name, event) {
         });
 }
 
-// Validate dataset name before creating new dataset
-function validateDatasetName() {
-    var input = document.getElementById('new-dataset-name');
-    if (!input) return true;
-
-    var name = input.value.trim();
-    if (!name) {
-        input.classList.add('invalid');
-        input.focus();
-        showNotification('Please enter a dataset name', 'error');
-        return false;
-    }
-
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(name)) {
-        input.classList.add('invalid');
-        input.focus();
-        showNotification('Dataset name must start with a letter or number and contain only letters, numbers, hyphens, and underscores', 'error');
-        return false;
-    }
-
-    input.classList.remove('invalid');
-    return true;
-}
-
 // Load datasets on page load
 document.addEventListener('DOMContentLoaded', function() {
     loadDatasets();

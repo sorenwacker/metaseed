@@ -151,6 +151,7 @@ def get_field_data(
 
         field_data = {
             "name": info.name,
+            "display_label": info.display_label,
             "type": info.type,
             "required": info.required,
             "description": info.description,
