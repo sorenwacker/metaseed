@@ -1,11 +1,14 @@
 """Import from the toolbar and from the dataset list, in the browser (#672).
 
-See docs/architecture/ui-helpers.md, *Dataset toolbar*.
+Since 261229 also what the import says: its message reloaded away with the page
+it answered, and a refusal faded before it could be read.
+See docs/architecture/ui-helpers.md, *Dataset toolbar* and *Notifications*.
 """
 
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -109,3 +112,42 @@ def test_the_list_import_opens_a_new_dataset(driver, server, tmp_path) -> None:
 
     WebDriverWait(driver, 15).until(ec.url_contains("/dataset/from-the-list/edit"))
     assert _stored_titles(datasets, "from-the-list") == ["Listed"]
+
+
+def test_the_toolbar_import_says_what_it_imported_on_the_page_it_reloads(
+    driver, server, tmp_path
+) -> None:
+    base_url, _ = server
+    post(driver, f"{base_url}/load-example/miappe/1.2")
+    WebDriverWait(driver, 15).until(ec.url_contains("/dataset/"))
+
+    _choose(
+        driver, "[data-testid=dataset-bar]", _dataset_file(tmp_path, "said", "Said")
+    )
+
+    WebDriverWait(driver, 15).until(_shows_the_imported_record)
+    notice = WebDriverWait(driver, 10).until(
+        ec.visibility_of_element_located(
+            (By.CSS_SELECTOR, "#notification-container .notification-success")
+        )
+    )
+    assert notice.text.startswith("Imported ")
+
+
+def test_a_refused_import_stays_until_it_is_closed(driver, server, tmp_path) -> None:
+    base_url, _ = server
+    driver.get(f"{base_url}/")
+    workbook = tmp_path / "workbook.xlsx"
+    workbook.write_bytes(b"PK\x03\x04 not a real workbook")
+
+    _choose(driver, "#datasets-page", workbook)
+
+    error = WebDriverWait(driver, 10).until(
+        ec.visibility_of_element_located(
+            (By.CSS_SELECTOR, "#notification-container .notification-error")
+        )
+    )
+    time.sleep(6)  # past the five seconds after which other messages fade
+    assert error.is_displayed()
+    error.find_element(By.CSS_SELECTOR, "button[aria-label='Dismiss']").click()
+    WebDriverWait(driver, 5).until(ec.staleness_of(error))

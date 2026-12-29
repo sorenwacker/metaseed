@@ -303,8 +303,12 @@ def register_core_routes(
                 "page": page,
                 "pages": pages,
                 "matching": len(matching),
-                "current_dataset": manager.current_dataset,
-                "tree_nodes": [],
+                # The open dataset's bar, with the facts its own page shows.
+                **(
+                    dataset_bar_context(request, state, state.dataset_name, base_url)
+                    if state.dataset_name
+                    else {"current_dataset": None}
+                ),
                 "base_url": base_url,
                 "hub_enabled": hub_configured(request.app.state.settings),
             },

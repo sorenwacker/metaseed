@@ -88,6 +88,8 @@ A saved dataset reloads with every entity it was saved with. One whose values va
 
 **Validate** in the dataset bar checks the whole dataset and lists the records that fail, with their messages, in the panel on the right; it does so from the dataset page and from a record's form alike. The form's own **Validate**, beside **Save**, checks only the record in the form, unsaved values included, and shows its result below the form's buttons.
 
+Messages appear at the bottom right. One that reports a failure, such as an import that was refused, stays until it is closed with its **×**; the others go after five seconds. A message from an action that reloads the page or opens another, such as **Import**, appears on the page that follows. With a dataset open, its bar stays at the top of the **Datasets** page too, with the same standard, version and count as on the dataset's own page.
+
 Under **Related Entities**, each table of child records gives its count in its heading (*1 item*, *3 items*). **+ Add** appends an empty row, which is counted at once; it is stored with the form's **Save**, or with **Save** in the row's own form opened by **Edit**. The **×** beside a record in the dataset's list deletes that record and the records under it, after asking.
 
 A record's form labels each field with the label its profile gives it, and otherwise with the field's name written as words (`unique_id` as *Unique id*); the entity tables head their columns the same way. A required field is marked with an asterisk, and turns red only once it has been left empty or holds a value its rules refuse, not when the form opens.
