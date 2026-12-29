@@ -161,9 +161,11 @@ A request that fails with a transport error (a dropped connection, a name that d
 ## Testing
 
 The mapper is tested from a hand-written BrAPI fixture; the client is tested with
-an `httpx` mock transport (request shape, auth header, and JSON parsing). One
-live smoke test against the public `test-server.brapi.org` server is marked
-`network` and excluded from the default run.
+an `httpx` mock transport (request shape, auth header, and JSON parsing). The
+live tests, marked `network` and excluded from the default run, run against
+`BRAPI_URL`: in a release, a throwaway copy of the BrAPI reference test server
+(`make brapi-live`, docs/development/testing.md); otherwise the public
+`test-server.brapi.org`.
 
 Those alone proved only self-consistency: the hand-written fixture answers every
 request with the same canned payload regardless of query parameters, so an
