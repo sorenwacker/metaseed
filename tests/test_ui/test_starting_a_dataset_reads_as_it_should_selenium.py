@@ -143,3 +143,17 @@ def test_validate_in_the_dataset_bar_fills_its_panel_from_a_record_form(driver) 
     panel = _visible(driver, "#validation-panel #validation-results")
     WebDriverWait(driver, 10).until(lambda _: panel.text.strip())
     assert "Investigation: INV-1" in panel.text
+
+
+def test_a_record_in_the_validation_panel_opens_its_form(driver) -> None:
+    _first_record(driver, "test-panel-link")
+    driver.find_element(By.LINK_TEXT, "Entities").click()
+    _visible(driver, ".entity-list")
+    driver.find_element(By.ID, "validate-btn").click()
+
+    record = _visible(driver, "#validation-panel .validation-item button")
+    assert record.text == "Investigation: INV-1"
+    record.click()
+
+    field = _visible(driver, "#main #field-unique_id")
+    assert field.get_attribute("value") == "INV-1"

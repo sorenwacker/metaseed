@@ -187,7 +187,7 @@ rule = ListCardinalityRule(
 )
 
 errors = rule.validate({"samples": []})
-# Error: 'samples' must have at least 1 item(s), but has 0
+# Error: 'samples' must have at least 1 item, but has 0
 ```
 
 With a `where` predicate the rule counts only the items the predicate selects,

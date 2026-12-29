@@ -175,11 +175,19 @@ function validateDataset() {
                 data.results.forEach(function(r) {
                     if (!r.valid) {
                         html += '<div class="validation-item invalid">';
-                        html += '<strong>' + escapeHtml(r.entity_type) + ': ' + escapeHtml(r.label) + '</strong>';
+                        var heading = escapeHtml(r.entity_type) + ': ' + escapeHtml(r.label);
+                        // A record of the tree opens its form; the dataset's own
+                        // issues have no form to open.
+                        html += r.entity_type === 'Dataset'
+                            ? '<strong>' + heading + '</strong>'
+                            : '<button type="button" class="validation-record" data-type="'
+                                + escapeHtml(r.entity_type) + '" data-id="' + escapeHtml(r.id)
+                                + '" onclick="openValidatedRecord(this.dataset.type, this.dataset.id)">'
+                                + heading + '</button>';
                         html += '<ul>';
                         r.errors.forEach(function(e) {
-                            html += '<li data-testid="validation-error-' + escapeHtml(e.field) + '"><code>'
-                                + escapeHtml(e.field) + '</code>: ' + escapeHtml(e.message) + '</li>';
+                            html += '<li data-testid="validation-error-' + escapeHtml(e.field) + '"><strong>'
+                                + escapeHtml(e.field_label || e.field) + '</strong>: ' + escapeHtml(e.message) + '</li>';
                         });
                         html += '</ul></div>';
                     }
@@ -210,6 +218,13 @@ function validateDataset() {
             btn.textContent = 'Validate';
             showNotification('Validation failed: ' + err.message, 'error');
         });
+}
+
+// Open a record named in the validation panel; the panel stays, to work down
+// the list.
+function openValidatedRecord(entityType, nodeId) {
+    htmx.ajax('GET', BASE_URL + '/form/' + encodeURIComponent(entityType) + '/'
+        + encodeURIComponent(nodeId), {target: '#main', swap: 'innerHTML'});
 }
 
 function closeValidationPanel() {

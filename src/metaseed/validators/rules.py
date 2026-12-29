@@ -11,6 +11,7 @@ from metaseed.specs.patterns import pattern_matches
 from metaseed.specs.predicates import Predicate, render_predicate
 from metaseed.validators.base import Kind, ValidationError, ValidationRule, has_value
 from metaseed.validators.predicates import PredicateError, evaluate
+from metaseed.wording import count_of
 
 
 class DateRangeRule(ValidationRule):
@@ -758,7 +759,8 @@ class ListCardinalityRule(ValidationRule):
         if matched is None or self.where is None:
             return (
                 self.custom_message
-                or f"'{self.field}' must have {direction} {bound} item(s), but has {count}"
+                or f"'{self.field}' must have {direction} {count_of(bound, 'item')}, "
+                f"but has {count}"
             )
 
         quantifier = (

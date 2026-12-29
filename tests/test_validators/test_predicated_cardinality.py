@@ -82,7 +82,7 @@ class TestCountingTheSubset:
         errors = rule.validate(_attributes(False, False))
 
         assert len(errors) == 1
-        assert "must have at most 1 item(s), but has 2" in errors[0].message
+        assert "must have at most 1 item, but has 2" in errors[0].message
 
     def test_a_missing_list_counts_as_empty(self) -> None:
         errors = _rule(min_items=1).validate({})
