@@ -145,7 +145,7 @@
             <button type="button" class="btn btn-secondary"
                     hx-post="/validate"
                     hx-include="closest form"
-                    hx-target="#validation-results"
+                    hx-target="#record-validation-results"
                     hx-swap="innerHTML"
                     data-testid="btn-validate">
                 Validate
@@ -165,7 +165,7 @@
             <button type="button" class="btn btn-secondary"
                     hx-post="/validate"
                     hx-include="closest form"
-                    hx-target="#validation-results"
+                    hx-target="#record-validation-results"
                     hx-swap="innerHTML"
                     data-testid="btn-validate">
                 Validate
@@ -176,7 +176,8 @@
             {% endif %}
         </div>
 
-        <div id="validation-results" class="mt-4"></div>
+        {# Not #validation-results: that is the dataset's validation panel in base.html. #}
+        <div id="record-validation-results" class="mt-4"></div>
     </form>
 
     {% include "partials/related_entities.html" %}

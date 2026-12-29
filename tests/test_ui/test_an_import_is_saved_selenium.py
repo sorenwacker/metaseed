@@ -70,7 +70,7 @@ def _choose(driver, scope: str, path: Path) -> None:
 
 def _shows_the_imported_record(driver) -> bool:
     text = driver.find_element(By.TAG_NAME, "body").text
-    return "INV-B" in text and "1 root entities" in text
+    return "INV-B" in text and "1 root entity" in text
 
 
 def _stored_titles(datasets: Path, name: str) -> list[str]:

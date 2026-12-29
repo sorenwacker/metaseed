@@ -1,0 +1,5 @@
+{# The rows of a nested table: its body, and the answer to a row's delete,
+   which renumbers the rows after it (docs/architecture/ui-helpers.md). #}
+{% for row in rows %}
+{% include "partials/table_row.html" with context %}
+{% endfor %}

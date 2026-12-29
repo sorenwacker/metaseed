@@ -371,9 +371,28 @@ function handlePaste(text) {
     deactivateCell(activeCell, false);
 }
 
+// Count a table's rows again after a row was added or deleted: the answer
+// holds the rows only, not the heading's count or the empty-table line.
+function recountRows(tbody) {
+    var n = tbody.querySelectorAll(':scope > tr').length;
+    var section = tbody.closest('.inline-table-section');
+    if (section) {
+        var count = section.querySelector('.inline-table-count:not([data-testid])');
+        if (count) count.textContent = '(' + countOf(n, 'item') + ')';
+        var empty = section.querySelector('.inline-table-empty');
+        if (empty) empty.hidden = n > 0;
+    } else if (tbody.id === 'table-body') {
+        var total = document.querySelector('[data-testid="table-count"]');
+        if (total) total.textContent = countOf(n, 'item');
+    }
+}
+
 // Initialize cells after HTMX swap
 document.addEventListener('htmx:afterSwap', function(e) {
     // Re-initialize selection state
     updateSelectAllState();
     updateBulkToolbar();
+    if (e.detail.target && e.detail.target.tagName === 'TBODY') {
+        recountRows(e.detail.target);
+    }
 });

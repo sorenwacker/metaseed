@@ -1,0 +1,5 @@
+{# The rows of an inline table: its body, and the answer to a row's delete,
+   which renumbers the rows after it (docs/architecture/ui-helpers.md). #}
+{% for row in rows %}
+{% include "partials/inline_table_row.html" %}
+{% endfor %}

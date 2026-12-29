@@ -1,5 +1,12 @@
 // Metaseed Core UI Functionality
 
+// A count with its noun in the number it needs: countOf(1, 'item') is
+// "1 item", countOf(2, 'entity', 'entities') "2 entities". The templates'
+// `count` macro does the same (docs/architecture/ui-helpers.md).
+function countOf(n, singular, plural) {
+    return n + ' ' + (Number(n) === 1 ? singular : (plural || singular + 's'));
+}
+
 // Handle collapsible sections
 document.addEventListener('click', function(e) {
     var header = e.target.closest('.collapsible-header');

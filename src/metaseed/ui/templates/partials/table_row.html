@@ -124,8 +124,8 @@
         </button>
         <button class="btn-icon danger"
                 hx-delete="/table/{{ parent_entity_type }}/{{ field_name }}/row/{{ row._idx }}"
-                hx-target="#row-{{ row._idx }}"
-                hx-swap="delete"
+                hx-target="closest tbody"
+                hx-swap="innerHTML"
                 title="Delete row"
                 data-testid="table-delete-row-{{ row._idx }}">
             &#128465;

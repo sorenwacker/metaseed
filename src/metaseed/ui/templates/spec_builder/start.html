@@ -73,6 +73,7 @@
                                 <button class="btn btn-sm btn-danger"
                                         data-spec="{{ spec.name }}" data-version="{{ version }}"
                                         onclick="deleteUserSpec(this.dataset.spec, this.dataset.version)"
+                                        aria-label="Delete {{ spec.display_name }} v{{ version }}"
                                         title="Delete {{ spec.display_name }} v{{ version }}">
                                     &times;
                                 </button>

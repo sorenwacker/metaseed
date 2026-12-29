@@ -1,7 +1,8 @@
+{% from "components/count.html" import count %}
 {# The plan for pushing one dataset; nothing has been sent yet. #}
 <div class="hub-status hub-status-{{ 'ok' if plan.kind != 'differs' else 'warn' }}" data-testid="hub-push-plan-{{ plan.kind }}">
     {% if plan.kind == 'create' %}
-    <p>{{ hub_url }} has no dataset named <strong>{{ name }}</strong>; pushing creates it with {{ plan.added|length }} entities.</p>
+    <p>{{ hub_url }} has no dataset named <strong>{{ name }}</strong>; pushing creates it with {{ count(plan.added|length, "entity", "entities") }}.</p>
     {% elif plan.kind == 'identical' %}
     <p><strong>{{ name }}</strong> on {{ hub_url }} is identical to the local dataset. Nothing to send.</p>
     {% else %}

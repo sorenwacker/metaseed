@@ -575,7 +575,7 @@ function createOntologyModal() {
         '<div class="lookup-modal-content ontology-modal-content">' +
         '<div class="lookup-modal-header">' +
         '<h3>Search Ontology: <span id="ontology-modal-ontology">All</span></h3>' +
-        '<button type="button" class="lookup-modal-close" onclick="closeOntologyModal()">&times;</button>' +
+        '<button type="button" class="lookup-modal-close" aria-label="Close" onclick="closeOntologyModal()">&times;</button>' +
         '</div>' +
         '<div class="lookup-modal-body">' +
         '<input type="text" id="ontology-modal-search" class="lookup-modal-search" ' +

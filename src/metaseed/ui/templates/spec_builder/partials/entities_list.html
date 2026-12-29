@@ -1,3 +1,4 @@
+{% from "components/count.html" import count %}
 {% if error %}
 <div class="form-error">{{ error }}</div>
 {% endif %}
@@ -13,7 +14,7 @@
             {% if name == root_entity %}
             <span class="entity-badge root-badge">root</span>
             {% endif %}
-            <span class="entity-field-count">{{ entity.fields|length }} fields</span>
+            <span class="entity-field-count">{{ count(entity.fields|length, "field") }}</span>
         </div>
         <button class="btn-icon danger"
                 hx-delete="{{ editor_url }}/entity/{{ name }}"

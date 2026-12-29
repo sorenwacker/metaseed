@@ -1,10 +1,11 @@
+{% from "components/count.html" import count %}
 {# The open dataset's toolbar, under the page header and outside #main: a
    record's form replaces #main, and the bar, Graph included, stays. Everything
    here acts on the open dataset, so it appears only when one is open. #}
 <div class="entity-overview-header dataset-bar" data-testid="dataset-bar">
     <div class="entity-overview-title">
         <h2>{{ current_dataset or 'Entities' }}</h2>
-        <span class="entity-overview-meta">{{ current_profile }} {{ version }} - {{ tree_nodes|length }} root entities</span>
+        <span class="entity-overview-meta">{{ current_profile }} {{ version }} - {{ count(tree_nodes|length, "root entity", "root entities") }}</span>
     </div>
     <div class="entity-overview-actions">
         <button id="validate-btn" class="btn btn-secondary btn-sm" onclick="validateDataset()" data-testid="btn-validate-dataset" title="Validate all entities">
