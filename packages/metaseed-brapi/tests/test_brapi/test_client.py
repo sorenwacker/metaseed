@@ -1,8 +1,8 @@
 """Tests for the BrAPI client.
 
 The request shape and JSON parsing are checked hermetically with a mock
-transport. A live smoke test against a public BrAPI server is marked ``network``
-and skipped by the default test run.
+transport. The live tests, marked ``network`` and skipped by the default test
+run, reach the server ``BRAPI_URL`` names (``live.py``).
 """
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ import httpx
 import pytest
 
 from metaseed.brapi.client import BrapiClient, BrapiEndpointError
+
+from .live import LIVE_URL
 
 FIXTURE = Path(__file__).parent / "fixtures" / "brapi.json"
 BASE_URL = "https://test-server.brapi.org/brapi/v2"
@@ -122,8 +124,8 @@ def test_raises_on_http_error():
 
 @pytest.mark.network
 def test_studies_live_smoke():
-    """Hit a public BrAPI server (opt-in: ``-m network``)."""
-    rows = BrapiClient(BASE_URL).studies()
+    """Hit a BrAPI server (opt-in: ``-m network``)."""
+    rows = BrapiClient(LIVE_URL).studies()
     assert isinstance(rows, list)
 
 
@@ -249,16 +251,17 @@ def test_a_connection_that_keeps_dropping_is_reported(monkeypatch) -> None:
 @pytest.mark.network
 def test_a_reference_server_study_imports_into_a_valid_dataset():
     """What the BrAPI reference server serves for study1 must pass the miappe
-    profile. Its observation units name germplasm1-3, which the server does not
-    serve (``/germplasm`` is empty on 261211); those references are the only
-    issues allowed, and only while the server serves no germplasm."""
+    profile. Its observation units name germplasm1-3, which the public server
+    did not serve (``/germplasm`` was empty on 261211); those references are the
+    only issues allowed, and only while the server serves no germplasm. The
+    throwaway server run.sh starts serves them."""
     from metaseed.brapi import import_brapi
     from metaseed.brapi.client import BrapiClient
 
-    served = BrapiClient(BASE_URL).germplasm()
+    served = BrapiClient(LIVE_URL).germplasm()
     issues = [
         (i.field, str(i.message)[:120])
-        for i in import_brapi(f"{BASE_URL}/studies/study1").validate().issues
+        for i in import_brapi(f"{LIVE_URL}/studies/study1").validate().issues
         if served or i.field != "biological_material_id"
     ]
     assert not issues, issues
