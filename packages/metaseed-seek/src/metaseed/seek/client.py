@@ -16,7 +16,7 @@ import html
 import re
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 
 try:
     import httpx
@@ -31,7 +31,9 @@ from metaseed import http_retry
 from metaseed.seek import payloads
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
+
+_T = TypeVar("_T")
 
 JSONAPI_MEDIA_TYPE = "application/vnd.api+json"
 USER_AGENT = "metaseed (+https://github.com/sorenwacker/metaseed)"
@@ -115,6 +117,29 @@ def _authorization_lags(refusal: SeekApiError) -> bool:
         refusal.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
         and _PRIVATE_SAMPLE in refusal.detail
     )
+
+
+def _forbidden(refusal: SeekApiError) -> bool:
+    """Whether SEEK forbade the request, as it does while its lookup lags."""
+    return refusal.status_code == HTTPStatus.FORBIDDEN
+
+
+def _while_authorization_lags(
+    send: Callable[[], _T], lags: Callable[[SeekApiError], bool]
+) -> _T:
+    """Send a request again while SEEK refuses it as ``lags`` recognises.
+
+    Only for a request that changes nothing when refused. Pauses of 2, 4 and
+    8 seconds between the tries; the last refusal is raised.
+    """
+    for attempt in range(CREATE_ATTEMPTS - 1):
+        try:
+            return send()
+        except SeekApiError as refusal:
+            if not lags(refusal):
+                raise
+        http_retry.pause(LAG_PAUSE_SECONDS * 2**attempt)
+    return send()
 
 
 #: Characters of a refused request kept on its error.
@@ -285,14 +310,7 @@ class SeekClient:
         forbidden while SEEK's authorization lookup lags, and a read changes
         nothing (docs/architecture/seek-isa-compliance.md).
         """
-        for attempt in range(CREATE_ATTEMPTS - 1):
-            try:
-                return self._request("GET", path)
-            except SeekApiError as refusal:
-                if refusal.status_code != HTTPStatus.FORBIDDEN:
-                    raise
-            http_retry.pause(LAG_PAUSE_SECONDS * 2**attempt)
-        return self._request("GET", path)
+        return _while_authorization_lags(lambda: self._request("GET", path), _forbidden)
 
     def _form_request(self, path: str, pairs: Sequence[tuple[str, str]]) -> str:
         """POST form-encoded ``pairs`` to an ISA endpoint; return the new record id.
@@ -615,9 +633,11 @@ class SeekClient:
 
         Every other method here writes or reads; without this, a caller that
         creates resources has no supported way to remove them again, which is
-        what a test fixture tearing down its own records needs.
+        what a test fixture tearing down its own records needs. A delete SEEK
+        forbids is sent again: SEEK decides it from the authorization lookup
+        that lags a write, and a refused delete removes nothing (#889).
         """
-        self._request("DELETE", path)
+        _while_authorization_lags(lambda: self._request("DELETE", path), _forbidden)
 
     def _create(self, path: str, document: Mapping[str, Any]) -> str:
         """POST a JSON:API document and return the created resource id.
@@ -627,14 +647,9 @@ class SeekClient:
         (docs/architecture/seek-isa-compliance.md, "Authorization that lags
         behind a write").
         """
-        for attempt in range(CREATE_ATTEMPTS - 1):
-            try:
-                return self._post_new(path, document)
-            except SeekApiError as refusal:
-                if not _authorization_lags(refusal):
-                    raise
-            http_retry.pause(LAG_PAUSE_SECONDS * 2**attempt)
-        return self._post_new(path, document)
+        return _while_authorization_lags(
+            lambda: self._post_new(path, document), _authorization_lags
+        )
 
     def _post_new(self, path: str, document: Mapping[str, Any]) -> str:
         body = self._request("POST", path, json=document)

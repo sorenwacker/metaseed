@@ -129,12 +129,30 @@ class _CreatedInSeek:
         self._ids: dict[str, list[str]] = {kind: [] for kind, _ in _DELETE_ORDER}
 
     def track(self, client, result) -> None:
-        """Register a :class:`SyncResult` for removal after the test."""
+        """Register a :class:`SyncResult` for removal after the test.
+
+        A test's first push must create its Investigation. One it reused was
+        left by an earlier test or run, and the test would check that leftover
+        instead of its own push (#889). It is registered first, so teardown
+        removes it.
+        """
+        first_push = self._client is None
         self._client = client
         for kind, _ in _DELETE_ORDER:
             tracked = getattr(result, kind, {})
             ids = tracked if isinstance(tracked, list) else tracked.values()
             self._ids[kind].extend(ids)
+        left_behind = {
+            seek_id
+            for node_id, seek_id in result.investigations.items()
+            if result.reused.get(node_id) == seek_id
+        }
+        if first_push and left_behind:
+            raise AssertionError(
+                f"investigations {sorted(left_behind)} were on SEEK before this "
+                "test pushed: an earlier test or run left them (see its 'left "
+                "behind in SEEK' warning)"
+            )
 
     def remove_all(self) -> list[str]:
         if self._client is None:
