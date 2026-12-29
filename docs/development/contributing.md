@@ -36,6 +36,8 @@ uv run pytest tests/test_version.py
 
 A push runs the fast core of the suite before it leaves the machine (`scripts/pre_push_tests.py`: the specification language, validators, models, facade, API and services — about 1,700 tests in a few seconds), plus the duplicate-code check. The pull request's CI runs the whole suite and is the gate for merging, so the full fifteen-minute run is not paid twice per push. A push of a release tag runs the full suite locally, because nothing downstream checks a tag before it is published; `METASEED_PUSH_FULL=1 git push` asks for the full suite on any push. Prefer that to `--no-verify`, which disables every hook. `tests/test_pre_push_runs_the_core_not_the_suite.py` pins this.
 
+Pre-commit hooks run automatically on commit; one of them is gitleaks, which refuses a commit whose staged changes hold a key, token or password. The pull request's CI scans every commit of the history with the same gitleaks version (`secret-scan` in `.github/workflows/ci.yml`), so a secret committed and deleted since is still found. A finding checked by hand and found not to be a secret, such as a checksum in a field named `accession`, is listed by its fingerprint in `.gitleaksignore` with the reason above it. `tests/test_repo/test_secrets_are_scanned.py` fails when the hook or the CI scan is removed, or when they run different gitleaks versions.
+
 Pre-commit hooks run automatically on commit. To run manually:
 
 ```bash

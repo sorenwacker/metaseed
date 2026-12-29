@@ -1,0 +1,18 @@
+# Findings checked by hand and not secrets. One fingerprint per line; a new
+# finding fails the scan (pre-commit and .github/workflows/ci.yml secret-scan).
+# PRIDE file checksums in a field the archive names accession.
+2638fe0a453d097becf5304e2fe4d6eab3d2427d:tests/test_pride/fixtures/files.json:generic-api-key:4
+2638fe0a453d097becf5304e2fe4d6eab3d2427d:tests/test_pride/fixtures/files.json:generic-api-key:28
+2638fe0a453d097becf5304e2fe4d6eab3d2427d:tests/test_pride/fixtures/files.json:generic-api-key:52
+# NCBITaxon:9606, a taxonomy term accession, in a code example.
+6d03ed595fd270906d08fdd5345c3c9f784f0fe0:docs/profiles/pride.md:generic-api-key:294
+# NCBITAXON_3702, a taxonomy term accession.
+7343eb963d0e3ddb0cc69e125b20dd1aa253ed65:src/metaseed/examples/isa/1.0/metabolomics-study.yaml:generic-api-key:378
+7343eb963d0e3ddb0cc69e125b20dd1aa253ed65:src/metaseed/examples/isa/1.0/metabolomics-study.yaml:generic-api-key:407
+7343eb963d0e3ddb0cc69e125b20dd1aa253ed65:src/metaseed/examples/isa/1.0/metabolomics-study.yaml:generic-api-key:499
+7343eb963d0e3ddb0cc69e125b20dd1aa253ed65:src/metaseed/examples/isa/1.0/metabolomics-study.yaml:generic-api-key:763
+# A germplasm accession number in an example dataset.
+19c606fff9bb37ea534f4e8520259816a68687dc:examples/miappe/1.2/wheat-drought-study.yaml:generic-api-key:108
+cd2d726260e755d0d332483fef53af1733dbce4b:examples/miappe/1.2/wheat-drought-study.yaml:generic-api-key:108
+# Minified property names in the vendored vis-network bundle.
+9110f9c045690a9898ebd1b2a9afa74bb907061b:src/metaseed/ui/static/vendor/vis-network.min.js:generic-api-key:33
