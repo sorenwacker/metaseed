@@ -194,8 +194,10 @@ extra to install, not an opaque `ModuleNotFoundError`. Asking for a profile that
 a distribution publishes but is not installed (for example `miappe()` without
 `metaseed[profiles]`) MUST raise `ProfileNotFoundError` naming that extra.
 
-A plugin distribution published from this repository requires `metaseed` at
-exactly its own version ([ADR 007](../architecture/decisions/007-profiles-and-adapters-are-plugins.md)).
+A plugin distribution published from this repository requires `metaseed` from
+its own version up to the next major, `metaseed>=0.92.0,<1` for 0.92.0
+([ADR 007](../architecture/decisions/007-profiles-and-adapters-are-plugins.md),
+amended for #888); until 0.91.2 it required exactly its own version.
 
 ## Versioning and compatibility
 

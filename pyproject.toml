@@ -116,11 +116,11 @@ seek = [
     "metaseed-seek>=0.77,<1",
 ]
 # ena, brapi, pride, metabolights and seek are distributions of their own
-# under packages/ as well (ADR 007), each pinned to metaseed's version.
+# under packages/ as well (ADR 007), each requiring metaseed from its own
+# version up to the next major (#888).
 # The standards' profiles, published as their own distribution from
-# packages/metaseed-profiles (ADR 007). That distribution pins metaseed to its
-# own version, so this range cannot pair an engine with another release's
-# profiles. Its lower bound admits the development builds of the release in
+# packages/metaseed-profiles (ADR 007), always with the core in the same
+# release. The lower bound admits the development builds of the release in
 # progress, which the fresh-install smoke installs from dist/.
 profiles = [
     "metaseed-profiles>=0.77,<1",
