@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Static links are named by content hash** (no issue). Pages linked the stylesheet and scripts with hand-kept numbers (`style.css?v=108`), so a change that left a number alone stayed in a browser's cache: a layout fix was invisible until a forced reload. `make stylesheet` and its pre-commit hook now write each file's hash into its links, and `tests/test_ui/test_one_stylesheet_version.py` fails while one is stale. The hash is written into the template rather than computed while rendering, so a host's or a plugin test's own Jinja2 environment renders the pages unchanged.
+
 ## v0.92.1 (261229)
 
 ### Fixed

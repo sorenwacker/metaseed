@@ -62,10 +62,10 @@ repos:
   - repo: local
     hooks:
       - id: stylesheet
-        name: stamp stylesheet part hashes into style.css (docs/architecture/ui-helpers.md)
+        name: stamp content hashes into style.css and the templates' static links (docs/architecture/ui-helpers.md)
         entry: uv run python scripts/stamp_stylesheet.py
         language: system
-        files: ^src/metaseed/ui/static/css/.*\.css$
+        files: ^src/metaseed/ui/(static/(css|js|vendor)/.*\.(css|js)|templates/.*\.html)$
         pass_filenames: false
       - id: duplicate-code
         name: duplicate code (single source of truth)

@@ -40,6 +40,49 @@ def part_hash(part: Path) -> str:
     return hashlib.sha256(part.read_bytes()).hexdigest()[:12]
 
 
+#: A link to a static script or stylesheet in a template, with its hash query.
+_STATIC_LINK = re.compile(r'/static/(?P<path>[\w./-]+\.(?:css|js))(?:\?[^"]*)?(?=")')
+
+
+def static_links(template: Path) -> list[tuple[str, str]]:
+    """The static scripts and stylesheets a template links, with the link's query.
+
+    Args:
+        template: A Jinja2 template.
+
+    Returns:
+        ``(path under STATIC_DIR, link as written)`` for each link.
+    """
+    text = template.read_text(encoding="utf-8")
+    return [(m["path"], m[0]) for m in _STATIC_LINK.finditer(text)]
+
+
+def stamp_static_links(templates: Path = TEMPLATES_DIR) -> list[Path]:
+    """Write each linked file's content hash into its links in the templates.
+
+    A changed file gets a new address, so a browser that cached the old one
+    fetches it (docs/architecture/ui-helpers.md). Written into the template
+    rather than computed while rendering, so a page renders the same in any
+    Jinja2 environment: a host's, or a plugin test's of its own.
+
+    Args:
+        templates: The template directory; metaseed's by default.
+
+    Returns:
+        The templates that changed.
+    """
+    changed = []
+    for template in sorted(templates.rglob("*.html")):
+        text = template.read_text(encoding="utf-8")
+        updated = _STATIC_LINK.sub(
+            lambda m: f"/static/{m['path']}?h={part_hash(STATIC_DIR / m['path'])}", text
+        )
+        if updated != text:
+            template.write_text(updated, encoding="utf-8")
+            changed.append(template)
+    return changed
+
+
 def stylesheet_parts(entry: Path = STYLESHEET) -> list[Path]:
     """The parts an entry stylesheet imports, in import order.
 
