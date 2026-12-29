@@ -58,7 +58,6 @@ def test_a_table_is_not_squeezed_into_one_column() -> None:
     declarations = _rule(
         ".field-grid > h3,\n"
         ".field-grid > .inline-table-section,\n"
-        ".field-grid > .add-child-section,\n"
         ".collapsible-content > .optional-filter,\n"
         ".collapsible-content > .inline-table-section"
     )

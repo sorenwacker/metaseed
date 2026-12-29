@@ -32,7 +32,7 @@ The table's context is built once, by `metaseed.web.tables`, and the host passes
 | `parent_reference_values(facade, parent_entity_type, parent_data, entity_type)` | The values a new row of `entity_type` takes for its columns naming the parent. |
 | `field_notes(facade, entity_type)` | The note each field's label and heading show, from the profile however it was given. |
 
-metaseed's editor passes its session rows and the hub its stored children. The columns naming the parent are shown read-only, greyed out, in both applications; metaseed's editor used to leave them out. Which rows exist, and what a cell saves to, stays with the host: the hub keeps its cell routes, metaseed its session.
+metaseed's editor passes its session rows and the hub its stored children. The columns naming the parent were shown read-only, greyed out, in both applications; metaseed's editor used to leave them out. Amended 2026-12-29: metaseed's editor leaves them out of its tables again, by the owner's decision, because every row names the record the page is about; the builder still reports them (`parent_id_fields`), the routes still refuse to write them, and the row's own form shows them. The hub's tables decide for themselves. Which rows exist, and what a cell saves to, stays with the host: the hub keeps its cell routes, metaseed its session.
 
 ## Considered Alternatives
 

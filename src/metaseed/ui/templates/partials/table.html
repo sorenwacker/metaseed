@@ -70,8 +70,8 @@
         <span class="bulk-edit-count"><span id="selected-count">0</span> rows selected</span>
         <select id="bulk-edit-field" class="form-input bulk-edit-field" data-testid="bulk-edit-field">
             <option value="">Select field...</option>
-            {% for col in columns %}
-            <option value="{{ col }}">{{ col|replace('_', ' ')|title }}</option>
+            {% for col in columns if not (parent_id_fields and col in parent_id_fields) %}
+            <option value="{{ col }}">{{ column_labels[col] }}</option>
             {% endfor %}
         </select>
         <input type="text" id="bulk-edit-value" class="form-input bulk-edit-value" placeholder="New value" data-testid="bulk-edit-value">
@@ -98,7 +98,7 @@
                 <th class="select-header">
                     <input type="checkbox" id="select-all" data-testid="select-all">
                 </th>
-                {% for col in columns %}
+                {% for col in columns if not (parent_id_fields and col in parent_id_fields) %}
                 <th>
                     {{ column_labels[col] }}{% if required_columns and col in required_columns %}<span class="required">*</span>{% endif %}
                     <input type="hidden" name="_col_{{ col }}" value="{{ col }}">

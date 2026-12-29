@@ -2,7 +2,9 @@
 
 A SEEK Study holds Persons in three fields. The form offered one "+ Person"
 button, and the new Person went into whichever field matched first, so every
-experimentalist was saved as the person responsible.
+experimentalist was saved as the person responsible. Each field now has its
+own table and its own **+ Add**; the second row of add buttons below the
+tables was removed (2026-12-29).
 """
 
 from __future__ import annotations
@@ -47,25 +49,17 @@ def _client_with_study() -> tuple[TestClient, AppState, str]:
     return client, state, state.editing_node_id
 
 
-def test_the_form_offers_one_add_button_per_field() -> None:
+def test_each_field_is_added_to_from_its_own_table() -> None:
+    """One add button per field, the table's: no second button repeats it."""
     client, _state, study_id = _client_with_study()
 
     html = client.get(f"/form/Study/{study_id}").text
 
     for field in ("person_responsible", "experimentalists", "creators"):
-        assert f'data-testid="btn-add-child-{field}"' in html
-        assert f"parent_field={field}" in html
-
-
-def test_the_child_form_carries_the_field_it_was_opened_for() -> None:
-    client, _state, study_id = _client_with_study()
-
-    html = client.get(
-        f"/form/child/{study_id}/Person?parent_field=experimentalists"
-    ).text
-
-    assert 'name="_parent_field"' in html
-    assert 'value="experimentalists"' in html
+        assert f'data-testid="inline-add-row-{field}"' in html
+        assert f'hx-post="/table/Study/{field}/row"' in html
+    assert "btn-add-child-" not in html
+    assert "Add child entity" not in html
 
 
 def test_a_child_is_saved_into_the_named_field() -> None:

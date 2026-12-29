@@ -1,8 +1,9 @@
-"""metaseed's editor shows what the shared table builder gives it (ADR 013, hub #397).
+"""metaseed's editor tables leave out the column naming the parent (ADR 013, amended).
 
-The column naming the parent is shown read-only, as in metaseed-hub; metaseed's
-editor used to leave it out. Shown, it is not an editable cell, and no route
-writes it: a paste or a block fill over it would move a row to another parent.
+Every row of a table under a record names that record, which the page already
+names, so the column repeated one value down the table (owner, 2026-12-29).
+The row keeps the value, and no route writes it: a paste or a block fill over
+it would move a row to another parent.
 A label's note lists the profile's rules for a profile loaded by name, which
 ``facade.profile_spec`` (``None`` there) left out.
 """
@@ -10,7 +11,6 @@ A label's note lists the profile's rules for a profile loaded by name, which
 from __future__ import annotations
 
 import json
-import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,17 +32,24 @@ def _investigation_form() -> str:
     return _open_investigation()[2]
 
 
-def test_the_column_naming_the_parent_is_shown_read_only() -> None:
-    html = _investigation_form()
+def test_the_inline_table_leaves_out_the_column_naming_the_parent() -> None:
+    _client, state, html = _open_investigation()
 
-    heading = re.search(r'id="inline-table-studies".*?</thead>', html, re.DOTALL)
-    assert heading, "no studies table"
-    assert 'data-col="investigation_id"' in heading.group(0)
-    assert '<td class="readonly-cell" data-col="investigation_id"' in html
-    assert not re.search(
-        r'<td class="editable-cell[^"]*" data-col="investigation_id"', html
-    )
-    assert 'name="investigation_id"' not in html.split('id="inline-table-studies"')[1]
+    table = html.split('data-testid="inline-table-studies"')[1].split("</table>")[0]
+    assert 'data-col="title"' in table
+    assert 'data-col="investigation_id"' not in table
+    assert state.current_nested_items["studies"][0].get("investigation_id")
+
+
+def test_the_nested_table_and_its_bulk_menu_leave_it_out() -> None:
+    client, _state, _ = _open_investigation()
+
+    html = client.get("/table/Investigation/studies").text
+
+    assert 'data-col="title"' in html
+    assert 'data-col="investigation_id"' not in html
+    assert '<option value="investigation_id">' not in html
+    assert '<option value="title">Title</option>' in html
 
 
 @pytest.mark.parametrize(

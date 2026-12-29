@@ -179,62 +179,6 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         get_state().open_dataset(profile, version, name=dataset)
         return render_new_form(request, context["profile"]["root_entity"])
 
-    @app.get("/form/child/{parent_id}/{child_entity_type}", response_class=HTMLResponse)
-    async def new_child_entity_form(
-        request: Request,
-        parent_id: str,
-        child_entity_type: str,
-        parent_field: str | None = None,
-    ) -> HTMLResponse:
-        """Render a form for creating a child entity linked to a parent."""
-        state = get_state()
-        client = state.get_or_create_client()
-
-        parent_node = state.nodes_by_id.get(parent_id)
-        if not parent_node:
-            raise HTTPException(
-                status_code=404, detail=f"Parent node not found: {parent_id}"
-            )
-
-        schema = client.find_entity_schema(child_entity_type)
-        if schema is None:
-            raise HTTPException(
-                status_code=404, detail=f"Entity type not found: {child_entity_type}"
-            )
-
-        state.editing_node_id = None
-        state.current_nested_items = {}
-
-        fields = get_field_data(schema, exclude_nesting_of=parent_node.entity_type)
-
-        auto_values: dict[str, Any] = {}
-        auto_fields = mark_auto_fields(
-            client,
-            schema,
-            auto_values,
-            parent_node.entity_type,
-            _data_of(parent_node),
-        )
-
-        return templates.TemplateResponse(
-            request,
-            "partials/form.html",
-            {
-                "field_notes": field_notes(client, schema.name),
-                "entity_type": child_entity_type,
-                "is_edit": False,
-                "node_id": None,
-                "parent_id": parent_id,
-                "parent_field": parent_field,
-                "parent_label": f"{parent_node.entity_type}: {parent_node.label}",
-                "description": schema.description,
-                "ontology_term": schema.ontology_term,
-                **form_field_groups(fields),
-                "values": auto_values,
-                "auto_fields": auto_fields,
-            },
-        )
-
     @app.get("/form/{entity_type}/{node_id}", response_class=HTMLResponse)
     async def edit_entity_form(
         request: Request, entity_type: str, node_id: str
@@ -282,8 +226,6 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
 
         inline_tables = editor_inline_tables(state, entity_type)
 
-        child_entity_fields = list(schema.child_fields.items())
-
         return templates.TemplateResponse(
             request,
             "partials/form.html",
@@ -302,7 +244,6 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "values": values,
                 "auto_fields": auto_fields,
                 "inline_tables": inline_tables,
-                "child_entity_fields": child_entity_fields,
                 "undeclared": undeclared_values(client, node_id),
             },
         )

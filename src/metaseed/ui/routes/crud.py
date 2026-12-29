@@ -393,8 +393,6 @@ def render_entity_form(
     if node_id and node_id in state.nodes_by_id:
         node_label = state.nodes_by_id[node_id].label
 
-    child_entity_fields = list(schema.child_fields.items())
-
     from .import_export import adapter_switch, export_options_for_profile
 
     export_options = export_options_for_profile(state.profile, adapter_switch(request))
@@ -419,7 +417,6 @@ def render_entity_form(
                 {"type": message_type, "message": message} if message else None
             ),
             "inline_tables": ctx.inline_tables,
-            "child_entity_fields": child_entity_fields,
             "field_errors": field_errors or {},
             "export_options": export_options,
             "undeclared": undeclared_values(client, node_id),
