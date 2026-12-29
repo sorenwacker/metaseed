@@ -17,6 +17,7 @@ from metaseed.profiles import ProfileFactory
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.stored import refused_user_specification
 from metaseed.ui.dataset_access import resolve_dataset_manager
+from metaseed.wording import count_of
 
 from .hub import hub_configured
 
@@ -149,7 +150,7 @@ def _open_dataset(manager: Any, state: Any, name: str) -> str | None:
     if loaded.skipped_count:
         total = loaded.entity_count + loaded.skipped_count
         warnings.append(
-            f"{loaded.skipped_count} of {total} entities could not be "
+            f"{loaded.skipped_count} of {count_of(total, 'entity', 'entities')} could not be "
             f"loaded: {'; '.join(sorted(set(state.unplaced))[:5])}. Saving "
             "would delete them from the file, so changes to this dataset are "
             "not saved."

@@ -28,6 +28,8 @@ Design:
 
 from __future__ import annotations
 
+from metaseed.wording import count_of
+
 
 class MetaseedError(Exception):
     """Base exception for all metaseed errors.
@@ -173,5 +175,5 @@ class ValidationError(MetaseedError):
         if error_count == 1:
             message = f"Validation failed: {errors[0].get('message', 'Unknown error')}"
         else:
-            message = f"Validation failed with {error_count} errors"
+            message = f"Validation failed with {count_of(error_count, 'error')}"
         super().__init__(message)

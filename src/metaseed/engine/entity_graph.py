@@ -30,6 +30,7 @@ from metaseed.models.factory import (
 from metaseed.specs.loader import SpecLoader, with_rule_constraints
 from metaseed.specs.ordering import containment_order
 from metaseed.specs.schema import ProfileSpec
+from metaseed.wording import count_of
 
 __all__ = ["EntityGraph"]
 
@@ -777,5 +778,5 @@ class EntityGraph:
     def __repr__(self: Self) -> str:
         return (
             f"<{type(self).__name__}: {self._profile} v{self._version} "
-            f"({len(self._entities)} entities)>"
+            f"({count_of(len(self._entities), 'entity', 'entities')})>"
         )

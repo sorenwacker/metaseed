@@ -141,7 +141,7 @@ class TestImportSourceRoute:
             )
 
         assert response.status_code == 200
-        assert "Imported 1 entities" in response.text
+        assert "Imported 1 entity" in response.text
         # The imported entities are only visible after the page reloads, so the
         # response has to ask for it; the notification alone would leave the
         # user looking at the empty dataset they just filled.

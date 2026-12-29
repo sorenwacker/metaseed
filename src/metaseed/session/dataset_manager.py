@@ -37,6 +37,7 @@ from metaseed.session.nested_items import (
     nested_chain_surviving,
     reconcile_nested_rows,
 )
+from metaseed.wording import count_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -79,7 +80,7 @@ def refuse_unplaced(data: DatasetData) -> None:
     )
     if unplaced:
         raise ValueError(
-            f"{len(unplaced)} entities cannot be placed in {data.profile} "
+            f"{count_of(len(unplaced), 'entity', 'entities')} cannot be placed in {data.profile} "
             f"{data.version}: " + "; ".join(sorted(set(unplaced))[:5])
         )
 
@@ -291,7 +292,7 @@ class DatasetManager:
 
         if self._state.unplaced:
             raise ValueError(
-                f"The open dataset holds {len(self._state.unplaced)} entities "
+                f"The open dataset holds {count_of(len(self._state.unplaced), 'entity', 'entities')} "
                 f"{self._state.profile} {self._state.version or ''} cannot place, "
                 "and saving would delete them from the file: "
                 + "; ".join(sorted(set(self._state.unplaced))[:5])

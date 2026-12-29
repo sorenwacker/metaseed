@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
 from metaseed.web.tables import parent_reference_values, table_columns, table_rows
+from metaseed.wording import count_of
 
 from ..helpers import (
     error_response,
@@ -359,7 +360,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                 ),
                 "notification": {
                     "type": "success",
-                    "message": f"Updated {updated_count} rows",
+                    "message": f"Updated {count_of(updated_count, 'row')}",
                 },
             },
         )

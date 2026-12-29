@@ -18,6 +18,7 @@ import typer
 from metaseed.cli.output import ExitCode, echo_error
 from metaseed.repositories.dataset_repository import DatasetData
 from metaseed.repositories.filesystem_dataset import FilesystemDatasetRepository
+from metaseed.wording import count_of
 
 if TYPE_CHECKING:
     from metaseed.api.client import MetaseedClient
@@ -176,7 +177,7 @@ def open_dataset(name: str) -> tuple[MetaseedClient, DatasetData]:
         )
         if skipped:
             echo_error(
-                f"'{name}' holds {len(skipped)} entities profile {data.profile} "
+                f"'{name}' holds {count_of(len(skipped), 'entity', 'entities')} profile {data.profile} "
                 f"{data.version} cannot place, and changing it would lose them: "
                 + "; ".join(sorted(set(skipped))[:5])
             )
