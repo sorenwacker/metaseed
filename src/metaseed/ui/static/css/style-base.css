@@ -45,6 +45,7 @@
     /* Typography */
     --font-display: 'Fraunces', Georgia, serif;
     --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     /* Spacing */
     --space-xs: 0.25rem;

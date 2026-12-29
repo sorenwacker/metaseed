@@ -7,6 +7,7 @@
 - **A row deleted from a table no longer leaves the next delete pointing at its neighbour** (no issue; found walking through a record form). The server renumbered the rows after a delete while the page kept their old numbers, so the next delete or cell edit on a later row reached the row after it or nothing, and a row the person had deleted stayed in the dataset. A delete now answers with the table's rows rendered again; `tests/test_ui/test_a_deleted_row_renumbers_the_rows_after_it.py` is the gate.
 - **Validate in the dataset bar fills its panel from a record's form.** The form's own result had the panel's id, so the dataset's result went below the form's buttons and the panel stayed empty. `tests/test_ui/test_page_ids_are_not_repeated.py` fails when a partial reuses an id of the page.
 - **Counts agree with their noun** (*1 item*, *1 root entity*, not *1 items*), by the `count` macro and `countOf`; `tests/test_ui/test_counts_agree_with_their_noun.py`. A row added with **+ Add** is counted at once and the "No items yet" line goes.
+- **Twelve stylesheet variables that were never defined now name defined ones**, so their rules take effect: the validation panel had no background and the page showed through it. `tests/test_ui/test_stylesheet_variables_are_defined.py` fails on a `var()` without a fallback that names no defined property.
 - **Every button showing only "×" has an accessible name**, such as *Delete INV-001 and the records under it*; `tests/test_ui/test_close_and_delete_buttons_are_named.py`.
 
 ### Changed

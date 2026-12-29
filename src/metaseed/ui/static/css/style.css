@@ -9,12 +9,12 @@
  * so a browser that cached the old part fetches the new one. This file holds
  * only the imports (tests/test_ui/test_stylesheet.py).
  */
-@import url("style-base.css?h=84b0a63cfe01");
-@import url("style-dialogs-and-editing.css?h=e37067683d59");
-@import url("style-lookup-tables-graph.css?h=5c613ea27e48");
-@import url("style-spec-builder.css?h=725c12d862d0");
-@import url("style-spec-builder-editor.css?h=214ff859c63c");
-@import url("style-entity-editor.css?h=59e8566db827");
+@import url("style-base.css?h=8e01b5b868d7");
+@import url("style-dialogs-and-editing.css?h=5040bd05ad59");
+@import url("style-lookup-tables-graph.css?h=b6edc3419c47");
+@import url("style-spec-builder.css?h=b36574693c39");
+@import url("style-spec-builder-editor.css?h=59f2efc971ce");
+@import url("style-entity-editor.css?h=4fe6b42d2277");
 @import url("style-comparison-and-notes.css?h=633880741d8c");
-@import url("style-datasets.css?h=b87068d483f9");
+@import url("style-datasets.css?h=fb78c84dbe5c");
 @import url("style-components.css?h=c1baf7a39235");

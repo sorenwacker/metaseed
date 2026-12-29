@@ -119,7 +119,7 @@
 
 .btn-icon.move:hover:not(:disabled) {
     color: var(--clr-ink);
-    background: var(--clr-mist);
+    background: var(--clr-parchment);
 }
 
 .btn-icon.move:disabled,
@@ -478,7 +478,7 @@
 }
 
 .status-success {
-    color: var(--clr-teal);
+    color: var(--clr-sage);
     opacity: 1;
 }
 
@@ -488,7 +488,7 @@
 }
 
 .yaml-preview-container.editing .yaml-preview-header {
-    border-bottom: 1px solid var(--clr-teal);
+    border-bottom: 1px solid var(--clr-sage);
 }
 
 .btn-ghost {

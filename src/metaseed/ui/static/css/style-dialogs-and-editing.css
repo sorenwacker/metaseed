@@ -209,7 +209,7 @@
 }
 
 .validation-rules-summary summary:hover {
-    background: var(--clr-bg-alt);
+    background: var(--clr-paper);
 }
 
 .validation-rules-list {
@@ -220,7 +220,7 @@
 
 .validation-rule-item {
     padding: var(--space-xs) var(--space-md);
-    border-left: 2px solid var(--clr-border);
+    border-left: 2px solid var(--clr-parchment);
     margin-bottom: var(--space-xs);
     font-size: 0.8125rem;
 }
@@ -242,7 +242,7 @@
 }
 
 .validation-checks-summary summary:hover {
-    background: var(--clr-bg-alt);
+    background: var(--clr-paper);
 }
 
 .validation-checks-list {
@@ -258,7 +258,7 @@
 .validation-field-group {
     margin-bottom: var(--space-md);
     padding: var(--space-sm) var(--space-md);
-    background: var(--clr-bg-alt);
+    background: var(--clr-paper);
     border-radius: var(--radius-sm);
 }
 
@@ -321,8 +321,8 @@
     width: 400px;
     max-width: 90vw;
     height: calc(100vh - var(--header-height));
-    background: var(--clr-bg);
-    border-left: 1px solid var(--clr-border);
+    background: var(--clr-ivory);
+    border-left: 1px solid var(--clr-parchment);
     box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
     z-index: 1000;
     display: flex;
@@ -341,8 +341,8 @@
     align-items: center;
     justify-content: space-between;
     padding: var(--space-md);
-    border-bottom: 1px solid var(--clr-border);
-    background: var(--clr-bg-alt);
+    border-bottom: 1px solid var(--clr-parchment);
+    background: var(--clr-paper);
 }
 
 .validation-panel-header h3 {
@@ -375,7 +375,7 @@
     display: flex;
     gap: var(--space-md);
     padding: var(--space-md);
-    background: var(--clr-bg-alt);
+    background: var(--clr-paper);
     border-radius: var(--radius-sm);
     margin-bottom: var(--space-md);
     font-weight: 500;
