@@ -264,6 +264,20 @@
     justify-content: space-between;
 }
 
+.profile-older-versions summary {
+    cursor: pointer;
+    color: var(--clr-ink-light);
+    font-size: 0.85rem;
+}
+
+.profile-older-versions[open] summary {
+    margin-bottom: var(--space-sm);
+}
+
+.profile-older-versions .profile-version-row + .profile-version-row {
+    margin-top: var(--space-sm);
+}
+
 /* ============================================
    NOTES
    ============================================ */

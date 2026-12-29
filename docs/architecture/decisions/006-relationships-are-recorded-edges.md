@@ -44,7 +44,7 @@ A serialized entity records `_parent_field` beside `_parent_unique_id`. Reading 
 
 - A containment field is rendered once, as its child table under Related Entities; it no longer also appears as a "(1 item)" / "(not set)" button among the fields.
 - A reference field is rendered as a picker of existing entities of the target type, with an action to create one.
-- "Add child entity" names the field ("+ publisher (Agent)"), not only the type.
+- "Add child entity" names the field ("+ publisher (Agent)"), not only the type. Amended 2026-12-29: those buttons were removed, since each child field's inline table adds to that field with its own **+ Add**.
 
 ## Enforcement
 

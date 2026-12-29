@@ -5,14 +5,9 @@
                data-idx="{{ row._idx }}"
                data-testid="row-select-{{ row._idx }}">
     </td>
-    {% for col in columns %}
-    {% if parent_id_fields and col in parent_id_fields %}
-    {# The column naming the parent: shown, filled from it, never edited. Not
-       an editable cell, so neither a click, a paste nor a block fill writes it. #}
-    <td class="readonly-cell" data-col="{{ col }}" data-row="{{ row._idx }}" title="Filled from the parent">
-        <span class="cell-display inherited" data-testid="cell-display-{{ row._idx }}-{{ col }}">{{ row.get(col, '')|display }}</span>
-    </td>
-    {% else %}
+    {# The columns naming the parent are left out: every row names the record
+       the page is about (ui-helpers.md). #}
+    {% for col in columns if not (parent_id_fields and col in parent_id_fields) %}
     <td class="editable-cell" data-col="{{ col }}" data-row="{{ row._idx }}">
         {% set col_type = column_types.get(col, 'string') if column_types else 'string' %}
         {% set constraints = column_constraints.get(col, {}) if column_constraints else {} %}
@@ -111,7 +106,6 @@
             {% endif %}
         </div>
     </td>
-    {% endif %}
     {% endfor %}
     <td class="row-actions">
         <button class="btn btn-sm btn-secondary"

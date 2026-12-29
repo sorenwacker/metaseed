@@ -520,7 +520,6 @@ body::before {
    into one column. */
 .field-grid > h3,
 .field-grid > .inline-table-section,
-.field-grid > .add-child-section,
 .collapsible-content > .optional-filter,
 .collapsible-content > .inline-table-section {
     grid-column: 1 / -1;

@@ -1028,39 +1028,6 @@ class TestNestedFormEdgeCases:
 class TestChildEntityCreation:
     """Tests for child entity creation from parent."""
 
-    def test_child_entity_form_shows_parent_context(self, client_with_entity):
-        """Child entity form shows parent context and breadcrumb."""
-        state = client_with_entity.app.state.ui_state
-        parent_id = next(iter(state.nodes_by_id.keys()))
-
-        response = client_with_entity.get(f"/form/child/{parent_id}/Study")
-        assert response.status_code == 200
-        assert "New Study" in response.text
-        assert "Investigation" in response.text  # Parent type in breadcrumb
-
-    def test_child_entity_form_prefills_parent_reference(self, client_with_entity):
-        """Child entity form pre-fills parent reference field."""
-        state = client_with_entity.app.state.ui_state
-        parent_id = next(iter(state.nodes_by_id.keys()))
-
-        response = client_with_entity.get(f"/form/child/{parent_id}/Study")
-        assert response.status_code == 200
-        # Should have parent_id hidden field
-        assert f'name="_parent_id" value="{parent_id}"' in response.text
-
-    def test_child_entity_form_unknown_parent_404(self, client_with_entity):
-        """Child entity form with unknown parent returns 404."""
-        response = client_with_entity.get("/form/child/unknown-id/Study")
-        assert response.status_code == 404
-
-    def test_child_entity_form_unknown_child_type_404(self, client_with_entity):
-        """Child entity form with unknown child type returns 404."""
-        state = client_with_entity.app.state.ui_state
-        parent_id = next(iter(state.nodes_by_id.keys()))
-
-        response = client_with_entity.get(f"/form/child/{parent_id}/UnknownEntity")
-        assert response.status_code == 404
-
     def test_create_child_entity_links_to_parent(self, client_with_entity):
         """Creating child entity links it to parent in tree."""
         state = client_with_entity.app.state.ui_state
@@ -1083,16 +1050,6 @@ class TestChildEntityCreation:
         assert len(parent_node.children) == 1
         assert parent_node.children[0].entity_type == "Study"
         assert parent_node.children[0].parent_id == parent_id
-
-    def test_edit_form_shows_add_child_buttons(self, client_with_entity):
-        """Edit form shows Add Child buttons for nested entity types."""
-        state = client_with_entity.app.state.ui_state
-        node_id = next(iter(state.nodes_by_id.keys()))
-
-        response = client_with_entity.get(f"/form/Investigation/{node_id}")
-        assert response.status_code == 200
-        # Should have buttons for child entity types
-        assert "Add child entity" in response.text or "btn-add-child" in response.text
 
 
 class TestDatasetStability:
