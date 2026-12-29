@@ -103,23 +103,34 @@ def test_a_plugin_with_profiles_declares_the_entry_point_of_its_extra(
 
 
 @pytest.mark.parametrize("directory", PACKAGES, ids=lambda p: p.name)
-def test_each_plugin_requires_metaseed_at_exactly_its_own_version(
-    directory: Path,
+@pytest.mark.parametrize(
+    ("version", "required"),
+    [
+        ("0.81.2", ">=0.81.2,<1"),
+        ("0.92.1.dev4", ">=0.92.1.dev4,<1"),
+        ("1.4.0", ">=1.4.0,<2"),
+    ],
+)
+def test_each_plugin_requires_metaseed_from_its_own_version_below_the_next_major(
+    directory: Path, version: str, required: str
 ) -> None:
+    """A range, not an exact pin: a held-back plugin must not block metaseed[all] (#888)."""
     assert "dependencies" in _config(directory)["project"]["dynamic"]
     spec = importlib.util.spec_from_file_location(
         "hatch_build", directory / "hatch_build.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    hook = module.PinToRelease(str(directory), _hook_config(directory))
-    metadata = {"version": "0.81.2"}
+    config = _hook_config(directory)
+    hook = module.PinToRelease(str(directory), config)
+    metadata = {"version": version}
 
     hook.update(metadata)
 
-    assert "metaseed==0.81.2" in metadata["dependencies"]
-    others = [d for d in metadata["dependencies"] if "==0.81.2" not in d]
-    assert [d for d in others if not _UPPER_BOUND.search(d)] == []
+    for name in config.get("pinned", ["metaseed"]):
+        assert f"{name}{required}" in metadata["dependencies"]
+    assert not [d for d in metadata["dependencies"] if "==" in d]
+    assert [d for d in metadata["dependencies"] if not _UPPER_BOUND.search(d)] == []
 
 
 def test_metaseed_brapi_installs_the_profiles_it_fills() -> None:
