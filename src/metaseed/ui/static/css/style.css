@@ -10,7 +10,7 @@
  * only the imports (tests/test_ui/test_stylesheet.py).
  */
 @import url("style-base.css?h=fabec5c11288");
-@import url("style-dialogs-and-editing.css?h=5040bd05ad59");
+@import url("style-dialogs-and-editing.css?h=39295b6a6740");
 @import url("style-lookup-tables-graph.css?h=b6edc3419c47");
 @import url("style-spec-builder.css?h=b36574693c39");
 @import url("style-spec-builder-editor.css?h=59f2efc971ce");

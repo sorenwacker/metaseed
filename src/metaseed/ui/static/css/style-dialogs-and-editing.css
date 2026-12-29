@@ -413,10 +413,24 @@
     border-left: 3px solid var(--clr-error);
 }
 
-.validation-item strong {
+.validation-item > strong,
+.validation-item > .validation-record {
     display: block;
     margin-bottom: var(--space-xs);
     color: var(--clr-ink);
+    font-weight: 600;
+}
+
+/* A record of the dataset: opens its form (static/js/core.js). */
+.validation-item > .validation-record {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 .validation-item ul {

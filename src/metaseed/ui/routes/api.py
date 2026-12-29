@@ -175,9 +175,20 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
             results = []
             nodes: dict[str, TreeNode] = {}
 
+            client = state.get_or_create_client()
+
             def collect(node: TreeNode) -> None:
                 nodes[node.id] = node
                 errors = by_entity.pop(node.id, [])
+                # The field as the form labels it, for the panel (ui-helpers.md).
+                schema = client.find_entity_schema(node.entity_type)
+                for error in errors:
+                    error["field_label"] = (
+                        schema.field(error["field"]).display_label
+                        if schema is not None
+                        and error["field"] in schema.all_field_names
+                        else error["field"]
+                    )
                 results.append(
                     {
                         "id": node.id,
@@ -194,6 +205,8 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
                 collect(node)
             # An issue naming no node in the tree is still reported, not lost.
             for entity_id, errors in by_entity.items():
+                for error in errors:
+                    error["field_label"] = error["field"]
                 results.append(
                     {
                         "id": entity_id,
