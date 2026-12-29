@@ -60,6 +60,6 @@ def test_the_bar_does_not_take_the_row_that_fills_the_screen() -> None:
 
     css = stylesheet_text()
     assert (
-        ".layout:has(> .dataset-bar) {\n    grid-template-rows: auto auto 1fr auto;"
-        in css
+        ".layout:has(> .dataset-bar),\n.layout:has(> #dataset-bar-slot) {\n"
+        "    grid-template-rows: auto auto 1fr auto;" in css
     )

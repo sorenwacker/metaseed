@@ -66,6 +66,18 @@ class FieldInfo:
     ontologies: list[str] | None = None
     within: str | None = None
 
+    @property
+    def display_label(self) -> str:
+        """The field's name for people: its ``label``, else its name in words.
+
+        ``unique_id`` reads *Unique id*. The form and the entity tables both
+        show this, so a field is called the same everywhere.
+        """
+        if self.label:
+            return self.label
+        words = self.name.replace("_", " ").strip()
+        return words[:1].upper() + words[1:]
+
 
 @dataclass(frozen=True, slots=True)
 class EntitySchema:

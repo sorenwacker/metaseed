@@ -15,8 +15,7 @@
     <form class="dataset-name-form"
           hx-post="{{ base_url }}/new-dataset"
           hx-target="#main"
-          hx-swap="innerHTML"
-          onsubmit="return validateDatasetName()">
+          hx-swap="innerHTML">
         <input type="hidden" name="profile" value="{{ profile.name }}">
         <input type="hidden" name="version" value="{{ version }}">
         <div class="dataset-name-input">
@@ -25,7 +24,7 @@
                    placeholder="e.g., wheat-drought-2024" data-testid="new-dataset-name" required autofocus
                    {% if name %}value="{{ name }}"{% endif %}>
             {% if error %}<p class="form-error" role="alert" data-testid="dataset-name-error">{{ error }}</p>{% endif %}
-            <p class="form-hint">Use lowercase letters, numbers, and hyphens.</p>
+            <p class="form-hint">Letters, digits, hyphens and underscores. Other text is converted: <em>Wheat drought 2024</em> is saved as <code>wheat-drought-2024</code>.</p>
         </div>
         <button type="submit" class="btn btn-primary" data-testid="btn-create-dataset">Create dataset</button>
     </form>

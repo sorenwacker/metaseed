@@ -43,7 +43,7 @@
                 <tr>
                     {% for col in columns %}
                     <th data-col="{{ col }}"{% if table_data.column_notes and table_data.column_notes.get(col) %} data-note="{{ table_data.column_notes[col] }}"{% endif %}>
-                        {{ col|replace('_', ' ')|title }}{% if required_columns and col in required_columns %}<span class="required">*</span>{% endif %}
+                        {{ table_data.column_labels[col] }}{% if required_columns and col in required_columns %}<span class="required">*</span>{% endif %}
                     </th>
                     {% endfor %}
                     <th>Actions</th>

@@ -41,6 +41,7 @@ _NO_COLUMN_METADATA: dict[str, Any] = {
     "column_allowed": {},
     "column_suggestions": {},
     "column_notes": {},
+    "column_labels": {},
     "required_columns": [],
     "reference_fields": {},
     "parent_id_fields": {},
@@ -166,6 +167,7 @@ def table_columns(
             "columns": ["value"],
             "column_types": {"value": "string"},
             **_NO_COLUMN_METADATA,
+            "column_labels": {"value": "Value"},
         }
 
     nested = set(schema.nested_fields)
@@ -201,6 +203,9 @@ def table_columns(
         "column_allowed": column_allowed,
         "column_suggestions": column_suggestions,
         "column_notes": field_notes(client, entity_type, spec=spec),
+        "column_labels": {
+            column: schema.field(column).display_label for column in columns
+        },
         "required_columns": list(schema.required_fields),
         "reference_fields": references,
         "parent_id_fields": get_parent_id_fields(
@@ -283,6 +288,7 @@ def values_table(
         "columns": ["value"],
         "column_types": {"value": item_type.lower()},
         **_NO_COLUMN_METADATA,
+        "column_labels": {"value": "Value"},
         "rows": rows,
         "required": required,
         "single": False,
