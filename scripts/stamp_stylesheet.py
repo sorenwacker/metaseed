@@ -1,21 +1,25 @@
-"""Write each stylesheet part's content hash into its import in style.css.
+"""Write content hashes into style.css and into the templates' static links.
 
-Run after editing a part (``make stylesheet``; the pre-commit hook of the same
-name runs it). A changed part gets a new address, so a browser that cached the
-old part fetches it again (docs/architecture/ui-helpers.md, "The stylesheet").
-Exits 1 when it changed ``style.css``, so a commit stops for the file to be
-added.
+Run after editing a stylesheet part, a script or a template (``make
+stylesheet``; the pre-commit hook of the same name runs it). A changed file
+gets a new address, so a browser that cached the old one fetches it again
+(docs/architecture/ui-helpers.md, "The stylesheet"). ``style.css`` is stamped
+first: its own hash, written into the templates, depends on its imports. Exits
+1 when it changed a file, so a commit stops for the file to be added.
 """
 
 from __future__ import annotations
 
-from metaseed.ui_assets import STYLESHEET, stamp_stylesheet
+from metaseed.ui_assets import STYLESHEET, stamp_static_links, stamp_stylesheet
 
 
 def main() -> None:
-    """Stamp the hashes and report whether ``style.css`` changed."""
-    if stamp_stylesheet():
-        print(f"{STYLESHEET}: part hashes updated, add it to the commit")
+    """Stamp the hashes and report the files that changed."""
+    changed = [STYLESHEET] if stamp_stylesheet() else []
+    changed += stamp_static_links()
+    for path in changed:
+        print(f"{path}: hashes updated, add it to the commit")
+    if changed:
         raise SystemExit(1)
 
 

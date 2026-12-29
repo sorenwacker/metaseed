@@ -1,14 +1,10 @@
-"""The explorer's scripts carry a version, so an edit reaches the browser.
+"""The explorer's scripts are named by content hash, so an edit reaches the browser.
 
-The stylesheet has had a cache-busting gate since a CSS change shipped and the
-reader kept seeing the old file. The explorer's two scripts had no such gate:
 `explore-graph.js` sat at `?v=1` while its contents changed, so a browser that
 had loaded the page once drew the old canvas and the change looked like it had
-not been made.
-
-This is a regression guard rather than a bug reproduction: it passes on the
-code as it stands. It goes red the moment a script is edited without its
-version moving -- which is the failure it exists to catch.
+not been made. A hand-kept number moved only when someone remembered; since
+261229 ``make stylesheet`` writes the file's hash into the link
+(docs/architecture/ui-helpers.md).
 """
 
 from __future__ import annotations
@@ -33,8 +29,8 @@ def test_every_explorer_script_is_loaded_with_a_version() -> None:
     page = TEMPLATE.read_text()
 
     for script in SCRIPTS:
-        assert re.search(rf"{re.escape(script)}\?v=\d+", page), (
-            f"{script} is loaded without a ?v= query, so a browser that has "
+        assert re.search(rf"js/{re.escape(script)}\?h=[0-9a-f]{{12}}\"", page), (
+            f"{script} is not loaded by its content hash, so a browser that has "
             "the page cached keeps running the previous version of it"
         )
 
