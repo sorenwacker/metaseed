@@ -228,9 +228,10 @@ jobs:
     # its live suite (tests marked network, against the real service) pass from
     # the tagged commit with nothing skipped. A leg that fails holds back that
     # plugin alone (docs/development/contributing.md, "Which plugins a release
-    # publishes"). SEEK is not a public service, so its leg starts a throwaway
-    # instance and tests against that (packages/metaseed-seek/tests/
-    # seek_instance); tests/test_repo/test_plugins_are_published_only_when_proven.py.
+    # publishes"). SEEK is not a public service and BrAPI's public test server
+    # once held its plugin back, so their legs start a throwaway instance and
+    # test against that (packages/metaseed-<adapter>/tests/<adapter>_instance);
+    # tests/test_repo/test_plugins_are_published_only_when_proven.py.
     needs: [release, fresh-install-smoke, hub-suite]
     runs-on: ubuntu-latest
     strategy:
@@ -262,9 +263,13 @@ jobs:
       - name: Test the plugin against its service
         # Unit and live tests together. Browser tests need a server this job
         # does not start; they are not the plugin's.
+        # A plugin with an instance directory is tested against the throwaway
+        # service its run.sh starts (SEEK, BrAPI); the others against the
+        # public service.
         run: |
-          if [ "${{ matrix.adapter }}" = seek ]; then
-            packages/metaseed-seek/tests/seek_instance/run.sh --junitxml="$PWD/plugin-tests.xml"
+          instance=packages/metaseed-${{ matrix.adapter }}/tests/${{ matrix.adapter }}_instance/run.sh
+          if [ -x "$instance" ]; then
+            "$instance" --junitxml="$PWD/plugin-tests.xml"
           else
             uv run python -m pytest packages/metaseed-${{ matrix.adapter }}/tests \
               -m "not selenium" -p no:randomly --junitxml=plugin-tests.xml

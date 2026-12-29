@@ -1,4 +1,4 @@
-.PHONY: install setup test seek-live test-ui test-cov demo test-export test-validation lint typecheck format stylesheet docs docs-build cli-reference ui dev clean help
+.PHONY: install setup test seek-live brapi-live test-ui test-cov demo test-export test-validation lint typecheck format stylesheet docs docs-build cli-reference ui dev clean help
 
 help:
 	@echo "Available targets:"
@@ -35,6 +35,9 @@ test:
 
 seek-live: ## Run the SEEK plugin's tests against a throwaway SEEK (Docker; the release's instance)
 	packages/metaseed-seek/tests/seek_instance/run.sh
+
+brapi-live: ## Run the BrAPI plugin's tests against a throwaway BrAPI test server (Docker; the release's instance)
+	packages/metaseed-brapi/tests/brapi_instance/run.sh
 
 test-ui:
 	uv run pytest -m ui

@@ -12,7 +12,7 @@ from jsonschema import validate
 
 from metaseed.brapi import import_brapi, to_brapi
 
-BASE_URL = "https://test-server.brapi.org/brapi/v2"
+from .live import LIVE_URL
 
 _OU_SCHEMA = {
     "type": "object",
@@ -34,7 +34,7 @@ _REQUIRED_ID = {
 
 @pytest.mark.network
 def test_brapi_export_matches_v2_shape():
-    bodies = to_brapi(import_brapi(BASE_URL))
+    bodies = to_brapi(import_brapi(LIVE_URL))
     for collection, id_field in _REQUIRED_ID.items():
         for obj in bodies.get(collection, []):
             assert id_field in obj, f"{collection} object missing {id_field}"

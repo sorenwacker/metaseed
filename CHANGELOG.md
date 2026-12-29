@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **A release tests the BrAPI plugin against a throwaway BrAPI test server** (no issue). The BrAPI leg tested against the public `test-server.brapi.org`, whose certificate expired on 2026-12-25, so `metaseed-brapi` 0.91.1 was held back, and while it is, `metaseed[all]` 0.91.1 does not resolve. `packages/metaseed-brapi/tests/brapi_instance/run.sh` now starts the BrAPI project's reference test server (pinned by digest) with its seed data, and the live tests run against `BRAPI_URL`; `make brapi-live` runs the same locally. `.github/workflows/seek-live.yml` became `plugin-live.yml`, which proves both instances in a pull request that changes either. The contributing guide no longer says a held-back plugin leaves `metaseed[all]` installable at the new release: each plugin requires its own metaseed version exactly.
+
 ## v0.91.1 (261228)
 
 v0.91.0 was tagged and not published; 0.91.1 carries its changes, listed under v0.91.0.
