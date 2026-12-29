@@ -236,7 +236,7 @@
 }
 
 .new-spec-option:hover {
-    background: var(--clr-parchment-light);
+    background: var(--clr-paper);
 }
 
 .new-spec-option-icon {
@@ -245,7 +245,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--clr-parchment-light);
+    background: var(--clr-paper);
     border-radius: var(--radius-sm);
     font-weight: 600;
     color: var(--clr-forest);

@@ -216,11 +216,11 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
-    background: var(--clr-sky);
+    background: var(--clr-parchment);
     color: var(--clr-ink);
     padding: var(--space-xs) var(--space-sm);
     border-radius: var(--radius-sm);
-    font-size: var(--font-size-sm);
+    font-size: 0.85em;
 }
 
 .lookup-modal-chip-remove {
@@ -241,7 +241,7 @@
 }
 
 .lookup-modal-chip-remove:hover {
-    background: var(--clr-rust);
+    background: var(--clr-error);
 }
 
 /* Add button on result items */
@@ -421,8 +421,8 @@
 }
 
 .ontology-lookup-btn:hover {
-    background: var(--clr-sky);
-    border-color: var(--clr-sky);
+    background: var(--clr-parchment);
+    border-color: var(--clr-parchment);
 }
 
 /* ============================================

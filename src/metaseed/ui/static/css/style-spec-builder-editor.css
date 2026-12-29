@@ -220,7 +220,7 @@
 .modal-body .form-input:focus,
 .modal-body .form-textarea:focus,
 .modal-body .form-select:focus {
-    border-color: var(--clr-teal);
+    border-color: var(--clr-sage);
     background: rgba(0, 0, 0, 0.3);
 }
 

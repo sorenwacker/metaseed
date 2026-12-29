@@ -355,13 +355,13 @@
 .dataset-card-dot {
     width: 3px;
     height: 3px;
-    background: var(--clr-ink-lighter);
+    background: var(--clr-ink-light);
     border-radius: 50%;
 }
 
 .dataset-card-modified {
     font-size: 0.8rem;
-    color: var(--clr-ink-lighter);
+    color: var(--clr-ink-light);
     margin-top: var(--space-xs);
 }
 
@@ -416,7 +416,7 @@
 
 .datasets-empty {
     text-align: center;
-    padding: var(--space-xxl) var(--space-lg);
+    padding: var(--space-2xl) var(--space-lg);
     color: var(--clr-ink-light);
 }
 
