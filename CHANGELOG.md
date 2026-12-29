@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+
+- **Commits and the history are scanned for secrets** (no issue). A gitleaks pre-commit hook refuses a commit whose staged changes hold a key, token or password, and the pull request's CI scans every commit with the same gitleaks version. The 11 findings in the existing history (checksums and accessions in fields named `accession`, the vendored vis-network bundle) were checked by hand and are listed in `.gitleaksignore`. `tests/test_repo/test_secrets_are_scanned.py` is the gate.
+
 ## v0.92.0 (261229)
 
 ### Changed
