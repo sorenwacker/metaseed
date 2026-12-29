@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.92.1 (261229)
+
 ### Fixed
 
 - **A SEEK delete refused while SEEK's authorization lags is sent again** (#889). SEEK decides a delete from the authorization lookup its workers update after each write, so a delete sent seconds after a push could be refused with a 403 even to the record's contributor. In the v0.91.2 release this kept a live test's Sample, and with it its Assay, Study and Investigation; the next test reused that Study, which had lost its Sample Types, and its Sample was reported as unlinked and not created. `SeekClient.delete` now tries again on the schedule a refused create and read already follow (2, 4 and 8 seconds), through one helper the three share. A SEEK live test whose first push reuses an Investigation now fails and names it, since such a record was left by an earlier test or run. `packages/metaseed-seek/tests/test_seek/test_creates_wait_for_seek_authorization.py` covers the client.
