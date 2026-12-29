@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.92.0 (261229)
+
 ### Changed
 
 - **A plugin requires metaseed by a range** (#888). Each plugin distribution required `metaseed` and `metaseed-profiles` at exactly its own version, so a plugin held back by its service's outage made `metaseed[all]` at the new release unresolvable: metaseed 0.91.1 without `metaseed-brapi`, and the hub could not lock to it. A plugin now requires them from its own version up to the next major (`metaseed>=0.92.0,<1` for 0.92.0). The release proves the pairing this allows: the leg of a held-back plugin installs the release's wheels with the plugin's last published version and runs that version's tests from its tag (without live and browser tests), and `metaseed` and `metaseed-profiles` are published only once every leg published its plugin or proved that pairing. Plugins published up to 0.91.2 still pin exactly, so until each has been published once with the range, a held-back plugin holds metaseed back. A user who upgrades `metaseed` alone keeps older plugins without a warning; `pip install -U "metaseed[all]"` upgrades them together. ADR 007 is amended; `tests/test_distributions.py` and `tests/test_repo/test_plugins_are_published_only_when_proven.py` are the gates.
