@@ -128,3 +128,23 @@ def test_a_missing_record_is_reported_at_once() -> None:
         _client([httpx.Response(404, json={})] * 2, sent).get("/sample_types/19")
 
     assert len(sent) == 1
+
+
+def test_a_delete_forbidden_while_authorization_lags_is_sent_again() -> None:
+    """Seen 2026-12-29: a live test's teardown was refused its own fresh Sample (#889)."""
+    sent: list[httpx.Request] = []
+    client = _client([FORBIDDEN, httpx.Response(200, json={"status": "ok"})], sent)
+
+    client.delete("/samples/2")
+
+    assert [r.method for r in sent] == ["DELETE", "DELETE"]
+
+
+def test_a_delete_of_a_missing_record_is_reported_at_once() -> None:
+    sent: list[httpx.Request] = []
+
+    with pytest.raises(SeekApiError) as raised:
+        _client([httpx.Response(404, json={})] * 2, sent).delete("/samples/2")
+
+    assert raised.value.status_code == 404
+    assert len(sent) == 1
