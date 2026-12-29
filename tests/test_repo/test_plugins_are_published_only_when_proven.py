@@ -12,6 +12,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
 import yaml
 
 from metaseed import adapters
@@ -24,6 +25,13 @@ RELEASE = ROOT / ".github" / "workflows" / "release.yml"
 HELD_BACK: dict[str, int] = {}
 
 SEEK_INSTANCE = ROOT / "packages" / "metaseed-seek" / "tests" / "seek_instance"
+BRAPI_INSTANCE = ROOT / "packages" / "metaseed-brapi" / "tests" / "brapi_instance"
+
+#: Plugins whose leg starts a throwaway instance of the service: SEEK is no
+#: public service, and BrAPI's public test server held 0.91.1 back when its
+#: certificate expired (2026-12-25).
+INSTANCES = {"seek": SEEK_INSTANCE, "brapi": BRAPI_INSTANCE}
+LIVE = ROOT / ".github" / "workflows" / "plugin-live.yml"
 
 
 def _publish_job() -> dict:
@@ -123,8 +131,9 @@ def test_every_action_of_a_published_plugin_has_a_live_test() -> None:
     assert not missing, "actions no live test runs: " + "; ".join(missing)
 
 
-def test_the_seek_leg_starts_a_seek_before_testing() -> None:
-    """SEEK is no public service: the leg tests against one it starts itself."""
+@pytest.mark.parametrize("plugin", sorted(INSTANCES))
+def test_the_leg_starts_the_instance_before_testing(plugin: str) -> None:
+    """The leg of a plugin with an instance tests against the one it starts."""
     steps = _steps()
     publish = next(
         n for n, step in enumerate(steps) if "pypi-publish" in step.get("uses", "")
@@ -132,61 +141,87 @@ def test_the_seek_leg_starts_a_seek_before_testing() -> None:
     started = [
         n
         for n, step in enumerate(steps)
-        if "seek_instance/run.sh" in step.get("run", "")
+        if "${{ matrix.adapter }}_instance/run.sh" in step.get("run", "")
     ]
-    script = (SEEK_INSTANCE / "run.sh").read_text()
+    script = (INSTANCES[plugin] / "run.sh").read_text()
 
-    assert started and started[0] < publish, "the seek leg runs no SEEK instance"
-    assert "pytest packages/metaseed-seek/tests" in script
+    assert started and started[0] < publish, "no leg runs its plugin's instance"
+    assert f"pytest packages/metaseed-{plugin}/tests" in script
     assert '"not selenium"' in script and "not network" not in script
     assert '"$@"' in script, "the leg's --junitxml must reach pytest"
 
 
-def test_the_live_seek_keeps_no_password_in_a_file() -> None:
+def _passwords(compose: dict) -> list[str]:
+    blocks = [s.get("environment") or {} for s in compose["services"].values()]
+    blocks += [
+        v.get("environment") or {}
+        for k, v in compose.items()
+        if k.startswith("x-") and isinstance(v, dict)
+    ]
+    return [str(v) for env in blocks for k, v in env.items() if "PASSWORD" in k]
+
+
+@pytest.mark.parametrize("plugin", sorted(INSTANCES))
+def test_the_live_instance_keeps_no_password_in_a_file(plugin: str) -> None:
     """The passwords are generated per run; a file holds only references."""
-    compose = yaml.safe_load((SEEK_INSTANCE / "compose.yaml").read_text())
-    passwords = [
-        value
-        for service in compose["services"].values()
-        for key, value in (service.get("environment") or {}).items()
-        if "PASSWORD" in key
-    ] + [compose["x-seek"]["environment"]["POSTGRES_PASSWORD"]]
-    script = (SEEK_INSTANCE / "run.sh").read_text()
-
-    assert passwords and all(str(v).startswith("${") for v in passwords), passwords
-    assert "openssl rand" in script
-    assert (
-        "ENV.fetch('SEEK_ADMIN_PASSWORD')"
-        in (SEEK_INSTANCE / "bootstrap.rb").read_text()
-    )
-
-
-def test_make_seek_live_runs_the_release_s_instance() -> None:
-    makefile = (ROOT / "Makefile").read_text()
-
-    assert "\nseek-live:" in makefile
-    target = makefile.split("\nseek-live:", 1)[1].split("\n\n", 1)[0]
-    assert "seek_instance/run.sh" in target
-
-
-def test_a_change_to_the_seek_instance_is_proven_before_a_release() -> None:
-    workflow = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "seek-live.yml").read_text()
-    )
-    # PyYAML reads the bare key `on` as True.
-    triggers = workflow.get("on", workflow.get(True))
-    runs = [
-        step.get("run", "")
-        for job in workflow["jobs"].values()
-        for step in job["steps"]
+    instance = INSTANCES[plugin]
+    passwords = _passwords(yaml.safe_load((instance / "compose.yaml").read_text()))
+    keys = [
+        line.split("=", 1)[0].strip().lower()
+        for path in instance.glob("*.properties")
+        for line in path.read_text().splitlines()
+        if "=" in line and not line.lstrip().startswith("#")
     ]
 
+    assert passwords and all(v.startswith("${") for v in passwords), passwords
+    assert "openssl rand" in (instance / "run.sh").read_text()
+    assert not [k for k in keys if "password" in k], "a password in a file"
+
+
+def test_the_live_brapi_image_is_pinned_by_digest() -> None:
+    """The image's ``v2`` tag moves; a digest is the server the release proved."""
+    compose = yaml.safe_load((BRAPI_INSTANCE / "compose.yaml").read_text())
+
+    assert "@sha256:" in compose["services"]["brapi"]["image"]
+
+
+def test_the_brapi_live_tests_follow_brapi_url() -> None:
+    """Every live BrAPI test reaches the server run.sh started, not the public one."""
+    tests = ROOT / "packages" / "metaseed-brapi" / "tests" / "test_brapi"
+    live = [p for p in tests.glob("test_*.py") if "mark.network" in p.read_text()]
+    script = (BRAPI_INSTANCE / "run.sh").read_text()
+
+    assert 'os.environ.get("BRAPI_URL"' in (tests / "live.py").read_text()
+    assert live
+    for path in live:
+        assert "from .live import LIVE_URL" in path.read_text(), path.name
+    assert "BRAPI_URL=" in script
+
+
+@pytest.mark.parametrize("plugin", sorted(INSTANCES))
+def test_make_runs_the_release_s_instance(plugin: str) -> None:
+    makefile = (ROOT / "Makefile").read_text()
+
+    assert f"\n{plugin}-live:" in makefile
+    target = makefile.split(f"\n{plugin}-live:", 1)[1].split("\n\n", 1)[0]
+    assert f"{plugin}_instance/run.sh" in target
+
+
+def test_a_change_to_an_instance_is_proven_before_a_release() -> None:
+    workflow = yaml.safe_load(LIVE.read_text())
+    # PyYAML reads the bare key `on` as True.
+    triggers = workflow.get("on", workflow.get(True))
+    (job,) = workflow["jobs"].values()
+    runs = [step.get("run", "") for step in job["steps"]]
+
     assert "workflow_dispatch" in triggers
-    assert (
-        "packages/metaseed-seek/tests/seek_instance/**"
-        in (triggers["pull_request"]["paths"])
-    )
-    assert any("seek_instance/run.sh" in run for run in runs)
+    assert sorted(job["strategy"]["matrix"]["adapter"]) == sorted(INSTANCES)
+    for plugin in INSTANCES:
+        assert (
+            f"packages/metaseed-{plugin}/tests/{plugin}_instance/**"
+            in triggers["pull_request"]["paths"]
+        )
+    assert any("${{ matrix.adapter }}_instance/run.sh" in run for run in runs)
 
 
 def _install(steps: list[dict]) -> str:
@@ -199,9 +234,7 @@ def test_the_plugin_tests_get_the_extras_they_import() -> None:
     Found by the first run on GitHub's runners (2026-12-13): a local
     environment holds every extra and hid it.
     """
-    live = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "seek-live.yml").read_text()
-    )
+    live = yaml.safe_load(LIVE.read_text())
     live_install = _install(next(iter(live["jobs"].values()))["steps"])
     leg_install = _install(_steps())
 
