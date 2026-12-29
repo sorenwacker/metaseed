@@ -252,3 +252,20 @@ def test_every_declared_package_is_locked_at_one_version() -> None:
     docs/development/contributing.md, *Declaring a dependency*.
     """
     assert _declared_packages_locked_twice(LOCKFILE) == {}, "raise the lower bound"
+
+
+def test_the_lock_holds_no_docutils_with_the_writer_injections() -> None:
+    """Sphinx caps docutils below 0.23 on Python 3.11 and 3.12; an override lifts it.
+
+    docutils 0.22.4, which those Pythons resolved, has an XSS in its HTML writer
+    (GHSA-v94f-35v7-v735) and a TeX injection in its LaTeX writer
+    (GHSA-c3cf-rq9c-2hg9), both fixed in 0.23.1. See
+    docs/development/contributing.md, *Declaring a dependency*.
+    """
+    locked = [
+        package["version"]
+        for package in tomllib.loads(LOCKFILE.read_text())["package"]
+        if package["name"] == "docutils"
+    ]
+    assert locked
+    assert [v for v in locked if tuple(map(int, v.split(".")[:3])) < (0, 23, 1)] == []
