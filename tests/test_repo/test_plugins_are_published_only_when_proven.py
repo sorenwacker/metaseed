@@ -292,3 +292,5 @@ def test_metaseed_waits_for_every_plugin_or_its_proven_pairing() -> None:
     states = _step(publish["steps"], "adapter-state")
     assert states is not None, "the core does not read the legs' outcomes"
     assert "proven" in states["run"] and "exit 1" in states["run"]
+    listed = states["run"].split("for adapter in ", 1)[1].split(";", 1)[0].split()
+    assert sorted(listed) == sorted(_published()), "the core reads other legs"
