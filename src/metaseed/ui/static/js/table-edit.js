@@ -358,13 +358,15 @@ function handlePaste(text) {
             },
             body: 'changes=' + encodeURIComponent(JSON.stringify(changes))
         }).then(function(response) {
-            if (response.ok) {
-                // Show success notification
-                htmx.trigger(document.body, 'showNotification', {
-                    type: 'success',
-                    message: 'Pasted ' + changes.length + ' cells'
-                });
-            }
+            if (!response.ok) throw new Error('the server answered ' + response.status);
+            return response.text();
+        }).then(function(answer) {
+            // The server's own notification, which counts the cells it
+            // changed; notifications.js arms it.
+            document.getElementById('notification-container')
+                .insertAdjacentHTML('beforeend', answer);
+        }).catch(function(err) {
+            showNotification('The pasted cells were not saved: ' + err.message, 'error');
         });
     }
 
