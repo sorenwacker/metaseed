@@ -16,8 +16,13 @@
     {% endif %}
     {% if provision_result %}
     <div class="status-block status-block-success" data-testid="seek-provision-result" style="{{ box }}">
-        <strong>Model set up{% if provisioned_profile %} ({{ provisioned_profile }}){% endif %}.</strong>
+        {% if provision_result.created or provision_result.reused or provision_result.errors %}
+        <strong>Model set up for {{ profile }} {{ version }}.</strong>
         Created {{ provision_result.created|length }}, reused {{ provision_result.reused|length }}.
+        {% else %}
+        <strong>Nothing to set up:</strong> {{ profile }} {{ version }} needs no Controlled Vocabulary
+        or Sample Type created on SEEK before a push.
+        {% endif %}
         {% if provision_result.created %}<div class="muted" style="font-size:0.85rem;">Created:
             {{ provision_result.created|join(", ") }}</div>{% endif %}
         {% if provision_result.reused %}<div class="muted" style="font-size:0.85rem;">Reused:

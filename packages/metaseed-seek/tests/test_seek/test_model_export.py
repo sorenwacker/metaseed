@@ -132,6 +132,10 @@ class _Seek:
     def controlled_vocab_terms(self, vocabulary_id: str) -> list[str]:
         return self.vocabularies[vocabulary_id]["terms"]
 
+    def template_ids_per_title(self) -> dict[str, list[str]]:
+        """No ISA Templates installed."""
+        return {}
+
 
 _VOCABULARIES = [
     {"id": "11", "title": "yes_no_depends", "terms": _YES_NO_DEPENDS},

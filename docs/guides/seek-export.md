@@ -41,8 +41,10 @@ The SEEK page is hidden until the adapter is enabled and pointed at an instance.
    know as if it had no key, still showing its public projects; asking for the
    key's account is what tells a mistyped or expired key apart (#653). The
    check reads only; it writes nothing to SEEK.
-4. Pick the **Project** from the list the check returned and save it. Every
-   SEEK resource metaseed creates belongs to this project. The SEEK page
+4. Pick the **Project** from the list the check returned and save it. The
+   form answers *Saved.* and keeps the project's name in its list, since
+   saving runs the check again. Every SEEK resource metaseed creates belongs
+   to this project. The SEEK page
    preselects it; you can still override it there for a single action.
    `metaseed seek provision` and `metaseed seek sync` take `--project` for the
    same override. Without one, both the page and the CLI use the saved project,
@@ -60,7 +62,10 @@ Vocabularies and Sample Types in the selected **Project** — a project *on your
 SEEK server*, which every SEEK resource must belong to. The project saved on the
 Plugins page is preselected. If the project list is empty, the page shows the
 same diagnosis as **Check connection** on the Plugins page. Re-running is safe: it
-reuses what already exists rather than duplicating it.
+reuses what already exists rather than duplicating it. A profile that needs nothing
+created before a push, such as `seek-ready-template` 5.0, whose one fixed list of
+values is SEEK's own assay class, is answered with *Nothing to set up*, not with a
+count of zero.
 
 Each vocabulary term carries the ontology IRI the configured term sources (OLS and any local vocabularies) give its label in the field's ontology; a term no source names is created with its label only. `metaseed seek provision` runs the same step through the same function, so a terminal run creates the same vocabularies as the button. A vocabulary of that title already on the instance is reused as it is, so the first run fixes its terms (#805).
 
@@ -104,8 +109,10 @@ The file holds every Template the sync looks up, in chain order and, within one 
 
 SEEK links each Controlled Vocabulary column of an uploaded Template to the vocabulary titled like the column: *Add default Templates* reuses an instance vocabulary of that title whatever terms it holds (`find_by(title:)`, which sets no order; Check SEEK compares the oldest), and creates one from the column's terms only when none exists. The file has no field that names another vocabulary. On one instance, every Template column of one name therefore shares one vocabulary. The download, `metaseed seek isa-templates` and the page refuse a profile in which two template columns share a name but list different terms, naming both columns and their terms, and `metaseed spec validate` warns of it; rename one of the columns. *Sync* is not refused, since Templates installed another way can link each column to its own vocabulary. Terms in another order are the same vocabulary. Before uploading, **Check SEEK** beside the download lists every column whose title names a vocabulary on the connected instance with other terms, with both term lists, since SEEK would install the column with the instance's terms (#521).
 
+**Check SEEK** beside the download names, for each Template in the file, whether the connected SEEK has it installed, with its id, so you can tell before pushing whether the administrator's step is still to do.
+
 Without this step, *Sync* stops before creating anything and names every missing Template
-(e.g. `no ISA Template titled '<profile> study source (<version>)'`). It looks up each Template the dataset's records need first, so a missing one leaves no Investigation or Sample Type behind on the instance. One upload per
+(e.g. `no ISA Template titled '<profile> study source (<version>)'`), with where an administrator installs it. It looks up each Template the dataset's records need first, so a missing one leaves no Investigation or Sample Type behind on the instance. One upload per
 profile and version is enough; every later sync reuses the installed Templates.
 
 Every check that can refuse a push runs before *Sync* writes anything: records without a title, Template problems, Templates several installed Templates share, missing Templates, and a column whose `seek_controlled_vocab` names a vocabulary the instance does not have (`no Controlled Vocabulary titled '<title>'`; installing the Template that defines the vocabulary creates it). A refused push leaves nothing on the instance, not even the placeholder Sample Type (#789).
@@ -195,7 +202,16 @@ as SOPs by their location and linked to the Assay above them; see
 entity is a request to SEEK, and a registered data file makes SEEK fetch it —
 so the page shows a progress bar (entities placed of the total) and replaces
 it with the result when the push finishes. Leaving the page does not stop
-the push; coming back shows where it stands.
+the push; coming back shows where it stands, and once it has finished, its
+result, until the next push. Pressing **Sync to SEEK** starts the push and
+brings you back to the page, so reloading the page does not start a second
+push. The result names the dataset it pushed and links to its Investigation
+on SEEK.
+
+A push that a check refuses before writing (below) reads *Nothing was sent to
+SEEK*, with each reason on its own line; nothing of the dataset is on the
+instance, so there is no incomplete copy to look for. `metaseed seek sync`
+reports such a push with `"refused": true` beside its `errors`.
 
 If this reports *no dataset loaded*, that is why: unlike *Provision*, *Sync*
 acts on the dataset you have open. Load or create one first.

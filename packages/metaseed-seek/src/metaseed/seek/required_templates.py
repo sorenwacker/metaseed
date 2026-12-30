@@ -59,8 +59,9 @@ def missing_template_message(title: str) -> str:
     """What the sync reports for a Template no installed Template is titled as."""
     return (
         f"no ISA Template titled {title!r} on this SEEK — download the "
-        "profile's templates from the SEEK page and have an "
-        "administrator upload them under Templates, then re-run"
+        "profile's ISA Templates from the SEEK page and have an administrator "
+        "install them under Server admin → Enable/disable features → Add "
+        "default Templates, then push again"
     )
 
 

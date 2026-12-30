@@ -45,6 +45,7 @@ from metaseed.seek.values import (
     base_url,
     file_fields,
 )
+from metaseed.wording import count_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -69,7 +70,10 @@ def _create_study_data_file(
     directory = base_url([loc for _, loc in files if loc])
     if not directory:
         result.skipped.append(
-            (node_id, f"{len(files)} data file(s) have no location URL to link to")
+            (
+                node_id,
+                f"{count_of(len(files), 'data file has', 'data files have')} no location URL to link to",
+            )
         )
         return
     # Titled after the SEEK study, which a re-push reuses: the title is then
@@ -361,6 +365,7 @@ def sync_dataset_to_seek(
     )
     if refusals:
         result.errors.extend(refusals)
+        result.refused = True
         return result
     client = CreationLedger.around(client, result)
 

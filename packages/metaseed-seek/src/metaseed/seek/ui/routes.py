@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import FastAPI, Form, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from metaseed.seek.connection import check_connection
@@ -47,6 +47,11 @@ class SeekSyncJob:
     done: bool = False
     result: Any | None = None
     error: str | None = None
+    # What the result names: the dataset pushed, and the instance its
+    # records link to. Kept on the job, since another dataset may be open
+    # by the time the page shows the result.
+    dataset_name: str = ""
+    seek_url: str = ""
 
     def report(self, placed: int, total: int) -> None:
         self.placed, self.total = placed, total
@@ -167,13 +172,9 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             # action, else the loaded dataset's. Falling back to the dataset's
             # profile after every action sent a user who provisioned one profile
             # a page, and a model download, for another.
-            # A push still running shows its progress on a fresh page load too.
-            "sync_job": extra.get("sync_job")
-            or (
-                state.seek_sync
-                if state.seek_sync is not None and not state.seek_sync.done
-                else None
-            ),
+            # The latest push, on every load of the page: its progress while
+            # it runs, its result once done, until the next push.
+            "sync_job": state.seek_sync,
             "profile": extra.get("profile") or client.profile,
             "version": extra.get("version") or client.version,
             "profiles": profiles,
@@ -192,15 +193,10 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             "connection_message": None if check.ok else check.message,
             "selected_project_id": seek_config.get("project_id", ""),
             "provision_result": None,
-            "sync_result": None,
             "action_error": None,
         }
         context.update(
-            {
-                k: v
-                for k, v in extra.items()
-                if k not in ("profile", "version", "sync_job")
-            }
+            {k: v for k, v in extra.items() if k not in ("profile", "version")}
         )
         return context
 
@@ -280,21 +276,18 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             return await _render(
                 request, action_error=f"Provisioning failed: {exc}", **chosen
             )
-        return await _render(
-            request,
-            provision_result=result,
-            provisioned_profile=profile or None,
-            **chosen,
-        )
+        return await _render(request, provision_result=result, **chosen)
 
     @app.post("/seek/sync", response_class=HTMLResponse)
-    async def seek_sync(request: Request, project_id: str = Form("")) -> HTMLResponse:
-        """Start pushing the loaded dataset to SEEK; the page then polls for progress.
+    async def seek_sync(request: Request, project_id: str = Form("")) -> Response:
+        """Start pushing the loaded dataset to SEEK, then go back to the page.
 
         A push takes minutes on a real instance (every node is a request, and
         registering a remote data file makes SEEK fetch it), so it runs in a
-        background thread and the response carries a progress bar that polls
-        ``/seek/sync/progress`` until the result replaces it.
+        background thread; the page shows its progress bar, which polls
+        ``/seek/sync/progress`` until the result replaces it. The answer is a
+        redirect to the page, so reloading it does not post the form again
+        and start a second push.
         """
         if not _enabled(request):
             return HTMLResponse("SEEK plugin is disabled", status_code=404)
@@ -305,10 +298,16 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         client, error = _seek_client(request)
         if client is None:
             return await _render(request, action_error=error)
+        back_to_page = RedirectResponse(f"{base_url}/seek", status_code=303)
         if state.seek_sync is not None and not state.seek_sync.done:
-            return await _render(request, sync_job=state.seek_sync)
+            return back_to_page
 
-        job = SeekSyncJob()
+        job = SeekSyncJob(
+            dataset_name=state.dataset_name or "",
+            seek_url=request.app.state.settings.get_adapter_config("seek").get(
+                "url", ""
+            ),
+        )
 
         def work() -> None:
             from metaseed.seek.client import target_project_id
@@ -339,7 +338,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
 
         state.seek_sync = job
         threading.Thread(target=work, name="seek-sync", daemon=True).start()
-        return await _render(request, sync_job=job)
+        return back_to_page
 
     @app.get("/seek/sync/progress", response_class=HTMLResponse)
     async def seek_sync_progress(request: Request) -> HTMLResponse:
@@ -352,12 +351,7 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         return templates.TemplateResponse(
             request,
             "seek/_sync_result.html",
-            {
-                "base_url": base_url,
-                "sync_job": job,
-                "sync_result": job.result if job.done else None,
-                "action_error": job.error if job.done else None,
-            },
+            {"base_url": base_url, "sync_job": job},
         )
 
     @app.get("/seek/isa-rdf")
@@ -439,8 +433,11 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
     async def seek_isa_templates_check(
         request: Request, profile: str = "", version: str = ""
     ) -> HTMLResponse:
-        """List the template columns SEEK would install with other terms (HTMX).
+        """Name each of the profile's Templates installed or not, and the columns
+        SEEK would install with other terms (HTMX).
 
+        A missing Template stops a push, so the check says which an
+        administrator still has to install, found as the push finds them.
         *Add default Templates* links a column to the vocabulary titled like the
         column whenever the instance holds one, whatever its terms (#521).
         """
@@ -450,29 +447,38 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             instance_vocabulary_mismatches,
             vocabulary_clashes,
         )
+        from metaseed.seek.templates import installed_templates
 
-        def check() -> tuple[list[Any], list[str], str | None]:
+        def check() -> dict[str, Any]:
             try:
                 spec = _load_profile_named(profile, version)
             except ValueError:
-                return [], [], "Unknown profile requested."
+                return {"error": "Unknown profile requested."}
             # Columns of one name with other terms share a vocabulary on any
             # SEEK, an empty one included: SEEK creates it from the first.
             clashes = [str(clash) for clash in vocabulary_clashes(spec)]
             client, error = _seek_client(request)
             if error:
-                return [], clashes, error
+                return {"clashes": clashes, "error": error}
             try:
-                return instance_vocabulary_mismatches(spec, client), clashes, None
+                return {
+                    "installed": installed_templates(
+                        spec, client.template_ids_per_title()
+                    ),
+                    "mismatches": instance_vocabulary_mismatches(spec, client),
+                    "clashes": clashes,
+                }
             except Exception as exc:  # any SEEK or network failure, shown as such
-                return [], clashes, f"Could not read SEEK: {exc}"
+                return {"clashes": clashes, "error": f"Could not read SEEK: {exc}"}
 
-        mismatches, clashes, error = await run_in_threadpool(check)
-        return templates.TemplateResponse(
-            request,
-            "seek/_template_vocabularies.html",
-            {"mismatches": mismatches, "clashes": clashes, "error": error},
-        )
+        found: dict[str, Any] = {
+            "installed": [],
+            "mismatches": [],
+            "clashes": [],
+            "error": None,
+        }
+        found.update(await run_in_threadpool(check))
+        return templates.TemplateResponse(request, "seek/_template_check.html", found)
 
     def _type_states(profile: str, version: str, request: Request) -> Any:
         """The profile's Extended Metadata Types and their state on the instance.

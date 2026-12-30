@@ -1,4 +1,18 @@
-{# Template columns SEEK's Add default Templates would link to a vocabulary with other terms (#521). #}
+{# What Check SEEK beside the ISA Templates download found: each Template of the
+   profile installed or not, as the push finds it, then the template columns
+   SEEK's Add default Templates would link to a vocabulary with other terms (#521). #}
+{% from "components/count.html" import count %}
+{% if installed %}
+{% set present = installed|selectattr("template_id")|list %}
+<div class="status-block {{ 'status-block-success' if present|length == installed|length else 'status-block-warning' }}"
+     data-testid="seek-template-install-states">
+    <strong>{{ present|length }} of {{ count(installed|length, "Template") }} installed on this SEEK.</strong>
+    {% if present|length < installed|length %}<span class="muted">A push stops on a missing Template; have an administrator install the file above.</span>{% endif %}
+    <ul style="margin:0.3rem 0 0 1.2rem; font-size:0.85rem;">
+        {% for t in installed %}<li data-installed="{{ 'yes' if t.template_id else 'no' }}">{{ t.title }}: {% if t.template_id %}installed, id {{ t.template_id }}{% elif t.ambiguous %}{{ t.ambiguous }}{% else %}not installed{% endif %}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
 {% if clashes %}
 <div class="status-block status-block-error" data-testid="seek-template-vocabulary-check-clashes">
     <strong>Columns of one name list different terms</strong>
