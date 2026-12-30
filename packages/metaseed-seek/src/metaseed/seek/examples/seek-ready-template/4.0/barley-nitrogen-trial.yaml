@@ -55,7 +55,7 @@ studies:
         sops:
           - title: Leaf nitrogen by Dumas combustion
             description: Sample drying, milling and combustion settings
-            url: https://protocols.example.org/sop/leaf-nitrogen-v2.pdf
+            url: https://raw.githubusercontent.com/sorenwacker/metaseed/main/packages/metaseed-seek/src/metaseed/seek/examples/seek-ready-template/leaf-nitrogen-by-dumas-combustion.md
         measurement_type: elemental analysis
         technology_type: Dumas combustion
         technology_platform: Example CN analyser
