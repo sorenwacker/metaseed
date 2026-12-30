@@ -379,11 +379,14 @@ jobs:
           echo "metaseed-${{ matrix.adapter }}: $state"
 
       - name: Upload the leg's outcome
+        # overwrite: a leg run again replaces its first attempt's outcome; v4
+        # refuses a name already uploaded in the run.
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: adapter-state-${{ matrix.adapter }}
           path: adapter-state/
+          overwrite: true
 
       - name: Fail the leg of a held-back plugin
         if: steps.tested.outcome != 'success' || steps.complete.outcome != 'success'
