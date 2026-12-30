@@ -297,6 +297,23 @@ def test_the_pairing_installs_the_other_plugins_of_this_release() -> None:
     assert "$others" in run.split("uv pip install", 1)[1]
 
 
+def test_a_rerun_leg_records_its_new_outcome() -> None:
+    """A leg run again replaces the outcome its first attempt recorded.
+
+    upload-artifact v4 refuses a name already uploaded in the run, so a seek
+    leg rerun after v0.94.0's failure would have published the plugin and then
+    left *failed* for the core to read, holding metaseed back for good.
+    """
+    upload = next(
+        s
+        for s in _steps()
+        if "upload-artifact" in s.get("uses", "")
+        and "adapter-state" in str(s.get("with", {}).get("name", ""))
+    )
+
+    assert upload["with"].get("overwrite") is True
+
+
 def test_metaseed_waits_for_every_plugin_or_its_proven_pairing() -> None:
     """A held-back plugin whose last version fails on this release holds metaseed back."""
     jobs = yaml.safe_load(RELEASE.read_text())["jobs"]
