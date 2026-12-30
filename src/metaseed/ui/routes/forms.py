@@ -14,7 +14,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
 from metaseed.forms import mark_auto_fields
-from metaseed.profiles import ProfileFactory
+from metaseed.web.standards import standard_choices
 from metaseed.web.tables import field_notes
 
 from ..helpers import (
@@ -26,7 +26,6 @@ from ..helpers import (
 )
 from .core import (
     dataset_name_step_context,
-    get_profile_display_info,
     profile_select_context,
 )
 from .crud import undeclared_values
@@ -122,7 +121,7 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
                 "start a new dataset to use another standard.",
             )
         if not asked:
-            profiles_info = get_profile_display_info(ProfileFactory())
+            profiles_info = standard_choices()
             root_entities = {p["root_entity"] for p in profiles_info}
             if entity_type in root_entities:
                 # The same picker /new-dataset shows, with its links under the

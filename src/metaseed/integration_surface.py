@@ -168,6 +168,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
         "editor_url",
         "page_context",
     ),
+    "metaseed.web.standards": ("standard_choices",),
     "metaseed.web.tables": (
         "build_inline_tables",
         "field_notes",

@@ -18,6 +18,7 @@ from metaseed.profiles import ProfileFactory
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.stored import refused_user_specification
 from metaseed.ui.dataset_access import resolve_dataset_manager
+from metaseed.web.standards import standard_choices
 from metaseed.wording import count_of
 
 from .hub import hub_configured
@@ -34,70 +35,6 @@ if TYPE_CHECKING:
     from metaseed.settings import Settings
 
 
-def _example_versions(profile_name: str, versions: list[str]) -> list[str]:
-    """Versions of a profile that ship a loadable example dataset.
-
-    Used to show the "Load Example" link only where an example file actually
-    exists, so it does not 404 for profiles/versions without one.
-    """
-    from metaseed.examples import example_exists
-
-    return [v for v in versions if example_exists(profile_name, v)]
-
-
-def get_profile_display_info(factory: ProfileFactory) -> list[dict[str, Any]]:
-    """Get display information for all available profiles.
-
-    Reads metadata from profile.yaml files.
-
-    Args:
-        factory: ProfileFactory instance.
-
-    Returns:
-        List of profile info dicts with name, display_name, description,
-        root_entity, versions, and example_versions (versions with an example).
-    """
-    profiles: list[dict[str, Any]] = []
-    for name in factory.list_profiles():
-        loader = SpecLoader(profile=name)
-        versions = loader.list_versions(name)
-        if not versions:
-            continue
-
-        latest_version = versions[-1]
-        example_versions = _example_versions(name, versions)
-        # Show newest version first in the picker.
-        display_versions = list(reversed(versions))
-        try:
-            profile_spec = loader.load_profile(latest_version, name)
-            profiles.append(
-                {
-                    "name": name,
-                    "display_name": profile_spec.display_name or name,
-                    "description": (
-                        profile_spec.description or f"{name} metadata profile."
-                    ),
-                    "root_entity": profile_spec.root_entity,
-                    "versions": display_versions,
-                    "latest_version": latest_version,
-                    "example_versions": example_versions,
-                }
-            )
-        except SpecLoadError:
-            profiles.append(
-                {
-                    "name": name,
-                    "display_name": name,
-                    "description": f"{name} metadata profile.",
-                    "root_entity": "Investigation",
-                    "versions": display_versions,
-                    "latest_version": latest_version,
-                    "example_versions": example_versions,
-                }
-            )
-    return profiles
-
-
 def profile_select_context(request: Request, base_url: str) -> dict[str, Any]:
     """What the new-dataset profile picker renders with, wherever it is shown.
 
@@ -108,7 +45,7 @@ def profile_select_context(request: Request, base_url: str) -> dict[str, Any]:
     from .import_export import adapter_switch, import_options
 
     return {
-        "profiles": get_profile_display_info(ProfileFactory()),
+        "profiles": standard_choices(),
         "import_options": import_options(adapter_switch(request)),
         "base_url": base_url,
     }
@@ -125,7 +62,7 @@ def dataset_name_step_context(
         base_url: The prefix the app is mounted under.
     """
     chosen = next(
-        (p for p in get_profile_display_info(ProfileFactory()) if p["name"] == profile),
+        (p for p in standard_choices() if p["name"] == profile),
         None,
     )
     if chosen is None or version not in chosen["versions"]:

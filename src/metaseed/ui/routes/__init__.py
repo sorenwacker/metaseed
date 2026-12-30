@@ -16,7 +16,7 @@ This package contains route handlers split by domain:
 """
 
 from .api import register_api_routes
-from .core import get_profile_display_info, register_core_routes
+from .core import register_core_routes
 from .crud import (
     register_entity_crud_routes,
     render_entity_form,
@@ -33,7 +33,6 @@ from .table import register_table_routes
 from .validation import register_validation_routes
 
 __all__ = [
-    "get_profile_display_info",
     "register_api_routes",
     "register_core_routes",
     "register_dcat_routes",

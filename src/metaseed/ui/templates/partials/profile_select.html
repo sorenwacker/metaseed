@@ -1,22 +1,4 @@
-{% macro version_row(profile, version) %}
-<div class="profile-version-row">
-    <button class="btn btn-sm {% if version == profile.latest_version %}btn-primary{% else %}btn-secondary{% endif %}"
-            hx-get="{{ base_url }}/new-dataset/name?profile={{ profile.name }}&version={{ version }}"
-            hx-target="#main"
-            hx-swap="innerHTML"
-            data-testid="profile-{{ profile.name }}-v{{ version }}">
-        Start v{{ version }}
-    </button>
-    {% if version in profile.example_versions %}
-    <a class="btn btn-sm btn-outline-secondary"
-       href="{{ base_url }}/load-example/{{ profile.name }}/{{ version }}" data-post
-       data-testid="example-{{ profile.name }}-v{{ version }}"
-       title="Load a fully populated example dataset for v{{ version }}">
-        Load Example
-    </a>
-    {% endif %}
-</div>
-{% endmacro %}
+{% from "components/version_choices.html" import version_choices %}
 <div class="card">
     <h2 class="card-title">New Dataset</h2>
     <p class="card-subtitle">Choose the metadata standard and its version; the name comes next.</p>
@@ -70,18 +52,25 @@
             </div>
             {# The latest version first, as an action; earlier versions behind a
                disclosure, so a standard with five does not outgrow the rest. #}
-            <div class="profile-versions">
-                {{ version_row(profile, profile.latest_version) }}
-                {% set older = profile.versions | reject("equalto", profile.latest_version) | list %}
-                {% if older %}
-                <details class="profile-older-versions">
-                    <summary>Older versions</summary>
-                    {% for version in older %}
-                    {{ version_row(profile, version) }}
-                    {% endfor %}
-                </details>
+            {% call(version, has_example, is_latest) version_choices(profile) %}
+            <div class="profile-version-row">
+                <button class="btn btn-sm {% if is_latest %}btn-primary{% else %}btn-secondary{% endif %}"
+                        hx-get="{{ base_url }}/new-dataset/name?profile={{ profile.name }}&version={{ version }}"
+                        hx-target="#main"
+                        hx-swap="innerHTML"
+                        data-testid="profile-{{ profile.name }}-v{{ version }}">
+                    Start v{{ version }}
+                </button>
+                {% if has_example %}
+                <a class="btn btn-sm btn-outline-secondary"
+                   href="{{ base_url }}/load-example/{{ profile.name }}/{{ version }}" data-post
+                   data-testid="example-{{ profile.name }}-v{{ version }}"
+                   title="Load a fully populated example dataset for v{{ version }}">
+                    Load Example
+                </a>
                 {% endif %}
             </div>
+            {% endcall %}
         </div>
         {% endfor %}
     </div>

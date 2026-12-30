@@ -11,6 +11,10 @@
 - **An export with no dataset open is refused** (no issue; found with a page left open while the web interface restarted). **Export Excel** downloaded an empty workbook of the default standard named after no dataset; both export routes now answer 409 *No dataset is open*. `tests/test_ui/test_an_export_needs_an_open_dataset.py` is the gate.
 - **Counts of cells, changes, files and values agree with their noun** (*1 cell*, *1 change*): the count gate knew neither noun, so the paste's *Pasted 1 cells*, the migration total, an external-storage file's name in a SEEK push, an enum constraint's summary and a controlled-term note's count were missed. The gate now knows them.
 
+### Changed
+
+- **The standards New Dataset offers come from `metaseed.web.standards.standard_choices()`**, and each card draws its versions with the macro `version_choices` (`components/version_choices.html`), so metaseed-hub can draw its New Dataset cards with the same function and macro. The hub offered one version dropdown marked *(latest)* and showed **With Example** for whichever version was chosen when only the latest had an example. `tests/test_ui/test_new_dataset_offers_each_version_s_example.py` checks that each version is told whether it has an example.
+
 ## v0.94.1 (261230)
 
 v0.94.0 published metaseed-ena, -pride, -brapi and -metabolights only: its seek leg failed one live test (#903) and the pairing that should then have proved metaseed-seek 0.93.0 failed too, so metaseed, metaseed-profiles and metaseed-seek were held back. 0.94.1 publishes every distribution with the 0.94.0 changes below and these two fixes to the release.
