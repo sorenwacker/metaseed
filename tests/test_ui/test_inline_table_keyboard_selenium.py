@@ -147,3 +147,10 @@ def test_a_pasted_block_fills_the_cells_of_the_table(form) -> None:
         lambda d: 'value="Test Study second"' in d.execute_async_script(_STORED)
     )
     assert 'value="Test Study pasted"' in form.execute_async_script(_STORED)
+    # The server's answer is shown: it triggered an event nothing listened to.
+    said = WebDriverWait(form, 5).until(
+        ec.visibility_of_element_located(
+            (By.CSS_SELECTOR, "#notification-container .notification-success")
+        )
+    )
+    assert said.text.strip() == "Pasted 2 cells"

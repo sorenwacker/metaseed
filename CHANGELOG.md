@@ -6,6 +6,7 @@
 
 - **Every page names itself in its title** (no issue; found walking the web interface with several tabs open). Every page drawn from `base.html` was titled *Metaseed*; the dataset page is now titled by the dataset's name, the others *Datasets*, *Plugins*, *FAIRDOM-SEEK*, *Graph of <name>*, each followed by *Metaseed*. The Plugins page marked *Datasets* in the navigation; it marks *Plugins*. `tests/test_ui/test_every_page_names_itself.py` and the SEEK plugin's `test_the_page_names_itself.py` are the gates.
 - **An error stays until it is closed on the Explorer and in the Spec Builder** (no issue; found walking the Explorer). Both drew notifications with code of their own that removed an error after five seconds, and the Spec Builder's refused **Save** had no close button. One script, `static/js/notifications.js`, now arms every notification that enters the container, on every page and in a host that embeds the Spec Builder's editor. `tests/test_ui/test_notifications_have_one_script.py` fails on a second definition or a page that does not load it; `test_an_error_stays_until_closed_selenium.py` walks both pages.
+- **A block pasted into a table says how many cells it saved** (no issue; found with the notification script). The paste triggered an event no code listened to, so it said nothing, and a refused paste left its values in the cells unsaved without a word. The route's answer, *Pasted 2 cells*, is shown; a failure is reported as an error.
 
 ## v0.94.1 (261230)
 
