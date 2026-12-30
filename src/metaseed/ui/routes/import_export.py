@@ -142,6 +142,20 @@ def import_options(enabled: adapters.AdapterSwitch) -> list[dict[str, str]]:
     return options
 
 
+def _refuse_without_an_open_dataset(state: AppState) -> None:
+    """Refuse a dataset's download while no dataset is open.
+
+    With none open the session holds an empty client of the default profile,
+    and a page left open across a restart offered its export: the download was
+    an empty workbook named after no dataset.
+
+    Raises:
+        HTTPException: 409 when no dataset is open.
+    """
+    if not state.dataset_name:
+        raise HTTPException(status_code=409, detail="No dataset is open")
+
+
 def register_export_routes(
     app: FastAPI,
     templates: Jinja2Templates,
@@ -161,6 +175,7 @@ def register_export_routes(
     async def export_excel(_request: Request) -> StreamingResponse:
         """Export current entity data to Excel file."""
         state = get_state()
+        _refuse_without_an_open_dataset(state)
 
         output = export_to_bytes(state)
         filename = state.get_or_create_client().export_filename("xlsx")
@@ -179,6 +194,7 @@ def register_export_routes(
             raise HTTPException(status_code=404, detail=f"Unknown export format: {fmt}")
 
         state = get_state()
+        _refuse_without_an_open_dataset(state)
 
         # Gate on the same predicate that decides which buttons are rendered.
         # Without this a hand-typed format runs an exporter against a profile it

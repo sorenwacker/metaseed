@@ -46,6 +46,7 @@ def test_a_record_identifier_cannot_add_a_header_parameter() -> None:
     state.add_node(
         "Investigation", {"unique_id": EVIL, "title": "T"}, skip_validation=True
     )
+    state.dataset_name = "test-evil-identifier"  # open, or the export answers 409
 
     response = TestClient(create_app(state), base_url="http://127.0.0.1").get("/export")
 

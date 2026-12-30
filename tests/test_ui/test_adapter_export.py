@@ -85,6 +85,7 @@ def test_export_route_rejects_a_format_not_offered_for_the_profile() -> None:
     state = AppState()
     state.profile = "darwin-core"
     state.version = "1.0"
+    state.dataset_name = "test-darwin-core"  # open, or the route answers 409
     client = TestClient(create_app(state))
 
     response = client.get("/export/adapter/metabolights")
