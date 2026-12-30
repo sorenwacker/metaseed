@@ -198,7 +198,7 @@ With a dataset loaded, click **Sync to SEEK →**. It pushes the dataset's
 entities in as Investigations, Studies, Assays and Samples, matched to the
 Sample Types provisioned in step 1. Entities with the `SOP` role are registered
 as SOPs by their location and linked to the Assay above them; see
-[Authoring a SEEK-ready profile](seek-ready-profiles.md#6-sops-are-registered-by-link). The push runs in the background — every
+[Authoring a SEEK-ready profile](seek-ready-profiles.md#6-sops-are-registered-by-link). SEEK fetches an SOP's location when it registers it, so the location must resolve from the SEEK server; the `seek-ready-template` 4.0 and 5.0 examples link their SOP to a file in the metaseed repository on GitHub, which any SEEK with internet access can fetch. The push runs in the background — every
 entity is a request to SEEK, and a registered data file makes SEEK fetch it —
 so the page shows a progress bar (entities placed of the total) and replaces
 it with the result when the push finishes. Leaving the page does not stop
