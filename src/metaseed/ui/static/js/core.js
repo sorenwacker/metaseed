@@ -25,70 +25,6 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// A notification that arrives, however it arrived: an error or a warning gets
-// a close button and stays until closed; a success or an info fades after five
-// seconds (docs/architecture/ui-helpers.md, Notifications).
-function armNotification(notification) {
-    if (notification.dataset.armed) return;
-    notification.dataset.armed = '1';
-    if (notification.classList.contains('notification-error')
-            || notification.classList.contains('notification-warning')) {
-        var close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'notification-close';
-        close.setAttribute('aria-label', 'Dismiss');
-        close.textContent = '\u00d7';
-        close.addEventListener('click', function() { notification.remove(); });
-        notification.appendChild(close);
-        return;
-    }
-    setTimeout(function() {
-        notification.style.opacity = '0';
-        setTimeout(function() { notification.remove(); }, 200);
-    }, 5000);
-}
-
-function armNotifications() {
-    document.querySelectorAll('#notification-container .notification').forEach(armNotification);
-}
-
-document.addEventListener('htmx:afterSettle', armNotifications);
-
-// A response that leaves the page (HX-Redirect, or the refreshPage trigger)
-// would take its notifications with it: they are kept, as kind and text, for
-// the page that follows.
-var NOTICES_KEY = 'metaseed-notices';
-
-document.addEventListener('htmx:beforeOnLoad', function(e) {
-    var xhr = e.detail.xhr;
-    if (!xhr) return;
-    var leaves = xhr.getResponseHeader('HX-Redirect')
-        || (xhr.getResponseHeader('HX-Trigger') || '').includes('refreshPage');
-    if (!leaves) return;
-    var page = new DOMParser().parseFromString(xhr.responseText || '', 'text/html');
-    var notices = [];
-    page.querySelectorAll('.notification').forEach(function(n) {
-        var kind = ['error', 'warning', 'success', 'info'].find(function(k) {
-            return n.classList.contains('notification-' + k);
-        });
-        notices.push({type: kind || 'info', text: n.textContent.trim()});
-    });
-    if (notices.length) sessionStorage.setItem(NOTICES_KEY, JSON.stringify(notices));
-});
-
-function showKeptNotices() {
-    var kept = sessionStorage.getItem(NOTICES_KEY);
-    if (!kept) return;
-    sessionStorage.removeItem(NOTICES_KEY);
-    JSON.parse(kept).forEach(function(n) { showNotification(n.text, n.type); });
-}
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', showKeptNotices);
-} else {
-    showKeptNotices();
-}
-
 // Handle delete confirmation
 function confirmDelete(nodeId, nodeLabel) {
     return confirm('Delete "' + nodeLabel + '"?');
@@ -108,17 +44,6 @@ document.addEventListener('htmx:afterRequest', function(e) {
         e.target.value = '';
     }
 });
-
-function showNotification(message, type) {
-    var container = document.getElementById('notification-container');
-    if (!container) return;
-
-    var notification = document.createElement('div');
-    notification.className = 'notification notification-' + (type || 'info');
-    notification.textContent = message;
-    container.appendChild(notification);
-    armNotification(notification);
-}
 
 // Graph polling functions (used by graph.js)
 var graphPollingInterval = null;

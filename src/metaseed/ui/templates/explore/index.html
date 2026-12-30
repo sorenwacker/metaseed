@@ -175,6 +175,7 @@
     </div>
 
     <div id="notification-container" class="notification-container"></div>
+    <script src="{{ base_url }}/static/js/notifications.js?h=733b628a29a2"></script>
 
     <script>
         // =============================================================================
@@ -547,22 +548,6 @@
             });
 
             closeContextMenu();
-        }
-
-        // =============================================================================
-        // Notifications
-        // =============================================================================
-
-        function showNotification(message, type = 'info') {
-            const container = document.getElementById('notification-container');
-            const el = document.createElement('div');
-            el.className = `notification notification-${type}`;
-            // Text, not markup: the message can be a server's error, which
-            // can repeat what was sent (#722).
-            el.innerHTML = '<span></span><button class="notification-close" aria-label="Dismiss" onclick="this.parentElement.remove()">&times;</button>';
-            el.querySelector('span').textContent = message;
-            container.appendChild(el);
-            setTimeout(() => el.remove(), 5000);
         }
     </script>
 
