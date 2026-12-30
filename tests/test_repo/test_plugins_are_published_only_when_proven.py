@@ -255,7 +255,7 @@ def test_a_held_back_leg_proves_the_last_published_plugin_on_this_release() -> N
     """``metaseed[all]`` pairs the new core with a held-back plugin's last version (#888).
 
     The leg of a plugin it holds back installs this release's wheels with that
-    version from PyPI and runs that version's tests, from its tag, without the
+    version from PyPI in place of the plugin's own wheel and runs that version's tests, from its tag, without the
     live and browser tests.
     """
     steps = _steps()
@@ -277,6 +277,24 @@ def test_a_held_back_leg_proves_the_last_published_plugin_on_this_release() -> N
     assert '-m "not network and not selenium"' in run
     publish = next(s for s in steps if "pypi-publish" in s.get("uses", ""))
     assert "steps." + tested["id"] + ".outcome == 'success'" in publish["if"]
+
+
+def test_the_pairing_installs_the_other_plugins_of_this_release() -> None:
+    """The pair is what ``metaseed[all]`` installs: every other plugin at this release.
+
+    The leg installed the core and metaseed-profiles alone, so the last
+    metaseed-seek's tests, which read the ena and pride profiles, failed on
+    any core: v0.94.0's seek leg held metaseed back that way.
+    """
+    run = _step(_steps(), "git worktree add")["run"]
+
+    assert "find dist -name 'metaseed_*.whl'" in run, (
+        "the other plugins' wheels are not installed"
+    )
+    assert '! -name "metaseed_${{ matrix.adapter }}-*"' in run, (
+        "the held-back plugin's own wheel must not replace its last version"
+    )
+    assert "$others" in run.split("uv pip install", 1)[1]
 
 
 def test_metaseed_waits_for_every_plugin_or_its_proven_pairing() -> None:
