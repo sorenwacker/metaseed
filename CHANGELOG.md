@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.94.0 (261230)
+
 ### Fixed
 
 - **The dataset toolbar links the FAIRDOM-SEEK page** (no issue; found walking the push in a browser). The page where an open dataset is pushed to SEEK was reachable only through the Plugins page. A plugin that declares a page (`AdapterInfo.action_path`) and is enabled and configured now has a link in the toolbar (`adapter_pages`), as its exports have buttons. `tests/test_ui/test_the_toolbar_leads_to_a_plugin_s_page.py` is the gate.
