@@ -190,7 +190,12 @@ def _facts(field: Any) -> list[str]:
         facts.append(f"Unit: {unit}")
     example = getattr(field, "example", None)
     if example:
-        facts.append(f"Example: {example}")
+        # As a cell of the column holds it: a list's values joined by commas,
+        # which the Format line names, not Python's text for the list.
+        shown = (
+            ", ".join(str(v) for v in example) if isinstance(example, list) else example
+        )
+        facts.append(f"Example: {shown}")
     return facts
 
 
