@@ -365,14 +365,9 @@
     margin-top: var(--space-xs);
 }
 
+/* Always shown: a keyboard or a touch screen cannot hover to reveal them. */
 .dataset-card-actions {
     flex-shrink: 0;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-}
-
-.dataset-card:hover .dataset-card-actions {
-    opacity: 1;
 }
 
 .dataset-card-badge {

@@ -20,7 +20,7 @@ The token is stored in `settings.json` in your data directory, like the SEEK API
 
 ### Push
 
-On the datasets overview every dataset has **Push to hub**. Pushing creates a hub dataset of the same name, profile and version in your tenant, holding the same entities. If the hub already has a dataset of that name:
+On the datasets overview every dataset's card has **Push to hub**, the upward arrow beside **Delete**. Pushing creates a hub dataset of the same name, profile and version in your tenant, holding the same entities. If the hub already has a dataset of that name:
 
 - identical content (the same entities under the same parents, in any order; neither a field's position within an entity nor how the file writes a link to a parent counts): nothing is sent, and the page says so;
 - different content: the page shows what differs (entity counts per type, the entities that would be added, changed or removed) and offers **Replace on hub**. Nothing changes until that is pressed.
