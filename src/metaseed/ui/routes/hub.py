@@ -69,6 +69,21 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
             request, "hub/status.html", {"base_url": base_url, **context}
         )
 
+    def _reloading(
+        request: Request, message: str, kind: str = "success"
+    ) -> HTMLResponse:
+        """An outcome that changed the page: it reloads, and the message stays.
+
+        The answer is a notification with the ``refreshPage`` trigger, which
+        ``notifications.js`` keeps for the reloaded page. Drawn in the panel
+        before a timed reload, the message was gone before it could be read.
+        """
+        response = templates.TemplateResponse(
+            request, "components/notification.html", {"type": kind, "message": message}
+        )
+        response.headers["HX-Trigger"] = "refreshPage"
+        return response
+
     def _hub(request: Request) -> tuple[Any, str | None]:
         """The hub client, or the reason there is none."""
         settings = request.app.state.settings
@@ -135,19 +150,20 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         if outcome.provenance is not None:
             local.hub = outcome.provenance
             manager.repository.save(name, local)
-        messages = {
-            "create": f"Created {name!r} on {hub.url}.",
-            "replaced": f"Replaced {name!r} on {hub.url}.",
-            "identical": f"{name!r} on {hub.url} is identical; nothing was sent.",
-            "differs": f"{name!r} differs on the hub; nothing was sent.",
-        }
+            verb = "Created" if outcome.kind == "create" else "Replaced"
+            return _reloading(request, f"{verb} {name!r} on {hub.url}.")
+        if outcome.kind == "identical":
+            return _status(
+                request,
+                ok=True,
+                message=f"{name!r} on {hub.url} is identical; nothing was sent.",
+            )
         return _status(
             request,
-            ok=outcome.kind != "differs",
-            message=messages[outcome.kind],
-            plan=outcome.plan if outcome.kind == "differs" else None,
+            ok=False,
+            message=f"{name!r} differs on the hub; nothing was sent.",
+            plan=outcome.plan,
             name=name,
-            refresh=outcome.provenance is not None,
         )
 
     @app.get("/hub/datasets/pull", response_class=HTMLResponse)
@@ -219,11 +235,10 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
             if target.kind == "beside"
             else ""
         )
-        return _status(
+        return _reloading(
             request,
-            ok=True,
-            message=f"Pulled {record.name!r} as {target.name!r}.{note}",
-            refresh=True,
+            f"Pulled {record.name!r} as {target.name!r}.{note}",
+            "warning" if target.kind == "beside" else "success",
         )
 
     @app.get("/hub/profiles", response_class=HTMLResponse)
@@ -408,9 +423,7 @@ def register_hub_routes(  # noqa: C901 - a registrar: its count is the sum of th
         except Exception as exc:
             return _status(request, error=_failure(exc, hub))
         if target.kind == "new":
-            return _status(
-                request, ok=True, message=f"Pulled {name} {version}.", refresh=True
-            )
+            return _reloading(request, f"Pulled {name} {version}.")
         if target.kind == "identical":
             return _status(
                 request,

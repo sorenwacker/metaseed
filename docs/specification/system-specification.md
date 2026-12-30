@@ -201,6 +201,8 @@ The answer to a request the page sends in the background MUST be shown when the 
 
 A control MUST NOT be shown only while the mouse rests over it: a keyboard or a touch screen cannot hover. The dataset card's **Push to hub** and **Delete** were drawn transparent until the pointer moved over the card. `tests/test_ui/test_no_control_appears_only_on_hover.py` fails on a style sheet rule that reveals an element on `:hover` alone.
 
+A message from a request that reloads the page MUST be shown after the reload. A push or pull with the hub drew its outcome and reloaded the page 1.2 seconds later, which removed it; a pull that saved the hub's copy beside a differing local dataset, under another name, said so only in that moment. The outcome is now a notification that the page keeps across the reload (`tests/test_ui/test_hub_routes.py`); the copy saved beside is a warning, which stays until it is closed.
+
 ## Saving rows in the web interface
 
 A form's **Save** MUST answer *Saved* only when every row it holds is stored and the dataset is written. A row added in a table, and the rows added inside it at any depth, are stored as records under their parent; a row that does not validate is kept in its table, marked, and the save answers *Not saved* with the reason. Blank cells and bookkeeping keys are dropped from a row and from every row inside it before it is checked (`metaseed.forms.row_values`). `tests/test_ui/test_a_nested_row_is_edited_in_the_browser_selenium.py` walks a Study row and an ObservationUnit row inside it to the dataset file (#844). A form with typed values that are not saved MUST ask before anything replaces it or the page is left; the person chooses to stay or to discard them (#845).

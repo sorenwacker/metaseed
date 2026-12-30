@@ -1,7 +1,6 @@
 {# One outcome of a hub action: a message, and for a refused push the differences. #}
 <div class="hub-status {% if error %}hub-status-error{% elif ok %}hub-status-ok{% else %}hub-status-warn{% endif %}"
-     data-testid="hub-status-{{ 'error' if error else ('ok' if ok else 'warn') }}"
-     {% if refresh %}hx-on::load="setTimeout(function(){ window.location.reload(); }, 1200)"{% endif %}>
+     data-testid="hub-status-{{ 'error' if error else ('ok' if ok else 'warn') }}">
     <p>{{ error or message }}</p>
     {% if plan %}
     {% include "hub/_plan.html" %}

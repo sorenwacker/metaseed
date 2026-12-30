@@ -38,6 +38,10 @@ A push needs the dataset's profile to exist on the hub: a built-in profile alway
 
 A pull never writes over a dataset it did not come from. A hub name a local dataset cannot have, such as one with a space or a slash (`My trial 2026`), is saved under a name made from it (`my-trial-2026`). That name, and `<name>-hub`, get a number (`<name>-hub-2`) when a dataset already has them, so a second pull of a changed dataset does not replace the first copy.
 
+### The outcome
+
+A push or pull that changes the overview reloads it, and its outcome stays at the bottom right of the reloaded page: *Created*, *Replaced* or *Pulled* fades after five seconds, and a pulled copy saved beside a differing local dataset is a warning that stays until it is closed. A refusal by the hub is shown with the hub's reason and stays until it is closed.
+
 ### Provenance
 
 Each pushed or pulled dataset records where it came from and when in its own metadata: the hub URL, the hub account, the direction and the time. The datasets overview shows this on the dataset's card.
@@ -54,7 +58,7 @@ A profile the hub's own metaseed version cannot read is refused with HTTP 422 na
 
 ### Pull
 
-The same panel lists what the hub holds — your drafts and every published specification, each marked — with **Pull** on those not here. Pulling one saves it under your data directory as `<name>/<version>/profile.yaml`. A profile at that name and version already present locally, in either format, is not replaced: the page shows whether the two are identical or differ, and a differing one has to be removed or renamed locally before it can be pulled. The pulled text is checked as a profile, as loading it would, before anything is written; a hub answer that is no profile is reported and leaves the directory as it was. A name or version that would lead out of the data directory (`..`, a slash) is refused; such a profile on the hub is listed as *name not usable here*, without **Pull**. Profile files are found the way the profile loader finds them, so what the panel lists is what loads: a pull once wrote `profile.yaml` beside an existing `profile.linkml.yaml`, after which that profile no longer loaded.
+The same panel lists what the hub holds — your drafts and every published specification, each marked — with **Pull** on those not here. Pulling one saves it under your data directory as `<name>/<version>/profile.yaml`. The page then reloads with *Pulled* at the bottom right. A profile at that name and version already present locally, in either format, is not replaced: the page shows whether the two are identical or differ, and a differing one has to be removed or renamed locally before it can be pulled. The pulled text is checked as a profile, as loading it would, before anything is written; a hub answer that is no profile is reported and leaves the directory as it was. A name or version that would lead out of the data directory (`..`, a slash) is refused; such a profile on the hub is listed as *name not usable here*, without **Pull**. Profile files are found the way the profile loader finds them, so what the panel lists is what loads: a pull once wrote `profile.yaml` beside an existing `profile.linkml.yaml`, after which that profile no longer loaded.
 
 ## What the hub exposes for this
 
