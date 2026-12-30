@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
+from metaseed import adapters
 from metaseed.profiles import ProfileFactory
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.stored import refused_user_specification
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
     from metaseed.session.state import AppState
+    from metaseed.settings import Settings
 
 
 def _example_versions(profile_name: str, versions: list[str]) -> list[str]:
@@ -435,8 +437,26 @@ def dataset_bar_context(
         "export_options": export_options_for_profile(
             state.profile, adapter_switch(request)
         ),
+        "adapter_pages": adapter_pages(request.app.state.settings),
         "base_url": base_url,
     }
+
+
+def adapter_pages(settings: Settings) -> list[dict[str, str]]:
+    """``[{key, name, path}]`` of the plugin pages the toolbar links.
+
+    A plugin's page (``AdapterInfo.action_path``) once the plugin is enabled
+    and, when it takes configuration, configured on the Plugins page: the
+    SEEK page needs the instance it pushes to. The page was reachable only
+    from the Plugins page, so nothing on a dataset said it could be pushed.
+    """
+    return [
+        {"key": info.key, "name": info.name, "path": info.action_path}
+        for info in adapters.all_adapters()
+        if info.action_path
+        and settings.adapter_enabled(info.key)
+        and (not info.config_fields or settings.get_adapter_config(info.key))
+    ]
 
 
 def _register_dataset_bar(
