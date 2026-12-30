@@ -509,9 +509,11 @@ class TestAppState:
 class TestExport:
     """Tests for export functionality."""
 
-    def test_export_empty_returns_excel(self, client):
-        """Export with no entities returns Excel file."""
-        response = client.get("/export")
+    def test_export_empty_returns_excel(self):
+        """An open dataset with no entities exports an Excel file to fill in."""
+        state = AppState()
+        state.dataset_name = "test-empty"
+        response = TestClient(create_app(state)).get("/export")
         assert response.status_code == 200
         assert "spreadsheetml" in response.headers["content-type"]
 
