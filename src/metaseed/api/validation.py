@@ -134,6 +134,50 @@ class ValidationMixin(InstanceDataMixin):
             return {}
         return {"entity_spec": entity_spec, "profile_spec": profile_spec}
 
+    def _dataset_level_issues(
+        self: Self,
+    ) -> tuple[list[ValidationIssue], list[ValidationIssue]]:
+        """The errors and warnings of the passes that need every record.
+
+        Reference integrity, declared uniqueness and reference cycles judge a
+        record against all the others, so they are the dataset validator's, run
+        over the same nested documents ``check`` reads from a file. Skipped in
+        ``validate()``, a reference to a record that does not exist once went
+        unreported through every consumer built on it.
+        """
+        from metaseed.utils.text import to_snake_case
+        from metaseed.validators import DatasetValidator
+
+        validator = DatasetValidator(
+            self._graph.profile,
+            self._graph.version,
+            profile_spec=self._graph.profile_spec,
+        )
+        records = [
+            (
+                data_with_children(root, self._graph, nested=True),
+                to_snake_case(root.entity_type),
+            )
+            for root in self._graph.get_roots()
+        ]
+        found = validator.validate_records(records)
+
+        def issues(errors: list[Any]) -> list[ValidationIssue]:
+            return [
+                ValidationIssue(
+                    # Bare name, as every other issue: the record is named
+                    # by entity_id, not encoded into the field path.
+                    field=err.field.rsplit(".", 1)[-1],
+                    message=err.message,
+                    rule=err.rule,
+                    entity_id=err.entity_id,
+                    kind=err.kind.value,
+                )
+                for err in errors
+            ]
+
+        return issues(found.errors), issues(found.warnings)
+
     def validate(
         self: Self,
         term_source: TermSource | None = None,
@@ -209,46 +253,12 @@ class ValidationMixin(InstanceDataMixin):
         for root in roots:
             validate_node(root)
 
-        # The dataset-level passes -- reference integrity, declared uniqueness,
-        # reference cycles -- need every record before judging one, so they are
-        # the dataset validator's, run over the same nested documents ``check``
-        # reads from a file. Skipped here, a reference to a record that does not
-        # exist went unreported through every consumer built on validate().
         if roots:
-            from metaseed.utils.text import to_snake_case
-            from metaseed.validators import DatasetValidator
-
-            validator = DatasetValidator(
-                self._graph.profile,
-                self._graph.version,
-                profile_spec=self._graph.profile_spec,
-            )
-            records = [
-                (
-                    data_with_children(root, self._graph, nested=True),
-                    to_snake_case(root.entity_type),
-                )
-                for root in roots
-            ]
-            dataset_level = validator.validate_records(records)
-            for found, into in (
-                (dataset_level.errors, all_issues),
-                # References to records outside the dataset, which nothing here
-                # can resolve: said, not counted against the data.
-                (dataset_level.warnings, warnings),
-            ):
-                into.extend(
-                    ValidationIssue(
-                        # Bare name, as every other issue: the record is named
-                        # by entity_id, not encoded into the field path.
-                        field=err.field.rsplit(".", 1)[-1],
-                        message=err.message,
-                        rule=err.rule,
-                        entity_id=err.entity_id,
-                        kind=err.kind.value,
-                    )
-                    for err in found
-                )
+            dataset_errors, dataset_warnings = self._dataset_level_issues()
+            all_issues.extend(dataset_errors)
+            # References to records outside the dataset, which nothing here
+            # can resolve: said, not counted against the data.
+            warnings.extend(dataset_warnings)
 
         # The checks the profile's plugins add, with the same term sources.
         for finding in profile_check_findings(

@@ -19,6 +19,9 @@ from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import WebDriverWait
 
 from tests.test_ui.browser_post import post
+from tests.test_ui.test_an_import_names_references_to_no_record import (
+    _file as _file_with_a_reference,
+)
 from tests.test_ui.ui_server import free_port, ui_server
 
 pytestmark = pytest.mark.selenium
@@ -188,3 +191,28 @@ def test_a_refused_import_is_shown_above_the_open_validation_panel(
         error,
     )
     assert on_top, "the open validation panel covers the import's error"
+
+
+def test_an_import_naming_no_record_warns_until_it_is_closed(
+    driver, server, tmp_path
+) -> None:
+    # A success fades after five seconds; the references to look into are a
+    # warning, and a warning that faded as fast went unread.
+    base_url, _ = server
+    post(driver, f"{base_url}/load-example/miappe/1.2")
+    WebDriverWait(driver, 15).until(ec.url_contains("/dataset/"))
+    dangling = tmp_path / "dangling.json"
+    dangling.write_text(_file_with_a_reference("BM-404"))
+
+    _choose(driver, "[data-testid=dataset-bar]", dangling)
+
+    warning = WebDriverWait(driver, 15).until(
+        ec.visibility_of_element_located(
+            (By.CSS_SELECTOR, "#notification-container .notification-warning")
+        )
+    )
+    assert "BM-404" in warning.text
+    time.sleep(6)  # past the five seconds after which a success fades
+    assert warning.is_displayed()
+    warning.find_element(By.CSS_SELECTOR, "button[aria-label='Dismiss']").click()
+    WebDriverWait(driver, 5).until(ec.staleness_of(warning))

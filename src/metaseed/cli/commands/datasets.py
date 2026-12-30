@@ -15,7 +15,7 @@ from typing import Annotated, Any
 import typer
 
 from metaseed.cli.options import ProfileOption, VersionOption
-from metaseed.cli.output import ExitCode, echo_error, echo_success
+from metaseed.cli.output import ExitCode, echo_error, echo_success, echo_warning
 from metaseed.cli.workspace import (
     emit,
     load_data,
@@ -203,6 +203,15 @@ def import_dataset(
     # Each parent link the file contradicted, set from the record holding it (#879).
     for line in relinked:
         typer.echo(line)
+    # Saved as loaded, as the web interface's import does, and said.
+    unresolved = client.unresolved_references()
+    if unresolved:
+        echo_warning(
+            f"{count_of(len(unresolved), 'reference names', 'references name')} "
+            "no record:"
+        )
+        for line in unresolved:
+            typer.echo(line)
 
 
 @app.command("import-record")
