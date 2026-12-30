@@ -18,6 +18,7 @@ from typing import Any
 from metaseed.seek.context import SyncContext
 from metaseed.seek.metadata import extended_metadata_for
 from metaseed.seek.payloads import ASSAY_CLASS_IDS
+from metaseed.seek.reused_values import note_values_not_sent
 
 
 def create_stream(
@@ -67,6 +68,10 @@ def place_profile_stream(
     stream_id = ctx.client.find_assay_id_by_title(title, study_id=study_id)
     if stream_id is not None:
         ctx.result.reused[node.id] = stream_id
+        # A stream is created with the record's Extended Metadata only.
+        note_values_not_sent(
+            ctx, node, values, kind="Assay", title=title, seek_id=stream_id, record={}
+        )
     else:
         stream_id = create_stream(
             ctx, title, study_id, extended_metadata_for(ctx, node, values)

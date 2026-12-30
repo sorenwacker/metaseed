@@ -31,6 +31,7 @@ from metaseed.seek.required_templates import (
     lookup_titles,
     missing_template_message,
 )
+from metaseed.seek.reused_values import note_values_not_sent
 from metaseed.seek.roles import jerm_class_in_profile
 from metaseed.seek.sample_placement import collect_file, place_sample, place_sop
 from metaseed.seek.streams import (
@@ -117,6 +118,15 @@ def place_node(
                 # progress total like every other (#820).
                 r.reused[node.id] = existing
                 next_investigation = r.investigations[node.id] = existing
+                note_values_not_sent(
+                    ctx,
+                    node,
+                    values,
+                    kind="Investigation",
+                    title=title,
+                    seek_id=existing,
+                    record={"description": _record_text(description)},
+                )
             else:
                 next_investigation = r.investigations[node.id] = (
                     ctx.client.create_investigation(
@@ -312,6 +322,18 @@ def place_study(
         # Recorded like every other reuse, so the result says what this push
         # found already on SEEK.
         ctx.result.reused[f"study:{title}"] = existing
+        note_values_not_sent(
+            ctx,
+            node,
+            values,
+            kind="Study",
+            title=title,
+            seek_id=existing,
+            record={
+                "description": _record_text(values.get("description")),
+                "experimentalists": _record_text(values.get("experimentalists")),
+            },
+        )
         # Its Sample Types and stream already exist too; remember them so the
         # Assays and Samples below attach to what is there.
         types = ctx.client.study_sample_type_ids(existing)
@@ -531,6 +553,7 @@ def _reuse_assay(plan: AssayPlan, existing: str) -> None:
     """
     ctx, title, study_id = plan.ctx, plan.title, plan.study_id
     ctx.result.reused[f"assay:{title}"] = existing
+    _note_assay_values_not_sent(plan, title, existing)
     ctx.assay_protocol[existing] = title
     for key in ("identifier", "unique_id", "name", "title"):
         marker = plan.values.get(key)
@@ -574,6 +597,8 @@ def _reuse_assay(plan: AssayPlan, existing: str) -> None:
                     plan, assay_title, entity, name, level, input_type_id, stream_id
                 )
             else:
+                if assay_id != existing:
+                    _note_assay_values_not_sent(plan, assay_title, assay_id)
                 owned = ctx.client.assay_sample_type_ids(assay_id).get(
                     f"{assay_title} - Sample Type"
                 )
@@ -587,6 +612,29 @@ def _reuse_assay(plan: AssayPlan, existing: str) -> None:
             ctx.assay_entity_types.setdefault(existing, {})[name] = (assay_id, owned)
             type_by_entity[name] = owned
             last_type_at[level] = owned
+
+
+def _note_assay_values_not_sent(plan: AssayPlan, title: str, seek_id: str) -> None:
+    """Note what a reused SEEK Assay of ``plan`` holds otherwise.
+
+    Each SEEK Assay a profile Assay became was created with the record's
+    description, tags and Extended Metadata, so each is compared with them.
+    """
+    tags = plan.values.get("tags")
+    note_values_not_sent(
+        plan.ctx,
+        plan.node,
+        plan.values,
+        kind="Assay",
+        title=title,
+        seek_id=seek_id,
+        record={
+            "description": _record_text(plan.values.get("description")),
+            "tags": [str(t) for t in (tags if isinstance(tags, list) else [tags])]
+            if tags
+            else None,
+        },
+    )
 
 
 def _check_reused_link(

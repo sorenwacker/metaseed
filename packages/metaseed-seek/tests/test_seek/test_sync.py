@@ -132,6 +132,7 @@ class _FakeSeek:
         isa_json_compliant: bool = False,
         sharing: str | None = None,
     ) -> str:
+        investigation_id = self._next()
         self.calls.append(
             (
                 "investigation",
@@ -139,10 +140,12 @@ class _FakeSeek:
                     "title": title,
                     "compliant": isa_json_compliant,
                     "sharing": sharing,
+                    "description": description,
+                    "id": investigation_id,
                 },
             )
         )
-        return self._next()
+        return investigation_id
 
     def create_isa_study(
         self,
@@ -165,6 +168,7 @@ class _FakeSeek:
             (
                 "study",
                 {
+                    "id": study_id,
                     "title": title,
                     "investigation_id": investigation_id,
                     "source_attributes": list(source_attributes),
@@ -343,6 +347,13 @@ class _FakeSeek:
 
     def sample_values(self, sample_id: str) -> dict[str, Any]:
         return dict(self.existing_sample_values.get(sample_id, {}))
+
+    # What SEEK returns for a record left by a previous push, by (JSON:API
+    # collection, id); a record a test does not describe has no attributes.
+    held: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
+
+    def record_attributes(self, collection: str, record_id: str) -> dict[str, Any]:
+        return dict(self.held.get((collection, record_id), {}))
 
     def sample_attribute_type_id(self, title: str) -> str:
         return "8"
