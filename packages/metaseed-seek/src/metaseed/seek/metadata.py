@@ -11,6 +11,8 @@ remote data file and the record receives its id. See
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from dataclasses import field as dc_field
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -109,16 +111,40 @@ def _metadata_target(
     return None
 
 
-def extended_metadata_for(
+@dataclass
+class MetadataPlan:
+    """Where a record's values land in its Extended Metadata Type, written nowhere.
+
+    Attributes:
+        type_title: The type the entity names (``seek.extended_metadata``).
+        type_id: Its id on this SEEK, or None when no administrator installed it.
+        values: The plain values by attribute; a nested type's under the
+            attribute that links it.
+        files: ``(nested attribute or None, attribute, field, value)`` of each
+            value for a ``Registered Data file`` attribute, which SEEK holds as
+            the id of a DataFile record, so it is known only once registered.
+        unknown: The fields the type has no attribute for.
+        references: The fields whose attribute holds a reference to another
+            SEEK record, which no plain value can fill.
+    """
+
+    type_title: str
+    type_id: str | None
+    values: dict[str, Any] = dc_field(default_factory=dict)
+    files: list[tuple[str | None, str, str, Any]] = dc_field(default_factory=list)
+    unknown: list[str] = dc_field(default_factory=list)
+    references: list[str] = dc_field(default_factory=list)
+
+
+def plan_extended_metadata(
     ctx: SyncContext, node: Any, values: Mapping[str, Any]
-) -> tuple[str, dict[str, Any]] | None:
-    """The (type id, values) an Investigation/Study/Assay node pushes as metadata.
+) -> MetadataPlan | None:
+    """Where an Investigation/Study/Assay node's values go as metadata; None if nowhere.
 
     The entity names the installed Extended Metadata Type; its scalar fields
     fill that type's attributes by name, and a prefix group (``site`` ->
-    ``location``) fills a nested type from the ``site_*`` fields. Fields the
-    type has no attribute for are reported rather than dropped silently; a
-    type the instance does not have is an error, since the values cannot land.
+    ``location``) fills a nested type from the ``site_*`` fields. Only reads
+    SEEK, so a re-push can compare what it would send with what SEEK holds.
     """
     entity = ctx.profile.entities.get(node.entity_type)
     if entity is None or entity.seek is None:
@@ -149,15 +175,9 @@ def extended_metadata_for(
         ),
         None,
     )
+    plan = MetadataPlan(type_title=type_title, type_id=type_id)
     if type_id is None:
-        ctx.result.errors.append(
-            (
-                node.id,
-                f"no Extended Metadata Type titled {type_title!r} on this SEEK — "
-                "an administrator installs it, then re-run",
-            )
-        )
-        return None
+        return plan
 
     def attributes_of(some_type: str) -> dict[str, tuple[str | None, str]]:
         cache = ctx.extended_metadata_attribute_cache
@@ -165,67 +185,84 @@ def extended_metadata_for(
             cache[some_type] = ctx.client.extended_metadata_attributes(some_type)
         return cache[some_type]
 
-    def takes_a_value(attribute: tuple[str | None, str]) -> bool:
-        # A "Registered ..." attribute holds a reference to a SEEK record
-        # (a data file, a sample, a strain), which no plain value can fill.
-        return not attribute[1].startswith("Registered")
-
     groups = config.extended_metadata_groups or {}
-    data: dict[str, Any] = {}
-    unknown: list[str] = []
-    references: list[str] = []
     # SEEK's own record attributes (an Assay's class and type) are sent on
     # the record, not as metadata beside it.
     record = SEEK_RECORD_ATTRIBUTES.get(level or "", frozenset())
     metadata_fields = {
         f.name for f in entity.fields if is_seek_attribute(f) and f.name not in record
     }
-    for name, given in values.items():
-        value = given
+    for name, value in values.items():
         # Identity and description fields are the record itself (its title,
         # its description), not metadata attributes beside it.
         if name not in metadata_fields or value in (None, "", [], {}):
             continue
         target = _metadata_target(attributes_of, type_id, groups, name)
         if target is None:
-            unknown.append(name)
+            plan.unknown.append(name)
             continue
         nested, attribute, info = target
         if info[1] == REGISTERED_DATA_FILE:
-            value = registered_data_file(ctx, node.id, value, name)
-            if value is None:
-                continue
-        elif not takes_a_value(info):
-            references.append(name)
-            continue
-        if nested is None:
-            data[attribute] = value
+            plan.files.append((nested, attribute, name, value))
+        elif info[1].startswith("Registered"):
+            # A "Registered ..." attribute holds a reference to a SEEK record
+            # (a sample, a strain), which no plain value can fill.
+            plan.references.append(name)
+        elif nested is None:
+            plan.values[attribute] = value
         else:
-            data.setdefault(nested, {})[attribute] = value
-    _note_metadata_gaps(ctx, node.id, type_title, unknown, references)
-    return type_id, data
+            plan.values.setdefault(nested, {})[attribute] = value
+    return plan
 
 
-def _note_metadata_gaps(
-    ctx: SyncContext,
-    node_id: str,
-    type_title: str,
-    unknown: list[str],
-    references: list[str],
-) -> None:
-    """Report the values an Extended Metadata Type could not take."""
-    if unknown:
-        ctx.result.notes.append(
+def extended_metadata_for(
+    ctx: SyncContext, node: Any, values: Mapping[str, Any]
+) -> tuple[str, dict[str, Any]] | None:
+    """The (type id, values) an Investigation/Study/Assay node pushes as metadata.
+
+    Registers each Registered Data file value as a SEEK DataFile, so call it
+    only for a record being created. Fields the type has no attribute for are
+    reported rather than dropped silently; a type the instance does not have is
+    an error, since the values cannot land.
+    """
+    plan = plan_extended_metadata(ctx, node, values)
+    if plan is None:
+        return None
+    if plan.type_id is None:
+        ctx.result.errors.append(
             (
-                node_id,
-                f"{type_title!r} has no attribute for: " + ", ".join(sorted(unknown)),
+                node.id,
+                f"no Extended Metadata Type titled {plan.type_title!r} on this SEEK "
+                "— an administrator installs it, then re-run",
             )
         )
-    if references:
+        return None
+    data = plan.values
+    for nested, attribute, name, value in plan.files:
+        file_id = registered_data_file(ctx, node.id, value, name)
+        if file_id is not None:
+            (data if nested is None else data.setdefault(nested, {}))[attribute] = (
+                file_id
+            )
+    note_metadata_gaps(ctx, node.id, plan)
+    return plan.type_id, data
+
+
+def note_metadata_gaps(ctx: SyncContext, node_id: str, plan: MetadataPlan) -> None:
+    """Report the values an Extended Metadata Type could not take."""
+    if plan.unknown:
         ctx.result.notes.append(
             (
                 node_id,
-                f"{type_title!r} holds a reference to a SEEK record, not a value, "
-                "for: " + ", ".join(sorted(references)) + " — not sent",
+                f"{plan.type_title!r} has no attribute for: "
+                + ", ".join(sorted(plan.unknown)),
+            )
+        )
+    if plan.references:
+        ctx.result.notes.append(
+            (
+                node_id,
+                f"{plan.type_title!r} holds a reference to a SEEK record, not a "
+                "value, for: " + ", ".join(sorted(plan.references)) + " — not sent",
             )
         )

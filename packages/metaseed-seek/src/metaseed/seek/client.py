@@ -909,6 +909,16 @@ class SeekClient:
         )
         return dict(attributes.get("attribute_map") or {})
 
+    def record_attributes(self, collection: str, record_id: str) -> dict[str, Any]:
+        """The attributes SEEK holds for one record of ``collection``.
+
+        ``collection`` is the JSON:API path, such as ``investigations``,
+        ``studies`` or ``assays``; a re-push compares the description and
+        ``extended_attributes`` read here with what it would have sent.
+        """
+        data = self.get(f"/{collection}/{record_id}").get("data", {})
+        return dict(data.get("attributes") or {})
+
     def find_sample_type_id_by_title(
         self, title: str, *, project_id: str | None = None
     ) -> str | None:

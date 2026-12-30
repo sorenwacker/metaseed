@@ -199,6 +199,10 @@ class IsaWriter(Protocol):
         """The attribute values of an existing Sample, by attribute title."""
         ...
 
+    def record_attributes(self, collection: str, record_id: str) -> dict[str, Any]:
+        """The attributes SEEK holds for one record of ``collection``."""
+        ...
+
     def find_sample_type_id_by_title(
         self, title: str, *, project_id: str | None = None
     ) -> str | None: ...

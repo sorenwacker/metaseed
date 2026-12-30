@@ -568,6 +568,10 @@ def test_pushing_the_same_dataset_twice_updates_instead_of_duplicating(
     assert set(second.assays.values()) == set(first.assays.values())
     assert set(second.samples.values()) == set(first.samples.values())
     assert second.created_count == 0, "a re-push created something new"
+    # What SEEK returns for a reused record is compared with what the push
+    # would send; read back from a real instance, an unchanged dataset must
+    # differ in nothing.
+    assert sorted(m for _, m in second.notes) == sorted(m for _, m in first.notes)
 
 
 def _seek_ready_4_dataset_with_an_sop():
