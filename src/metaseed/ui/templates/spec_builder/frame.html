@@ -11,8 +11,9 @@
       panels       their panels; each a .sidebar-tab-content with id="tab-<name>"
       actions      the end of the diagram toolbar (Save, Publish, ...)
 
-    The host's layout loads htmx and metaseed's style.css, and holds the
-    #notification-container the editor's notifications are added to. -#}
+    The host's layout loads htmx and metaseed's style.css, holds the
+    #notification-container the editor's notifications are added to, and loads
+    metaseed's js/notifications.js, which arms them. -#}
 
 {% macro editor_frame(spec, editor_url, template_source=None, sidebar_top="", tabs="", panels="", actions="") %}
 {# One root for the help markers, the dialogs included; it adds no box, so the
@@ -237,7 +238,7 @@
 <script src="{{ static_url }}/js/escape.js?v=1"></script>
 <script src="{{ static_url }}/js/post-links.js?v=1"></script>
 <script src="{{ static_url }}/js/erd-common.js?v=2"></script>
-<script src="{{ static_url }}/js/spec-builder-core.js?v=3"></script>
+<script src="{{ static_url }}/js/spec-builder-core.js?v=4"></script>
 <script src="{{ static_url }}/js/spec-builder.js?v=29"></script>
 <script src="{{ static_url }}/js/help-markers.js?v=1"></script>
 {% endmacro %}

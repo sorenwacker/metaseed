@@ -23,6 +23,8 @@ _CHECKED_BY_A_HELPER = {
     "test_isatab/test_every_term_source_is_declared.py::test_a_characteristic_embedded_in_its_sample_has_its_source_declared": "_check",
     "test_validators/test_uri_field_pattern_constraint.py::test_every_documented_constraint_accepts_a_satisfying_value": "model",
     "packages/metaseed-ena/tests/test_ena/test_export.py::test_ena_export_validates_against_official_sra_xsd": "validate",
+    "test_ui/test_an_error_stays_until_closed_selenium.py::test_an_explorer_error_stays_until_closed": "_error_stays_until_closed",
+    "test_ui/test_an_error_stays_until_closed_selenium.py::test_a_refused_save_in_the_builder_stays_until_closed": "_error_stays_until_closed",
 }
 
 

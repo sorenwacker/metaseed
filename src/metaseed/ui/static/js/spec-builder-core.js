@@ -608,12 +608,8 @@ const SpecBuilderGraph = (function() {
             .then(response => response.text())
             .then(html => {
                 const container = document.getElementById('notification-container');
+                // notifications.js, which the host page loads, arms it.
                 container.insertAdjacentHTML('beforeend', html);
-                // Auto-hide success notifications after 5 seconds
-                setTimeout(() => {
-                    const notification = container.querySelector('.notification-success');
-                    if (notification) notification.remove();
-                }, 5000);
             })
             .catch(err => {
                 alert('Save failed: ' + err.message);
