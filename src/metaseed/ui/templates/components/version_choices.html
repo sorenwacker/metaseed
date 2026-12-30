@@ -1,0 +1,28 @@
+{# The versions of one standard on a New Dataset card: the latest first, the
+   earlier ones under "Older versions", so a standard with five versions does
+   not outgrow the rest. The page draws each version's buttons in the call's
+   body, which receives the version, whether it ships an example, and whether
+   it is the latest:
+
+       {% from "components/version_choices.html" import version_choices %}
+       {% call(version, has_example, is_latest) version_choices(profile) %}
+           ...the buttons for this version...
+       {% endcall %}
+
+   `profile` is an entry of metaseed.web.standards.standard_choices().
+   metaseed-hub draws its cards with it too (docs/architecture/ui-helpers.md,
+   Choosing a standard). #}
+{% macro version_choices(profile) %}
+<div class="profile-versions">
+    {{ caller(profile.latest_version, profile.latest_version in profile.example_versions, true) }}
+    {% set older = profile.versions | reject("equalto", profile.latest_version) | list %}
+    {% if older %}
+    <details class="profile-older-versions">
+        <summary>Older versions</summary>
+        {% for version in older %}
+        {{ caller(version, version in profile.example_versions, false) }}
+        {% endfor %}
+    </details>
+    {% endif %}
+</div>
+{% endmacro %}

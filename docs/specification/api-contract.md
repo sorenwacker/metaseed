@@ -146,6 +146,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.validators.term_finding` | `term_finding` |
 | `metaseed.web.downloads` | `attachment_headers` |
 | `metaseed.web.spec_editor` | `DraftStore`, `create_spec_editor_router`, `editor_url`, `page_context` |
+| `metaseed.web.standards` | `standard_choices` |
 | `metaseed.web.tables` | `build_inline_tables`, `field_notes`, `inline_table`, `parent_reference_values`, `stored_rows`, `table_columns`, `table_rows`, `values_table` |
 | `metaseed.wording` | `count_of` |
 | `metaseed.workbook.export` | `build_workbook_from_client`, `workbook_bytes` |
@@ -156,6 +157,8 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 `metaseed.validators.term_finding.term_finding` is the one rule from a term verdict (`check_entity_terms`) to a finding: an error for a value that is not a term it may be, a finding of kind `Kind.NOT_CHECKED` when no source could say, nothing for a valid term. It is declared for a host that checks a record's terms itself, as metaseed-hub's form validation does, so the host reports what metaseed's validators report (hub #393).
 
 `metaseed.web.spec_editor` is the Spec Builder editor as a reusable element: `create_spec_editor_router(templates, store, *, prefix)` returns the editing routes, `editor_url(request, prefix)` is the address its templates post to, `page_context(request, prefix, state, *, static_url)` is the context the host's page renders the editor's frame with (`spec_builder/frame.html`, [ADR 012](../architecture/decisions/012-the-editor-page-frame-is-metaseed-s.md)), and `DraftStore` is the port through which the host supplies the draft a request edits and stores each edit ([ADR 010](../architecture/decisions/010-reusable-web-elements.md)). `metaseed.specs.field_form.FieldForm` maps the field editor's form to `FieldSpec` attributes. metaseed-hub mounts the editor with a store on its draft table (hub #395).
+
+`metaseed.web.standards.standard_choices()` lists the installed standards a new dataset can be started from, each with its versions newest first, `latest_version` and `example_versions`; a host draws each standard's versions with the template macro `version_choices` (`components/version_choices.html`), as metaseed's and the hub's New Dataset do ([Choosing a standard](../architecture/ui-helpers.md#choosing-a-standard)).
 
 `metaseed.web.tables` builds the context of a record's inline tables, the tables under **Related Entities** ([ADR 013](../architecture/decisions/013-inline-tables-take-their-rows-from-the-host.md)). The host passes the rows: `build_inline_tables(client, entity_type, rows_by_field)` builds one table per field it names, and `inline_table` and `values_table` build one. `table_columns` is a table's column metadata, `table_rows` and `stored_rows` make rows from records or from a record's stored children, `parent_reference_values` gives a new row the values of its columns naming the parent, and `field_notes` the note each field's label and heading show. metaseed's editor passes the rows in its session; metaseed-hub passes stored children (hub #397).
 
