@@ -13,6 +13,7 @@
 - **A request the server refuses says why** (no issue; found walking the hub's Publish dialog). htmx discards an answer with an error status, so a refusal with a reason said nothing: **Import** on a page left open on another dataset answered 409 and the page did not change, and so did every hub refusal written as HTML with a 4xx status. `notifications.js` now draws an HTML refusal where the answer would have gone and shows any other refused answer's message as an error notification, once (`tests/test_ui/test_a_refused_request_says_why_selenium.py`).
 - **The dataset card's Push to hub and Delete are always shown** (no issue; found walking the push without a mouse). They were transparent until the pointer moved over the card, which a keyboard or a touch screen cannot do. `tests/test_ui/test_no_control_appears_only_on_hover.py` fails on a style rule that reveals a control on hover alone.
 - **A push or pull with the hub says what it did after the page reloads** (no issue; found walking the push to a local hub). The outcome was drawn in the hub panel and the page reloaded 1.2 seconds later, removing it; a pull that saved the hub's copy beside a differing dataset, under another name, said so only in that moment. The outcome is now a notification kept across the reload, and the copy saved beside is a warning that stays until closed (`tests/test_ui/test_hub_routes.py`).
+- **The hub guide no longer says the pull list shows each dataset's last change**: the hub's dataset list does not carry one, and the list never showed it.
 
 ### Changed
 
