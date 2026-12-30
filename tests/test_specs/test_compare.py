@@ -690,7 +690,7 @@ class TestCinemaOnePointOne:
 
         assert [c.message for c in comparison.breaking] == [
             "Credit.person became required",
-            "Credit.role restricted to an enum of 3 value(s): actor, director, writer",
+            "Credit.role restricted to an enum of 3 values: actor, director, writer",
         ]
 
     def test_the_two_versions_are_distinguishable_by_content_hash(self) -> None:

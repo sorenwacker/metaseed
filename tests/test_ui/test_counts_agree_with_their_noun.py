@@ -16,9 +16,19 @@ from metaseed.ui_assets import STATIC_DIR, TEMPLATES_DIR
 from metaseed.wording import count_of
 
 _CORE = TEMPLATES_DIR.parents[1]
+# The plugins' sources, released with the core they pin (ADR 007).
+_PLUGINS = _CORE.parents[1] / "packages"
 
 _NOUNS = r"(?:root )?(?:entities|items|records|errors|fields|datasets|rows|versions)\b"
 _FIXED_PLURAL = re.compile(rf"(?:\}}\}}|\)\s*\+\s*')\s*{_NOUNS}")
+# A count written before a noun with its plural in brackets: "2 rule(s)".
+_BRACKETED_PLURAL = re.compile(
+    r"\}\}\s*(?:[A-Za-z-]+\s){0,2}[A-Za-z-]+\((?:s|es|ies)\)"
+)
+
+
+def _plugin_sources(pattern: str) -> list:
+    return [path for path in _PLUGINS.rglob(pattern) if "tests" not in path.parts]
 
 
 def test_the_macro_writes_one_and_many() -> None:
@@ -38,12 +48,23 @@ def test_the_pattern_sees_a_fixed_plural() -> None:
     assert _FIXED_PLURAL.search("escapeHtml(ds.entity_count) + ' entities")
 
 
+def test_the_pattern_sees_a_bracketed_plural() -> None:
+    assert _BRACKETED_PLURAL.search("{{ n }} study(ies)")
+    assert _BRACKETED_PLURAL.search("{{ files|length }} data file(s)")
+
+
 def test_no_count_is_followed_by_a_fixed_plural() -> None:
-    sources = [*TEMPLATES_DIR.rglob("*.html"), *(STATIC_DIR / "js").glob("*.js")]
+    sources = [
+        *TEMPLATES_DIR.rglob("*.html"),
+        *(STATIC_DIR / "js").glob("*.js"),
+        *_plugin_sources("*.html"),
+        *_plugin_sources("*.js"),
+    ]
     fixed = [
         f"{source.name}: {match[0]}"
         for source in sources
-        for match in _FIXED_PLURAL.finditer(source.read_text(encoding="utf-8"))
+        for pattern in (_FIXED_PLURAL, _BRACKETED_PLURAL)
+        for match in pattern.finditer(source.read_text(encoding="utf-8"))
     ]
     assert fixed == []
 
@@ -52,6 +73,12 @@ def test_no_count_is_followed_by_a_fixed_plural() -> None:
 # then a plural noun.
 _PYTHON_FIXED_PLURAL = re.compile(
     rf"\{{[^{{}}]*(?:len\(|count|total)[^{{}}]*\}} {_NOUNS}"
+)
+
+
+# An f-string placeholder, then a noun with its plural in brackets.
+_PYTHON_BRACKETED_PLURAL = re.compile(
+    r"\{[^{}]+\} (?:[A-Za-z-]+ ){0,2}[A-Za-z-]+\((?:s|es|ies)\)"
 )
 
 
@@ -69,10 +96,18 @@ def test_the_python_pattern_sees_a_counted_plural_only() -> None:
     assert not _PYTHON_FIXED_PLURAL.search('f"{entity} fields were reordered"')
 
 
+def test_the_python_pattern_sees_a_bracketed_plural() -> None:
+    assert _PYTHON_BRACKETED_PLURAL.search(
+        'f"Validation failed with {len(errors)} error(s):"'
+    )
+    assert _PYTHON_BRACKETED_PLURAL.search('f"{n} data file(s) have no location"')
+
+
 def test_no_python_message_follows_a_count_with_a_fixed_plural() -> None:
     fixed = [
-        f"{source.relative_to(_CORE)}: {match[0]}"
-        for source in _CORE.rglob("*.py")
-        for match in _PYTHON_FIXED_PLURAL.finditer(source.read_text(encoding="utf-8"))
+        f"{source.name}: {match[0]}"
+        for source in [*_CORE.rglob("*.py"), *_plugin_sources("*.py")]
+        for pattern in (_PYTHON_FIXED_PLURAL, _PYTHON_BRACKETED_PLURAL)
+        for match in pattern.finditer(source.read_text(encoding="utf-8"))
     ]
     assert fixed == []

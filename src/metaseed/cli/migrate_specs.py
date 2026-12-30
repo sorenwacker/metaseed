@@ -30,6 +30,7 @@ import yaml
 
 from metaseed.specs.spec_yaml import load_spec_yaml
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
+from metaseed.wording import count_of
 
 _SEMVER_PARTS = 3
 """MAJOR.MINOR.PATCH."""
@@ -563,12 +564,12 @@ def print_migration_report(
     verb = "repairable" if dry_run else "repaired"
     print()
     print(
-        f"Summary: {len(migrations)} non-conforming spec(s); "
+        f"Summary: {count_of(len(migrations), 'non-conforming spec')}; "
         f"{counted[Outcome.REPAIRABLE]} {verb} "
         f"({lossy} lossy), "
         f"{counted[Outcome.MANUAL]} needing a manual fix, "
         f"{counted[Outcome.COLLISION]} refused as a collision, "
-        f"{counted[Outcome.ERROR]} error(s)"
+        f"{count_of(counted[Outcome.ERROR], 'error')}"
     )
     if any(
         m.rename_target is not None and m.outcome is Outcome.REPAIRABLE

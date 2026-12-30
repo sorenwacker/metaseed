@@ -1,10 +1,11 @@
+{% from "components/count.html" import count %}
 {% if valid %}
 <div class="notification notification-success" data-testid="validation-success">
     Validation passed - all fields are valid.
 </div>
 {% if checks %}
 <details class="validation-checks-summary" data-testid="validation-checks" open>
-    <summary class="text-muted">{{ checks|length }} check(s) passed</summary>
+    <summary class="text-muted">{{ count(checks|length, "check") }} passed</summary>
     <ul class="validation-checks-list">
         {% set ns = namespace(current_field='') %}
         {% for check in checks|sort(attribute='field') %}
@@ -25,7 +26,7 @@
 </details>
 {% elif rules %}
 <details class="validation-rules-summary" data-testid="validation-rules">
-    <summary class="text-muted">{{ rules|length }} rule(s) checked</summary>
+    <summary class="text-muted">{{ count(rules|length, "rule") }} checked</summary>
     <ul class="validation-rules-list">
         {% for rule in rules %}
         <li class="validation-rule-item">
@@ -43,7 +44,7 @@
 {% else %}
 <div class="validation-errors" data-testid="validation-errors">
     <div class="notification notification-error mb-2">
-        Validation failed - {{ errors|length }} error(s) found:
+        Validation failed - {{ count(errors|length, "error") }} found:
     </div>
     {% if checks %}
     <div class="validation-checks-detail" data-testid="validation-checks">
@@ -82,7 +83,7 @@
     {% endif %}
     {% if rules %}
     <details class="validation-rules-summary mt-2" data-testid="validation-rules">
-        <summary class="text-muted">{{ rules|length }} rule(s) checked</summary>
+        <summary class="text-muted">{{ count(rules|length, "rule") }} checked</summary>
         <ul class="validation-rules-list">
             {% for rule in rules %}
             <li class="validation-rule-item">

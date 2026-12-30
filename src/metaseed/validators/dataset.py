@@ -26,6 +26,7 @@ from metaseed.validators.dataset_types import (
 )
 from metaseed.validators.tree import Visitor, at_path, walk_records
 from metaseed.validators.uniqueness import UniquenessChecker, rules_from_profile
+from metaseed.wording import count_of
 
 
 def _read_record_file(
@@ -492,7 +493,7 @@ class DatasetValidator:
             ValidationError(
                 field=f"{entity}.{field_name}",
                 message=(
-                    f"{count} value(s) name {target} outside this dataset and "
+                    f"{count_of(count, 'value names', 'values name')} {target} outside this dataset and "
                     f"were not checked; the field is declared "
                     f"reference_scope: external"
                 ),

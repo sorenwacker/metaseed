@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Self
 
 import typer
 
+from metaseed.wording import count_of
+
 if TYPE_CHECKING:
     from metaseed.validators.dataset_types import DatasetValidationResult
 
@@ -109,6 +111,6 @@ class CheckOutput:
             error_count = len(result.errors)
             warning_count = len(result.warnings)
             typer.secho(
-                f"Validation failed: {error_count} error(s), {warning_count} warning(s)",
+                f"Validation failed: {count_of(error_count, 'error')}, {count_of(warning_count, 'warning')}",
                 fg=typer.colors.RED,
             )

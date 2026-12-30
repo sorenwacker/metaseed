@@ -215,7 +215,7 @@ class TestAnExternalTarget:
         )
 
         assert len(result.warnings) == 1
-        assert "3 value(s)" in result.warnings[0].message
+        assert "3 values name" in result.warnings[0].message
 
 
 class TestWhatTheSpecEditorRefuses:
