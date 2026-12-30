@@ -19,7 +19,7 @@
     <div class="inline-table-header">
         <div class="inline-table-title" data-testid="inline-table-toggle-{{ field_name }}">
             <span class="inline-table-icon">&#9660;</span>
-            <h4>{{ field_name|replace('_', ' ')|title }}{% if table_data.required %}<span class="required" data-testid="inline-table-required-{{ field_name }}">*</span>{% endif %}</h4>
+            <h4>{{ field.display_label or field_name|replace('_', ' ')|capitalize }}{% if table_data.required %}<span class="required" data-testid="inline-table-required-{{ field_name }}">*</span>{% endif %}</h4>
             {% if table_data.single %}
             <span class="inline-table-count" data-testid="inline-table-single-{{ field_name }}">({{ table_data.nested_entity_type }}, exactly one)</span>
             {% else %}

@@ -184,10 +184,7 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
                 schema = client.find_entity_schema(node.entity_type)
                 for error in errors:
                     error["field_label"] = (
-                        schema.field(error["field"]).display_label
-                        if schema is not None
-                        and error["field"] in schema.all_field_names
-                        else error["field"]
+                        schema.field_label(error["field"]) if schema else error["field"]
                     )
                 results.append(
                     {

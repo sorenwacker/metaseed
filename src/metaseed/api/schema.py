@@ -135,6 +135,15 @@ class EntitySchema:
                 return info
         raise KeyError(name)
 
+    def field_label(self, name: str) -> str:
+        """The label a person reads for the field called ``name``.
+
+        The field's ``display_label``, or ``name`` itself for a name this
+        entity type does not hold, such as a validation rule's or a
+        reference-linked child list's.
+        """
+        return self.field(name).display_label if name in self.all_field_names else name
+
 
 @dataclass(frozen=True, slots=True)
 class ValidationIssue:
