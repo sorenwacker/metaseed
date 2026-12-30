@@ -299,6 +299,7 @@ def register_core_routes(
                     }
                     for d in shown
                 ],
+                "page_title": "Datasets",
                 "has_datasets": bool(datasets),
                 "profile_missing": profile_missing,
                 "profile_refused": profile_refused,
@@ -355,6 +356,7 @@ def register_core_routes(
             "base.html",
             {
                 **dataset_bar_context(request, state, name, base_url),
+                "page_title": name,
                 "profiles": profile_factory.list_profiles(),
                 "dataset_load_warning": load_warning,
                 "root_types": state.get_root_entity_types()[:3],
@@ -373,10 +375,16 @@ def register_core_routes(
     @app.get("/graph", response_class=HTMLResponse)
     async def graph_window(request: Request) -> HTMLResponse:
         """The open dataset's graph alone, for a second window or screen."""
+        name = get_state().dataset_name
         return templates.TemplateResponse(
             request,
             "base.html",
-            {"standalone_graph": True, "base_url": base_url, "export_options": []},
+            {
+                "standalone_graph": True,
+                "page_title": f"Graph of {name}" if name else "Graph",
+                "base_url": base_url,
+                "export_options": [],
+            },
         )
 
     @app.get("/new-dataset", response_class=HTMLResponse)

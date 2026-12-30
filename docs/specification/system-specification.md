@@ -187,6 +187,10 @@ The web interface MUST NOT wait for an outside service on its event loop. A rout
 
 A download's name is put into the `Content-Disposition` header, and parts of it are the user's text: a profile name, a dataset name, a record's `unique_id`. A quote in it would end the `filename` parameter and let the text add parameters of its own, such as a `filename*` a browser prefers. Every download MUST therefore build its header with `metaseed.web.downloads.attachment_headers(filename)`, which keeps ASCII letters, digits, `.`, `_` and `-`, replaces every other run of characters, with the hyphens beside it, by one `-`, trims `-` from both ends, and names the file `download` when nothing is left. metaseed's routes, its plugins' routes and metaseed-hub's use it; `tests/test_web/test_downloads.py` fails on a `Content-Disposition` header written anywhere else (#863).
 
+## Pages in the web interface
+
+Every page of the web interface MUST name itself in its `<title>`, followed by *Metaseed*: the open dataset's name on its page, otherwise the page's own name (*Datasets*, *Plugins*, *FAIRDOM-SEEK*, *Builder*). The navigation bar MUST mark the section the page belongs to. Every page was titled *Metaseed*, so several tabs could not be told apart, and the Plugins page marked *Datasets* (`tests/test_ui/test_every_page_names_itself.py`).
+
 ## Saving rows in the web interface
 
 A form's **Save** MUST answer *Saved* only when every row it holds is stored and the dataset is written. A row added in a table, and the rows added inside it at any depth, are stored as records under their parent; a row that does not validate is kept in its table, marked, and the save answers *Not saved* with the reason. Blank cells and bookkeeping keys are dropped from a row and from every row inside it before it is checked (`metaseed.forms.row_values`). `tests/test_ui/test_a_nested_row_is_edited_in_the_browser_selenium.py` walks a Study row and an ObservationUnit row inside it to the dataset file (#844). A form with typed values that are not saved MUST ask before anything replaces it or the page is left; the person chooses to stay or to discard them (#845).

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Every page names itself in its title** (no issue; found walking the web interface with several tabs open). Every page drawn from `base.html` was titled *Metaseed*; the dataset page is now titled by the dataset's name, the others *Datasets*, *Plugins*, *FAIRDOM-SEEK*, *Graph of <name>*, each followed by *Metaseed*. The Plugins page marked *Datasets* in the navigation; it marks *Plugins*. `tests/test_ui/test_every_page_names_itself.py` and the SEEK plugin's `test_the_page_names_itself.py` are the gates.
+
 ## v0.94.1 (261230)
 
 v0.94.0 published metaseed-ena, -pride, -brapi and -metabolights only: its seek leg failed one live test (#903) and the pairing that should then have proved metaseed-seek 0.93.0 failed too, so metaseed, metaseed-profiles and metaseed-seek were held back. 0.94.1 publishes every distribution with the 0.94.0 changes below and these two fixes to the release.
