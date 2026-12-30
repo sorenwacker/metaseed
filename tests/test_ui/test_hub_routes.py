@@ -7,6 +7,8 @@ routes are checked to reach them, render the outcome, and stamp provenance.
 
 from __future__ import annotations
 
+import html
+import re
 from pathlib import Path
 from typing import Any
 
@@ -192,13 +194,33 @@ def test_without_the_adapter_the_page_offers_nothing_and_the_routes_say_why(
     assert "Settings" in response.text and "Metaseed Hub" in response.text
 
 
+def _kept_across_the_reload(response, kind: str, text: str) -> None:
+    """The outcome reloads the page and is a notification the next page shows.
+
+    It was drawn in the hub panel and the page reloaded 1.2 seconds later,
+    which removed it (notifications.js keeps the notifications of an answer
+    that triggers ``refreshPage``; docs/architecture/ui-helpers.md).
+    """
+    assert response.headers.get("HX-Trigger") == "refreshPage"
+    notice = re.search(
+        r'<div class="notification notification-(\w+)"[^>]*>(.*?)</div>',
+        response.text,
+        re.DOTALL,
+    )
+    assert notice is not None, response.text
+    assert notice.group(1) == kind
+    assert text in html.unescape(notice.group(2))
+
+
 def test_a_push_is_planned_then_sent_and_stamps_provenance(client, hub) -> None:
     web, manager = client
     plan = web.get("/hub/datasets/test-drought/push")
     assert 'data-testid="hub-push-plan-create"' in plan.text
     assert hub.datasets == []
     done = web.post("/hub/datasets/test-drought/push")
-    assert 'data-testid="hub-status-ok"' in done.text
+    _kept_across_the_reload(
+        done, "success", "Created 'test-drought' on https://hub.test."
+    )
     assert hub.datasets[0]["name"] == "test-drought"
     assert hub.datasets[0]["data"] == {"entities": ENTITIES}
     stamped = manager.repository.load("test-drought")
@@ -227,7 +249,7 @@ def test_a_differing_hub_dataset_is_replaced_only_on_request(client, hub) -> Non
     assert 'data-testid="btn-hub-replace"' in refused.text
     assert hub.datasets[0]["data"] == {"entities": [ENTITIES[0]]}
     replaced = web.post("/hub/datasets/test-drought/push", data={"replace": "1"})
-    assert 'data-testid="hub-status-ok"' in replaced.text
+    _kept_across_the_reload(replaced, "success", "Replaced 'test-drought'")
     assert hub.datasets[0]["data"] == {"entities": ENTITIES}
 
 
@@ -246,7 +268,8 @@ def test_a_pull_lands_beside_a_differing_local_dataset(client, hub) -> None:
     listing = web.get("/hub/datasets/pull")
     assert "test-drought-hub" in listing.text
     pulled = web.post("/hub/datasets/pull/d1")
-    assert "test-drought-hub" in pulled.text
+    # Saved under another name: a warning, which stays until it is closed.
+    _kept_across_the_reload(pulled, "warning", "as 'test-drought-hub'")
     assert manager.dataset_exists("test-drought-hub")
     assert manager.repository.load("test-drought").entities == ENTITIES
     assert manager.repository.load("test-drought-hub").hub["direction"] == "pull"
@@ -268,7 +291,7 @@ def test_a_hub_name_the_store_refuses_is_pulled_under_one_it_holds(client, hub) 
     assert "test-drought-2026" in web.get("/hub/datasets/pull").text
     pulled = web.post("/hub/datasets/pull/d1")
     assert pulled.status_code == 200
-    assert 'data-testid="hub-status-ok"' in pulled.text
+    _kept_across_the_reload(pulled, "success", "as 'test-drought-2026'")
     assert manager.repository.load("test-drought-2026").entities == ENTITIES
 
 
@@ -344,7 +367,7 @@ def test_a_hub_profile_that_is_not_here_can_be_pulled(
     panel = web.get("/hub/profiles").text
     assert 'data-testid="btn-hub-pull-profile-test-remote-2.0"' in panel
     pulled = web.post("/hub/profiles/test-remote/2.0/pull")
-    assert "Pulled test-remote 2.0" in pulled.text
+    _kept_across_the_reload(pulled, "success", "Pulled test-remote 2.0.")
     assert (tmp_path / "specs" / "test-remote" / "2.0" / "profile.yaml").exists()
 
 
