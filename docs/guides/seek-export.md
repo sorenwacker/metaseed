@@ -54,8 +54,9 @@ The SEEK page is hidden until the adapter is enabled and pointed at an instance.
 
 ## The workflow
 
-Open the **FAIRDOM-SEEK** page (`/seek`). It has two numbered steps and a
-file-export fallback.
+Open the **FAIRDOM-SEEK** page with **FAIRDOM-SEEK →** in the open dataset's
+toolbar, or with **Open “FAIRDOM-SEEK”** on the Plugins page. It has two
+numbered steps and a file-export fallback.
 
 ### 1 · Configure the model in SEEK
 

@@ -213,3 +213,5 @@ pulling in the web framework. Per-adapter scope and caveats are documented under
 [Architecture › Integration Adapters](../architecture/integration-adapters.md).
 
 An installed adapter can be disabled for one instance (`metaseed plugin disable`, or the toggle on the Plugins page). A disabled adapter MUST contribute nothing in any host: its imports, exports and checks are neither offered nor run by the web interface, the MCP server or the command line, and its pages and command groups are hidden. Every host asks the adapter lookup (`metaseed.adapters.actions_for_profile`, `import_action_for_profile`, `importable_profiles`, `fetch_record`) with its enable switch; `tests/test_a_disabled_adapter_offers_nothing.py` fails when a host calls the lookup without it.
+
+An adapter that declares a page of its own (`AdapterInfo.action_path`, such as FAIRDOM-SEEK's) MUST be reachable from the open dataset's toolbar once it is enabled and configured, and MUST NOT be linked there while it is disabled (`tests/test_ui/test_the_toolbar_leads_to_a_plugin_s_page.py`).

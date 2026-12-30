@@ -48,6 +48,14 @@
                    name="file"
                    hidden>
         </label>
+        {# A set-up plugin's own page, such as the push to FAIRDOM-SEEK. #}
+        {% if adapter_pages %}<span class="toolbar-sep" aria-hidden="true"></span>{% endif %}
+        {% for page in adapter_pages or [] %}
+        <a href="{{ base_url }}{{ page.path }}" class="btn btn-secondary btn-sm"
+           data-testid="link-page-{{ page.key }}" title="Open the {{ page.name }} page">
+            {{ page.name }} →
+        </a>
+        {% endfor %}
         <a href="{{ base_url }}/" class="btn btn-secondary btn-sm toolbar-end">
             ← Datasets
         </a>
