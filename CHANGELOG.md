@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.94.1 (261230)
+
+v0.94.0 published metaseed-ena, -pride, -brapi and -metabolights only: its seek leg failed one live test (#903) and the pairing that should then have proved metaseed-seek 0.93.0 failed too, so metaseed, metaseed-profiles and metaseed-seek were held back. 0.94.1 publishes every distribution with the 0.94.0 changes below and these two fixes to the release.
+
 ### Fixed
 
 - **The release proves a held-back plugin's pairing with the other plugins installed** (no issue; found when v0.94.0's seek leg held metaseed back). The pairing step installed only the core and metaseed-profiles beside the held-back plugin's last version, while `metaseed[all]` installs every other plugin too; metaseed-seek's tests read the ena and pride profiles, so its last version failed on any core and metaseed was held back. The step now installs every wheel of the release except the held-back plugin's, which it takes from PyPI at its last version. `tests/test_repo/test_plugins_are_published_only_when_proven.py::test_the_pairing_installs_the_other_plugins_of_this_release` is the gate.
