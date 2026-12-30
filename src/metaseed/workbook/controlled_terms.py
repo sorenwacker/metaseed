@@ -39,6 +39,8 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from metaseed.wording import count_of
+
 if TYPE_CHECKING:
     from openpyxl.workbook import Workbook
     from openpyxl.worksheet.worksheet import Worksheet
@@ -151,7 +153,7 @@ def _term_list(field_name: str, values: list[str], source: str) -> TermList:
             source=source,
             embedded=False,
             note=(
-                f"{len(values)} values: too many for a dropdown, so the column "
+                f"{count_of(len(values), 'value')}: too many for a dropdown, so the column "
                 "is free text. The values are listed here, and a wrong one is "
                 "caught when the sheet is imported."
             ),

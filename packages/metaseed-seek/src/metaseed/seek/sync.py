@@ -89,7 +89,7 @@ def _create_study_data_file(
             title=title,
             project_id=project_id,
             url=directory,
-            original_filename=f"{len(files)} files in external storage",
+            original_filename=f"{count_of(len(files), 'file')} in external storage",
             description="Files: " + ", ".join(fn for fn, _ in files),
         )
     except (SeekApiError, httpx.HTTPError) as exc:

@@ -195,7 +195,7 @@ def print_migration_report(reports: list[dict[str, Any]]) -> None:
 
     print(f"\n{'=' * 40}")
     print(
-        f"Total: {count_of(len(reports), 'dataset')}, {migrated_count} need migration, {total_changes} changes"
+        f"Total: {count_of(len(reports), 'dataset')}, {migrated_count} need migration, {count_of(total_changes, 'change')}"
     )
 
 

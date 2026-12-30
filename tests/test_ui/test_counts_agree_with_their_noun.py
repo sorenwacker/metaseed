@@ -19,7 +19,9 @@ _CORE = TEMPLATES_DIR.parents[1]
 # The plugins' sources, released with the core they pin (ADR 007).
 _PLUGINS = _CORE.parents[1] / "packages"
 
-_NOUNS = r"(?:root )?(?:entities|items|records|errors|fields|datasets|rows|versions)\b"
+_NOUNS = r"(?:root )?(?:entities|items|records|errors|fields|datasets|rows|versions|cells|changes|files)\b"
+# In a template, "values" follows an entity's name too ("available Study values").
+_PYTHON_NOUNS = rf"(?:{_NOUNS}|values\b)"
 _FIXED_PLURAL = re.compile(rf"(?:\}}\}}|\)\s*\+\s*')\s*{_NOUNS}")
 # A count written before a noun with its plural in brackets: "2 rule(s)".
 _BRACKETED_PLURAL = re.compile(
@@ -72,7 +74,7 @@ def test_no_count_is_followed_by_a_fixed_plural() -> None:
 # An f-string placeholder that holds a count (a len(), a *count or a total),
 # then a plural noun.
 _PYTHON_FIXED_PLURAL = re.compile(
-    rf"\{{[^{{}}]*(?:len\(|count|total)[^{{}}]*\}} {_NOUNS}"
+    rf"\{{[^{{}}]*(?:len\(|count|total)[^{{}}]*\}} {_PYTHON_NOUNS}"
 )
 
 
