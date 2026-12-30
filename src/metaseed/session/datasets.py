@@ -126,7 +126,7 @@ def import_file_into_dataset(
 
 def import_file_as_new_dataset(
     manager: DatasetManager, file_name: str, payload: dict[str, Any]
-) -> tuple[str, list[str]]:
+) -> tuple[str, dict[str, Any]]:
     """Save ``payload`` as a new dataset named after ``file_name`` and open it.
 
     The dataset list's Import. The name is the file's stem, numbered when a
@@ -139,8 +139,8 @@ def import_file_as_new_dataset(
         payload: The parsed dataset file, from :func:`read_dataset_file`.
 
     Returns:
-        The new dataset's name, and each parent link the import set from the
-        record that holds it (#879).
+        The new dataset's name, and the import's info as :func:`import_payload`
+        gives it, with the parent links it set and the references to no record.
 
     Raises:
         ValueError: If the file cannot be loaded or saved.
@@ -155,7 +155,7 @@ def import_file_as_new_dataset(
     except Exception:
         reopen_dataset(manager, previous)
         raise
-    return name, info["relinked"]
+    return name, info
 
 
 def import_payload(manager: DatasetManager, payload: dict[str, Any]) -> dict[str, Any]:
@@ -165,8 +165,10 @@ def import_payload(manager: DatasetManager, payload: dict[str, Any]) -> dict[str
     code path. The session is replaced, not saved: the callers above save it.
 
     Returns:
-        The imported dataset's info, and under ``relinked`` each parent link
-        the import set from the record that holds it (#879).
+        The imported dataset's info; under ``relinked`` each parent link the
+        import set from the record that holds it (#879), and under
+        ``unresolved`` each reference that names no record of the dataset
+        (``MetaseedClient.unresolved_references``).
     """
     profile = payload.get("profile")
     entities = payload.get("entities")
@@ -181,7 +183,11 @@ def import_payload(manager: DatasetManager, payload: dict[str, Any]) -> dict[str
 
     relinked: list[str] = []
     info = manager.import_data(data, on_relink=lambda r: relinked.append(str(r)))
-    return {**asdict(info), "relinked": relinked}
+    return {
+        **asdict(info),
+        "relinked": relinked,
+        "unresolved": manager.state.get_or_create_client().unresolved_references(),
+    }
 
 
 def import_from_source(

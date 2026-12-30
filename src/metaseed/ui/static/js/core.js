@@ -25,13 +25,14 @@ document.addEventListener('click', function(e) {
     }
 });
 
-// A notification that arrives, however it arrived: an error gets a close
-// button and stays until closed; any other kind fades after five seconds
-// (docs/architecture/ui-helpers.md, Notifications).
+// A notification that arrives, however it arrived: an error or a warning gets
+// a close button and stays until closed; a success or an info fades after five
+// seconds (docs/architecture/ui-helpers.md, Notifications).
 function armNotification(notification) {
     if (notification.dataset.armed) return;
     notification.dataset.armed = '1';
-    if (notification.classList.contains('notification-error')) {
+    if (notification.classList.contains('notification-error')
+            || notification.classList.contains('notification-warning')) {
         var close = document.createElement('button');
         close.type = 'button';
         close.className = 'notification-close';

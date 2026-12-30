@@ -10,7 +10,7 @@ import json
 import zipfile
 from io import BytesIO
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from fastapi import Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -275,7 +275,7 @@ def register_import_routes(
                     "A workbook does not record its profile. Open a dataset of "
                     "its profile and choose Import in the dataset's toolbar."
                 )
-            name, relinked = import_file_as_new_dataset(
+            name, info = import_file_as_new_dataset(
                 resolve_dataset_manager(app, state),
                 file.filename or "",
                 read_dataset_file(raw),
@@ -284,12 +284,7 @@ def register_import_routes(
             return _import_notification(
                 request, templates, "error", f"Import failed: {exc}"
             )
-        response = _import_notification(
-            request,
-            templates,
-            "success",
-            _with_relinked(f"Imported as dataset {name}", relinked),
-        )
+        response = _imported(request, templates, f"Imported as dataset {name}", info)
         response.headers["HX-Redirect"] = f"{app.state.base_url}/dataset/{name}/edit"
         return response
 
@@ -333,14 +328,11 @@ def register_import_routes(
             return _import_notification(
                 request, templates, "error", f"Import failed: {exc}"
             )
-        response = _import_notification(
+        response = _imported(
             request,
             templates,
-            "success",
-            _with_relinked(
-                f"Imported {count_of(info['entity_count'], 'entity', 'entities')} into {open_dataset}",
-                info["relinked"],
-            ),
+            f"Imported {count_of(info['entity_count'], 'entity', 'entities')} into {open_dataset}",
+            info,
         )
         # The records live outside the swapped fragment, so the page reloads.
         response.headers["HX-Trigger"] = "refreshPage"
@@ -513,6 +505,23 @@ def _import_notification(
     return response
 
 
-def _with_relinked(message: str, relinked: list[str]) -> str:
-    """An import's message, followed by each parent link it replaced (#879)."""
-    return ". ".join([message, *relinked]) if relinked else message
+def _imported(
+    request: Request, templates: Jinja2Templates, message: str, info: dict[str, Any]
+) -> HTMLResponse:
+    """What an import that saved its records answers.
+
+    The message, each parent link the import replaced (#879), and each
+    reference that names no record of the dataset. Those make it a warning:
+    the records are saved, and a reference to look into stays on the page
+    until it is closed, where a success fades.
+    """
+    unresolved = info.get("unresolved") or []
+    parts = [message, *info.get("relinked", [])]
+    if unresolved:
+        parts.append(
+            f"{count_of(len(unresolved), 'reference names', 'references name')} "
+            "no record: " + "; ".join(unresolved)
+        )
+    return _import_notification(
+        request, templates, "warning" if unresolved else "success", ". ".join(parts)
+    )

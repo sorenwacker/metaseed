@@ -62,7 +62,7 @@ The workbook is read as a whole. If any row cannot be placed, nothing is importe
 - a type that cannot hold the row (`Study does not hold Sample`), with the values that are allowed;
 - an identifier that matches no record in the workbook.
 
-Correct the listed rows and import again. After a successful import, the message also lists each parent link the import replaced, as described in [Add a row](#add-a-row); run **Validate** to see required fields that are still empty.
+Correct the listed rows and import again. After a successful import, the message also lists each parent link the import replaced, as described in [Add a row](#add-a-row), and each reference that names no record of the dataset, for example *Sample barley-leaf-3, Input: Reference not found: Source 'plant-3'* when no Source row has that name. The message is then a warning and stays until you close it. Such a row is imported as it is: correct the name in the workbook and import again, or in the dataset. Run **Validate** to see required fields that are still empty.
 
 ## Rules
 

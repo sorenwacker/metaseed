@@ -675,6 +675,31 @@ class MetaseedClient(SerializationMixin, ValidationMixin):
         """
         return self._graph.to_graph()
 
+    def unresolved_references(self: Self) -> list[str]:
+        """Each reference that names no record of the dataset, as a line.
+
+        What an import reports once it has loaded the records: the record, the
+        field by its label, and what it names, for example *ObservationUnit
+        OU-1, Biological material ID: Reference not found:
+        BiologicalMaterial.unique_id 'BM-404'*. The reference-integrity pass
+        :meth:`validate` runs, so the import and **Validate** agree.
+
+        Returns:
+            One line per reference, in the order the pass finds them.
+        """
+        errors, _ = self._dataset_level_issues()
+        lines = []
+        for issue in errors:
+            if issue.rule != "reference_integrity" or issue.entity_id is None:
+                continue
+            node = self._graph.get_entity(issue.entity_id)
+            entity_type = node.entity_type if node else "Record"
+            schema = self.find_entity_schema(entity_type)
+            field = schema.field_label(issue.field) if schema else issue.field
+            label = self.get_entity_label(issue.entity_id)
+            lines.append(f"{entity_type} {label}, {field}: {issue.message}")
+        return lines
+
     def link_report(self: Self) -> LinkReport:
         """The dataset's links: what is left unplaced and what could be linked.
 
