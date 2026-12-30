@@ -67,3 +67,48 @@ def test_installed_templates_let_the_sync_through() -> None:
 
     assert not result.errors, result.errors
     assert seek.calls
+
+
+def test_a_push_stopped_before_writing_says_so() -> None:
+    # The page read "3 entities were not uploaded. Your SEEK copy is
+    # incomplete" for a push that had written nothing (261230).
+    result = sync_dataset_to_seek(
+        _FakeSeek(installed_templates={}), _dataset(), project_id="1"
+    )
+
+    assert result.refused
+
+
+def test_the_message_names_where_an_administrator_installs_templates() -> None:
+    # SEEK 1.18 has no upload under its Templates menu; the page's own
+    # instructions name Add default Templates (261230).
+    result = sync_dataset_to_seek(
+        _FakeSeek(installed_templates={}), _dataset(), project_id="1"
+    )
+
+    message = result.errors[0][1]
+    assert "Add default Templates" in message
+    assert "under Templates" not in message
+
+
+def test_the_command_line_reports_a_refused_push(monkeypatch) -> None:
+    import json
+    import types
+
+    from typer.testing import CliRunner
+
+    import metaseed.seek.cli as seek_cli
+    from metaseed.cli.app import app
+
+    seek = _FakeSeek(installed_templates={})
+    monkeypatch.setattr(seek_cli, "_client", lambda: seek)
+    monkeypatch.setattr(
+        seek_cli,
+        "open_dataset",
+        lambda _name: (_dataset(), types.SimpleNamespace(profile="isa", version="1.0")),
+    )
+    monkeypatch.setattr("metaseed.seek.provision.resolve_cv_ids", lambda *_a, **_k: {})
+
+    result = CliRunner().invoke(app, ["seek", "sync", "test-refused", "--project", "1"])
+
+    assert json.loads(result.stdout)["refused"] is True

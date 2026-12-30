@@ -147,6 +147,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.web.downloads` | `attachment_headers` |
 | `metaseed.web.spec_editor` | `DraftStore`, `create_spec_editor_router`, `editor_url`, `page_context` |
 | `metaseed.web.tables` | `build_inline_tables`, `field_notes`, `inline_table`, `parent_reference_values`, `stored_rows`, `table_columns`, `table_rows`, `values_table` |
+| `metaseed.wording` | `count_of` |
 | `metaseed.workbook.export` | `build_workbook_from_client`, `workbook_bytes` |
 | `metaseed.workbook.reader` | `workbook_to_payload` |
 

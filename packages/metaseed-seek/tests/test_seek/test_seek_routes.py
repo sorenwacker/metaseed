@@ -235,6 +235,15 @@ def _sync_result(created=8, skipped=0, errored=0):
     return r
 
 
+def _done(result):
+    """A finished push holding ``result``, as the page reads it."""
+    from metaseed.seek.ui.routes import SeekSyncJob
+
+    job = SeekSyncJob()
+    job.result, job.done = result, True
+    return job
+
+
 def test_a_partial_sync_warns_rather_than_reporting_success(make_client):
     """Syncing 8 of 49 entities used to show a green 'Synced 8 resources' with
     the 41 that failed greyed out below -- reading as full success. A sync that
@@ -262,7 +271,7 @@ def test_a_partial_sync_warns_rather_than_reporting_success(make_client):
         seek_url="http://x",
         provision_result=None,
         action_error=None,
-        sync_result=_sync_result(created=8, skipped=28, errored=9),
+        sync_job=_done(_sync_result(created=8, skipped=28, errored=9)),
     )
     assert "not uploaded" in html
     assert "status-block-warning" in html
@@ -293,7 +302,7 @@ def test_a_complete_sync_still_reads_as_success(make_client):
         seek_url="http://x",
         provision_result=None,
         action_error=None,
-        sync_result=_sync_result(created=8, skipped=0, errored=0),
+        sync_job=_done(_sync_result(created=8, skipped=0, errored=0)),
     )
     # The success banner, not the warning one.
     assert "status-block-success" in html
@@ -314,10 +323,10 @@ def test_the_sync_result_counts_data_files_and_sops(make_client):
         loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
         autoescape=True,
     )
-    html = env.get_template("seek/_sync_result.html").render(sync_result=result)
+    html = env.get_template("seek/_sync_result.html").render(sync_job=_done(result))
 
-    assert "1 data file(s)" in html
-    assert "2 SOP(s)" in html
+    assert "1 data file," in html
+    assert "2 SOPs" in html
 
 
 def test_seek_page_shows_model_preview_panel(make_client):
@@ -473,7 +482,7 @@ def test_a_value_left_out_of_a_pushed_record_is_a_note_not_a_missing_entity(
         seek_url="http://x",
         provision_result=None,
         action_error=None,
-        sync_result=result,
+        sync_job=_done(result),
     )
     assert "not uploaded" not in html
     assert "did not reach SEEK" not in html
@@ -588,7 +597,7 @@ def test_the_summary_counts_what_was_already_on_seek_apart(make_client):
         seek_url="http://x",
         provision_result=None,
         action_error=None,
-        sync_result=result,
+        sync_job=_done(result),
     )
     headline = html.split('data-testid="seek-sync-result"')[1].split("</strong>")[0]
     assert "Created 2 resources in SEEK" in headline

@@ -24,6 +24,7 @@ from metaseed.cli.plugin_host import (
     open_dataset,
 )
 from metaseed.settings import Settings
+from metaseed.wording import count_of
 
 app = typer.Typer(name="seek", no_args_is_help=True, help="FAIRDOM-SEEK.")
 
@@ -165,6 +166,7 @@ def sync(
             "unlinked": result.unlinked,
             "notes": result.notes,
             "errors": result.errors,
+            "refused": result.refused,
         }
     )
     if result.errors:
@@ -218,7 +220,7 @@ def isa_templates(
     problems = [*template_problems(spec), *vocabulary_clashes(spec)]
     if problems:
         echo_error(
-            f"{len(problems)} SEEK rule(s) broken; no templates written:\n"
+            f"{count_of(len(problems), 'SEEK rule')} broken; no templates written:\n"
             + "\n".join(f"  {problem}" for problem in problems)
         )
         raise typer.Exit(ExitCode.VALIDATION_ERROR)

@@ -1,3 +1,4 @@
+{% from "components/count.html" import count %}
 {# Browsable projection of what the selected profile becomes in SEEK: the
    Sample Types (with columns) provisioning will create, and the Extended
    Metadata the Investigation/Study/Assay records carry. Read-only — nothing
@@ -70,8 +71,9 @@
     {% endif %}
 
     <details data-testid="seek-preview-extended-metadata" style="margin-top:0.5rem;">
+        {% set em_fields = preview.extended_metadata|map(attribute="attributes")|map("length")|sum %}
         <summary style="cursor:pointer; font-weight:600;">Extended Metadata
-            <span class="muted">({{ preview.extended_metadata|length }})</span></summary>
+            <span class="muted">({% if em_fields %}{{ count(em_fields, "field") }}{% else %}none{% endif %})</span></summary>
         <p class="muted" style="font-size:0.8rem; margin:0.3rem 0 0.3rem 0.8rem;">
             Custom fields on the Investigation, Study and Assay records — added by a SEEK admin from the files below.</p>
         {% for em in preview.extended_metadata %}

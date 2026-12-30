@@ -57,6 +57,9 @@ class SyncResult:
     # ``isa_study``, ``isa_assay``, ``sample``, ``sample_type``,
     # ``data_file``, ``sop``). Filled by :class:`CreationLedger`.
     created: list[tuple[str, str]] = dc_field(default_factory=list)
+    # A check before the first write refused the push: ``errors`` names why,
+    # and nothing of the dataset reached SEEK.
+    refused: bool = False
 
     @property
     def created_count(self) -> int:
