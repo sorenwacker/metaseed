@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 import typer
 
 from metaseed.cli.output import echo_success, echo_warning
+from metaseed.wording import count_of
 
 if TYPE_CHECKING:
     from metaseed.api.schema import ValidationIssue
@@ -92,7 +93,7 @@ def check_stored_dataset(
         echo_success("Validation passed.")
     else:
         typer.secho(
-            f"Validation failed: {len(result.issues) + len(unplaced)} error(s)",
+            f"Validation failed: {count_of(len(result.issues) + len(unplaced), 'error')}",
             fg=typer.colors.RED,
         )
     return valid

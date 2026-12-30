@@ -42,6 +42,7 @@ from metaseed.storage import JsonStorage, StorageError, YamlStorage
 from metaseed.storage.base import StorageBackend
 from metaseed.validators import DatasetValidator
 from metaseed.validators import validate as validate_data
+from metaseed.wording import count_of
 
 
 def _configure_logging_callback(verbose: bool) -> None:
@@ -163,7 +164,7 @@ def validate(
         for finding in unchecked:
             typer.echo(f"  - {finding.field}: {finding.message}")
     if errors:
-        typer.echo(f"Validation failed with {len(errors)} error(s):")
+        typer.echo(f"Validation failed with {count_of(len(errors), 'error')}:")
         for error in errors:
             typer.echo(f"  - {error.field}: {error.message}")
         raise typer.Exit(ExitCode.VALIDATION_ERROR)

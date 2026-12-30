@@ -38,6 +38,7 @@ from metaseed.specs.schema import (
     ProfileSpec,
     identifying_field,
 )
+from metaseed.wording import count_of
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -392,7 +393,7 @@ def _allowed_set_change(
         return _change(
             narrowed,
             target,
-            f"{target} restricted to an {noun} of {len(new)} value(s): {listed}",
+            f"{target} restricted to an {noun} of {count_of(len(new), 'value')}: {listed}",
             old,
             new,
         )
