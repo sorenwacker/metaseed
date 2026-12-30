@@ -44,7 +44,7 @@
             </select>
         </label>
         {% elif row.config.get(field.key) %}
-        <span class="muted" style="font-size:0.8rem;" data-testid="configured-{{ row.info.key }}-{{ field.key }}">{{ field.label }}: {{ row.config.get(field.key) }}</span>
+        <span class="muted" style="font-size:0.8rem;" data-testid="configured-{{ row.info.key }}-{{ field.key }}">{{ field.label }}: {{ row.config.get(field.key ~ "_title") or row.config.get(field.key) }}</span>
         <input type="hidden" name="{{ field.key }}" value="{{ row.config.get(field.key) }}">
         {% endif %}
         {% else %}
@@ -61,6 +61,7 @@
         {% endif %}
         {% endfor %}
         <button type="submit" class="btn btn-secondary btn-sm">Save config</button>
+        {% if row.saved %}<span class="text-success" style="font-size:0.85rem;" data-testid="config-{{ row.info.key }}-saved">Saved.</span>{% endif %}
         {% if row.info.check_ref %}
         <button type="button" class="btn btn-secondary btn-sm"
                 data-testid="check-{{ row.info.key }}"
@@ -72,7 +73,7 @@
     <div style="font-size:0.85rem; margin-top:0.4rem;"
          data-testid="check-{{ row.info.key }}-{{ 'ok' if row.check.ok else 'error' }}"
          class="{{ 'text-success' if row.check.ok else 'text-error' }}">
-        {{ row.check.message }}{% if row.check.ok and row.check.projects %} Choose a project and press Save config.{% endif %}
+        {{ row.check.message }}{% if row.check.ok and row.check.projects and not row.saved %} Choose a project and press Save config.{% endif %}
     </div>
     {% endif %}
     {% endif %}

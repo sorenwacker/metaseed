@@ -109,25 +109,37 @@ class Settings:
     def set_adapter_config(self, key: str, values: dict[str, str]) -> None:
         """Persist config values for adapter ``key``.
 
-        Only fields declared in the adapter's ``config_fields`` are stored; unknown
-        keys, blank values, and values beginning with a script-executing URL
-        scheme are dropped. Empty strings clear a field.
+        Only fields declared in the adapter's ``config_fields`` are stored, and
+        for a field chosen from the connection check (``from_check``) its
+        ``<key>_title``, the chosen value's name, so a page that runs no check
+        can name it; unknown keys, blank values, and values beginning with a
+        script-executing URL scheme are dropped. Empty strings clear a field.
 
         A changed ``url`` drops every stored secret not given in the same call:
         a secret is sent only to the address it was entered for, so pointing
         the adapter elsewhere cannot carry the old token along
-        (docs/guides/hub-sync.md).
+        (docs/guides/hub-sync.md). Likewise a changed ``from_check`` value drops
+        its stored name unless the same call gives one: the name belongs to the
+        value it was stored with.
 
         Raises:
             KeyError: If ``key`` is not a registered adapter.
         """
         info = adapters.get_adapter(key)  # raises KeyError for unknown keys
-        allowed = {f.key for f in info.config_fields}
+        allowed = {f.key for f in info.config_fields} | {
+            f"{f.key}_title" for f in info.config_fields if f.from_check
+        }
         current = self.get_adapter_config(key)
         if "url" in values and str(values["url"]).strip() != current.get("url", ""):
             for field in info.config_fields:
                 if field.secret and field.key not in values:
                     current.pop(field.key, None)
+        for field in info.config_fields:
+            if not field.from_check or f"{field.key}_title" in values:
+                continue
+            new_value = str(values.get(field.key, current.get(field.key, ""))).strip()
+            if new_value != current.get(field.key, ""):
+                current.pop(f"{field.key}_title", None)
         for field_key, value in values.items():
             if field_key not in allowed:
                 continue
