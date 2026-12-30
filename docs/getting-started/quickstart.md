@@ -78,7 +78,7 @@ The web interface provides a visual editor for creating and editing metadata. Fo
 metaseed ui
 ```
 
-This opens a browser at `http://127.0.0.1:8080`.
+The web interface is then served at `http://127.0.0.1:8080`; open that address in a browser (`--port` chooses another port).
 
 The **Datasets** overview lists the saved datasets 24 to a page, newest first, with a pager below the list. The search box above the list narrows them to those whose name or standard contains the text; the search runs on the server as you type, and the page's address carries it, so a search can be bookmarked or shared.
 
