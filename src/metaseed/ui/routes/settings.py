@@ -24,17 +24,57 @@ def run_adapter_check(info: adapters.AdapterInfo, config: dict[str, str]) -> Any
 
 
 def _row(
-    settings: Settings, info: adapters.AdapterInfo, check: Any | None = None
+    settings: Settings,
+    info: adapters.AdapterInfo,
+    check: Any | None = None,
+    *,
+    saved: bool = False,
 ) -> dict[str, Any]:
     """Build one adapter view row: availability, enabled state, stored config,
-    and the outcome of a connection check when one was just run."""
+    the outcome of a connection check when one was just run, and whether the
+    config was just saved."""
     return {
         "info": info,
         "available": adapters.is_available(info),
         "enabled": settings.adapter_enabled(info.key),
         "config": settings.get_adapter_config(info.key),
         "check": check,
+        "saved": saved,
     }
+
+
+async def _name_the_choices(
+    settings: Settings, info: adapters.AdapterInfo, values: dict[str, str]
+) -> Any | None:
+    """Check again after saving a choice made from the check; store its name.
+
+    The list then stays on the form, and the chosen value's name is stored
+    beside it (``<key>_title``), so a reload, which runs no check, names it
+    instead of showing its id. A changed choice has already dropped the old
+    name (:meth:`Settings.set_adapter_config`).
+
+    Returns:
+        The check's outcome, or None when nothing chosen from a check was saved.
+    """
+    chosen = {
+        f.key: values[f.key]
+        for f in info.config_fields
+        if f.from_check and values.get(f.key)
+    }
+    if not chosen or info.check_ref is None:
+        return None
+    check = await run_in_threadpool(
+        run_adapter_check, info, settings.get_adapter_config(info.key)
+    )
+    names = dict(check.projects) if check.ok else {}
+    titles = {
+        f"{field_key}_title": names[value]
+        for field_key, value in chosen.items()
+        if value in names
+    }
+    if titles:
+        settings.set_adapter_config(info.key, titles)
+    return check
 
 
 def register_settings_routes(
@@ -50,12 +90,17 @@ def register_settings_routes(
         return store
 
     def _render_row(
-        request: Request, info: adapters.AdapterInfo, check: Any | None = None
+        request: Request,
+        info: adapters.AdapterInfo,
+        check: Any | None = None,
+        *,
+        saved: bool = False,
     ) -> HTMLResponse:
+        row = _row(_settings(request), info, check, saved=saved)
         return templates.TemplateResponse(
             request,
             "partials/adapter_toggle.html",
-            {"row": _row(_settings(request), info, check), "base_url": base_url},
+            {"row": row, "base_url": base_url},
         )
 
     @app.get("/settings", response_class=HTMLResponse)
@@ -119,4 +164,5 @@ def register_settings_routes(
                 continue
             values[field.key] = submitted
         settings.set_adapter_config(key, values)
-        return _render_row(request, info)
+        check = await _name_the_choices(settings, info, values)
+        return _render_row(request, info, check, saved=True)

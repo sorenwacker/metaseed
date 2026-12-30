@@ -42,8 +42,10 @@ The SEEK page is hidden until the adapter is enabled and pointed at an instance.
    key's account is what tells a mistyped or expired key apart (#653). The
    check reads only; it writes nothing to SEEK.
 4. Pick the **Project** from the list the check returned and save it. The
-   form answers *Saved.* and keeps the project's name in its list, since
-   saving runs the check again. Every SEEK resource metaseed creates belongs
+   form answers *Saved.* and keeps the list, since saving a project runs the
+   check again, and the project's name is stored with its id: the Plugins
+   page names the saved project from then on, also after a reload, where it
+   showed only the id. Every SEEK resource metaseed creates belongs
    to this project. The SEEK page
    preselects it; you can still override it there for a single action.
    `metaseed seek provision` and `metaseed seek sync` take `--project` for the

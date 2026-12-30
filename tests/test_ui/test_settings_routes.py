@@ -168,11 +168,44 @@ def test_check_on_an_adapter_without_a_check_is_404(client):
     assert client.post("/settings/adapters/dcat/check").status_code == 404
 
 
-def test_project_choice_is_saved_with_the_config(client):
+def test_project_choice_is_saved_with_the_config(client, monkeypatch):
+    from metaseed.seek.connection import ConnectionCheck
+
+    _configure_seek(
+        client,
+        monkeypatch,
+        ConnectionCheck(
+            ok=True, message="Connected.", projects=[("1", "Plants"), ("2", "Soil")]
+        ),
+    )
+    saved = client.post(
+        "/settings/adapters/seek/config",
+        data={"url": "http://seek.test", "api_key": "k", "project_id": "2"},
+    )
+
+    settings = client.app.state.settings
+    assert settings.get_adapter_config("seek")["project_id"] == "2"
+    assert 'data-testid="config-seek-saved"' in saved.text
+    assert "press Save config" not in saved.text  # the choice is made
+    # Saving a project runs the check again, so the list stays, Soil chosen.
+    assert re.search(r'<option value="2"\s+selected>Soil</option>', saved.text)
+
+
+def test_the_saved_project_is_named_after_a_reload(client, monkeypatch):
+    # The page showed "Project: 2": a reload runs no check, and only the id
+    # was stored.
+    from metaseed.seek.connection import ConnectionCheck
+
+    _configure_seek(
+        client,
+        monkeypatch,
+        ConnectionCheck(ok=True, message="Connected.", projects=[("2", "Soil")]),
+    )
     client.post(
         "/settings/adapters/seek/config",
         data={"url": "http://seek.test", "api_key": "k", "project_id": "2"},
     )
-    settings = client.app.state.settings
-    assert settings.get_adapter_config("seek")["project_id"] == "2"
-    assert "Project: 2" in client.get("/settings").text
+
+    page = client.get("/settings").text
+
+    assert re.search(r'data-testid="configured-seek-project_id">\s*Project: Soil', page)
