@@ -33,7 +33,7 @@ Read-only `GET` routes are views of a capability rather than capabilities of the
 | List a dataset's entities | `entity list` | `list_entities` | — |
 | Show one entity | `entity show` | `get_entity` | — |
 | Show the entity tree | `entity tree` | `get_entity_tree` | `GET /api/graph` |
-| Create an entity | `entity create` | `create_entity` | `POST /entity`, `POST /table/{parent_entity_type}/{field_name}/row` |
+| Create an entity | `entity create` | `create_entity` | `POST /entity` (a root record), `POST /table/{parent_entity_type}/{field_name}/row` (a child, stored in that field by the parent's `PUT /entity/{node_id}`) |
 | Update an entity | `entity update` | `update_entity` | `PUT /entity/{node_id}`, `POST /nested/{parent_type}/{field_name}/{idx}`, `POST /table/{parent_entity_type}/{field_name}/row/{idx}/cell` |
 | Delete an entity | `entity delete` | `delete_entity` | `DELETE /entity/{node_id}`, `DELETE /table/{parent_entity_type}/{field_name}/row/{idx}` |
 | Remove a stored value the profile has no field for | `entity remove-undeclared` | — | `DELETE /entity/{node_id}/undeclared/{field}` |

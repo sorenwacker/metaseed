@@ -1025,33 +1025,6 @@ class TestNestedFormEdgeCases:
         assert "Test Person" in response.text
 
 
-class TestChildEntityCreation:
-    """Tests for child entity creation from parent."""
-
-    def test_create_child_entity_links_to_parent(self, client_with_entity):
-        """Creating child entity links it to parent in tree."""
-        state = client_with_entity.app.state.ui_state
-        parent_id = next(iter(state.nodes_by_id.keys()))
-
-        response = client_with_entity.post(
-            "/entity",
-            data={
-                "_entity_type": "Study",
-                "_parent_id": parent_id,
-                "unique_id": "STU-001",
-                "title": "Child Study",
-                "investigation_id": "INV-001",  # Required field
-            },
-        )
-        assert response.status_code == 200
-
-        # Verify parent has the child
-        parent_node = state.nodes_by_id[parent_id]
-        assert len(parent_node.children) == 1
-        assert parent_node.children[0].entity_type == "Study"
-        assert parent_node.children[0].parent_id == parent_id
-
-
 class TestDatasetStability:
     """Tests for stable entity references across save/load cycles."""
 

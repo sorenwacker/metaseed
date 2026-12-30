@@ -32,6 +32,7 @@ def test_a_non_validation_failure_is_reported_on_create() -> None:
         field_name="samples",
         item=item,
         result=result,
+        parent_field="samples",
     )
 
     assert result.has_errors()
