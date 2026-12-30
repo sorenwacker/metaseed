@@ -17,6 +17,7 @@ from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.schema import applies_to_entity
 from metaseed.validators.api import EntityChecks
 from metaseed.validators.tree import walk_records
+from metaseed.wording import count_of
 
 from ..helpers import collect_form_values
 
@@ -76,7 +77,7 @@ def _describe_constraints(constraints: Constraints) -> list[str]:
     if constraints.pattern:
         parts.append("pattern")
     if constraints.enum:
-        parts.append(f"enum ({len(constraints.enum)} values)")
+        parts.append(f"enum ({count_of(len(constraints.enum), 'value')})")
     return parts
 
 

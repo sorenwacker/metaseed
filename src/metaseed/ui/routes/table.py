@@ -419,6 +419,6 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
             "components/notification.html",
             {
                 "type": "success",
-                "message": f"Pasted {updated_count} cells",
+                "message": f"Pasted {count_of(updated_count, 'cell')}",
             },
         )
