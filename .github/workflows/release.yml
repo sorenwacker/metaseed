@@ -339,10 +339,13 @@ jobs:
       - name: Prove the last published plugin on this release
         # The plugin is held back, so metaseed[all] will pair this release's
         # core with the plugin's last published version (plugins require
-        # metaseed by a range, #888). Install exactly that pairing and run the
-        # last version's own tests, from its tag, without the live and browser
-        # tests: its service was proven when it was released. pythonpath is
-        # overridden so the tag's src/ does not shadow the wheels.
+        # metaseed by a range, #888). Install exactly that pairing -- this
+        # release's wheels, the other plugins included, with the plugin's
+        # last version in place of its own wheel -- and run the last
+        # version's own tests, from its tag, without the live and browser
+        # tests: its service was proven when it was released. The SEEK tests
+        # read the ena and pride profiles, so the core alone failed them.
+        # pythonpath is overridden so the tag's src/ does not shadow the wheels.
         id: pairing
         if: steps.tested.outcome != 'success' || steps.complete.outcome != 'success'
         run: |
@@ -351,7 +354,8 @@ jobs:
           git worktree add "$RUNNER_TEMP/last" "v$last"
           uv venv "$RUNNER_TEMP/pair" --python 3.12
           core=$(ls dist/metaseed-[0-9]*.whl)
-          uv pip install --python "$RUNNER_TEMP/pair" "$core[dev,ui,dcat]" dist/metaseed_profiles-*.whl "metaseed-${{ matrix.adapter }}==$last"
+          others=$(find dist -name 'metaseed_*.whl' ! -name "metaseed_${{ matrix.adapter }}-*")
+          uv pip install --python "$RUNNER_TEMP/pair" "$core[dev,ui,dcat]" $others "metaseed-${{ matrix.adapter }}==$last"
           "$RUNNER_TEMP/pair/bin/python" -c "import importlib.metadata as m; print('metaseed', m.version('metaseed'), 'with metaseed-${{ matrix.adapter }}', m.version('metaseed-${{ matrix.adapter }}'))"
           cd "$RUNNER_TEMP/last"
           "$RUNNER_TEMP/pair/bin/python" -m pytest packages/metaseed-${{ matrix.adapter }}/tests \
