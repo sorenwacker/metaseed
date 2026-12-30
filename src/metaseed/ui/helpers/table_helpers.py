@@ -181,12 +181,14 @@ def table_context(
     """
     from .navigation_helpers import build_breadcrumb
 
-    columns = table_columns(
-        state.get_or_create_client(), nested_entity_type, parent_entity_type
-    )
+    client = state.get_or_create_client()
+    columns = table_columns(client, nested_entity_type, parent_entity_type)
+    parent_schema = client.find_entity_schema(parent_entity_type)
+    field_label = parent_schema.field_label(field_name) if parent_schema else field_name
     return {
         **columns,
         "field_name": field_name,
+        "field_label": field_label,
         "entity_type": nested_entity_type,
         "rows": table_rows(items),
         "parent_entity_type": parent_entity_type,

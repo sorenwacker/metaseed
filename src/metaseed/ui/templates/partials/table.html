@@ -16,14 +16,14 @@
         {% endif %}
         {% endfor %}
         <span class="breadcrumb-sep">&gt;</span>
-        <span class="breadcrumb-item active">{{ field_name }}</span>
+        <span class="breadcrumb-item active">{{ field_label }}</span>
     </nav>
     {% endif %}
 
     <div class="table-header">
         <div>
             <h2 class="card-title" style="display: inline-block;">
-                {{ field_name|replace('_', ' ')|title }}
+                {{ field_label }}
             </h2>
         </div>
         <span class="text-muted" data-testid="table-count">{{ count(rows|length, "item") }}</span>
