@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.93.0 (261230)
+
 ### Fixed
 
 - **A row added to one of several fields holding the same type is saved** (no issue; found while moving tests onto the path the interface takes). A Person added to a SEEK Study's *Experimentalists* table was refused on Save with *Study holds Person in several fields*, because the save stored new rows without their table's field; it now passes it (ADR 006). `POST /entity` no longer takes `_parent_id` or `_parent_field`: since the add-child buttons went, no page sent them, and the tests that built trees through them now use the library or the table. `tests/test_ui/test_create_child_in_named_field.py::test_a_row_added_to_one_field_is_saved_into_that_field` is the gate.
