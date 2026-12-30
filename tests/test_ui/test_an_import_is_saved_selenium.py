@@ -151,3 +151,40 @@ def test_a_refused_import_stays_until_it_is_closed(driver, server, tmp_path) -> 
     assert error.is_displayed()
     error.find_element(By.CSS_SELECTOR, "button[aria-label='Dismiss']").click()
     WebDriverWait(driver, 5).until(ec.staleness_of(error))
+
+
+def test_a_refused_import_is_shown_above_the_open_validation_panel(
+    driver, server, tmp_path
+) -> None:
+    # The panel and the notifications shared z-index 1000, and the panel, later
+    # in the page, covered the error in the corner they share.
+    base_url, _ = server
+    post(driver, f"{base_url}/load-example/miappe/1.2")
+    WebDriverWait(driver, 15).until(ec.url_contains("/dataset/"))
+    WebDriverWait(driver, 15).until(
+        ec.element_to_be_clickable(
+            (By.CSS_SELECTOR, "[data-testid=btn-validate-dataset]")
+        )
+    ).click()
+    WebDriverWait(driver, 15).until(
+        ec.visibility_of_element_located(
+            (By.CSS_SELECTOR, ".validation-panel:not(.hidden)")
+        )
+    )
+    workbook = tmp_path / "workbook.xlsx"
+    workbook.write_bytes(b"PK\x03\x04 not a real workbook")
+
+    _choose(driver, "[data-testid=dataset-bar]", workbook)
+
+    error = WebDriverWait(driver, 10).until(
+        ec.visibility_of_element_located(
+            (By.CSS_SELECTOR, "#notification-container .notification-error")
+        )
+    )
+    on_top = driver.execute_script(
+        "const r = arguments[0].getBoundingClientRect();"
+        "const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);"
+        "return arguments[0].contains(hit);",
+        error,
+    )
+    assert on_top, "the open validation panel covers the import's error"

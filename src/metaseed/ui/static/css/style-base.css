@@ -908,7 +908,9 @@ body::before {
     position: fixed;
     bottom: var(--space-lg);
     right: var(--space-lg);
-    z-index: 1000;
+    /* Above every panel and dialog (1000-1002) and tooltip (2000): at the
+       validation panel's 1000 the panel, later in the page, hid an error. */
+    z-index: 3000;
     display: flex;
     flex-direction: column-reverse;
     gap: var(--space-sm);

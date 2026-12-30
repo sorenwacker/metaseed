@@ -9,7 +9,7 @@
  * so a browser that cached the old part fetches the new one. This file holds
  * only the imports (tests/test_ui/test_stylesheet.py).
  */
-@import url("style-base.css?h=d38b05eab607");
+@import url("style-base.css?h=f92cefa33a95");
 @import url("style-dialogs-and-editing.css?h=39295b6a6740");
 @import url("style-lookup-tables-graph.css?h=b6edc3419c47");
 @import url("style-spec-builder.css?h=b36574693c39");
