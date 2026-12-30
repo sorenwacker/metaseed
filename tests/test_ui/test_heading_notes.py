@@ -46,6 +46,18 @@ class TestTheFacts:
             heading_note("keywords", field, [])
         )
 
+    def test_a_list_example_reads_as_it_is_typed_in_the_cell(self) -> None:
+        # The example was Python's text for the list, ['SRC-001', 'SRC-002'],
+        # which is not what a cell of the column holds.
+        field = FieldSpec(
+            name="Input",
+            type=FieldType.LIST,
+            items="string",
+            example=["SRC-001", "SRC-002"],
+        )
+
+        assert "Example: SRC-001, SRC-002" in _lines(heading_note("Input", field, []))
+
     def test_the_unit_has_its_line(self) -> None:
         field = FieldSpec(name="depth", type=FieldType.FLOAT, unit="cm", example="12")
 
