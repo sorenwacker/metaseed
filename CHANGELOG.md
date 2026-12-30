@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.95.0 (261231)
+
 ### Fixed
 
 - **Every page names itself in its title** (no issue; found walking the web interface with several tabs open). Every page drawn from `base.html` was titled *Metaseed*; the dataset page is now titled by the dataset's name, the others *Datasets*, *Plugins*, *FAIRDOM-SEEK*, *Graph of <name>*, each followed by *Metaseed*. The Plugins page marked *Datasets* in the navigation; it marks *Plugins*. `tests/test_ui/test_every_page_names_itself.py` and the SEEK plugin's `test_the_page_names_itself.py` are the gates.
