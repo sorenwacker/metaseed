@@ -165,6 +165,8 @@ The columns naming the parent are left out of a table under a record, the inline
 
 A table is named by its field's label, `EntitySchema.field_label` (the field's `display_label`, or the name itself for one the schema does not hold): in the inline table's heading, and in the full-page table's heading and breadcrumb (`field_label` in `table_context`). The validation panel's `field_label` comes from the same method.
 
+`POST /entity` creates a root record from the new-record form and takes no parent. A child is a row of its parent's table: the parent's save (`PUT /entity/{node_id}`, `materialize_nested_children`) stores each new row as a record in the table's field, which a parent holding the type in several fields needs (ADR 006).
+
 Each child field of a record has an inline table with its own **+ Add**, which appends a row to that named field (ADR 006); its **Edit** opens the row's whole form. The form has no second add button per field: the **Add child entity** buttons below the tables, and the `GET /form/child/...` form they opened, were removed on 2026-12-29 because across the 21 shipped profile versions every one of the 317 child fields has a table, so each button repeated a **+ Add** (owner's decision).
 
 A column's allowed values include a validation rule's `enum` on its field, because every profile gets a rule's `enum`, `pattern`, `minimum` and `maximum` copied onto the field the rule names, loaded or passed in memory (#876); no table reads a rule. A note is built from the profile however it was given (`client.profile_spec`); the notes once read only a spec passed in memory, and those of metaseed's own MIAPPE form, loaded by name, left out the profile's rules on 61 fields.

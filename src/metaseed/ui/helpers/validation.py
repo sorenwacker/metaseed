@@ -285,6 +285,9 @@ def _store_rows(
             field_name=field_name,
             result=result,
             own_rows=own_rows,
+            # The field a new row goes into, when the record holds its children
+            # there; a reference-linked child sits in no field (ADR 006).
+            holds_rows=field_name in parent_schema.child_fields,
         )
 
 
@@ -353,6 +356,7 @@ def _process_child_items(
     result: ValidationResult,
     *,
     own_rows: bool,
+    holds_rows: bool,
 ) -> None:
     """Process a list of child items, creating or updating nodes.
 
@@ -367,9 +371,11 @@ def _process_child_items(
         child_schema: The child entity type's schema.
         parent_links: The rows' parent links with the parent's values.
         node_id: Parent node ID.
-        field_name: Field name for error tracking.
+        field_name: The table's field.
         result: ValidationResult to update.
         own_rows: Whether to store the row's own rows as records under it.
+        holds_rows: Whether the parent holds its children in ``field_name``,
+            which a new row's record then records as its parent field.
     """
     child_type = child_schema.name
     for item in items:
@@ -414,6 +420,7 @@ def _process_child_items(
                 field_name,
                 item,
                 result,
+                parent_field=field_name if holds_rows else None,
             )
         if stored is None:
             continue
@@ -477,24 +484,34 @@ def _create_new_child(
     field_name: str,
     item: dict[str, Any],
     result: ValidationResult,
+    *,
+    parent_field: str | None,
 ) -> str | None:
-    """Create a new child node.
+    """Create a new child node in ``parent_field`` of its parent.
+
+    Without the field, a parent holding the type in several fields (a SEEK
+    Study's three Person fields) refused the row as ambiguous, and a Person
+    added to *Experimentalists* was never stored.
 
     Args:
         state: Application state.
         child_type: Child entity type.
         cleaned: Cleaned item data.
         node_id: Parent node ID.
-        field_name: Field name for error tracking.
+        field_name: The table's field, for error tracking.
         item: Original item dict.
         result: ValidationResult to update.
+        parent_field: The parent field the record goes into, or None for a
+            reference-linked child.
 
     Returns:
         The new record's id, or None when the row was refused.
     """
     try:
         logger.info(f"Creating {child_type} with data: {cleaned}")
-        created = state.add_node(child_type, cleaned, parent_id=node_id)
+        created = state.add_node(
+            child_type, cleaned, parent_id=node_id, parent_field=parent_field
+        )
     except ValidationError as e:
         logger.warning(f"Validation error creating {child_type} with {cleaned}: {e}")
         result.add_error(child_type, _format_validation_error(e))

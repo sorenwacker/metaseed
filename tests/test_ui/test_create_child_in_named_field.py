@@ -1,6 +1,8 @@
 """The edit form adds a child to one named parent field (ADR 006).
 
-A SEEK Study holds Persons in three fields. The form offered one "+ Person"
+A SEEK Study holds Persons in three fields; the refusal of a child that
+names no field when several could hold it is the library's
+(``tests/test_facade/test_a_child_keeps_its_parent_field.py``). The form offered one "+ Person"
 button, and the new Person went into whichever field matched first, so every
 experimentalist was saved as the person responsible. Each field now has its
 own table and its own **+ Add**; the second row of add buttons below the
@@ -25,28 +27,18 @@ PERSON = {
 def _client_with_study() -> tuple[TestClient, AppState, str]:
     state = AppState(profile="seek", version="1.0")
     client = TestClient(create_app(state))
-    client.post(
-        "/entity",
-        data={
-            "_entity_type": "Investigation",
-            "identifier": "INV-1",
-            "project_id": "1",
-            "title": "I",
-            "description": "I",
-        },
+    investigation = state.add_node(
+        "Investigation",
+        {"identifier": "INV-1", "project_id": "1", "title": "I", "description": "I"},
+        skip_validation=True,
     )
-    investigation_id = state.editing_node_id
-    client.post(
-        "/entity",
-        data={
-            "_entity_type": "Study",
-            "_parent_id": investigation_id,
-            "identifier": "STU-1",
-            "title": "S",
-            "description": "S",
-        },
+    study = state.add_node(
+        "Study",
+        {"identifier": "STU-1", "title": "S", "description": "S"},
+        parent_id=investigation.id,
+        skip_validation=True,
     )
-    return client, state, state.editing_node_id
+    return client, state, study.id
 
 
 def test_each_field_is_added_to_from_its_own_table() -> None:
@@ -62,12 +54,22 @@ def test_each_field_is_added_to_from_its_own_table() -> None:
     assert "Add child entity" not in html
 
 
-def test_a_child_is_saved_into_the_named_field() -> None:
+def test_a_row_added_to_one_field_is_saved_into_that_field() -> None:
+    """+ Add in *Experimentalists*, fill the row, Save: the Person is an experimentalist."""
     client, state, study_id = _client_with_study()
-
+    client.get(f"/form/Study/{study_id}")
     client.post(
-        "/entity",
-        data={**PERSON, "_parent_id": study_id, "_parent_field": "experimentalists"},
+        "/table/Study/experimentalists/row",
+        headers={"HX-Target": "inline-table-body-experimentalists"},
+    )
+    client.post(
+        "/table/Study/experimentalists/row/0/cell",
+        data={key: value for key, value in PERSON.items() if not key.startswith("_")},
+    )
+
+    client.put(
+        f"/entity/{study_id}",
+        data={"identifier": "STU-1", "title": "S", "description": "S"},
     )
 
     from metaseed.ui.helpers import get_nested_items_for_edit
@@ -77,13 +79,3 @@ def test_a_child_is_saved_into_the_named_field() -> None:
     tables = get_nested_items_for_edit(study, state.get_or_create_client())
     assert [row["identifier"] for row in tables["experimentalists"]] == ["P-1"]
     assert not tables.get("person_responsible")
-
-
-def test_an_ambiguous_child_is_refused_with_the_candidates() -> None:
-    client, state, study_id = _client_with_study()
-    before = len(state.get_or_create_client().get_children(study_id))
-
-    response = client.post("/entity", data={**PERSON, "_parent_id": study_id})
-
-    assert "person_responsible" in response.text and "experimentalists" in response.text
-    assert len(state.get_or_create_client().get_children(study_id)) == before

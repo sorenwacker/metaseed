@@ -37,12 +37,6 @@ if TYPE_CHECKING:
     from metaseed.session.state import AppState
 
 
-def _form_text(form_data: Any, key: str) -> str | None:
-    """A non-empty text value from submitted form data, else None."""
-    value = form_data.get(key)
-    return value if isinstance(value, str) and value else None
-
-
 def _created_message(
     entity_type: str, label: str, warning: str | None
 ) -> tuple[str, str]:
@@ -83,14 +77,12 @@ def register_entity_crud_routes(
 
     @app.post("/entity", response_class=HTMLResponse)
     async def create_entity(request: Request) -> HTMLResponse:
-        """Create a new entity."""
+        """Create a new root record from the new-record form."""
         state = get_state()
         client = state.get_or_create_client()
 
         form_data = await request.form()
         entity_type_raw = form_data.get("_entity_type")
-        parent_id = _form_text(form_data, "_parent_id")
-        parent_field = _form_text(form_data, "_parent_field")
 
         if not entity_type_raw or not isinstance(entity_type_raw, str):
             return error_response(request, templates, "Entity type is required")
@@ -123,17 +115,9 @@ def register_entity_crud_routes(
             warning = format_validation_errors(e)
             field_errors = field_errors_from_validation(e)
 
-        try:
-            node = state.add_node(
-                entity_type,
-                record,
-                parent_id=parent_id,
-                skip_validation=warning is not None,
-                parent_field=parent_field,
-            )
-        except ValueError as e:
-            # An ambiguous or wrong parent field (ADR 006).
-            return error_response(request, templates, str(e))
+        # A root record: a child is added as a row of its parent's table and
+        # stored when the parent is saved (ui-helpers.md).
+        node = state.add_node(entity_type, record, skip_validation=warning is not None)
         state.editing_node_id = node.id
         state.current_nested_items = extract_nested_items(node.data, schema)
 
