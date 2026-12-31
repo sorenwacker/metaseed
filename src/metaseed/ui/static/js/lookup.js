@@ -82,6 +82,18 @@ function handleLookupKeydown(e) {
     var lookupType = input.dataset.lookupType;
     var entityType = input.dataset.lookup;
 
+    // Tab with a record's name typed and no suggestions shown yet (they wait
+    // 300 ms) keeps the name and moves on, as Tab does in any cell: opening
+    // the search here sent the keys that followed into the dialog. Without a
+    // name it opens the search, as the cell's placeholder says; an ontology
+    // field has no suggestions, so there Tab always opens its search.
+    if (e.key === 'Tab' && !activeAutocomplete && lookupType !== 'ontology'
+            && input.value.trim()) {
+        clearTimeout(debounceTimer);
+        startRequest('suggestions');
+        return;
+    }
+
     // Tab key: open the lookup modal for better UX
     if (e.key === 'Tab' && !activeAutocomplete) {
         e.preventDefault();

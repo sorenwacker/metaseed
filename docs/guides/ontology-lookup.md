@@ -192,8 +192,9 @@ Data attributes:
 
 | Key | Action |
 |-----|--------|
-| Tab | Open search modal (when no dropdown visible) |
 | Tab | Select highlighted item (when dropdown visible) |
+| Tab | In a field naming another record that holds text, with no dropdown shown yet: keep the text and move to the next field |
+| Tab | Otherwise, in an empty field or an ontology field: open search modal |
 | Enter | Select highlighted item |
 | Escape | Close dropdown or modal |
 | Arrow Up/Down | Navigate suggestions |
