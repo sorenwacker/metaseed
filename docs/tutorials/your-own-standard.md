@@ -118,7 +118,7 @@ Type a name, `north-field-2026`, and click **Create dataset**. The dataset opens
 
 Type the title `North field soil survey` and click **Validate** under the form. Two rules answer: `has_a_date`, because the survey has no dates, and `at_least_one_sample`, because it has no samples yet. You add the samples in step 11.
 
-Open **Optional Fields** and enter a start date of 10 June 2026 and an end date of 1 June 2026, so the survey ends before it starts. Click **Validate** again. Now `dates_in_order` answers as well. The result lists each field under its label, with the checks it passed (✓) and the ones it failed (✗).
+Open **Optional Fields** and enter a start date of 10 June 2026 and an end date of 1 June 2026, so the survey ends before it starts. Click **Validate** again. Now `dates_in_order` answers as well. The result lists each field under its label, with the checks it passed (✓) and the ones it failed (✗), and the form marks the fields with a failed check: now the end date.
 
 ![The date rule catches the mistake](../images/tutorials/your-own-standard/08-date-rule-fires.png)
 

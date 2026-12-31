@@ -114,3 +114,27 @@ document.addEventListener('htmx:afterSwap', function(e) {
         }
     });
 });
+
+// The record form's Validate marks the fields its failed checks are listed
+// under; components/validation_result.html names them in data-error-fields.
+// A static script, since a swapped answer's script runs again on every swap.
+function markFieldErrors(result) {
+    var form = result.closest('form');
+    if (!form) return;
+    form.querySelectorAll('.field-error').forEach(function(el) {
+        el.classList.remove('field-error');
+    });
+    JSON.parse(result.getAttribute('data-error-fields')).forEach(function(name) {
+        var field = form.querySelector('[name="' + CSS.escape(name) + '"]');
+        if (!field) return;
+        field.classList.add('field-error');
+        var group = field.closest('.form-group');
+        if (group) group.classList.add('field-error');
+    });
+    var first = form.querySelector('.field-error');
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+document.addEventListener('htmx:afterSwap', function(e) {
+    e.target.querySelectorAll('[data-error-fields]').forEach(markFieldErrors);
+});
