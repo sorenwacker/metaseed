@@ -923,7 +923,7 @@ validation_rules:
 | `name` | yes | Rule identifier |
 | `type` | no | Explicit rule type (recommended). If omitted, inferred from other fields |
 | `description` | no | What the rule checks |
-| `message` | no | Custom error message (overrides default) |
+| `message` | no | Custom error message. It replaces the generated one, except on a `cardinality` rule with `where`, where it comes first and the generated count and the counted items follow |
 | `applies_to` | no | Entity names or `"all"` (default: `"all"`) |
 | `field` | conditional | Target field for single-field rules |
 | `condition` | conditional | Boolean condition expression |
