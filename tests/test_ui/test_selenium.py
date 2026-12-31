@@ -12,7 +12,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import Select, WebDriverWait
+from selenium.webdriver.support.ui import WebDriverWait
 
 from tests.test_ui.examples import (
     INV_EXAMPLE,
@@ -20,6 +20,7 @@ from tests.test_ui.examples import (
     STUDY_EXAMPLE,
 )
 
+from .browser_page import fill_inline_cell
 from .ui_server import free_port, ui_server
 
 # Drives a real browser + server; excluded from the pre-push hook for speed.
@@ -162,47 +163,6 @@ def start_new_investigation(
     click_button(driver, f"profile-{profile}-v{version}")
     fill_field(driver, "new-dataset-name", dataset_name)
     click_button(driver, "btn-create-dataset")
-
-
-def fill_inline_cell(driver, field_name: str, row_idx: int, col: str, value: str):
-    """Fill an inline table cell.
-
-    The inline table uses editable cells that require clicking to reveal the input.
-
-    Args:
-        driver: Selenium WebDriver
-        field_name: The field name (e.g., "contacts", "studies")
-        row_idx: Row index (0-based)
-        col: Column name (e.g., "name", "email")
-        value: Value to fill
-    """
-    # Click the cell display to enter edit mode (adds 'editing' class)
-    cell_display_testid = f"cell-display-{field_name}-{row_idx}-{col}"
-    cell_display = driver.find_element(
-        By.CSS_SELECTOR, f"[data-testid='{cell_display_testid}']"
-    )
-    driver.execute_script(
-        "arguments[0].scrollIntoView({block: 'center'});", cell_display
-    )
-    time.sleep(0.1)
-    cell_display.click()
-    time.sleep(0.1)
-
-    # Now fill the input
-    input_testid = f"inline-cell-{field_name}-{row_idx}-{col}"
-    element = driver.find_element(By.CSS_SELECTOR, f"[data-testid='{input_testid}']")
-    # A column with allowed values is a dropdown (#539): choose, do not type.
-    if element.tag_name == "select":
-        Select(element).select_by_value(value)
-    else:
-        element.clear()
-        element.send_keys(value)
-    # Trigger change event for HTMX (which saves the cell)
-    driver.execute_script(
-        "arguments[0].dispatchEvent(new Event('change', {bubbles: true}))", element
-    )
-    # Wait for HTMX to process the cell save
-    time.sleep(CLICK_DELAY)
 
 
 def add_inline_row(driver, field_name: str):

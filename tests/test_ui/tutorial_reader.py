@@ -251,9 +251,8 @@ class Reader:
 
     def fill_row(self, table: str, row: int, values: dict[str, str]) -> None:
         for column, value in values.items():
-            cell = self.cell(table, row, column)
-            cell.clear()
-            cell.send_keys(value, Keys.TAB)
+            # The click selected the cell's text; typing replaces it.
+            self.cell(table, row, column).send_keys(value, Keys.TAB)
 
     def marked_fields(self, form) -> list[str]:
         """The names of the form's fields marked as failing a check."""

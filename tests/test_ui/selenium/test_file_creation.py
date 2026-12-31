@@ -13,8 +13,9 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import Select, WebDriverWait
+from selenium.webdriver.support.ui import WebDriverWait
 
+from tests.test_ui.browser_page import fill_inline_cell
 from tests.test_ui.ui_server import free_port, ui_server
 
 # Drives a real browser + server; excluded from the pre-push hook for speed.
@@ -96,44 +97,6 @@ def element_exists(driver, testid: str) -> bool:
     """Check if an element with given data-testid exists."""
     elements = driver.find_elements(By.CSS_SELECTOR, f"[data-testid='{testid}']")
     return len(elements) > 0
-
-
-def fill_inline_cell(driver, field_name: str, row_idx: int, col: str, value: str):
-    """Fill an inline table cell.
-
-    Args:
-        driver: Selenium WebDriver
-        field_name: The field name (e.g., "files")
-        row_idx: Row index (0-based)
-        col: Column name (e.g., "filename", "filetype")
-        value: Value to fill
-    """
-    # Click the cell display to enter edit mode
-    cell_display_testid = f"cell-display-{field_name}-{row_idx}-{col}"
-    cell_display = driver.find_element(
-        By.CSS_SELECTOR, f"[data-testid='{cell_display_testid}']"
-    )
-    driver.execute_script(
-        "arguments[0].scrollIntoView({block: 'center'});", cell_display
-    )
-    time.sleep(0.1)
-    cell_display.click()
-    time.sleep(0.1)
-
-    # Fill the input
-    input_testid = f"inline-cell-{field_name}-{row_idx}-{col}"
-    element = driver.find_element(By.CSS_SELECTOR, f"[data-testid='{input_testid}']")
-    # A column with allowed values is a dropdown (#539): choose, do not type.
-    if element.tag_name == "select":
-        Select(element).select_by_value(value)
-    else:
-        element.clear()
-        element.send_keys(value)
-    # Trigger change event for HTMX
-    driver.execute_script(
-        "arguments[0].dispatchEvent(new Event('change', {bubbles: true}))", element
-    )
-    time.sleep(CLICK_DELAY)
 
 
 def add_inline_row(driver, field_name: str):
