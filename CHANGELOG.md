@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.96.0 (261231)
+
 ### Added
 
 - **A dataset upgrades to a newer version of its profile, in place** (no issue; owner's request 261231). A specification whose ISA Templates are on a SEEK changes only under a new version, and the Builder refuses to save a change under a version a saved dataset uses, so a dataset stayed on the old version. While a newer version is installed, the dataset toolbar offers **Upgrade to v<version>**; its dialog lists, per field, the values the upgrade drops because the newer version has no field for them, and counts the records that will not pass the newer version's checks, which keep their values. Records of a type, or under a field, the newer version lacks block the upgrade. **Upgrade** saves the dataset under its name and reopens it. `metaseed dataset upgrade <name> [--to <version>]` reports the same and writes only with `--apply`. `metaseed.upgrade` is the one implementation (`tests/test_upgrade.py`, `tests/test_ui/test_a_dataset_is_upgraded_in_place.py`).
