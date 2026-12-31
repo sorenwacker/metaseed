@@ -21,7 +21,14 @@ import pytest
 pytestmark = pytest.mark.network
 
 
-def _seek_client(timeout: float = 30.0):
+#: Long enough for a fresh instance's first use of a write. The first ISA Assay
+#: on a throwaway SEEK took 32.7 s, against the client's default of 30 s; SEEK
+#: created it all the same, and a record the push never heard of kept its Study
+#: and Investigation from being deleted, so the next test found them (261231).
+_LIVE_TIMEOUT = 120.0
+
+
+def _seek_client(timeout: float = _LIVE_TIMEOUT):
     url = os.environ.get("SEEK_URL")
     auth = os.environ.get("SEEK_AUTH")
     token = os.environ.get("SEEK_API_KEY")
@@ -154,14 +161,73 @@ class _CreatedInSeek:
                 "behind in SEEK' warning)"
             )
 
+    def _related(self, path: str, relation: str) -> list[str]:
+        """The ids SEEK lists under ``relation`` of the record at ``path``."""
+        try:
+            body = self._client.get(path)
+        except Exception:
+            return []
+        relationships = body.get("data", {}).get("relationships", {})
+        return [
+            str(item["id"])
+            for item in relationships.get(relation, {}).get("data") or []
+        ]
+
+    def _add_what_seek_holds_under_them(self) -> None:
+        """Add the records SEEK lists under the ones this test created.
+
+        A create SEEK completes after the client stopped waiting is on SEEK and
+        in no :class:`SyncResult`; a Study holding such an Assay refuses
+        deletion, and so does its Investigation. Whatever hangs under a record
+        the test created is the test's own.
+        """
+        for investigation in list(self._ids["investigations"]):
+            self._ids["studies"] += self._related(
+                f"/investigations/{investigation}", "studies"
+            )
+        for study in list(self._ids["studies"]):
+            self._ids["assays"] += self._related(f"/studies/{study}", "assays")
+        for assay in self._ids["assays"] + self._ids["assay_streams"]:
+            self._ids["samples"] += self._related(f"/assays/{assay}", "samples")
+        for sample_type in list(self._ids["sample_types"]):
+            try:
+                rows = self._client.get(f"/sample_types/{sample_type}/samples")["data"]
+            except Exception:
+                rows = []
+            self._ids["samples"] += [str(row["id"]) for row in rows]
+
+    def _set_aside(self, investigation: str) -> None:
+        """Retitle an Investigation that could not be deleted.
+
+        A later test's push would reuse it by its title and check the leftover
+        instead of its own records; retitled, it is left alone, and the warning
+        still names it.
+        """
+        # The client offers no general update; set_assay_tags sends its PATCH
+        # the same way.
+        self._client._request(
+            "PATCH",
+            f"/investigations/{investigation}",
+            json={
+                "data": {
+                    "type": "investigations",
+                    "id": investigation,
+                    "attributes": {
+                        "title": f"left behind by a live test ({investigation})"
+                    },
+                }
+            },
+        )
+
     def remove_all(self) -> list[str]:
         if self._client is None:
             return []
+        self._add_what_seek_holds_under_them()
         failures = []
         for kind, endpoint in _DELETE_ORDER:
             # Newest first: SEEK refuses to delete a sample another sample
             # names as its input, or an assay a later assay's type links to.
-            for resource_id in reversed(self._ids[kind]):
+            for resource_id in sorted(set(self._ids[kind]), key=int, reverse=True):
                 try:
                     self._client.delete(f"/{endpoint}/{resource_id}")
                 except Exception as exc:
@@ -171,6 +237,13 @@ class _CreatedInSeek:
                     if getattr(exc, "status_code", None) == 404:
                         continue
                     failures.append(f"{endpoint}/{resource_id}: {exc}")
+                    if kind == "investigations":
+                        try:
+                            self._set_aside(resource_id)
+                        except Exception as rename:
+                            failures.append(
+                                f"{endpoint}/{resource_id} not retitled: {rename}"
+                            )
         return failures
 
 
@@ -254,6 +327,31 @@ def test_provision_then_sync_round_trips(created_in_seek):
     inv_id = next(iter(result.investigations.values()))
     inv = seek.get(f"/investigations/{inv_id}")
     assert inv["data"]["attributes"]["title"] == "metaseed live-test"
+
+
+def test_teardown_removes_what_the_push_did_not_report(created_in_seek):
+    """A record SEEK made after the client stopped waiting is removed too (261231).
+
+    The Study added here stands for a create the push sent and stopped waiting
+    for: on SEEK, under the test's Investigation, and in no push result. Left
+    there, it kept the Investigation from being deleted, and the next test's
+    push reused that Investigation by its title.
+    """
+    from metaseed.seek.client import SeekApiError
+
+    seek = _seek_client()
+    result = _provision_and_sync(seek, _dataset(), created_in_seek)
+    investigation = next(iter(result.investigations.values()))
+    seek.create_study(
+        title="metaseed live-test unreported", investigation_id=investigation
+    )
+    own = _CreatedInSeek()
+    own.track(seek, result)
+
+    assert own.remove_all() == []
+    with pytest.raises(SeekApiError) as gone:
+        seek.get(f"/investigations/{investigation}")
+    assert gone.value.status_code == 404
 
 
 def _dataset_with_sample_under_assay():
