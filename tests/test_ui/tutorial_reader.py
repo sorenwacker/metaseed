@@ -40,6 +40,10 @@ _NODE_DRAWN = (
     "const n = window.getNetwork && getNetwork();"
     "return !!(n && n.body.data.nodes.get(arguments[0]));"
 )
+_NODE_PLACE = (
+    "const p = getNetwork().getPositions([arguments[0]])[arguments[0]];"
+    "return [Math.round(p.x), Math.round(p.y)];"
+)
 _NODE_POINT = (
     "const n = getNetwork();"
     "const p = n.canvasToDOM(n.getPositions([arguments[0]])[arguments[0]]);"
@@ -188,9 +192,23 @@ class Reader:
         )
 
     def open_entity(self, name: str) -> None:
-        """Click the entity's box on the canvas, as a reader does."""
+        """Click the entity's box on the canvas, as a reader does.
+
+        Clicked once its place has held for three reads, as a reader clicks a
+        box that is still: a click sent as soon as the SEEK-ready template's
+        seven boxes were drawn once opened no editor.
+        """
         WebDriverWait(self.driver, 15).until(
             lambda d: d.execute_script(_NODE_DRAWN, name)
+        )
+        places: list[list[int]] = []
+
+        def resting(driver) -> bool:
+            places.append(driver.execute_script(_NODE_PLACE, name))
+            return len(places) > 2 and places[-1] == places[-2] == places[-3]
+
+        WebDriverWait(self.driver, 15, poll_frequency=0.2).until(
+            resting, f"{name}'s box kept moving"
         )
         panel = self.driver.find_element(By.ID, "editor-panel")
         if panel.is_displayed():

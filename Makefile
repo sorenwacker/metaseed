@@ -1,4 +1,4 @@
-.PHONY: install setup test seek-live brapi-live test-ui test-cov demo test-export test-validation lint typecheck format stylesheet docs docs-build tutorial-screenshots cli-reference ui dev clean help
+.PHONY: install setup test seek-live brapi-live test-ui test-cov demo test-export test-validation lint typecheck format stylesheet docs docs-build tutorial-screenshots seek-tutorial-screenshots cli-reference ui dev clean help
 
 help:
 	@echo "Available targets:"
@@ -17,6 +17,7 @@ help:
 	@echo "  docs            - Serve documentation locally with hot reload"
 	@echo "  docs-build      - Build documentation"
 	@echo "  tutorial-screenshots - Walk the web-interface tutorials in Chrome and save their screenshots into docs/images/tutorials"
+	@echo "  seek-tutorial-screenshots - Walk the SEEK tutorial against a throwaway SEEK (Docker) and save its screenshots"
 	@echo "  ui              - Launch web interface"
 	@echo "  clean           - Remove build artifacts"
 
@@ -76,6 +77,11 @@ docs-build:
 
 tutorial-screenshots: ## Walk the web-interface tutorials in Chrome and save their screenshots into docs/images/tutorials
 	METASEED_TUTORIAL_SCREENSHOTS=$(CURDIR)/docs/images/tutorials uv run pytest -m selenium tests/test_ui -k tutorial_selenium -q
+
+seek-tutorial-screenshots: ## Walk the SEEK tutorial against a throwaway SEEK (Docker) and save its screenshots into docs/images/tutorials
+	SEEK_LIVE_TESTS="-m selenium tests/test_ui/test_publish_to_seek_tutorial_selenium.py" \
+	METASEED_TUTORIAL_SCREENSHOTS=$(CURDIR)/docs/images/tutorials \
+		packages/metaseed-seek/tests/seek_instance/run.sh
 
 cli-reference:
 	uv run python scripts/cli_reference.py

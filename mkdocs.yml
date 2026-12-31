@@ -81,6 +81,7 @@ nav:
       - Quick Start: getting-started/quickstart.md
   - Tutorials:
       - Build your own standard: tutorials/your-own-standard.md
+      - Publish to FAIRDOM-SEEK: tutorials/publish-to-seek.md
       - MetaseedClient: tutorials/client.md
       - ProfileFacade: tutorials/facade.md
   - Specification:

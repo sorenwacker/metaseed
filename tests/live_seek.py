@@ -123,6 +123,11 @@ class CreatedInSeek:
         self._client = client
         self._ids["investigations"].append(str(investigation))
 
+    def track_sample_type(self, client: Any, sample_type: str) -> None:
+        """Register a Sample Type a push created that no record links to."""
+        self._client = client
+        self._ids["sample_types"].append(str(sample_type))
+
     def _add_what_seek_holds_under_them(self) -> None:
         """Add the records SEEK lists under the ones this test created.
 
