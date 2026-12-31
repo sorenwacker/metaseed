@@ -58,6 +58,14 @@ class ValidationResult:
             self.failed_items[field_name] = []
         self.failed_items[field_name].append(item)
 
+    def add_refusal(self, description: str) -> None:
+        """Record a row that was refused, with why.
+
+        Args:
+            description: The row and its problems, from `describe_refusal`.
+        """
+        self.errors.append(description)
+
     def has_errors(self) -> bool:
         """Check if any validation errors occurred.
 
@@ -65,6 +73,35 @@ class ValidationResult:
             True if there are validation errors, False otherwise.
         """
         return len(self.errors) > 0
+
+
+def describe_refusal(
+    client: MetaseedClient,
+    entity_type: str,
+    data: Mapping[str, Any],
+    error: ValidationError,
+) -> str:
+    """A refused row and why, as a person reads it.
+
+    *Sample S1: Depth cm: Input should be greater than or equal to 0*. The
+    save said *Sample: Input should be greater than or equal to 0*, which
+    names neither the row nor the field.
+
+    Args:
+        client: The client holding the dataset.
+        entity_type: The row's entity type.
+        data: The row's values.
+        error: The refusal its values met.
+    """
+    schema = client.find_entity_schema(entity_type)
+    problems = []
+    for entry in error.errors:
+        name = str(entry.get("field") or "").split(".")[0]
+        shown = schema.field_label(name) if schema is not None and name else name
+        message = str(entry.get("message") or "")
+        problems.append(f"{shown}: {message}" if shown else message)
+    record = client.label_of(entity_type, data)
+    return f"{entity_type} {record}: {'; '.join(problems) or error}"
 
 
 def _format_validation_error(error: ValidationError) -> str:
@@ -328,7 +365,7 @@ def _store_embedded_rows(
         try:
             values.append(client.check_data(child_type, cleaned))
         except ValidationError as e:
-            result.add_error(child_type, _format_validation_error(e))
+            result.add_refusal(describe_refusal(client, child_type, cleaned, e))
             result.add_failed_item(field_name, item)
 
     node = state.nodes_by_id[node_id]
@@ -463,7 +500,9 @@ def _update_existing_child(
         state.update_node(existing_node.id, cleaned)
     except ValidationError as e:
         logger.warning(f"Validation error updating {child_type}: {e}")
-        result.add_error(child_type, _format_validation_error(e))
+        result.add_refusal(
+            describe_refusal(state.get_or_create_client(), child_type, cleaned, e)
+        )
         result.add_failed_item(field_name, item)
     except Exception as e:  # noqa: BLE001 - a form item's save may fail anywhere; reported as an error on the form
         # Reported like a validation failure: an item that vanishes from the
@@ -514,7 +553,9 @@ def _create_new_child(
         )
     except ValidationError as e:
         logger.warning(f"Validation error creating {child_type} with {cleaned}: {e}")
-        result.add_error(child_type, _format_validation_error(e))
+        result.add_refusal(
+            describe_refusal(state.get_or_create_client(), child_type, cleaned, e)
+        )
         result.add_failed_item(field_name, item)
     except Exception as e:  # noqa: BLE001 - a form item's save may fail anywhere; reported as an error on the form
         # Reported like a validation failure: an item that vanishes from the
