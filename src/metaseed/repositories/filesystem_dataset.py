@@ -85,13 +85,15 @@ class FilesystemDatasetRepository(DatasetRepository):
         error = self.validate_name(name)
         if error:
             raise ValueError(error)
-        # A second line of defence, and the one a code scanner recognises: the
-        # resolved path must lie inside the datasets directory.
-        directory = self._dir.resolve()
-        path = (directory / f"{name}.json").resolve()
-        if not path.is_relative_to(directory):
+        # A second line of defence: the path, its links resolved, must lie
+        # inside the datasets directory. Written as normalise-then-startswith,
+        # the containment check CodeQL models; it did not take
+        # ``Path.resolve`` plus ``is_relative_to`` for one.
+        directory = os.path.realpath(self._dir)
+        path = os.path.realpath(Path(directory) / f"{name}.json")
+        if not path.startswith(directory + os.sep):
             raise ValueError(f"Invalid dataset name: {name!r}")
-        return path
+        return Path(path)
 
     def list(self: Self) -> list[DatasetInfo]:
         """List all saved datasets.
