@@ -7,7 +7,7 @@ renaming or deleting any of these breaks metaseed's own CI rather than the
 hub's next upgrade (#70).
 """
 
-HUB_COMMIT = "c1901198d130f0b860416cddfa322894c054e15a"
+HUB_COMMIT = "a0a3ef4437cef95cc492be1fd12895b8f61c9d46"
 
 HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed": [
@@ -87,6 +87,7 @@ HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed.validators.term_finding": ["term_finding"],
     "metaseed.web.downloads": ["attachment_headers"],
     "metaseed.web.spec_editor": ["create_spec_editor_router", "page_context"],
+    "metaseed.web.standards": ["standard_choices"],
     "metaseed.web.tables": [
         "field_notes",
         "inline_table",
