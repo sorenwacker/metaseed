@@ -218,6 +218,11 @@ for example *Created 11 resources in SEEK. 1 investigation, 1 study, 1 assay,
 6 samples, 0 data files, 0 SOPs; SEEK also needed 1 assay stream and 1 Sample
 Type.*
 
+SEEK's ISA-JSON export refuses a Sample without a Protocol, so a record left
+without one is sent one: an AssayMaterial the title of its Assay, a Sample its
+own name (*leaf-01*). Fill **Protocol** to send your own, such as *Leaf disc
+punch, 4 mm*.
+
 A push that a check refuses before writing (below) reads *Nothing was sent to
 SEEK*, with each reason on its own line; nothing of the dataset is on the
 instance, so there is no incomplete copy to look for. `metaseed seek sync`
