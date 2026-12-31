@@ -327,7 +327,8 @@ class OntologyService:
         :mod:`metaseed.availability` decides it (a transport error, a ``429``
         or a ``5xx``), every call for
         :data:`OUTAGE_SECONDS` raises at once, without a request and without
-        taking a place in the rate limit.
+        taking a place in the rate limit. The outage is logged here, once, as
+        the window opens; the lookups refused inside it log nothing (#910).
 
         Args:
             url: The full request URL.
@@ -352,11 +353,24 @@ class OntologyService:
                 response = client.get(url, params=params)
         except httpx.RequestError as exc:
             if service_did_not_answer(exc):
-                self._down_until = time.monotonic() + OUTAGE_SECONDS
+                self._stop_asking(exc)
+            else:
+                logger.warning("OLS4 request failed: %s", exc)
             raise
         if status_did_not_answer(response.status_code):
-            self._down_until = time.monotonic() + OUTAGE_SECONDS
+            self._stop_asking(f"HTTP {response.status_code}")
         return response
+
+    def _stop_asking(self: Self, reason: object) -> None:
+        """Open the outage window, and say so once."""
+        self._down_until = time.monotonic() + OUTAGE_SECONDS
+        logger.warning(
+            "%s did not answer (%s); ontology terms are not checked for the "
+            "next %d seconds",
+            self.base_url,
+            reason,
+            OUTAGE_SECONDS,
+        )
 
     def clear_cache(self: Self) -> None:
         """Clear all cached entries."""
@@ -545,12 +559,13 @@ class OntologyService:
                 logger.debug("Term not found: %s", term_id)
                 self._set_cached(cache_key, None)
                 return None
-            logger.warning("OLS4 term lookup error: %s", e)
+            if not status_did_not_answer(e.response.status_code):
+                logger.warning("OLS4 term lookup error: %s", e)
             raise OntologyServiceError(
                 f"OLS4 term lookup failed for '{term_id}': {e}"
             ) from e
         except httpx.RequestError as e:
-            logger.warning("OLS4 term request failed: %s", e)
+            # Logged by _get.
             raise OntologyServiceError(
                 f"OLS4 term request failed for '{term_id}': {e}"
             ) from e
@@ -688,11 +703,13 @@ class OntologyService:
             # empty list and a 200. Reading it as "not beneath" would call
             # every Crop Ontology value wrong, which is the whole failure this
             # check is built to avoid.
-            if e.response.status_code != HTTPStatus.NOT_FOUND:
+            if e.response.status_code != HTTPStatus.NOT_FOUND and not (
+                status_did_not_answer(e.response.status_code)
+            ):
                 logger.warning("OLS4 ancestor lookup error: %s", e)
             return None
-        except httpx.RequestError as e:
-            logger.warning("OLS4 ancestor request failed: %s", e)
+        except httpx.RequestError:
+            # Logged by _get.
             return None
 
         terms = data.get("_embedded", {}).get("terms", [])

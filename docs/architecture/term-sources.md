@@ -39,6 +39,8 @@ An adapter is not required to live in metaseed. Anything with those methods can 
 
 Every request `OntologyService` makes goes through one method, `_get`: the rate limit, the request and the outage window live there. When a request cannot be made (a refused connection, a timeout, a dropped read) or OLS answers with a server error, the service stops asking for `OUTAGE_SECONDS` (60): every lookup in that window raises at once, without a request and without taking a place in the rate limit, so it is reported as *not checked*. Before #773 each lookup asked again. Validate on a dataset naming 30 terms sent 30 failing requests on every click, past 60 in a minute the rate limiter held every lookup in the process (the term picker's too), and against a slow OLS each term waited up to 30 seconds. The first request after the window asks again.
 
+The outage is logged once, by `_get`, as it opens the window; a lookup inside the window logs nothing. The router and the term check log a `TermSourceUnavailableError` from any source at debug level only, because the source reports its own outage; any other exception from a source is a broken source and stays a warning with its traceback, every time (#620). Before #910 every lookup in the window logged three warnings, two of them with a traceback: **Validate** on 916 samples naming two taxa wrote 1.9 MB of log, and on a server whose root logger renders tracebacks with highlighted source, as the MCP SDK's handler does, it took 55 seconds instead of 2.
+
 ## The router
 
 `metaseed.services.terms.get_term_source()` returns the `TermRouter` the application asks. Its rule:

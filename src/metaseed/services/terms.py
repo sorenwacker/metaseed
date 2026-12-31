@@ -30,6 +30,7 @@ from metaseed.services.term_check import (
     Materialisation,
     SourceCapabilities,
     TermSourceUnavailableError,
+    log_source_failure,
 )
 
 logger = logging.getLogger(__name__)
@@ -76,11 +77,12 @@ def _capabilities_of(source: object) -> SourceCapabilities:
     if callable(asks):
         try:
             declared = asks()
-        except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
-            logger.warning(
+        except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged
+            log_source_failure(
+                logger,
+                exc,
                 "term source %s failed to describe itself",
                 type(source).__name__,
-                exc_info=True,
             )
             declared = None
         if isinstance(declared, SourceCapabilities):
@@ -111,12 +113,13 @@ def _owns(source: object, ontology_id: str | None) -> bool:
         return False
     try:
         return asks(ontology_id) is True
-    except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
-        logger.warning(
+    except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged
+        log_source_failure(
+            logger,
+            exc,
             "term source %s failed to say whether it holds %s",
             type(source).__name__,
             ontology_id,
-            exc_info=True,
         )
         return False
 
@@ -179,14 +182,15 @@ class TermRouter:
         for source in ordered:
             try:
                 term: object | None = source.get_term_sync(term_id)
-            except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
+            except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged
                 # Logged rather than swallowed: a source that always fails is a
                 # misconfiguration, and silence is how it survives.
-                logger.warning(
+                log_source_failure(
+                    logger,
+                    exc,
                     "term source %s failed on %s",
                     type(source).__name__,
                     term_id,
-                    exc_info=True,
                 )
                 unreachable = True
                 continue
@@ -261,10 +265,11 @@ class TermRouter:
             except TermSourceUnavailableError:
                 raise
             except Exception as exc:
-                logger.warning(
+                log_source_failure(
+                    logger,
+                    exc,
                     "term source %s failed listing ontologies",
                     type(source).__name__,
-                    exc_info=True,
                 )
                 raise TermSourceUnavailableError(
                     f"{type(source).__name__} could not list ontologies: {exc}"
@@ -312,13 +317,14 @@ class TermRouter:
                 continue
             try:
                 answer: bool | None = asks(term_id, ancestor)
-            except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
-                logger.warning(
+            except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged
+                log_source_failure(
+                    logger,
+                    exc,
                     "term source %s failed placing %s under %s",
                     type(source).__name__,
                     term_id,
                     ancestor,
-                    exc_info=True,
                 )
                 continue
             if answer is not None:
@@ -338,12 +344,13 @@ class TermRouter:
                 continue
             try:
                 answer = asks(ontology_id)
-            except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged
-                logger.warning(
+            except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged
+                log_source_failure(
+                    logger,
+                    exc,
                     "term source %s failed to say whether it holds %s",
                     type(source).__name__,
                     ontology_id,
-                    exc_info=True,
                 )
                 unknown = True
                 continue
@@ -418,11 +425,12 @@ class TermRouter:
                 else:
                     results = searches(query, ontology, limit)
             except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged
-                logger.warning(
+                log_source_failure(
+                    logger,
+                    exc,
                     "term source %s failed searching %r",
                     type(source).__name__,
                     query,
-                    exc_info=True,
                 )
                 unreachable.append(f"{type(source).__name__}: {exc}")
                 continue

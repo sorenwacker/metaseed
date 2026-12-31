@@ -42,6 +42,30 @@ class TermSourceUnavailableError(RuntimeError):
     """
 
 
+def log_source_failure(
+    log: logging.Logger, exc: BaseException, message: str, *args: object
+) -> None:
+    """Log ``exc``, which a term source raised, as what it means.
+
+    An outage, :class:`TermSourceUnavailableError`, is the source's to report:
+    :class:`~metaseed.services.ontology.OntologyService` logs it once, as it
+    stops asking. Logged again by every caller it was a traceback per lookup:
+    **Validate** on 916 samples naming two taxa wrote 1,832 of them (#910). Any
+    other exception is a broken source, logged with its traceback each time
+    (#620).
+
+    Args:
+        log: The caller's logger.
+        exc: What the source raised.
+        message: A ``%``-style message naming the question asked.
+        *args: The message's arguments.
+    """
+    if isinstance(exc, TermSourceUnavailableError):
+        log.debug(message, *args)
+    else:
+        log.warning(message, *args, exc_info=exc)
+
+
 class Outcome(StrEnum):
     """What was learned about a value."""
 
@@ -300,10 +324,10 @@ def check_term(
 
     try:
         term = source.get_term_sync(value)
-    except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
+    except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
         # Someone else's outage is not this dataset's problem; the log tells an
         # outage from a broken source (#620).
-        logger.warning("term source failed looking up %s", value, exc_info=True)
+        log_source_failure(logger, exc, "term source failed looking up %s", value)
         return TermVerdict(
             Outcome.NOT_CHECKED,
             f"'{value}' could not be checked: the ontology service did not answer.",
@@ -318,11 +342,11 @@ def check_term(
         hosts = getattr(source, "has_ontology_sync", None)
         try:
             available = hosts(prefix) if callable(hosts) else True
-        except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
+        except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
             # Asked outside the lookup's guard above, so an outage here would
             # otherwise escape as a crash instead of a verdict.
-            logger.warning(
-                "term source failed saying whether it holds %s", prefix, exc_info=True
+            log_source_failure(
+                logger, exc, "term source failed saying whether it holds %s", prefix
             )
             return TermVerdict(
                 Outcome.NOT_CHECKED,
@@ -373,9 +397,9 @@ def _branch_verdict(
         )
     try:
         answer = asks(value, within)
-    except Exception:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
-        logger.warning(
-            "term source failed placing %s under %s", value, within, exc_info=True
+    except Exception as exc:  # noqa: BLE001 - a plugin's source may raise anything; logged, not checked
+        log_source_failure(
+            logger, exc, "term source failed placing %s under %s", value, within
         )
         return TermVerdict(
             Outcome.NOT_CHECKED,

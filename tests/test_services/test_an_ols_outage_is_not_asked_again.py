@@ -8,6 +8,7 @@ process waited, and against a slow OLS each term waited up to 30 seconds.
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import httpx
@@ -80,6 +81,26 @@ def test_after_the_window_the_service_asks_again(
         service.get_term_sync("PO:0009005")
 
     assert len(requests) == 2
+
+
+def test_an_outage_is_logged_once_not_once_per_term(requests, caplog) -> None:
+    """Validate on 916 samples naming two taxa logged 2,748 warnings in an
+    outage, 1,832 of them with a traceback; on a server whose log handler
+    highlights tracebacks, one click took 55 seconds instead of 2 (#910)."""
+    from metaseed.services.term_check import Outcome, check_term
+    from metaseed.services.terms import TermRouter
+
+    router = TermRouter(sources=[OntologyService(base_url="http://ols.invalid/api")])
+    taxa = ["NCBITaxon:4555"] * 5 + ["NCBITaxon:4556"] * 2
+
+    with caplog.at_level(logging.WARNING, logger="metaseed"):
+        verdicts = [check_term(taxon, ["ncbitaxon"], source=router) for taxon in taxa]
+
+    assert {verdict.outcome for verdict in verdicts} == {Outcome.NOT_CHECKED}
+    logged = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(logged) == 1, logged
+    assert f"{ontology_module.OUTAGE_SECONDS} seconds" in logged[0]
+    assert len(requests) == 1
 
 
 def test_a_server_error_opens_the_window(monkeypatch: pytest.MonkeyPatch) -> None:
