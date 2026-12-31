@@ -62,7 +62,7 @@ SEEK builds the Sample Types of your sources, samples and materials from *ISA Te
 
 Under **ISA Templates**, click **Download ISA Templates (.json)** and send the file to your SEEK administrator. They upload it under *Server admin → Enable/disable features → Add default Templates* and wait for SEEK's background job to finish.
 
-Then click **Check SEEK** beside the download. It lists the four Templates of Pot trial 1.0 and reads *4 of 4 Templates installed on this SEEK*.
+Then click **Check SEEK** beside the download. It lists the four Templates of Pot trial 1.0 and reads *4 of 4 Templates installed on this SEEK*. SEEK installs them in a background job, so if it names fewer, click **Check SEEK** again after a moment.
 
 ![The four Templates installed](../images/tutorials/publish-to-seek/04-templates.png)
 
