@@ -598,10 +598,11 @@
     box-shadow: var(--shadow-sm);
 }
 
+/* The type as the profile spells it: in capitals, SampleAttribute read
+   SAMPLEATTRIBUTE. */
 .entity-type {
     font-size: 0.75rem;
     font-weight: 600;
-    text-transform: uppercase;
     color: var(--clr-moss);
     background: var(--clr-success-bg);
     padding: var(--space-xs) var(--space-sm);
