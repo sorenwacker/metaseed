@@ -82,6 +82,7 @@ nav:
   - Tutorials:
       - Build your own standard: tutorials/your-own-standard.md
       - Publish to FAIRDOM-SEEK: tutorials/publish-to-seek.md
+      - Pull from a repository: tutorials/pull-from-a-repository.md
       - MetaseedClient: tutorials/client.md
       - ProfileFacade: tutorials/facade.md
   - Specification:
