@@ -72,9 +72,9 @@
                            value="{{ field.example if field.example is not none else '' }}" placeholder="e.g. 2024-05-01">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" title="Values the forms and the workbook offer (comma-separated); any other value is accepted. To restrict the field to a list, use Allowed Values under Constraints.">Suggested Values</label>
-                    <input type="text" name="options" class="form-input"
-                           value="{{ field.options|join(', ') if field.options else '' }}" placeholder="a, b, c">
+                    <label class="form-label" title="Values the forms and the workbook offer, one per line; any other value is accepted. To restrict the field to a list, use Allowed Values under Constraints.">Suggested Values</label>
+                    <textarea name="options" class="form-input" rows="2"
+                              placeholder="value1&#10;value2&#10;value3">{% if field.options %}{{ field.options|join('\n') }}{% endif %}</textarea>
                 </div>
             </div>
 
@@ -231,7 +231,7 @@
             <!-- Enum values -->
             <div class="constraint-group" data-field-types="string,integer,float">
                 <div class="form-group">
-                    <label class="form-label" title="Restrict to specific values (leave empty for any value)">Allowed Values</label>
+                    <label class="form-label" title="Restrict to specific values, one per line (leave empty for any value)">Allowed Values</label>
                     <textarea name="enum_values"
                               class="form-input"
                               rows="2"

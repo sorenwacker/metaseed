@@ -9,7 +9,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from metaseed.specs.field_form import parse_number, parse_whole_number
+from metaseed.specs.field_form import parse_number, parse_whole_number, values_per_line
 from metaseed.specs.predicates import render_predicate
 
 from .editor import Editor, spec_in_progress
@@ -105,8 +105,7 @@ class RuleUpdateData(BaseModel):
             "pattern": self.pattern.strip() or None,
             "minimum": parse_number(self.minimum, "Minimum"),
             "maximum": parse_number(self.maximum, "Maximum"),
-            "enum": [v.strip() for v in self.enum_values.split("\n") if v.strip()]
-            or None,
+            "enum": values_per_line(self.enum_values),
             "reference": self.reference.strip() or None,
             "unique_within": self.unique_within.strip() or None,
             "min_items": parse_whole_number(self.min_items, "Minimum items"),
