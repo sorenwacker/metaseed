@@ -13,11 +13,10 @@ trip. Requires SEEK's samples + ISA features enabled and at least one project.
 
 from __future__ import annotations
 
-import os
 import warnings
 
 import pytest
-from tests.live_seek import CreatedInSeek, install_profile_templates
+from tests.live_seek import CreatedInSeek, install_profile_templates, seek_client
 
 pytestmark = pytest.mark.network
 
@@ -26,26 +25,6 @@ pytestmark = pytest.mark.network
 #: on a throwaway SEEK took 32.7 s, against the client's default of 30 s; SEEK
 #: created it all the same, and a record the push never heard of kept its Study
 #: and Investigation from being deleted, so the next test found them (261231).
-_LIVE_TIMEOUT = 120.0
-
-
-def _seek_client(timeout: float = _LIVE_TIMEOUT):
-    url = os.environ.get("SEEK_URL")
-    auth = os.environ.get("SEEK_AUTH")
-    token = os.environ.get("SEEK_API_KEY")
-    if not url or not (token or (auth and ":" in auth)):
-        pytest.skip(
-            "set SEEK_URL and either SEEK_API_KEY or SEEK_AUTH=login:password "
-            "to run the live tests"
-        )
-    from metaseed.seek import SeekClient
-
-    if token:
-        return SeekClient(url, token=token, timeout=timeout)
-    login, password = auth.split(":", 1)
-    return SeekClient(url, auth=(login, password), timeout=timeout)
-
-
 # Every profile a live test pushes. A sync refuses to place records without the
 # profile's ISA Templates, which only an administrator can install, so the run
 # installs them first through the endpoint SEEK's own admin form posts to, from
@@ -68,7 +47,7 @@ def _install_templates(seek, name: str, version: str) -> None:
 @pytest.fixture(scope="module", autouse=True)
 def _templates_on_seek():
     """The live profiles' ISA Templates, installed from metaseed's own file."""
-    seek = _seek_client()
+    seek = seek_client()
     for name, version in _LIVE_PROFILES:
         _install_templates(seek, name, version)
 
@@ -125,7 +104,7 @@ def test_provision_then_sync_round_trips(created_in_seek):
     from metaseed.seek.provision import resolve_cv_ids
     from metaseed.specs.loader import SpecLoader
 
-    seek = _seek_client()
+    seek = seek_client()
     project_id = seek.default_project_id()
     ms_client = _dataset()
 
@@ -165,7 +144,7 @@ def test_teardown_removes_what_the_push_did_not_report(created_in_seek):
     """
     from metaseed.seek.errors import SeekApiError
 
-    seek = _seek_client()
+    seek = seek_client()
     result = _provision_and_sync(seek, _dataset(), created_in_seek)
     investigation = next(iter(result.investigations.values()))
     seek.create_study(
@@ -259,7 +238,7 @@ def test_a_sample_under_an_assay_is_linked_into_the_isa_tree(created_in_seek):
     that link. A sync that creates the Sample without it leaves a record reachable
     only by listing the project's samples, which a re-import cannot find.
     """
-    seek = _seek_client()
+    seek = seek_client()
     result = _provision_and_sync(
         seek, _dataset_with_sample_under_assay(), created_in_seek
     )
@@ -289,7 +268,7 @@ def test_a_sample_with_no_assay_ancestor_is_reported_not_silently_orphaned(
     a re-import drops it. The failure this guards against is a ``SyncResult`` that
     counts such a Sample as created and says nothing else.
     """
-    seek = _seek_client()
+    seek = seek_client()
     result = _provision_and_sync(seek, _dataset(), created_in_seek)
     assert result.samples, "the dataset has a Sample; the sync reported none created"
 
@@ -378,7 +357,7 @@ def test_a_dataset_survives_a_round_trip_through_seek(created_in_seek):
     """
     from metaseed.seek.importer import import_from_seek
 
-    seek = _seek_client()
+    seek = seek_client()
     source = _seek_ready_dataset()
     result = _provision_and_sync(seek, source, created_in_seek)
     assert not result.unlinked, (
@@ -450,7 +429,7 @@ def test_a_pushed_dataset_is_exportable_as_isa_json(created_in_seek):
     Needs the profile's ISA Templates installed on the instance -- download them
     from the SEEK page and upload them as an administrator.
     """
-    seek = _seek_client()
+    seek = seek_client()
     result = _provision_and_sync(seek, _seek_ready_dataset(), created_in_seek)
     # An unlinked material never reaches its Assay's Sample Type, so the Assay
     # holds nothing and the export omits it -- which reads as "no assays" rather
@@ -483,7 +462,7 @@ def test_pushing_the_same_dataset_twice_updates_instead_of_duplicating(
     ``/investigations`` index carries no project relationship and the reuse
     lookup checked the row alone.
     """
-    seek = _seek_client()
+    seek = seek_client()
     first = _provision_and_sync(seek, _seek_ready_dataset(), created_in_seek)
     second = _provision_and_sync(seek, _seek_ready_dataset(), created_in_seek)
     # Node ids differ per dataset instance; the SEEK ids must not.
@@ -550,7 +529,7 @@ def _seek_ready_4_dataset_with_an_sop():
 
 def test_an_sop_is_registered_in_seek_and_linked_to_its_assay(created_in_seek):
     """#359: a profile with an SOP-role entity uploads its SOPs."""
-    seek = _seek_client()
+    seek = seek_client()
     result = _provision_and_sync(
         seek, _seek_ready_4_dataset_with_an_sop(), created_in_seek
     )
@@ -621,7 +600,7 @@ def test_a_seek_ready_5_dataset_is_exportable_as_isa_json(created_in_seek):
 
     Needs the 5.0 ISA Templates installed on the instance.
     """
-    seek = _seek_client()
+    seek = seek_client()
     result = _provision_and_sync(seek, _seek_ready_5_dataset(), created_in_seek)
     assert not result.errors, result.errors
     assert not result.unlinked, f"materials not placed: {result.unlinked}"
@@ -651,7 +630,7 @@ def test_assays_without_materials_do_not_splice_into_another_assays_line(
     all taking the sample collection as input; SEEK relinked RNA-seq's Input to
     them and refused every RNA-seq material.
     """
-    seek = _seek_client()
+    seek = seek_client()
     client = _seek_ready_5_dataset()
     study = next(n for n in client.get_tree()[0].children if n.entity_type == "Study")
     for name in ("5.0 planned assay", "5.0 second planned assay"):
@@ -717,7 +696,7 @@ def test_an_empty_assay_takes_the_data_file_template_its_assay_declares(
         templates_by_entity,
     )
 
-    seek = _seek_client()
+    seek = seek_client()
     spec = _declared_data_file_spec()
     profile = MetaseedClient.from_spec(spec).profile_spec
     assert not needs_generated_assay_template(profile)
@@ -835,7 +814,7 @@ def test_the_fake_seek_links_assays_as_the_real_one_does(created_in_seek):
         )
         return client
 
-    seek = _seek_client()
+    seek = seek_client()
     real = _provision_and_sync(seek, dataset(), created_in_seek)
     fake = _FakeSeek()
     fake_result = sync_dataset_to_seek(fake, dataset(), project_id="1")
@@ -876,7 +855,7 @@ def test_an_import_brings_back_every_sample_of_the_study(created_in_seek):
 
     from metaseed.seek.importer import import_from_seek
 
-    seek = _seek_client()
+    seek = seek_client()
     client = _seek_ready_5_dataset()
     study = next(n for n in client.get_tree()[0].children if n.entity_type == "Study")
     client.create_entity(

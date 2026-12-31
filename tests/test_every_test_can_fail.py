@@ -114,7 +114,6 @@ _SKIPS_FOR_THE_ENVIRONMENT = {
     "test_ui/test_a_lookup_shows_the_latest_answer.py": "node is not installed",
     "packages/metaseed-seek/tests/test_seek/test_live_model_ttl.py": "no live SEEK configured",
     "packages/metaseed-seek/tests/test_seek/test_import_selenium.py": "no live SEEK configured",
-    "packages/metaseed-seek/tests/test_seek/test_live.py": "no live SEEK configured",
     "packages/metaseed-seek/tests/test_seek/test_live_connection.py": "no live SEEK configured",
 }
 
