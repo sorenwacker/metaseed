@@ -329,3 +329,29 @@ def test_metaseed_waits_for_every_plugin_or_its_proven_pairing() -> None:
     assert "proven" in states["run"] and "exit 1" in states["run"]
     listed = states["run"].split("for adapter in ", 1)[1].split(";", 1)[0].split()
     assert sorted(listed) == sorted(_published()), "the core reads other legs"
+
+
+def test_plugin_tests_reach_examples_and_specs_through_the_installed_plugin() -> None:
+    """The pairing runs a plugin's tests against the installed plugin.
+
+    metaseed finds a plugin's examples and specs where the plugin is installed
+    (``example_files()``, the spec loader); in the pairing that is the version
+    from PyPI, not ``packages/`` of the checkout. A test that compared them
+    with a path into ``packages/`` found none: v0.95.0's pairing of
+    metaseed-seek 0.94.1 failed on it and held metaseed back.
+    """
+    import re
+
+    into_packages = re.compile(
+        r"packages/metaseed-[\w-]+/src/metaseed/\w+/(examples|specs)\b"
+    )
+    offenders = [
+        f"{path.relative_to(ROOT)}:{number}"
+        for path in sorted((ROOT / "packages").glob("*/tests/**/*.py"))
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if into_packages.search(line)
+    ]
+
+    assert offenders == [], "use Path(metaseed.<plugin>.__file__).parent: " + ", ".join(
+        offenders
+    )

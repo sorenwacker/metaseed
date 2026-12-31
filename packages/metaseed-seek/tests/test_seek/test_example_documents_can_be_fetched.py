@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+import metaseed.seek
 from metaseed import MetaseedClient
 from metaseed.examples import example_files, read_example
 from metaseed.seek.roles import jerm_class_in_profile
@@ -21,9 +22,10 @@ from metaseed.seek.values import file_fields
 
 _REPOSITORY = Path(__file__).resolve().parents[4]
 _RAW_MAIN = "https://raw.githubusercontent.com/sorenwacker/metaseed/main/"
-_SEEK_EXAMPLES = Path(
-    _REPOSITORY, "packages/metaseed-seek/src/metaseed/seek/examples"
-).resolve()
+# Where the plugin is installed, which is where example_files() finds its
+# examples: in a release's pairing the version from PyPI, not packages/ of the
+# checkout (docs/development/contributing.md).
+_SEEK_EXAMPLES = (Path(metaseed.seek.__file__).parent / "examples").resolve()
 
 
 def _seek_examples() -> list[str]:
