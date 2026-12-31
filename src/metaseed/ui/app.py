@@ -40,6 +40,7 @@ from .routes import (
     register_nested_routes,
     register_settings_routes,
     register_table_routes,
+    register_upgrade_routes,
     register_validation_routes,
 )
 
@@ -197,6 +198,7 @@ def create_app(
     register_nested_routes(app, templates, get_state)
     register_export_routes(app, templates, get_state)
     register_import_routes(app, templates, get_state)
+    register_upgrade_routes(app, templates, get_state)
     register_validation_routes(app, templates, get_state)
     register_example_routes(app, get_state, base_url=base_url)
     register_api_routes(app, get_state)

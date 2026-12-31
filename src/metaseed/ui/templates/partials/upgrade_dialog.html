@@ -1,0 +1,36 @@
+{# What upgrading the open dataset to plan.to_version changes, before anything
+   is written (system-specification.md, Upgrading a dataset to a newer version). #}
+{% from "components/count.html" import count %}
+{% set target = profile_display_name(plan.profile, plan.to_version) ~ " " ~ plan.to_version %}
+<div class="dialog-overlay" data-testid="upgrade-dialog">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="upgrade-dialog-title">
+        <h3 class="dialog-title" id="upgrade-dialog-title">Upgrade {{ dataset }} to {{ target }}</h3>
+        <div class="dialog-content">
+            {% if plan.blocking %}
+            <p data-testid="upgrade-blocking">The upgrade would lose whole records, so it cannot run:</p>
+            <ul>{% for line in plan.blocking %}<li>{{ line }}</li>{% endfor %}</ul>
+            {% else %}
+            {% if plan.dropped %}
+            <p>{{ target }} has no field for these values, so the upgrade drops them:</p>
+            <ul data-testid="upgrade-dropped">{% for d in plan.dropped %}<li>{{ d.entity_type }} {{ d.field }}: {{ count(d.count, "value") }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if plan.failing_records %}
+            <p data-testid="upgrade-failing">{{ count(plan.failing_records, "record") }} will not pass the checks of {{ target }}. They keep their values, and <strong>Validate</strong> names them afterwards.</p>
+            {% endif %}
+            {% if not plan.dropped and not plan.failing_records %}
+            <p>Every value has a field in {{ target }}, and every record passes its checks.</p>
+            {% endif %}
+            <p>The upgrade works on the dataset as last saved.</p>
+            {% endif %}
+        </div>
+        <form class="dialog-actions"
+              hx-post="{{ base_url }}/dataset/{{ dataset }}/upgrade"
+              hx-target="#notification-container" hx-swap="beforeend">
+            <input type="hidden" name="to" value="{{ plan.to_version }}">
+            <button type="button" class="btn btn-secondary" onclick="this.closest('.dialog-overlay').remove()">Cancel</button>
+            {% if not plan.blocking %}
+            <button type="submit" class="btn btn-primary" data-testid="btn-upgrade-confirm">Upgrade</button>
+            {% endif %}
+        </form>
+    </div>
+</div>

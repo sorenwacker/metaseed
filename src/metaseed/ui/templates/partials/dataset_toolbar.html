@@ -56,6 +56,18 @@
                    name="file"
                    hidden>
         </label>
+        {# Offered while a newer version of the profile is installed; the dialog
+           says what the upgrade changes before anything is written. #}
+        {% if upgrade_to %}
+        <button type="button" class="btn btn-secondary btn-sm"
+                hx-get="{{ base_url }}/dataset/{{ current_dataset }}/upgrade"
+                hx-target="#upgrade-dialog" hx-swap="innerHTML"
+                data-testid="btn-upgrade"
+                title="Move this dataset to version {{ upgrade_to }} of its standard">
+            Upgrade to v{{ upgrade_to }}
+        </button>
+        <div id="upgrade-dialog"></div>
+        {% endif %}
         {# A set-up plugin's own page, such as the push to FAIRDOM-SEEK. #}
         {% if adapter_pages %}<span class="toolbar-sep" aria-hidden="true"></span>{% endif %}
         {% for page in adapter_pages or [] %}

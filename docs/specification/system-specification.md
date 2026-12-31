@@ -219,6 +219,18 @@ A message from a request that reloads the page MUST be shown after the reload. A
 
 A form's **Save** MUST answer *Saved* only when every row it holds is stored and the dataset is written. A row added in a table, and the rows added inside it at any depth, are stored as records under their parent; a row that does not validate is kept in its table, marked, and the save answers *Not saved* with the row's label, the field's label and the reason, for example *Not saved: Sample S1: Depth cm: Input should be greater than or equal to 0*. The record's own **Save** listed a refused row among the record's gaps, as *Saved draft Survey: North field (incomplete — Sample: Input should be greater than or equal to 0)*, which read as saved and named neither the row nor the field (`tests/test_ui/test_a_refused_row_is_named_as_not_saved.py`). Blank cells and bookkeeping keys are dropped from a row and from every row inside it before it is checked (`metaseed.forms.row_values`). `tests/test_ui/test_a_nested_row_is_edited_in_the_browser_selenium.py` walks a Study row and an ObservationUnit row inside it to the dataset file (#844). A form with typed values that are not saved MUST ask before anything replaces it or the page is left; the person chooses to stay or to discard them (#845).
 
+## Upgrading a dataset to a newer version
+
+A dataset MUST be able to move to a newer installed version of its profile, in place and under its name. A specification whose ISA Templates are on a SEEK changes only under a new version, because SEEK keeps an installed Template when its file is uploaded again, and the Spec Builder refuses to save, under a version a saved dataset uses, a change that could make its records fail; without an upgrade, a dataset stayed on the old version.
+
+- The dataset toolbar MUST offer **Upgrade to v<version>** while an installed version of the dataset's profile is newer, in numeric order, than the dataset's; it offers the newest.
+- The button MUST first show what the upgrade changes for this dataset: each field whose values the newer version has no field for, with the number of values, which the upgrade drops; and the number of records that will not pass the newer version's checks, which keep their values and are named by **Validate** afterwards.
+- A record whose type the newer version lacks, or that sits in a field of its parent that the newer version lacks, MUST block the upgrade, named with its type and count, since whole records would be lost.
+- **Upgrade** MUST change the dataset's version, drop the values it listed, save the dataset under its name and reopen it under the newer version. It upgrades the dataset as last saved: a row typed into a table and not yet stored with the record's **Save** is not part of it.
+- `metaseed dataset upgrade <name>` MUST report the same changes for the newest version, or for `--to <version>`, and write them only with `--apply`.
+
+`metaseed.upgrade` holds the one implementation, which the web interface and the command line call (`tests/test_upgrade.py`, `tests/test_ui/test_a_dataset_is_upgraded_in_place.py`).
+
 ## Storage and ports
 
 The core is pure and depends on injectable ports rather than a fixed backend. The

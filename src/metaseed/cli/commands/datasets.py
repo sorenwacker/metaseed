@@ -419,6 +419,67 @@ def export_dataset(
     echo_success(f"Wrote {', '.join(sorted(files))} to {output}.")
 
 
+@app.command("upgrade")
+def upgrade(
+    name: Annotated[str, typer.Argument(help="Dataset name")],
+    to: Annotated[
+        str | None,
+        typer.Option("--to", help="The version to upgrade to; the newest if omitted"),
+    ] = None,
+    apply: Annotated[
+        bool, typer.Option("--apply", help="Write the upgrade (default: report only)")
+    ] = False,
+) -> None:
+    """Move a dataset to a newer version of its profile, in place.
+
+    Reports the values the upgrade drops, because the newer version has no
+    field for them, and how many records will not pass its checks; writes the
+    upgrade only with ``--apply``. Records the newer version has no place for
+    refuse it (docs/guides/spec-builder.md).
+    """
+    from metaseed.settings import Settings
+    from metaseed.upgrade import newer_versions, plan_upgrade, upgrade_dataset
+
+    data = load_data(name)
+    if to is None:
+        newer = newer_versions(data.profile, data.version)
+        if not newer:
+            typer.echo(
+                f"'{name}' is on the newest installed version of {data.profile} "
+                f"({data.version})."
+            )
+            return
+        to = newer[-1]
+    try:
+        plan = plan_upgrade(data, to, enabled=Settings().adapter_enabled)
+    except ValueError as exc:
+        echo_error(str(exc))
+        raise typer.Exit(ExitCode.INPUT_ERROR) from None
+    if plan.blocking:
+        echo_error(f"Upgrading '{name}' to {to} would lose whole records:")
+        for line in plan.blocking:
+            echo_error(f"  {line}")
+        raise typer.Exit(ExitCode.INPUT_ERROR)
+    typer.echo(f"Upgrading '{name}' from {data.profile} {data.version} to {to}:")
+    for dropped in plan.dropped:
+        typer.echo(
+            f"  {dropped.entity_type}.{dropped.field}: "
+            f"{count_of(dropped.count, 'value')} dropped"
+        )
+    if plan.failing_records:
+        typer.echo(
+            f"  {count_of(plan.failing_records, 'record')} will not pass the "
+            f"checks of {to}; `metaseed dataset validate {name}` names them."
+        )
+    if not plan.dropped and not plan.failing_records:
+        typer.echo("  every value has a field, and every record passes its checks.")
+    if not apply:
+        typer.echo("Nothing written. Run again with --apply to upgrade.")
+        return
+    repository().save(name, upgrade_dataset(data, plan))
+    echo_success(f"Saved '{name}' on {data.profile} {to}.")
+
+
 @app.command("info")
 def dataset_info(name: Annotated[str, typer.Argument(help="Dataset name")]) -> None:
     """Profile, version and entity counts of a dataset."""

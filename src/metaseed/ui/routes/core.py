@@ -372,12 +372,18 @@ def dataset_bar_context(
     Returns:
         The template context of the toolbar.
     """
+    from metaseed.upgrade import newer_versions
+
     from .import_export import adapter_switch, export_options_for_profile
 
+    version = state.get_or_create_client().version
+    newer = newer_versions(state.profile, version)
     return {
         "current_dataset": name,
         "current_profile": state.profile,
-        "version": state.get_or_create_client().version,
+        "version": version,
+        # The newest installed version, offered as an upgrade.
+        "upgrade_to": newer[-1] if newer else None,
         "tree_nodes": state.get_tree_data(),
         "export_options": export_options_for_profile(
             state.profile, adapter_switch(request)
