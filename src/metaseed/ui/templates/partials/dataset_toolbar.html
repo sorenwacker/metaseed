@@ -44,8 +44,9 @@
             Export Excel
         </a>
         <span class="toolbar-sep" aria-hidden="true"></span>
-        <label class="btn btn-secondary btn-sm btn-file">
-            Import
+        <label class="btn btn-secondary btn-sm btn-file"
+               title="Replace this dataset's records with those of a dataset file or an Excel workbook">
+            Import file
             <input type="file"
                    accept=".json,.xlsx"
                    hx-post="{{ base_url }}/dataset/{{ current_dataset }}/import"

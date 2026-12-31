@@ -75,3 +75,10 @@
         {% endfor %}
     </div>
 </div>
+{% if bar_gives_way %}
+{# New Dataset makes another dataset, so the open one's toolbar gives way to the
+   empty slot, which loads the new dataset's bar once it exists: the standards
+   and the repository box were drawn under the open dataset's name, beside its
+   Import file, which replaces that dataset's records. #}
+{% with replaces_bar=true %}{% include "partials/dataset_bar_slot.html" %}{% endwith %}
+{% endif %}
