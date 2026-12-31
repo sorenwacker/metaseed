@@ -14,7 +14,7 @@ import httpx
 import pytest
 
 from metaseed.seek import SeekClient
-from metaseed.seek.client import SeekApiError
+from metaseed.seek.errors import SeekApiError
 
 REFUSAL = {
     "errors": [

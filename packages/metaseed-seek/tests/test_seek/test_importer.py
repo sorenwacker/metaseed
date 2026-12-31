@@ -331,7 +331,7 @@ def test_import_caches_sample_type_lookups():
 
 def _seek_api_error(status: int):
     """What the real client actually raises — not httpx's exception."""
-    from metaseed.seek.client import SeekApiError
+    from metaseed.seek.errors import SeekApiError
 
     request = httpx.Request("GET", "http://seek.test/studies/10/observation_units")
     response = httpx.Response(
@@ -357,7 +357,7 @@ def test_the_degradation_fires_on_what_the_client_raises():
 
 
 def test_a_server_side_seek_error_still_aborts():
-    from metaseed.seek.client import SeekApiError
+    from metaseed.seek.errors import SeekApiError
 
     class _Boom(_FakeSeek):
         def get(self, path: str) -> Any:

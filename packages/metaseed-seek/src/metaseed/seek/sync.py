@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from metaseed.seek.client import SeekApiError
 from metaseed.seek.context import CreationLedger, SyncContext, SyncResult
+from metaseed.seek.errors import SeekApiError
 from metaseed.seek.model_export import matching_type_ids
 from metaseed.seek.placement import (
     place_node,

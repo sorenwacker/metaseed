@@ -7,9 +7,9 @@ from typing import Any
 import httpx
 import pytest
 
-from metaseed.seek.client import SeekApiError
 from metaseed.seek.connection import check_connection
 from metaseed.seek.context import SyncResult
+from metaseed.seek.errors import SeekApiError
 from metaseed.seek.sync import _create_study_data_file
 
 _SEEK = {"url": "https://seek.test", "api_key": "test-key"}

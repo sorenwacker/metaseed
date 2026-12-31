@@ -13,7 +13,7 @@ import pytest
 
 from metaseed import http_retry
 from metaseed.seek import SeekClient
-from metaseed.seek.client import SeekApiError
+from metaseed.seek.errors import SeekApiError
 
 CREATED = {"data": {"id": "7", "type": "samples"}}
 LAG_REDIRECT = httpx.Response(302, headers={"Location": "http://seek.test/"})

@@ -337,7 +337,7 @@ def test_teardown_removes_what_the_push_did_not_report(created_in_seek):
     there, it kept the Investigation from being deleted, and the next test's
     push reused that Investigation by its title.
     """
-    from metaseed.seek.client import SeekApiError
+    from metaseed.seek.errors import SeekApiError
 
     seek = _seek_client()
     result = _provision_and_sync(seek, _dataset(), created_in_seek)
