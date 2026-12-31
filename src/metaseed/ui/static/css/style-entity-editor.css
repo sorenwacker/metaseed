@@ -632,12 +632,14 @@
 }
 
 /* Template badge */
+/* On the diagram's light toolbar: the page's muted ink, as .canvas-info. */
 .template-badge {
     font-size: 0.75rem;
     padding: var(--space-xs) var(--space-sm);
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--clr-paper);
+    border: 1px solid var(--clr-parchment);
     border-radius: var(--radius-sm);
-    color: var(--clr-ivory);
+    color: var(--clr-ink-light);
 }
 
 /* Responsive - ERD */
