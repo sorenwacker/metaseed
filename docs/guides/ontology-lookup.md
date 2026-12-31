@@ -92,6 +92,8 @@ The underlying data stores only the ID for interoperability.
 
 Every input that holds an `ontology_term` field has the lookup: the field in an entity's form, a cell of the main table, and a cell of a table under **Related Entities**. In a table cell, press **Tab** or click the search button in the cell; the chosen term is saved to that row.
 
+The suggestions are drawn over the page, below the input, or above it when the window has more room there. In a table they are not cut off by the table's edge: in the last row of a table under **Related Entities** the list of matching records was hidden by the table, so nothing could be seen or clicked.
+
 ### Modal Search
 
 For more detailed browsing:
