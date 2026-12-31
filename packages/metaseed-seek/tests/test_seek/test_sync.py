@@ -735,6 +735,18 @@ class TestProtocolValue:
         material = _of_kind(seek, "sample")[-1]
         assert material["data"]["Protocol"] == "Assay 0"
 
+    def test_a_sample_without_a_protocol_is_sent_its_own_name(self) -> None:
+        # The same refusal; a Sample produced by no Assay names no step, and
+        # docs/guides/seek-export.md says what it is sent instead.
+        seek = _FakeSeek()
+        sync_dataset_to_seek(seek, _dataset(), project_id="1")
+        (sample,) = [
+            s
+            for s in _of_kind(seek, "sample")
+            if s["data"].get("sample_name") == "sample-1"
+        ]
+        assert sample["data"]["Protocol"] == "sample-1"
+
 
 class TestTemplates:
     def test_every_sample_type_is_created_with_its_isa_template(self) -> None:
