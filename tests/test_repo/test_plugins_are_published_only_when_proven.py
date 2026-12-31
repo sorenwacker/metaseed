@@ -154,6 +154,10 @@ def test_the_leg_starts_the_instance_before_testing(plugin: str) -> None:
     assert f"pytest packages/metaseed-{plugin}/tests" in script
     assert '"not selenium"' in script and "not network" not in script
     assert '"$@"' in script, "the leg's --junitxml must reach pytest"
+    # The script runs other tests when SEEK_LIVE_TESTS names them; no workflow
+    # may, or a plugin would be published on another suite than its own.
+    workflows = [p.read_text() for p in (ROOT / ".github" / "workflows").glob("*.yml")]
+    assert not any("_LIVE_TESTS" in text for text in workflows)
 
 
 def _passwords(compose: dict) -> list[str]:
