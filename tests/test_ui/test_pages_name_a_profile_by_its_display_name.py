@@ -39,7 +39,10 @@ def _text(page: str, css_class: str) -> str:
 def _bare_names(source: str) -> list[str]:
     """The profile code names ``source`` prints as text, outside any tag."""
     source = re.sub(r"\{#.*?#\}", "", source, flags=re.DOTALL)
-    source = re.sub(r"<script\b.*?</script>", "", source, flags=re.DOTALL)
+    # Any case, and an end tag with attributes, as a browser reads them.
+    source = re.sub(
+        r"<script\b.*?</script[^>]*>", "", source, flags=re.DOTALL | re.IGNORECASE
+    )
     printed = []
     for match in _PRINTED.finditer(source):
         before = source[: match.start()]
