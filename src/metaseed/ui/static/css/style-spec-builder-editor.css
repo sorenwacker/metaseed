@@ -177,7 +177,7 @@
 }
 
 .modal-dialog {
-    background: var(--clr-forest);
+    background: white;
     border-radius: var(--radius-lg);
     width: 95%;
     max-width: 500px;
@@ -191,51 +191,26 @@
     overflow-y: auto;
 }
 
+/* Drawn light, as the page and its other dialogs are: the page's ink and the
+   page's form controls (docs/architecture/ui-helpers.md). */
 .modal-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: var(--space-lg);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid var(--clr-parchment);
 }
 
 .modal-header h3 {
     font-family: var(--font-display);
     font-size: 1.25rem;
-    color: var(--clr-ivory);
+    color: var(--clr-forest);
     margin: 0;
 }
 
 .modal-body {
     padding: var(--space-lg);
-    color: var(--clr-ivory);
-}
-
-.modal-body .form-label {
-    color: var(--clr-ivory);
-}
-
-.modal-body .form-input,
-.modal-body .form-textarea,
-.modal-body .form-select {
-    background: rgba(0, 0, 0, 0.2);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: var(--clr-ivory);
-}
-
-.modal-body .form-input:focus,
-.modal-body .form-textarea:focus,
-.modal-body .form-select:focus {
-    border-color: var(--clr-sage);
-    background: rgba(0, 0, 0, 0.3);
-}
-
-.modal-body .form-input::placeholder {
-    color: rgba(255, 255, 255, 0.4);
-}
-
-.modal-body .form-help {
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--clr-ink);
 }
 
 .modal-footer {
@@ -243,8 +218,8 @@
     justify-content: flex-end;
     gap: var(--space-sm);
     padding: var(--space-lg);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(0, 0, 0, 0.1);
+    border-top: 1px solid var(--clr-parchment);
+    background: var(--clr-paper);
 }
 
 /* Sidebar collapsible sections */
