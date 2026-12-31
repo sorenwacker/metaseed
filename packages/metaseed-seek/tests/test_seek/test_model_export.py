@@ -136,6 +136,10 @@ class _Seek:
         """No ISA Templates installed."""
         return {}
 
+    def template_attribute_ids(self, template_id: str) -> dict[str, str]:
+        """No ISA Templates installed, so no Template has columns."""
+        raise KeyError(template_id)
+
 
 _VOCABULARIES = [
     {"id": "11", "title": "yes_no_depends", "terms": _YES_NO_DEPENDS},

@@ -4,12 +4,16 @@
 {% from "components/count.html" import count %}
 {% if installed %}
 {% set present = installed|selectattr("template_id")|list %}
-<div class="status-block {{ 'status-block-success' if present|length == installed|length else 'status-block-warning' }}"
+{% set outdated = present|selectattr("missing_columns")|list %}
+<div class="status-block {{ 'status-block-success' if present|length == installed|length and not outdated else 'status-block-warning' }}"
      data-testid="seek-template-install-states">
     <strong>{{ present|length }} of {{ count(installed|length, "Template") }} installed on this SEEK.</strong>
     {% if present|length < installed|length %}<span class="muted">A push stops on a missing Template; have an administrator install the file above.</span>{% endif %}
+    {# SEEK keeps an installed Template on a second upload, so a changed
+       profile reaches SEEK only under a new version (seek-export.md). #}
+    {% if outdated %}<span class="muted">{{ count(outdated|length, "Template was", "Templates were") }} installed before the profile changed: SEEK keeps an installed Template when the file is uploaded again, so raise the version in the Builder and install that version's Templates.</span>{% endif %}
     <ul style="margin:0.3rem 0 0 1.2rem; font-size:0.85rem;">
-        {% for t in installed %}<li data-installed="{{ 'yes' if t.template_id else 'no' }}">{{ t.title }}: {% if t.template_id %}installed, id {{ t.template_id }}{% elif t.ambiguous %}{{ t.ambiguous }}{% else %}not installed{% endif %}</li>{% endfor %}
+        {% for t in installed %}<li data-installed="{{ 'yes' if t.template_id else 'no' }}">{{ t.title }}: {% if t.template_id %}installed, id {{ t.template_id }}{% if t.missing_columns %}, but lacks the {{ "column" if t.missing_columns|length == 1 else "columns" }} {{ t.missing_columns|join(", ") }}{% endif %}{% elif t.ambiguous %}{{ t.ambiguous }}{% else %}not installed{% endif %}</li>{% endfor %}
     </ul>
 </div>
 {% endif %}
