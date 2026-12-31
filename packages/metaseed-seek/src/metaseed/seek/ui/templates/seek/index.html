@@ -18,10 +18,10 @@
     {% if provision_result %}
     <div class="status-block status-block-success" data-testid="seek-provision-result" style="{{ box }}">
         {% if provision_result.created or provision_result.reused or provision_result.errors %}
-        <strong>Model set up for {{ profile }} {{ version }}.</strong>
+        <strong>Model set up for {{ profile_display_name(profile, version) }} {{ version }}.</strong>
         Created {{ provision_result.created|length }}, reused {{ provision_result.reused|length }}.
         {% else %}
-        <strong>Nothing to set up:</strong> {{ profile }} {{ version }} needs no Controlled Vocabulary
+        <strong>Nothing to set up:</strong> {{ profile_display_name(profile, version) }} {{ version }} needs no Controlled Vocabulary
         or Sample Type created on SEEK before a push.
         {% endif %}
         {% if provision_result.created %}<div class="muted" style="font-size:0.85rem;">Created:
@@ -67,8 +67,8 @@
                         onchange="seekOnProfileChange(this.value)"
                         hx-get="{{ base_url }}/seek/preview" hx-target="#seek-preview" hx-swap="innerHTML"
                         hx-trigger="change" hx-include="#seek-profile,#seek-version">
-                    {% for p in profiles %}
-                    <option value="{{ p }}"{% if p == profile %} selected{% endif %}>{{ p }}</option>
+                    {% for p, display_name in profiles %}
+                    <option value="{{ p }}"{% if p == profile %} selected{% endif %}>{{ display_name }}</option>
                     {% endfor %}
                 </select>
             </label>
@@ -201,7 +201,7 @@
         <h3 style="margin-top:0;">2 · Push a dataset into SEEK</h3>
         {% if exportable_count %}
         <p class="muted" style="font-size:0.9rem;">Sends the dataset
-            <strong>{{ dataset_name or "(unsaved)" }}</strong> (built on <strong>{{ profile }}</strong>) —
+            <strong>{{ dataset_name or "(unsaved)" }}</strong> (built on <strong>{{ profile_display_name(profile, version) }}</strong>) —
             {% for etype, n in entity_counts %}{{ etype }} ×{{ n }}{% if not loop.last %}, {% endif %}{% endfor %}
             — into SEEK as Investigations, Studies, Assays and Samples, matched to the Sample Types
             set up in step 1.</p>

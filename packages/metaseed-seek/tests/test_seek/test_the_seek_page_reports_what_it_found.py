@@ -45,7 +45,7 @@ def test_a_profile_that_needs_nothing_set_up_says_so(
     block = html.split('data-testid="seek-provision-result"')[1].split("</div>")[0]
 
     assert "Nothing to set up" in block
-    assert "seek-ready-template 5.0" in block
+    assert "SEEK-ready template (ISA) 5.0" in block
     assert "Created 0" not in block
 
 

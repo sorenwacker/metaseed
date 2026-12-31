@@ -33,6 +33,7 @@ from fastapi.templating import Jinja2Templates
 
 from metaseed.seek.connection import check_connection
 from metaseed.web.downloads import attachment_headers
+from metaseed.web.standards import standard_choices
 
 if TYPE_CHECKING:
     from metaseed.session.state import AppState
@@ -163,8 +164,10 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
         from metaseed.profiles import ProfileFactory
 
         factory = ProfileFactory()
-        profiles = factory.list_profiles()
-        profile_versions = {p: factory.list_versions(p) for p in profiles}
+        # Named as + New Dataset names them: the chooser showed code names,
+        # so a profile named *Pot trial* in the Builder read pot-trial.
+        profiles = [(s["name"], s["display_name"]) for s in standard_choices()]
+        profile_versions = {p: factory.list_versions(p) for p, _ in profiles}
 
         context: dict[str, Any] = {
             "base_url": base_url,

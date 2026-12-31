@@ -36,7 +36,7 @@
 {% else %}
 <div class="welcome">
     <h2>{{ current_dataset or 'Empty Dataset' }}</h2>
-    <p class="welcome-meta">{{ current_profile }} {{ version }}</p>
+    <p class="welcome-meta">{{ profile_display_name(current_profile, version) }} {{ version }}</p>
     <p>This dataset has no entities yet. Create your first entity to get started,
        or fill it from a public record.</p>
     {% include "partials/import_source.html" %}

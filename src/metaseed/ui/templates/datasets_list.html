@@ -86,7 +86,7 @@
             <div class="dataset-card-content">
                 <h3 class="dataset-card-name">{{ ds.name }}</h3>
                 <div class="dataset-card-meta">
-                    <span class="dataset-card-profile">{{ ds.profile }} {{ ds.version }}</span>
+                    <span class="dataset-card-profile">{{ profile_display_name(ds.profile, ds.version) }} {{ ds.version }}</span>
                     <span class="dataset-card-dot"></span>
                     <span class="dataset-card-count">{{ count(ds.entity_count, "entity", "entities") }}</span>
                 </div>

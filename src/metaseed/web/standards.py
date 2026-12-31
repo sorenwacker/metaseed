@@ -17,6 +17,35 @@ from metaseed.profiles import ProfileFactory
 from metaseed.specs.loader import SpecLoader, SpecLoadError
 
 
+def profile_display_name(name: str, version: str | None = None) -> str:
+    """The name a page shows for a profile: its display name.
+
+    Every page names a profile as **New Dataset** does
+    (docs/architecture/ui-helpers.md, *Naming a profile*); the templates the
+    core and its plugins render have this as a global.
+
+    Args:
+        name: The profile's name, such as ``seek-ready-template``.
+        version: The version whose display name to give; the latest version's
+            when omitted or not installed.
+
+    Returns:
+        That version's display name, else the latest version's, else ``name``
+        for a profile this installation does not have or cannot load, such as
+        a record pulled from metaseed-hub.
+    """
+    loader = SpecLoader(profile=name)
+    try:
+        versions = loader.list_versions(name)
+        if not versions:
+            return name
+        chosen = version if version in versions else versions[-1]
+        spec = loader.load_profile(chosen, name)
+    except SpecLoadError:
+        return name
+    return spec.display_name or name
+
+
 def standard_choices() -> list[dict[str, Any]]:
     """Each installed profile a dataset can be started from.
 
