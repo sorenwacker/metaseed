@@ -84,6 +84,20 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             },
         )
 
+    @router.get("/status", response_class=HTMLResponse)
+    async def spec_status(request: Request) -> HTMLResponse:
+        """The header's name and unsaved mark, redrawn after every write."""
+        builder = store.state()
+        return templates.TemplateResponse(
+            request,
+            "spec_builder/spec_status.html",
+            {
+                "spec": builder.spec,
+                "has_unsaved_changes": builder.has_unsaved_changes,
+                "base_url": base_url,
+            },
+        )
+
     @router.post("/new", response_class=HTMLResponse)
     async def new_spec(request: Request) -> HTMLResponse:
         """Start a new empty spec."""

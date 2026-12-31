@@ -380,7 +380,7 @@ const SpecBuilderGraph = (function() {
                 return;
             }
 
-            fetch(config.url('/entity/' + encodeURIComponent(entityName)), {
+            sendWrite(config.url('/entity/' + encodeURIComponent(entityName)), {
                 method: 'DELETE'
             })
             .then(response => {
@@ -448,7 +448,7 @@ const SpecBuilderGraph = (function() {
             // touching this handler.
             const body = new URLSearchParams(formData).toString();
 
-            fetch(config.url('/entity/' + encodeURIComponent(oldName)), {
+            sendWrite(config.url('/entity/' + encodeURIComponent(oldName)), {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
@@ -477,7 +477,7 @@ const SpecBuilderGraph = (function() {
             const form = event.target;
             const formData = new FormData(form);
 
-            fetch(config.url('/entity/' + encodeURIComponent(entityName) + '/field/' + fieldIdx), {
+            sendWrite(config.url('/entity/' + encodeURIComponent(entityName) + '/field/' + fieldIdx), {
                 method: 'PUT',
                 body: formData
             })
@@ -569,7 +569,7 @@ const SpecBuilderGraph = (function() {
                 return false;
             }
 
-            fetch(config.url('/entity'), {
+            sendWrite(config.url('/entity'), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
@@ -601,7 +601,7 @@ const SpecBuilderGraph = (function() {
                 }
             });
 
-            fetch(config.url('/save'), {
+            sendWrite(config.url('/save'), {
                 method: 'POST',
                 body: formData
             })
@@ -831,6 +831,30 @@ const SpecBuilderGraph = (function() {
         document.addEventListener('htmx:afterSwap', function(event) {
             if (event.detail.target && event.detail.target.id === 'editor-content') {
                 syncEntityFromEditor();
+            }
+        });
+
+        // A page header may show the specification's name and an unsaved
+        // mark (#spec-status in metaseed's page); it redraws itself on
+        // specChanged, raised after every write that succeeded: the htmx ones
+        // here, the fetch ones where they are sent.
+        function announceChange() {
+            htmx.trigger(document.body, 'specChanged');
+        }
+
+        // Every write this file sends itself goes through here.
+        function sendWrite(url, options) {
+            return fetch(url, options).then(response => {
+                if (response.ok) {
+                    announceChange();
+                }
+                return response;
+            });
+        }
+        document.addEventListener('htmx:afterRequest', function(event) {
+            const verb = event.detail.requestConfig && event.detail.requestConfig.verb;
+            if (event.detail.successful && verb && verb !== 'get') {
+                announceChange();
             }
         });
 
