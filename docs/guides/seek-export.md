@@ -211,7 +211,12 @@ the push; coming back shows where it stands, and once it has finished, its
 result, until the next push. Pressing **Sync to SEEK** starts the push and
 brings you back to the page, so reloading the page does not start a second
 push. The result names the dataset it pushed and links to its Investigation
-on SEEK.
+on SEEK. It counts the records the push created and lists them by kind: the
+dataset's own, and the ones SEEK needs to hold them, an assay stream for the
+Assays of a Study and a Sample Type that lets a new Study pass SEEK's checks,
+for example *Created 11 resources in SEEK. 1 investigation, 1 study, 1 assay,
+6 samples, 0 data files, 0 SOPs; SEEK also needed 1 assay stream and 1 Sample
+Type.*
 
 A push that a check refuses before writing (below) reads *Nothing was sent to
 SEEK*, with each reason on its own line; nothing of the dataset is on the

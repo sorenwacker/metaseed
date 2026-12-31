@@ -129,3 +129,33 @@ def test_pressing_sync_brings_you_back_to_the_page(page, monkeypatch) -> None:
     assert response.headers["location"] == "/seek"
     assert finished.wait(timeout=5)
     assert state.seek_sync.seek_url == "http://seek.test"
+
+
+def test_the_kinds_listed_add_up_to_the_records_created(page) -> None:
+    """Walking the SEEK tutorial, 11 created were listed as 9 (261231).
+
+    The push of a Study with one Assay created an assay stream and a placeholder
+    Sample Type beside the dataset's records; the result counted them and did
+    not list them.
+    """
+    client, state, _settings = page
+    result = SyncResult()
+    result.investigations = {"inv": "17"}
+    result.studies = {"study": "18"}
+    result.assays = {"assay": "31"}
+    result.samples = {f"s{i}": str(100 + i) for i in range(6)}
+    result.assay_streams = {"18": "30"}
+    result.created = [
+        ("investigation", "17"),
+        ("sample_type", "62"),
+        ("isa_study", "18"),
+        ("isa_assay", "30"),
+        ("isa_assay", "31"),
+        *[("sample", str(100 + i)) for i in range(6)],
+    ]
+    state.seek_sync = _finished(result)
+
+    html = " ".join(client.get("/seek").text.split())
+
+    assert "Created 11 resources in SEEK" in html
+    assert "SEEK also needed 1 assay stream and 1 Sample Type." in html
