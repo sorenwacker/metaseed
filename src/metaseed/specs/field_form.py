@@ -20,6 +20,25 @@ from typing import Any, Literal, cast
 from metaseed.specs.schema import Constraints, FieldType
 
 _TIERS: tuple[str, ...] = ("required", "recommended", "optional")
+
+
+def values_per_line(text: str) -> list[str] | None:
+    """The values typed one per line in a box of the Builder, or ``None``.
+
+    Suggested and allowed values are both typed this way, so a value may hold
+    a comma (*Tanzania, United Republic of*): Suggested Values was split at
+    commas while Allowed Values was split at lines (docs/guides/spec-builder.md,
+    *Constraints*).
+
+    Args:
+        text: The box's text.
+
+    Returns:
+        Each non-blank line, stripped; ``None`` when there is none.
+    """
+    return [v.strip() for v in text.splitlines() if v.strip()] or None
+
+
 Tier = Literal["required", "recommended", "optional"]
 
 
@@ -52,7 +71,7 @@ class FieldForm:
     maximum: str = ""
     min_items: str = ""
     max_items: str = ""
-    enum_values: str = ""  # newline-separated
+    enum_values: str = ""  # one per line
     # spec_version 0.6 markers
     owns: bool = False
     is_identifier: bool = False
@@ -62,7 +81,7 @@ class FieldForm:
     label: str = ""
     unit: str = ""
     example: str = ""
-    options: str = ""  # comma-separated
+    options: str = ""  # one per line
     dcat: str = ""  # DCAT/DCAT-AP property, root entity only
 
     def build_constraints(self) -> Constraints | None:
@@ -80,7 +99,7 @@ class FieldForm:
             maximum=parse_number(self.maximum, "Maximum"),
             min_items=parse_whole_number(self.min_items, "Minimum items"),
             max_items=parse_whole_number(self.max_items, "Maximum items"),
-            enum=[v.strip() for v in self.enum_values.split("\n") if v.strip()] or None,
+            enum=values_per_line(self.enum_values),
         )
         if constraints == Constraints():
             return None
@@ -133,8 +152,7 @@ class FieldForm:
             "label": self.label.strip() or None,
             "unit": self.unit.strip() or None,
             "example": self.example.strip() or None,
-            "options": [o.strip() for o in self.options.split(",") if o.strip()]
-            or None,
+            "options": values_per_line(self.options),
             "dcat": self.dcat.strip() or None,
         }
 

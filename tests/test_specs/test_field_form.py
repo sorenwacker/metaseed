@@ -50,7 +50,7 @@ def test_markers_are_mapped_including_owns_and_tier() -> None:
             label="Studies",
             unit="count",
             example="STU-1",
-            options="a, b ,c",
+            options="a\n b \nc",
         )
     )
 
