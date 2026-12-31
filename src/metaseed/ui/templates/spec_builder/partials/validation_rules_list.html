@@ -2,7 +2,8 @@
 <div class="form-error">{{ error }}</div>
 {% endif %}
 {% if success %}
-<div class="form-success">Rule updated</div>
+{# A confirmation joins the page's notifications, which fade (static/js/notifications.js). #}
+<div hx-swap-oob="beforeend:#notification-container"><div class="notification notification-success">Rule saved</div></div>
 {% endif %}
 
 <div class="rules-list-container">
