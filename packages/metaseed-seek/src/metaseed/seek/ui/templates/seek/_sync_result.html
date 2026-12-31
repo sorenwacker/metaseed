@@ -28,7 +28,7 @@
     </ul>
 </div>
 {% elif result %}
-{% set not_uploaded = result.skipped|length + result.errors|length %}
+{% set not_uploaded = result.skipped|length + result.errors|length + result.not_created|length %}
 {% set not_sent = result.notes|length %}
 <div class="status-block {{ 'status-block-warning' if not_uploaded else 'status-block-success' }}"
      data-testid="seek-sync-result">
@@ -46,6 +46,10 @@
     {% if not_uploaded %}<div style="font-size:0.85rem; color:#c60; margin-top:0.3rem;">
         <strong>{{ not_uploaded }} of the dataset's entities did not reach SEEK</strong> — see below. Your SEEK copy is incomplete.</div>{% endif %}
     {% if result.skipped %}<div class="muted" style="font-size:0.85rem;">Skipped: {{ reasons(result.skipped) }}</div>{% endif %}
+    {# Not created because its input was not placed, or it has no Assay to go in. #}
+    {% if result.not_created %}<div class="muted" style="font-size:0.85rem;">Not created: {{ reasons(result.not_created) }}</div>{% endif %}
+    {# Created, but reached from the Investigation by no Assay. #}
+    {% if result.unreachable %}<div style="font-size:0.85rem; color:#c60;">Unlinked: {{ reasons(result.unreachable) }}</div>{% endif %}
     {% if result.errors %}<div style="font-size:0.85rem; color:#b00;">Errors: {{ reasons(result.errors) }}</div>{% endif %}
     {# Attribute values left out of a record that WAS pushed -- the record
        is there, so not an entity count, but a real omission in the copy. #}

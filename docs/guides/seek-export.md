@@ -239,9 +239,11 @@ A push given a sharing level (SEEK's default, when none is given, is private to 
 
 A Sample that nothing links into the ISA tree — one whose material chain never
 reaches an Assay, in a dataset with no Assay at all — is still created, but
-reported as *unlinked*: SEEK finds a Sample from its Investigation only through
+the result lists it under *Unlinked*: SEEK finds a Sample from its Investigation only through
 an Assay, so an unlinked record is reachable solely by listing the project's
 samples, and a re-import drops it.
+
+A Sample or material whose input names a sample this push did not place, because that sample was not uploaded or has no row, is not created: the installed Templates require the input. The result counts it among the entities not uploaded and lists it under *Not created*, with the input it names. A row not sent because its values differ from a sample on SEEK therefore also keeps the records made from it off SEEK, for example the leaves of a plant and the RNA extracted from them.
 
 The result may also list **Values not sent**: the record reached SEEK, but one
 of its values did not. Either the installed Extended Metadata Type has no

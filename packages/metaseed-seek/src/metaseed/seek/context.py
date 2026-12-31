@@ -67,6 +67,21 @@ class SyncResult:
         return len(self.created)
 
     @property
+    def not_created(self) -> list[tuple[str, str]]:
+        """The :attr:`unlinked` records the push did not create, with why.
+
+        An assay material naming no Assay has no Sample Type to go in, and a
+        Sample or material whose input this push did not place cannot be
+        created under the installed Templates; both are missing from SEEK.
+        """
+        return [(n, why) for n, why in self.unlinked if n not in self.samples]
+
+    @property
+    def unreachable(self) -> list[tuple[str, str]]:
+        """The :attr:`unlinked` Samples the push created that no Assay links in."""
+        return [(n, why) for n, why in self.unlinked if n in self.samples]
+
+    @property
     def created_for_seek(self) -> dict[str, int]:
         """The records this push created that hold no record of the dataset.
 
