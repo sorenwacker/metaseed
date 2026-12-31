@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple, Self
 
+from metaseed.specs.schema import ProfileSpec, applies_to_entity
 from metaseed.validators.base import ValidationError
 
 
@@ -28,6 +29,44 @@ class _ReferenceFieldDef(NamedTuple):
     name: str
     target: str
     external: bool = False
+    rule: str = "reference_integrity"
+    message: str | None = None
+
+
+def reference_rules_for(
+    profile_spec: ProfileSpec | None, entity_name: str
+) -> list[_ReferenceFieldDef]:
+    """The references a profile declares as validation rules for one entity.
+
+    A ``type: reference`` rule (or an untyped one with ``reference``) says the
+    same as a field's own ``reference``: the field's value names a record. It
+    was parsed and never run, so a Reference Integrity rule built in the
+    Builder caught nothing; it is now one more declared reference, under the
+    rule's name and message.
+
+    Args:
+        profile_spec: The loaded profile, or ``None`` when it could not be
+            loaded, which declares nothing.
+        entity_name: The entity whose records the references are read from.
+
+    Returns:
+        The reference each rule covering the entity declares.
+    """
+    if not profile_spec:
+        return []
+    return [
+        _ReferenceFieldDef(
+            name=rule.field,
+            target=rule.reference,
+            rule=rule.name,
+            message=rule.message,
+        )
+        for rule in profile_spec.validation_rules
+        if (rule.type == "reference" or (rule.type is None and rule.reference))
+        and rule.field
+        and rule.reference
+        and applies_to_entity(rule.applies_to, entity_name)
+    ]
 
 
 @dataclass

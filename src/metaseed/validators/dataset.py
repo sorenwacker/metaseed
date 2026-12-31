@@ -23,6 +23,7 @@ from metaseed.validators.dataset_types import (
     IdRegistry,
     _referenced_ids,
     _ReferenceFieldDef,
+    reference_rules_for,
 )
 from metaseed.validators.tree import Visitor, at_path, walk_records
 from metaseed.validators.uniqueness import UniquenessChecker, rules_from_profile
@@ -234,6 +235,7 @@ class DatasetValidator:
         except SpecLoadError:
             return
 
+        profile_spec = self._load_profile_spec()
         for entity_name in entities:
             try:
                 spec = self._entity_spec(entity_name)
@@ -245,6 +247,14 @@ class DatasetValidator:
                     )
                     for f in spec.fields
                     if f.reference
+                ]
+                # A rule naming a reference the field declares already would
+                # report one missing record twice.
+                declared = {(ref.name, ref.target) for ref in refs}
+                refs += [
+                    ref
+                    for ref in reference_rules_for(profile_spec, entity_name)
+                    if (ref.name, ref.target) not in declared
                 ]
                 if refs:
                     # Key by snake_case so lookups during traversal, which use
@@ -429,10 +439,9 @@ class DatasetValidator:
                     errors.append(
                         ValidationError(
                             field=field_path,
-                            message=(
-                                f"Reference not found: {declared.target} '{ref_value}'"
-                            ),
-                            rule="reference_integrity",
+                            message=declared.message
+                            or f"Reference not found: {declared.target} '{ref_value}'",
+                            rule=declared.rule,
                             entity_id=d.get("_node_id"),
                         )
                     )
