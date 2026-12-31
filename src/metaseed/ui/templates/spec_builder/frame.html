@@ -15,7 +15,7 @@
     #notification-container the editor's notifications are added to, and loads
     metaseed's js/notifications.js, which arms them. -#}
 
-{% macro editor_frame(spec, editor_url, template_source=None, sidebar_top="", tabs="", panels="", actions="") %}
+{% macro editor_frame(spec, editor_url, template_source=None, sidebar_top="", tabs="", panels="", actions="", editing_own=False) %}
 {# One root for the help markers, the dialogs included; it adds no box, so the
    host's layout sizes .erd-layout as before. #}
 <div class="spec-editor-frame" data-help-root>
@@ -81,7 +81,7 @@
                 <strong>{{ spec.entities|length }}</strong> entities
                 {% if template_source %}
                 <span class="template-badge">
-                    Cloned from {{ template_source[0] }} v{{ template_source[1] }}
+                    {% if editing_own %}Editing{% else %}Cloned from{% endif %} {{ template_source[0] }} v{{ template_source[1] }}
                 </span>
                 {% endif %}
             </span>
