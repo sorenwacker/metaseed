@@ -62,9 +62,12 @@ function deactivateCell(cell, revert) {
 document.addEventListener('focusout', function(e) {
     if (e.target.classList.contains('cell-input')) {
         var cell = e.target.closest('.editable-cell');
-        // Use setTimeout to allow click events to fire first
+        // Use setTimeout to allow click events to fire first. A cell whose
+        // input has the focus again by then stays open: closing it lost the
+        // cell a click had just opened.
         setTimeout(function() {
-            if (cell && activeCell === cell) {
+            if (cell && activeCell === cell
+                    && document.activeElement !== cell.querySelector('.cell-input')) {
                 deactivateCell(cell, false);
             }
         }, 100);
