@@ -113,6 +113,7 @@ _SKIPS_FOR_THE_ENVIRONMENT = {
     "test_ui/test_explorer_png_export.py": "node is not installed",
     "test_ui/test_a_lookup_shows_the_latest_answer.py": "node is not installed",
     "live_seek.py": "no live SEEK configured",
+    "test_ui/test_pull_from_a_repository_tutorial_selenium.py": "ENA, MetaboLights or OLS did not answer",
     "packages/metaseed-seek/tests/test_seek/test_live_model_ttl.py": "no live SEEK configured",
     "packages/metaseed-seek/tests/test_seek/test_import_selenium.py": "no live SEEK configured",
     "packages/metaseed-seek/tests/test_seek/test_live_connection.py": "no live SEEK configured",
