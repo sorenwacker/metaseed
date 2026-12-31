@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Any
 
 from openpyxl import load_workbook
 
+from metaseed.cell_text import split_list
 from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
 from metaseed.specs.schema import FieldType
 from metaseed.specs.taxon import is_taxon_field, taxon_term
@@ -175,7 +176,7 @@ class _Reading:
                 elif column == LEGACY_PARENT:
                     data["_parent_unique_id"] = value
                 elif column in scalar_lists:
-                    data[column] = [v.strip() for v in value.split(",") if v.strip()]
+                    data[column] = split_list(value)
                 elif column not in nested:
                     data[column] = _as_declared(value, fields.get(column))
             if any(belongs_to.values()):

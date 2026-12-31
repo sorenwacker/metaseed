@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from openpyxl import Workbook
 
+from metaseed.cell_text import join_list
 from metaseed.specs.heading_note import BELONGS_TO, BELONGS_TO_TYPE
 from metaseed.workbook.belongs_to import (
     Placement,
@@ -78,7 +79,7 @@ def _format_cell_value(value: object, is_nested_field: bool) -> str:
         return "1" if value else "0"
     if isinstance(value, list):
         if value and not isinstance(value[0], dict):
-            return ", ".join(str(v) for v in value)
+            return join_list(value)
         # An empty scalar list must export as an empty cell: "0" would fail
         # list validation on reimport and silently drop the whole entity.
         return str(len(value)) if value else ""
