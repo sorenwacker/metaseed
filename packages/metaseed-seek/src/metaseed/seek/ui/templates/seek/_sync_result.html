@@ -40,7 +40,7 @@
         {{ count(result.assays|length, "assay") }},
         {{ count(result.samples|length, "sample") }},
         {{ count(result.data_files|length, "data file") }},
-        {{ count(result.sops|length, "SOP") }}{% if found %}, counting those already on SEEK{% endif %}.</div>
+        {{ count(result.sops|length, "SOP") }}{% if found %}, counting those already on SEEK{% endif %}{% set extra = result.created_for_seek.items()|selectattr(1)|list %}{% if extra %}; SEEK also needed {% for label, n in extra %}{{ count(n, label) }}{% if not loop.last %} and {% endif %}{% endfor %}{% endif %}.</div>
     {% if job.seek_url and result.investigations %}<div style="font-size:0.85rem;">On SEEK:
         {% for seek_id in result.investigations.values() %}<a href="{{ job.seek_url.rstrip('/') }}/investigations/{{ seek_id }}" target="_blank" rel="noopener">investigation {{ seek_id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
     {% if not_uploaded %}<div style="font-size:0.85rem; color:#c60; margin-top:0.3rem;">

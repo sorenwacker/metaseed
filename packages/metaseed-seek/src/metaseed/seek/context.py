@@ -66,6 +66,26 @@ class SyncResult:
         """How many SEEK records this push created, assay streams included."""
         return len(self.created)
 
+    @property
+    def created_for_seek(self) -> dict[str, int]:
+        """The records this push created that hold no record of the dataset.
+
+        Counted from :attr:`created`, as :attr:`created_count` is: the result
+        listed the dataset's records by kind and left these out, so 11 created
+        read as 9 listed (docs/guides/seek-export.md, *Sync the dataset to
+        SEEK*).
+
+        Returns:
+            The number of assay streams and of Sample Types created, by name.
+        """
+        streams = set(self.assay_streams.values())
+        return {
+            "assay stream": sum(
+                1 for kind, i in self.created if kind == "isa_assay" and i in streams
+            ),
+            "Sample Type": sum(1 for kind, _ in self.created if kind == "sample_type"),
+        }
+
 
 class CreationLedger:
     """A SEEK writer that records every record it creates in a :class:`SyncResult`.
