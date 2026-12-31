@@ -13,7 +13,7 @@
         {% if ns.current_field != '' %}</ul></li>{% endif %}
         {% set ns.current_field = check.field %}
         <li class="validation-field-group">
-            <strong>{{ check.field }}</strong>
+            <strong>{{ check.label }}</strong>
             <ul class="validation-field-checks">
         {% endif %}
         <li class="validation-check-item validation-check-passed">
@@ -55,7 +55,7 @@
             {% if ns.current_field != '' %}</ul></li>{% endif %}
             {% set ns.current_field = check.field %}
             <li class="validation-field-group" {% if not check.passed %}data-testid="validation-error-{{ check.field }}"{% endif %}>
-                <strong>{{ check.field }}</strong>
+                <strong>{{ check.label }}</strong>
                 <ul class="validation-field-checks">
             {% endif %}
             <li class="validation-check-item {% if check.passed %}validation-check-passed{% else %}validation-check-failed{% endif %}" {% if not check.passed %}data-testid="validation-error-{{ check.field }}"{% endif %}>

@@ -591,6 +591,25 @@ class TestValidateForm:
         assert 'data-testid="validation-error-contacts"' in response.text
         assert 'data-testid="validation-error-title"' not in response.text
 
+    def test_validate_heads_each_field_with_its_label(self, client):
+        """A field is headed as the form labels it, not by its name (261231).
+
+        The dataset's panel said *End date* and the form's Validate said
+        ``end_date`` for the same field.
+        """
+        state = client.app.state.ui_state
+        schema = state.get_or_create_client().find_entity_schema("Investigation")
+        label = schema.field_label("unique_id")
+        assert label != "unique_id"
+
+        response = client.post(
+            "/validate",
+            data={"_entity_type": "Investigation", "title": "Test Investigation"},
+        )
+
+        assert f"<strong>{label}</strong>" in response.text
+        assert "<strong>unique_id</strong>" not in response.text
+
     def test_validate_honors_selected_version(self, client, monkeypatch):
         """Validation uses the version selected in state, not the latest.
 
@@ -607,9 +626,9 @@ class TestValidateForm:
         captured: dict[str, str] = {}
         original = validation_module._validate_entity_deep
 
-        def _capture(values, entity_type, profile, version):
+        def _capture(values, entity_type, profile, version, *rest):
             captured["version"] = version
-            return original(values, entity_type, profile, version)
+            return original(values, entity_type, profile, version, *rest)
 
         monkeypatch.setattr(validation_module, "_validate_entity_deep", _capture)
 
