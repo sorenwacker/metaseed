@@ -1,28 +1,100 @@
 """Every tutorial page runs as written (261126).
 
-A tutorial is a sequence of ``python`` blocks that build on each other. The
-blocks of one page are executed in order in one namespace, so a renamed method
-or a changed field fails here instead of on a reader's machine. Each tutorial
-must also be in the site navigation, or MkDocs publishes it unlinked.
+A tutorial of the library is a sequence of ``python`` blocks that build on each
+other. The blocks of one page are executed in order in one namespace, so a
+renamed method or a changed field fails here instead of on a reader's machine.
+
+A tutorial of the web interface has no code to run. A browser test walks it
+instead (``tests/test_ui/test_*_tutorial_selenium.py``, naming the page in
+``SLUG``) and takes its screenshots (``SHOTS``); the page must show exactly
+those, and they must exist (261231).
+
+Each tutorial must also be in the site navigation, or MkDocs publishes it
+unlinked.
 """
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
 import pytest
 
-DOCS = Path(__file__).resolve().parents[2] / "docs"
+ROOT = Path(__file__).resolve().parents[2]
+DOCS = ROOT / "docs"
 TUTORIALS = sorted((DOCS / "tutorials").glob("*.md"))
 _FENCE = re.compile(r"```python\n(.*?)```", re.DOTALL)
+_IMAGE = re.compile(r"!\[[^\]]*\]\(\.\./images/tutorials/([^/)]+)/([^/)]+)\.png\)")
+
+
+def _constants(path: Path) -> dict[str, object]:
+    """The module-level literals of a test module, read without importing it."""
+    found: dict[str, object] = {}
+    for node in ast.parse(path.read_text()).body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1:
+            target = node.targets[0]
+            if isinstance(target, ast.Name) and target.id.isupper():
+                try:
+                    found[target.id] = ast.literal_eval(node.value)
+                except ValueError:
+                    continue
+    return found
+
+
+#: The browser walk of each web-interface tutorial, by the page it walks.
+WALKS = {
+    str(constants["SLUG"]): constants
+    for walk in sorted((ROOT / "tests/test_ui").glob("test_*_tutorial_selenium.py"))
+    if "SLUG" in (constants := _constants(walk))
+}
+CODE_TUTORIALS = [p for p in TUTORIALS if p.stem not in WALKS]
 
 
 def test_there_are_tutorials() -> None:
     assert {p.name for p in TUTORIALS} >= {"client.md", "facade.md"}
 
 
-@pytest.mark.parametrize("page", TUTORIALS, ids=lambda p: p.name)
+def test_every_walk_names_a_tutorial() -> None:
+    assert set(WALKS) <= {p.stem for p in TUTORIALS}, sorted(WALKS)
+
+
+@pytest.mark.parametrize("slug", sorted(WALKS))
+def test_a_walked_tutorial_shows_the_screenshots_its_walk_takes(slug: str) -> None:
+    page = (DOCS / "tutorials" / f"{slug}.md").read_text()
+    shown = [name for folder, name in _IMAGE.findall(page) if folder == slug]
+
+    assert shown == list(WALKS[slug]["SHOTS"])
+    missing = [
+        name
+        for name in shown
+        if not (DOCS / "images/tutorials" / slug / f"{name}.png").is_file()
+    ]
+    assert not missing, f"run make tutorial-screenshots; missing: {missing}"
+
+
+def test_the_rules_tutorial_has_a_rule_of_every_type() -> None:
+    """The Builder's rule dialog offers no type the tutorial leaves out."""
+    from fastapi.testclient import TestClient
+
+    from metaseed.ui.app import create_app
+
+    client = TestClient(create_app())
+    client.post("/spec-builder/new")
+    client.post("/spec-builder/validation-rule", data={"name": "probe"})
+    form = client.get("/spec-builder/validation-rule/0").text
+    select = form[form.index('id="rule-type-select"') :]
+    offered = set(
+        re.findall(
+            r"<option[^>]*>([^<]+)</option>", select[: select.index("</select>")]
+        )
+    )
+
+    walked = {rule[1] for rule in WALKS["your-own-standard"]["RULES"]}
+    assert walked == offered
+
+
+@pytest.mark.parametrize("page", CODE_TUTORIALS, ids=lambda p: p.name)
 def test_tutorial_runs_in_order(
     page: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

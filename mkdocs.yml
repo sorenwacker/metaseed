@@ -80,6 +80,7 @@ nav:
       - Installation: getting-started/installation.md
       - Quick Start: getting-started/quickstart.md
   - Tutorials:
+      - Build your own standard: tutorials/your-own-standard.md
       - MetaseedClient: tutorials/client.md
       - ProfileFacade: tutorials/facade.md
   - Specification:

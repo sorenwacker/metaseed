@@ -1,4 +1,4 @@
-.PHONY: install setup test seek-live brapi-live test-ui test-cov demo test-export test-validation lint typecheck format stylesheet docs docs-build cli-reference ui dev clean help
+.PHONY: install setup test seek-live brapi-live test-ui test-cov demo test-export test-validation lint typecheck format stylesheet docs docs-build tutorial-screenshots cli-reference ui dev clean help
 
 help:
 	@echo "Available targets:"
@@ -16,6 +16,7 @@ help:
 	@echo "  format          - Format code"
 	@echo "  docs            - Serve documentation locally with hot reload"
 	@echo "  docs-build      - Build documentation"
+	@echo "  tutorial-screenshots - Walk the web-interface tutorials in Chrome and save their screenshots into docs/images/tutorials"
 	@echo "  ui              - Launch web interface"
 	@echo "  clean           - Remove build artifacts"
 
@@ -72,6 +73,9 @@ docs:
 
 docs-build:
 	uv run python -m mkdocs build
+
+tutorial-screenshots: ## Walk the web-interface tutorials in Chrome and save their screenshots into docs/images/tutorials
+	METASEED_TUTORIAL_SCREENSHOTS=$(CURDIR)/docs/images/tutorials uv run pytest -m selenium tests/test_ui -k tutorial_selenium -q
 
 cli-reference:
 	uv run python scripts/cli_reference.py

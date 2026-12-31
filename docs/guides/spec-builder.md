@@ -8,8 +8,9 @@ identical results.
 
 ## Accessing the Spec Builder
 
-1. Start the Metaseed web UI: `metaseed ui` (defaults to port 8080).
-2. Navigate to `http://localhost:8080/spec-builder`
+Start the web interface with `metaseed ui` and click **Builder** in the top bar.
+
+The tutorial [Build your own standard, then use it](../tutorials/your-own-standard.md) builds a small specification with one rule of each type and records a dataset with it.
 
 ## Creating a New Specification
 
@@ -304,6 +305,8 @@ Specs are saved to:
 
 - Linux/macOS: `~/.local/share/metaseed/specs/`
 - Windows: `%LOCALAPPDATA%/metaseed/specs/`
+
+A saved specification is listed under **+ New Dataset** on the **Datasets** page, by its display name; **Start v1.0** (its version) makes a dataset with it. Once a saved dataset uses a version, a change that could make its records fail, such as a new rule or a newly required field, is refused for that version: **Save** names the change and the datasets, and the version to save it as instead, for example `2.0` ([Profile Versioning](../api/schema-specs.md#profile-versioning)).
 
 ### A specification the current rules refuse
 
