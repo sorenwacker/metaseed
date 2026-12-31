@@ -18,6 +18,7 @@ from metaseed.web.tables import field_notes
 
 from ..helpers import (
     FormContext,
+    build_ancestor_breadcrumb,
     collect_form_values,
     editor_inline_tables,
     extract_nested_items,
@@ -359,6 +360,51 @@ def _build_form_context(
     )
 
 
+def record_form_context(
+    state: AppState, schema: EntitySchema, node_id: str, values: Mapping[str, Any]
+) -> dict[str, Any]:
+    """The form of a stored record: as it opens, and as its Save draws it again.
+
+    The two were built apart, and the form drawn after a Save had no
+    breadcrumb: an Assay opened under its Study read *Entities > Assay* once
+    saved (docs/specification/system-specification.md, *Saving rows in the web
+    interface*).
+
+    Args:
+        state: The session, for the client, the record and its parents.
+        schema: The record's entity schema.
+        node_id: The record.
+        values: The values the form shows.
+
+    Returns:
+        The template context of ``partials/form.html``; a route adds only what
+        is its own, such as a notification.
+    """
+    client = state.get_or_create_client()
+    ctx = _build_form_context(schema, dict(values), node_id, state)
+    node = state.nodes_by_id.get(node_id)
+    return {
+        "field_notes": field_notes(client, schema.name),
+        "entity_type": ctx.entity_type,
+        "is_edit": ctx.is_edit,
+        "node_id": ctx.node_id,
+        "node_label": node.label if node is not None else "",
+        # The chain the node itself records: where it sits in the dataset.
+        "breadcrumb": build_ancestor_breadcrumb(state, node)
+        if node is not None
+        else [],
+        "description": ctx.description,
+        "ontology_term": ctx.ontology_term,
+        "required_fields": ctx.get_required_fields(),
+        "optional_fields": ctx.get_optional_fields(),
+        "nested_fields": ctx.get_nested_fields(),
+        "values": ctx.values,
+        "auto_fields": ctx.auto_fields,
+        "inline_tables": ctx.inline_tables,
+        "undeclared": undeclared_values(client, node_id),
+    }
+
+
 def render_entity_form(
     request: Request,
     templates: Jinja2Templates,
@@ -374,11 +420,6 @@ def render_entity_form(
     """Render entity form after successful create/update."""
     client = state.get_or_create_client()
     schema = client.get_entity_schema(entity_type)
-    ctx = _build_form_context(schema, dict(stored), node_id, state)
-
-    node_label = ""
-    if node_id and node_id in state.nodes_by_id:
-        node_label = state.nodes_by_id[node_id].label
 
     from .import_export import adapter_switch, export_options_for_profile
 
@@ -388,25 +429,12 @@ def render_entity_form(
         request,
         "partials/form.html",
         {
-            "field_notes": field_notes(client, schema.name),
-            "entity_type": ctx.entity_type,
-            "is_edit": ctx.is_edit,
-            "node_id": ctx.node_id,
-            "node_label": node_label,
-            "description": ctx.description,
-            "ontology_term": ctx.ontology_term,
-            "required_fields": ctx.get_required_fields(),
-            "optional_fields": ctx.get_optional_fields(),
-            "nested_fields": ctx.get_nested_fields(),
-            "values": ctx.values,
-            "auto_fields": ctx.auto_fields,
+            **record_form_context(state, schema, node_id, stored),
             "notification": (
                 {"type": message_type, "message": message} if message else None
             ),
-            "inline_tables": ctx.inline_tables,
             "field_errors": field_errors or {},
             "export_options": export_options,
-            "undeclared": undeclared_values(client, node_id),
         },
     )
     response.headers["HX-Trigger"] = "entityCreated" if created else "entityUpdated"

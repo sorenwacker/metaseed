@@ -18,8 +18,6 @@ from metaseed.web.standards import standard_choices
 from metaseed.web.tables import field_notes
 
 from ..helpers import (
-    build_ancestor_breadcrumb,
-    editor_inline_tables,
     form_field_groups,
     get_field_data,
     get_nested_items_for_edit,
@@ -28,7 +26,7 @@ from .core import (
     dataset_name_step_context,
     profile_select_context,
 )
-from .crud import undeclared_values
+from .crud import record_form_context
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -54,10 +52,6 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         get_state: Callable returning AppState.
         base_url: The prefix the app is mounted under.
     """
-
-    def _data_of(node: Any) -> dict[str, Any]:
-        """A node's stored values; none for no node."""
-        return dict(node.data) if node is not None else {}
 
     def render_new_form(request: Request, entity_type: str) -> HTMLResponse:
         """The empty form for a new ``entity_type`` of the open session's profile."""
@@ -210,7 +204,6 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
         if switching_entity or not state.current_nested_items:
             state.current_nested_items = get_nested_items_for_edit(node, client)
 
-        fields = get_field_data(schema)
         values: dict[str, Any] = {
             **node.data,
             **{
@@ -220,35 +213,8 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             },
         }
 
-        parent = state.nodes_by_id.get(node.parent_id) if node.parent_id else None
-        auto_fields = mark_auto_fields(
-            client,
-            schema,
-            values,
-            parent.entity_type if parent else None,
-            _data_of(parent),
-        )
-
-        inline_tables = editor_inline_tables(state, entity_type)
-
         return templates.TemplateResponse(
             request,
             "partials/form.html",
-            {
-                "field_notes": field_notes(client, schema.name),
-                "entity_type": entity_type,
-                "is_edit": True,
-                "node_id": node_id,
-                "node_label": node.label,
-                # The chain the node itself records, since nested_edit_stack is
-                # cleared above and cannot say where this entity sits.
-                "breadcrumb": build_ancestor_breadcrumb(state, node),
-                "description": schema.description,
-                "ontology_term": schema.ontology_term,
-                **form_field_groups(fields),
-                "values": values,
-                "auto_fields": auto_fields,
-                "inline_tables": inline_tables,
-                "undeclared": undeclared_values(client, node_id),
-            },
+            record_form_context(state, schema, node_id, values),
         )
