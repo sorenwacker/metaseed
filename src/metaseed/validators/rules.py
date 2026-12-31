@@ -473,11 +473,9 @@ class ConditionalRequirementRule(ValidationRule):
         return [
             ValidationError(
                 field=field,
-                message=(
-                    f"{self.custom_message} (field '{field}' {reason})"
-                    if self.custom_message
-                    else f"Field '{field}' {reason}"
-                ),
+                # Filed under the missing field, so the author's sentence stands
+                # alone (ADR 003, decision 6, update).
+                message=self.custom_message or f"Field '{field}' {reason}",
                 rule=self.name,
                 # A field that is not filled in yet, exactly like any other
                 # required field: reported, not blocking (#246).

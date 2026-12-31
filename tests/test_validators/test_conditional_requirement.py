@@ -78,13 +78,17 @@ class TestHowItReports:
         assert errors[0].kind is Kind.COMPLETENESS
         assert not errors[0].blocks
 
-    def test_a_custom_message_keeps_the_reason(self) -> None:
+    def test_a_custom_message_is_what_the_missing_field_shows(self) -> None:
+        """The error is filed under the missing field, so the author's sentence
+        stands alone: the generated text would repeat the field by its codename
+        and add the predicate in rule syntax (ADR 003, decision 6, update)."""
         errors = _rule(message="A controlled vocabulary needs its terms").validate(
             {"data_type": "Controlled Vocabulary"}
         )
 
-        assert errors[0].message.startswith("A controlled vocabulary needs its terms")
-        assert "data_type == 'Controlled Vocabulary'" in errors[0].message
+        assert [(e.field, e.message) for e in errors] == [
+            ("cv_terms", "A controlled vocabulary needs its terms")
+        ]
 
     def test_an_unapplicable_predicate_is_reported_against_the_record(self) -> None:
         rule = ConditionalRequirementRule(
