@@ -88,4 +88,4 @@ def test_tab_in_an_empty_lookup_opens_the_search(page) -> None:
     lookup.click()
     lookup.send_keys(Keys.TAB)
 
-    WebDriverWait(page, 5).until(_dialog_shown)
+    assert WebDriverWait(page, 5).until(_dialog_shown)
