@@ -111,6 +111,18 @@ def test_a_server_that_does_not_stop_is_killed(
     assert server.killed
 
 
+def test_the_server_logs_as_metaseed_ui_does(tmp_path: Path) -> None:
+    """The servers ran uvicorn on the app, past metaseed's logging set-up, so the
+    MCP SDK's root handler took their records and rendered each traceback with
+    highlighted source: Validate during an outage took 55 seconds (#910)."""
+    data_dir = tmp_path / "server-data"
+
+    with ui_server(free_port(), data_dir):
+        log = (data_dir / "server.log").read_text()
+
+    assert "INFO     metaseed.ui.app: Starting Metaseed UI at" in log
+
+
 def _test_files() -> list[Path]:
     roots = [REPO / "tests", *sorted((REPO / "packages").glob("*/tests"))]
     return [p for root in roots for p in sorted(root.rglob("*.py"))]
