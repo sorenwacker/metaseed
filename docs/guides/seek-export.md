@@ -114,6 +114,8 @@ SEEK links each Controlled Vocabulary column of an uploaded Template to the voca
 
 **Check SEEK** beside the download names, for each Template in the file, whether the connected SEEK has it installed, with its id, so you can tell before pushing whether the administrator's step is still to do.
 
+For an installed Template it also names the columns the profile has and the Template lacks, and then the check is not marked as passed. That happens when the profile was changed after its Templates were installed: SEEK keeps an installed Template when the file is uploaded again, so the push would create the new column without the Template's link, and SEEK's ISA-JSON export, which reads the Template, would leave it out. A change to a profile whose Templates are installed therefore needs a new version: raise **Version** in the Spec Builder, then download and install that version's Templates, whose titles end in the new version.
+
 Without this step, *Sync* stops before creating anything and names every missing Template
 (e.g. `no ISA Template titled '<profile> study source (<version>)'`), with where an administrator installs it. It looks up each Template the dataset's records need first, so a missing one leaves no Investigation or Sample Type behind on the instance. One upload per
 profile and version is enough; every later sync reuses the installed Templates.

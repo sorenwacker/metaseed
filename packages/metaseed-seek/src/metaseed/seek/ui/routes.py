@@ -466,7 +466,9 @@ def register_seek_routes(  # noqa: C901 - a registrar: its count is the sum of t
             try:
                 return {
                     "installed": installed_templates(
-                        spec, client.template_ids_per_title()
+                        spec,
+                        client.template_ids_per_title(),
+                        client.template_attribute_ids,
                     ),
                     "mismatches": instance_vocabulary_mismatches(spec, client),
                     "clashes": clashes,

@@ -20,7 +20,7 @@ title and the title flag is ``title`` rather than ``is_title``.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -139,15 +139,21 @@ class InstalledTemplate:
         template_id: The installed Template the push uses, or None.
         ambiguous: Set when the title the push looks up belongs to several
             installed Templates; the push refuses it rather than choose.
+        missing_columns: The download's columns the installed Template lacks,
+            as when the profile changed after it was installed: SEEK keeps an
+            installed Template when the file is uploaded again.
     """
 
     title: str
     template_id: str | None
     ambiguous: AmbiguousTemplateError | None = None
+    missing_columns: tuple[str, ...] = ()
 
 
 def installed_templates(
-    profile: ProfileSpec, ids_per_title: Mapping[str, Sequence[str]]
+    profile: ProfileSpec,
+    ids_per_title: Mapping[str, Sequence[str]],
+    columns_of: Callable[[str], Collection[str]] | None = None,
 ) -> list[InstalledTemplate]:
     """Each Template the download writes, found on an instance as the push finds it.
 
@@ -160,6 +166,10 @@ def installed_templates(
         ids_per_title: Installed Template ids per title, as
             :meth:`~metaseed.seek.client.SeekClient.template_ids_per_title`
             reads them.
+        columns_of: An installed Template's column names by its id, as
+            :meth:`~metaseed.seek.client.SeekClient.template_attribute_ids`
+            reads them; given, each installed Template names the download's
+            columns it lacks.
 
     Returns:
         One entry per Template of the download, in its order.
@@ -172,11 +182,19 @@ def installed_templates(
         if name.endswith(suffix):
             titles.append(name.removesuffix(suffix))
         try:
-            found.append(
-                InstalledTemplate(name, find_template_id(ids_per_title, titles))
-            )
+            template_id = find_template_id(ids_per_title, titles)
         except AmbiguousTemplateError as exc:
             found.append(InstalledTemplate(name, None, exc))
+            continue
+        missing: tuple[str, ...] = ()
+        if template_id is not None and columns_of is not None:
+            installed = set(columns_of(template_id))
+            missing = tuple(
+                column["name"]
+                for column in template["data"]
+                if column["name"] not in installed
+            )
+        found.append(InstalledTemplate(name, template_id, missing_columns=missing))
     return found
 
 

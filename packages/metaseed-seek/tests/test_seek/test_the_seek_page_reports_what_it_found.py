@@ -29,6 +29,18 @@ class _SeekWithTemplates(_Seek):
     def template_ids_per_title(self) -> dict[str, list[str]]:
         return self.templates
 
+    def template_attribute_ids(self, template_id: str) -> dict[str, str]:
+        """Installed from the current download: every column the profile writes."""
+        from metaseed.seek.templates import to_isa_template_json
+        from metaseed.specs.loader import SpecLoader
+
+        profile = SpecLoader().load_profile("5.0", "seek-ready-template")
+        return {
+            column["name"]: template_id
+            for template in to_isa_template_json(profile)["data"]
+            for column in template["data"]
+        }
+
     def default_project_id(self) -> str:
         return "1"
 
