@@ -100,7 +100,7 @@ When you are done, the tab lists all seven rules.
 
 ## 8. Save the specification
 
-Click **Save** in the toolbar. A message says where the file was written, and the star after the name at the top goes away: nothing is left unsaved.
+Click **Save** in the toolbar. A message says *Saved Soil Survey 1.0*, and the star after the name at the top goes away: nothing is left unsaved.
 
 ![The finished specification, saved](../images/tutorials/your-own-standard/06-saved.png)
 

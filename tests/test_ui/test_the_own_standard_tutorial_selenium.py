@@ -252,7 +252,7 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:  # noqa: F8
 
     # 8. Save; nothing is left unsaved.
     reader.click(reader.button("Save"))
-    reader.text_appears("#notification-container", "Saved to")
+    reader.text_appears("#notification-container", "Saved Soil Survey 1.0")
     WebDriverWait(driver, 10).until(
         ec.invisibility_of_element_located((By.CSS_SELECTOR, ".unsaved-indicator"))
     )

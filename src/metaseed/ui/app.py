@@ -24,10 +24,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from metaseed.cell_text import join_list
+from metaseed.session.datasets import reopen_if_on_version
 from metaseed.session.state import AppState
 from metaseed.ui_assets import STATIC_DIR, TEMPLATES_DIR
 from metaseed.web.standards import profile_display_name
 
+from .dataset_access import resolve_dataset_manager
 from .routes import (
     register_api_routes,
     register_core_routes,
@@ -186,8 +188,17 @@ def create_app(
     # Mount spec builder routes
     from .spec_builder import create_spec_builder_router
 
+    def reopen_on_save(profile: str, version: str) -> None:
+        # The open dataset keeps the spec it was opened with until reopened.
+        state = get_state()
+        reopen_if_on_version(resolve_dataset_manager(app, state), profile, version)
+
     spec_builder_router = create_spec_builder_router(
-        templates, get_state, persistence=spec_persistence, base_url=base_url
+        templates,
+        get_state,
+        persistence=spec_persistence,
+        base_url=base_url,
+        on_saved=reopen_on_save,
     )
     app.include_router(spec_builder_router)
 

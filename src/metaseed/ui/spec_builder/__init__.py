@@ -35,6 +35,7 @@ def create_spec_builder_router(
     get_state: Callable[[], AppState],
     persistence: SpecPersistence | None = None,
     base_url: str = "",
+    on_saved: Callable[[str, str], None] | None = None,
 ) -> APIRouter:
     """The Spec Builder's routes: the shared editor, and the draft's lifecycle.
 
@@ -44,6 +45,8 @@ def create_spec_builder_router(
         persistence: Where specs are read and saved; the user's specs
             directory (``FilesystemSpecPersistence``) when omitted.
         base_url: Base URL prefix for all links (no trailing slash).
+        on_saved: Called with the name and version of each specification
+            **Save** writes, so the host can reopen a dataset open on it.
 
     Returns:
         A router with every Spec Builder route.
@@ -51,7 +54,9 @@ def create_spec_builder_router(
     store = SessionDraftStore(get_state)
     lifecycle = APIRouter(prefix=PREFIX, tags=["spec-builder"])
     register_main_routes(lifecycle, templates, store, persistence, base_url)
-    register_export_routes(lifecycle, templates, store, persistence, base_url)
+    register_export_routes(
+        lifecycle, templates, store, persistence, base_url, on_saved=on_saved
+    )
     # The editor gets the whole prefix, not a place inside the lifecycle
     # router: its partials post back under the prefix it was given.
     router = APIRouter()

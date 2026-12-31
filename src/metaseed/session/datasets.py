@@ -335,6 +335,28 @@ def import_as_new_dataset(
     return {"identifier": value, "status": "imported", "name": name}
 
 
+def reopen_if_on_version(manager: DatasetManager, profile: str, version: str) -> bool:
+    """Reopen the open dataset when ``profile`` ``version`` is the one it is on.
+
+    The session's client keeps the specification the dataset was opened with,
+    so a version the Spec Builder saves again reached the open dataset only
+    after a restart (docs/specification/system-specification.md, *Pages in the
+    web interface*). Reopened from its file, as the record forms' **Save**
+    writes it.
+
+    Returns:
+        Whether the dataset was reopened.
+    """
+    state = manager.state
+    name = state.dataset_name
+    if name is None or state.profile.lower() != profile.lower():
+        return False
+    if state.get_or_create_client().version != version:
+        return False
+    manager.load_dataset(name)
+    return True
+
+
 def plan_saved_dataset_upgrade(
     manager: DatasetManager,
     name: str,
