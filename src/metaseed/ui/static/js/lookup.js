@@ -2,6 +2,7 @@
 
 // Track active autocomplete dropdown
 var activeAutocomplete = null;
+var activeAutocompleteInput = null;  // the input activeAutocomplete belongs to
 var debounceTimer = null;
 
 // Initialize lookup inputs in a container
@@ -224,11 +225,33 @@ function showAutocompleteMessage(input, message) {
     attachDropdown(input, dropdown);
 }
 
-// Place a dropdown below its input: inside a table cell's wrapper, else beside it.
+// Place a dropdown at its input: inside a table cell's wrapper, else beside it,
+// so it goes when the row is drawn again. It is fixed to the window, not to
+// its box: a table's scroll box cut off the list in the table's last rows, and
+// nothing could be seen or clicked (docs/guides/ontology-lookup.md).
 function attachDropdown(input, dropdown) {
     var wrapper = input.closest('.cell-input-wrapper');
     (wrapper || input.parentElement).appendChild(dropdown);
     activeAutocomplete = dropdown;
+    activeAutocompleteInput = input;
+    placeDropdown();
+    // A fixed list follows its input when the page or a table scrolls.
+    window.addEventListener('scroll', placeDropdown, true);
+    window.addEventListener('resize', placeDropdown);
+}
+
+// Below the input, or above it when the window has more room there.
+function placeDropdown() {
+    if (!activeAutocomplete || !activeAutocompleteInput) return;
+    var rect = activeAutocompleteInput.getBoundingClientRect();
+    var style = activeAutocomplete.style;
+    var room = { below: window.innerHeight - rect.bottom, above: rect.top };
+    var upward = activeAutocomplete.scrollHeight > room.below && room.above > room.below;
+    style.left = rect.left + 'px';
+    style.width = rect.width + 'px';
+    style.maxHeight = Math.max(80, Math.min(280, (upward ? room.above : room.below) - 8)) + 'px';
+    style.top = upward ? '' : (rect.bottom + 2) + 'px';
+    style.bottom = upward ? (window.innerHeight - rect.top + 2) + 'px' : '';
 }
 
 // Show simple autocomplete dropdown (no inline search - use Tab for modal)
@@ -268,7 +291,10 @@ function hideAutocomplete() {
     if (activeAutocomplete) {
         activeAutocomplete.remove();
         activeAutocomplete = null;
+        window.removeEventListener('scroll', placeDropdown, true);
+        window.removeEventListener('resize', placeDropdown);
     }
+    activeAutocompleteInput = null;
 }
 
 // Select a value from autocomplete

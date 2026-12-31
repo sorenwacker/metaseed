@@ -38,6 +38,11 @@ PRESENCE_WAITS_KEPT = {
         "the editor and the identifier checkbox are measured by script, not "
         "clicked or typed into",
     ),
+    "tests/test_ui/test_suggestions_in_a_table_are_seen_selenium.py": (
+        1,
+        "the suggestion is measured by script, not clicked: the defect is a "
+        "list present in the page and cut off by the table",
+    ),
     "packages/metaseed-seek/tests/test_seek/test_import_selenium.py": (
         3,
         "pages a real SEEK instance renders on the server (login, project "
