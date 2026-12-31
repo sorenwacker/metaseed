@@ -29,6 +29,7 @@ from metaseed.seek.model_export import matching_type_ids
 from metaseed.seek.placement import (
     place_node,
     placeholder_sample_type_id,
+    push_failure,
     record_title,
 )
 from metaseed.seek.required_templates import missing_templates
@@ -94,7 +95,7 @@ def _create_study_data_file(
         )
     except (SeekApiError, httpx.HTTPError) as exc:
         # SEEK refusing one study's files must not abort the sync.
-        result.errors.append((node_id, str(exc)))
+        result.errors.append((node_id, push_failure(exc)))
 
 
 def _jerm(ctx: SyncContext, node: Any) -> str | None:

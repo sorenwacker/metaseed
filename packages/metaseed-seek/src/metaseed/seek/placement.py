@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
-from metaseed.seek.client import SeekApiError
+from metaseed.seek.client import SeekApiError, SeekWriteUnanswered
 from metaseed.seek.context import SyncContext
 from metaseed.seek.isa_types import (
     entity_level,
@@ -172,21 +172,25 @@ def place_node(
                 )
             )
     except Exception as exc:  # noqa: BLE001 - raising mid-batch loses the record of what SEEK already holds; reported per node
-        r.errors.append((node.id, _failure(exc)))
+        r.errors.append((node.id, push_failure(exc)))
     ctx.placed_nodes += 1
     if ctx.on_progress is not None:
         ctx.on_progress(ctx.placed_nodes, ctx.total_nodes)
     return next_investigation, next_study, next_assay, next_sample, next_depth
 
 
-def _failure(exc: Exception) -> str:
+def push_failure(exc: Exception) -> str:
     """What to report for a node SEEK could not take.
 
-    A refusal names itself ("SEEK rejected ..."); anything else is named by its
-    kind, since ``str(KeyError('data'))`` is just ``'data'`` (#645).
+    A refusal names itself ("SEEK rejected ..."); a write SEEK did not answer
+    may be on SEEK, which a second push finds and reuses (#907); anything else
+    is named by its kind, since ``str(KeyError('data'))`` is just ``'data'``
+    (#645).
     """
     if isinstance(exc, SeekApiError):
         return str(exc)
+    if isinstance(exc, SeekWriteUnanswered):
+        return f"{exc}. Push again: a second push finds it by its title and reuses it."
     return f"{type(exc).__name__}: {exc}"
 
 

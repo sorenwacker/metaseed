@@ -146,6 +146,33 @@ def _while_authorization_lags(
 _REQUEST_BODY_LIMIT = 4000
 
 
+#: How long a write waits for SEEK's answer, at least. A write SEEK completes
+#: after the client stopped waiting is on SEEK, and nobody was told of it: the
+#: first ISA Assay on a freshly started SEEK 1.18.3 took 32.7 s against the 30 s
+#: a read waits (#907, docs/architecture/seek-isa-compliance.md).
+WRITE_TIMEOUT = 120.0
+
+
+class SeekWriteUnanswered(httpx.ReadTimeout):
+    """SEEK did not answer a create or update in time, so it may have saved it.
+
+    A ``httpx.ReadTimeout``, so a caller that handles a failed request handles
+    this one too; the message says what the timeout leaves open, and its note
+    names the request.
+    """
+
+    def __init__(
+        self, method: str, path: str, seconds: float | None, request: httpx.Request
+    ) -> None:
+        """Name the unanswered ``method`` ``path`` after ``seconds`` of waiting."""
+        waited = f" within {seconds:g} seconds" if seconds else ""
+        super().__init__(
+            f"SEEK did not answer{waited}, so it may have saved the record all the same",
+            request=request,
+        )
+        self.add_note(f"{method} {path}")
+
+
 class SeekApiError(RuntimeError):
     """A SEEK request was rejected, carrying what SEEK said was wrong.
 
@@ -248,8 +275,9 @@ class SeekClient:
             base_url: SEEK root URL, e.g. ``http://localhost:3001``.
             auth: ``(login, password)`` for HTTP Basic auth.
             token: API token for bearer auth (alternative to ``auth``).
-            timeout: Per-request timeout in seconds (ignored when
-                ``http_client`` is provided).
+            timeout: How long a read waits, in seconds; a write waits
+                :data:`WRITE_TIMEOUT` where that is longer. Ignored when
+                ``http_client`` is provided.
             http_client: Optional pre-configured ``httpx.Client`` (e.g. a mock
                 transport for tests).
         """
@@ -282,14 +310,27 @@ class SeekClient:
         if self._token and "Authorization" not in headers:
             headers = {**headers, "Authorization": f"Bearer {self._token}"}
         url = f"{self._base_url}{path}"
-        if self._http_client is not None:
-            return self._http_client.request(
-                method, url, headers=headers, auth=self._auth, **kwargs
+        waits = self._timeout if method == "GET" else max(self._timeout, WRITE_TIMEOUT)
+        try:
+            if self._http_client is not None:
+                return self._http_client.request(
+                    method, url, headers=headers, auth=self._auth, **kwargs
+                )
+            with httpx.Client(timeout=waits) as client:
+                return client.request(
+                    method, url, headers=headers, auth=self._auth, **kwargs
+                )
+        except httpx.ReadTimeout as exc:
+            # Sent in full and not answered: a create or update may be on SEEK
+            # all the same (#907). A read or a delete leaves nothing to report.
+            if method not in ("POST", "PUT", "PATCH"):
+                raise
+            waited = (
+                self._http_client.timeout.read
+                if self._http_client is not None
+                else waits
             )
-        with httpx.Client(timeout=self._timeout) as client:
-            return client.request(
-                method, url, headers=headers, auth=self._auth, **kwargs
-            )
+            raise SeekWriteUnanswered(method, path, waited, exc.request) from exc
 
     def _request(
         self, method: str, path: str, *, json: Mapping[str, Any] | None = None
