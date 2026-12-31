@@ -16,7 +16,7 @@ import copy
 from typing import Any
 
 import pytest
-from tests.live_seek import install_profile_templates
+from tests.live_seek import install_profile_templates, seek_client
 
 from metaseed import MetaseedClient
 from metaseed.seek.template_rules import (
@@ -24,7 +24,6 @@ from metaseed.seek.template_rules import (
     vocabulary_clashes,
 )
 
-from .test_live import _seek_client
 from .test_template_bound import _SPEC
 
 pytestmark = pytest.mark.network
@@ -61,7 +60,7 @@ def _clashing_profile() -> Any:
 
 
 def test_seek_gives_columns_of_one_name_the_first_columns_vocabulary() -> None:
-    seek = _seek_client()
+    seek = seek_client()
     profile = _clashing_profile()
     (clash,) = vocabulary_clashes(profile)
     assert clash.column == _COLUMN

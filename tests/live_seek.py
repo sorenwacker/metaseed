@@ -17,8 +17,38 @@ Each test decides itself whether a SEEK is configured.
 from __future__ import annotations
 
 import json
+import os
 import time
 from typing import Any
+
+import pytest
+
+#: Seconds a request to the live SEEK may take: on a freshly started SEEK the
+#: first ISA Assay took 32.7 s, past the client's 30 s (#903).
+LIVE_TIMEOUT = 120.0
+
+
+def seek_client(timeout: float = LIVE_TIMEOUT) -> Any:
+    """A client of the SEEK the environment names, or skip the test.
+
+    ``SEEK_URL`` names the instance; ``SEEK_API_KEY`` or
+    ``SEEK_AUTH=login:password`` signs in.
+    """
+    url = os.environ.get("SEEK_URL")
+    auth = os.environ.get("SEEK_AUTH")
+    token = os.environ.get("SEEK_API_KEY")
+    if not url or not (token or (auth and ":" in auth)):
+        pytest.skip(
+            "set SEEK_URL and either SEEK_API_KEY or SEEK_AUTH=login:password "
+            "to run the live tests"
+        )
+    from metaseed.seek import SeekClient
+
+    if token:
+        return SeekClient(url, token=token, timeout=timeout)
+    login, password = auth.split(":", 1)
+    return SeekClient(url, auth=(login, password), timeout=timeout)
+
 
 # Children before parents: SEEK rejects deleting a Study that still has Assays.
 # Assay streams are assays too — leaving them makes the Study, and then the
