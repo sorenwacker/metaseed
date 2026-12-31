@@ -176,7 +176,13 @@ def register_form_routes(  # noqa: C901 - a registrar: its count is the sum of t
             )
 
         get_state().open_dataset(profile, version, name=dataset)
-        return render_new_form(request, context["profile"]["root_entity"])
+        response = render_new_form(request, context["profile"]["root_entity"])
+        # The page around the form is still the one New Dataset was clicked
+        # on: the bar redraws on datasetOpened, bringing the window title, and
+        # the address becomes the dataset's own, which a reload opens.
+        response.headers["HX-Trigger"] = "datasetOpened"
+        response.headers["HX-Push-Url"] = f"{base_url}/dataset/{dataset}/edit"
+        return response
 
     @app.get("/form/{entity_type}/{node_id}", response_class=HTMLResponse)
     async def edit_entity_form(

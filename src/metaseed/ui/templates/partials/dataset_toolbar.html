@@ -2,7 +2,15 @@
 {# The open dataset's toolbar, under the page header and outside #main: a
    record's form replaces #main, and the bar, Graph included, stays. Everything
    here acts on the open dataset, so it appears only when one is open. #}
-<div class="entity-overview-header dataset-bar" data-testid="dataset-bar">
+{# Redrawn when another dataset is opened without a page load: it kept the
+   dataset the page was drawn with, so creating a second dataset showed the
+   first one's name above the new one's form. A record added to the same
+   dataset does not redraw it, so the List and Graph switches keep their
+   state. #}
+<div class="entity-overview-header dataset-bar" data-testid="dataset-bar"
+     hx-get="{{ base_url }}/dataset-bar"
+     hx-trigger="datasetOpened from:body"
+     hx-swap="outerHTML">
     <div class="entity-overview-title">
         <h2>{{ current_dataset or 'Entities' }}</h2>
         <span class="entity-overview-meta">{{ current_profile }} {{ version }} - {{ count(tree_nodes|length, "root entity", "root entities") }}</span>

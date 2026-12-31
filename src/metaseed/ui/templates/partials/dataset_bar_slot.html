@@ -1,0 +1,5 @@
+{# Where the dataset toolbar goes on a page that has none yet: New Dataset opens
+   the first form without a page load, and the dataset has nothing to validate
+   or export before its first record. The slot asks /dataset-bar when a dataset
+   is opened and when a record is added, and is replaced by the answer. #}
+<div id="dataset-bar-slot" hx-get="{{ base_url }}/dataset-bar" hx-trigger="datasetOpened from:body, entityCreated from:body" hx-swap="outerHTML"></div>

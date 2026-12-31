@@ -11,6 +11,7 @@
 - **The Builder's header follows the specification** (no issue). The name typed under **Apply** did not appear, and the unsaved mark (`*`) stayed after **Save**; both were drawn on page load only. Every successful write now redraws them (`tests/test_ui/test_the_builder_header_follows_the_spec.py`).
 - **Save is reachable with an entity open in a 1400 px window** (no issue). The entity panel lay over the end of the toolbar, **Save** included; the toolbar's buttons wrap beside the open panel.
 - **A field of the entity panel opens from the keyboard** (no issue). Its row opened on a click only; its name is a button now (`tests/test_ui/test_a_field_opens_from_the_keyboard_selenium.py`).
+- **A new dataset takes over the page** (no issue). After **Create dataset** the window was still titled *Datasets*, the bar still showed the dataset open before, and the address was the datasets list. The window takes the new dataset's name, the previous bar gives way, the new dataset's bar comes with its first record as before, and the address is the dataset's page (`tests/test_ui/test_the_toolbar_follows_a_new_dataset.py`).
 
 ## v0.95.0 (261231)
 

@@ -1,0 +1,9 @@
+{# What /dataset-bar answers: the window title for the open dataset, which
+   htmx puts on the window when it swaps the answer in, and its toolbar, or the
+   slot while the dataset has no record to validate or export. #}
+<title>{% include "components/window_title.html" %}</title>
+{% if tree_nodes %}
+{% include "partials/dataset_toolbar.html" %}
+{% else %}
+{% include "partials/dataset_bar_slot.html" %}
+{% endif %}
