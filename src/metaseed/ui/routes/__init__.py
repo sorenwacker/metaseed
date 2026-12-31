@@ -13,6 +13,7 @@ This package contains route handlers split by domain:
 - explore: Profile exploration and comparison
 - dcat: DCAT catalog export
 - settings: Application settings
+- upgrade: Upgrading a dataset to a newer profile version
 """
 
 from .api import register_api_routes
@@ -30,6 +31,7 @@ from .import_export import register_export_routes, register_import_routes
 from .nested import register_nested_routes
 from .settings import register_settings_routes
 from .table import register_table_routes
+from .upgrade import register_upgrade_routes
 from .validation import register_validation_routes
 
 __all__ = [
@@ -46,6 +48,7 @@ __all__ = [
     "register_nested_routes",
     "register_settings_routes",
     "register_table_routes",
+    "register_upgrade_routes",
     "register_validation_routes",
     "render_entity_form",
 ]

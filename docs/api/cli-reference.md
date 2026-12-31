@@ -318,6 +318,21 @@ which adapter formats are installed.
 | `--format`, `-f` | json, yaml, xlsx (the web interface's Excel workbook), or an adapter key (default `json`) |
 | `--output`, `-o` | File to write, or the directory for an export of several files; standard output when omitted |
 
+### `metaseed dataset upgrade`
+
+Move a dataset to a newer version of its profile, in place.
+
+Reports the values the upgrade drops, because the newer version has no
+field for them, and how many records will not pass its checks; writes the
+upgrade only with ``--apply``. Records the newer version has no place for
+refuse it (docs/guides/spec-builder.md).
+
+| Argument or option | Description |
+|---|---|
+| `NAME` | Dataset name (required) |
+| `--to` | The version to upgrade to; the newest if omitted |
+| `--apply` | Write the upgrade (default: report only) |
+
 ### `metaseed dataset info`
 
 Profile, version and entity counts of a dataset.

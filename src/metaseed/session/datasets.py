@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from metaseed.services.term_check import TermSource
     from metaseed.session.dataset_manager import DatasetManager
     from metaseed.session.state import AppState
+    from metaseed.upgrade import UpgradePlan
 
 
 def validate_dataset_name(name: str) -> str | None:
@@ -332,6 +333,48 @@ def import_as_new_dataset(
         reopen_dataset(manager, previous)
         return {"identifier": value, "status": "failed", "detail": str(exc)[:200]}
     return {"identifier": value, "status": "imported", "name": name}
+
+
+def plan_saved_dataset_upgrade(
+    manager: DatasetManager,
+    name: str,
+    to_version: str,
+    term_source: TermSource,
+    enabled: AdapterSwitch,
+) -> UpgradePlan:
+    """What upgrading the saved dataset ``name`` to ``to_version`` changes.
+
+    Read from the stored file, which the record forms' **Save** writes; nothing
+    is changed (docs/specification/system-specification.md, *Upgrading a
+    dataset to a newer version*).
+    """
+    from metaseed.upgrade import plan_upgrade
+
+    data = manager.repository.load(name)
+    return plan_upgrade(data, to_version, term_source, enabled=enabled)
+
+
+def upgrade_saved_dataset(
+    manager: DatasetManager,
+    name: str,
+    to_version: str,
+    term_source: TermSource,
+    enabled: AdapterSwitch,
+) -> UpgradePlan:
+    """Upgrade the saved dataset ``name`` in place and reopen it.
+
+    Raises:
+        ValueError: If ``to_version`` is not a newer installed version, or the
+            upgrade would lose whole records
+            (:class:`~metaseed.upgrade.UpgradeRefusedError`).
+    """
+    from metaseed.upgrade import plan_upgrade, upgrade_dataset
+
+    data = manager.repository.load(name)
+    plan = plan_upgrade(data, to_version, term_source, enabled=enabled)
+    manager.repository.save(name, upgrade_dataset(data, plan))
+    manager.load_dataset(name)
+    return plan
 
 
 def validate_open_dataset(
