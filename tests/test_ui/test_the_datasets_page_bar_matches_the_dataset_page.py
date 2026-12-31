@@ -18,7 +18,7 @@ from metaseed.ui.app import create_app
 def _bar(html: str) -> str:
     """The bar's text, tags and whitespace collapsed."""
     bar = re.search(
-        r'data-testid="dataset-bar">(.*?)</div>\s*</div>', html, flags=re.DOTALL
+        r'data-testid="dataset-bar"[^>]*>(.*?)</div>\s*</div>', html, flags=re.DOTALL
     )
     assert bar is not None, "no dataset bar on the page"
     return " ".join(re.sub(r"<[^>]+>", " ", bar.group(1)).split())

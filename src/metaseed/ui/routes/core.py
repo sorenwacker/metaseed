@@ -417,8 +417,11 @@ def _register_dataset_bar(
         """The open dataset's toolbar, for a page drawn before the dataset existed.
 
         New Dataset opens the first form without a page load; the page's slot
-        fetches this on the first ``entityCreated`` and replaces itself with it.
-        With no dataset open, 204 leaves the slot for the next record.
+        fetches this on ``datasetOpened`` and on ``entityCreated``, the bar of
+        the dataset open before on ``datasetOpened``, and either is replaced
+        by it: the window title for the dataset, and its toolbar, or the slot
+        again while the dataset has no record. With no dataset open, 204
+        leaves the slot in place.
         """
 
         state = get_state()
@@ -427,6 +430,6 @@ def _register_dataset_bar(
             return Response(status_code=204)
         return templates.TemplateResponse(
             request,
-            "partials/dataset_toolbar.html",
-            dataset_bar_context(request, state, name, base_url),
+            "partials/dataset_bar_response.html",
+            {**dataset_bar_context(request, state, name, base_url), "page_title": name},
         )
