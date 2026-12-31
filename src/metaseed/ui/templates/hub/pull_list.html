@@ -8,7 +8,7 @@
         {% for record, target in rows %}
         <tr data-testid="hub-pull-row-{{ record.name }}">
             <td>{{ record.name }}</td>
-            <td>{{ record.profile }} {{ record.version }}</td>
+            <td>{{ profile_display_name(record.profile, record.version) }} {{ record.version }}</td>
             <td>{{ record.entity_count }}</td>
             <td>
                 {% if target.kind == 'new' %}save it as <code>{{ target.name }}</code>

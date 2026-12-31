@@ -193,6 +193,8 @@ A dataset's download, **Export Excel** or an adapter's export, MUST be refused w
 
 ## Pages in the web interface
 
+A page MUST name a profile by its display name, the one **+ New Dataset** lists, and fall back to the profile's name only for a profile that is not installed. The Spec Builder, whose **Name** field holds the name, is the exception. The dataset cards, the dataset toolbar and the FAIRDOM-SEEK page printed the name, so a profile named *Pot trial* read `pot-trial` (`tests/test_ui/test_pages_name_a_profile_by_its_display_name.py`).
+
 Every page of the web interface MUST name itself in its `<title>`, followed by *Metaseed*: the open dataset's name on its page, otherwise the page's own name (*Datasets*, *Plugins*, *FAIRDOM-SEEK*, *Builder*). The navigation bar MUST mark the section the page belongs to. Every page was titled *Metaseed*, so several tabs could not be told apart, and the Plugins page marked *Datasets* (`tests/test_ui/test_every_page_names_itself.py`).
 
 A dataset opened without a page load MUST take over the page around its form. **Create dataset** answers with the first record's form only; the answer raises `datasetOpened`, on which the window takes the new dataset's title, the bar of the dataset open before gives way to the empty place the new dataset's bar takes once its first record is saved (before that it has nothing to validate or export), and the address becomes the dataset's page, which a reload opens. The page kept the *Datasets* title and the bar of the dataset open before, so the second dataset's form sat under the first one's name (`tests/test_ui/test_the_toolbar_follows_a_new_dataset.py`).

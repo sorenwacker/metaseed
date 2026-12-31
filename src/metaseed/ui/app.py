@@ -25,6 +25,7 @@ from fastapi.templating import Jinja2Templates
 
 from metaseed.session.state import AppState
 from metaseed.ui_assets import STATIC_DIR, TEMPLATES_DIR
+from metaseed.web.standards import profile_display_name
 
 from .routes import (
     register_api_routes,
@@ -155,6 +156,8 @@ def create_app(
     templates.env.globals["base_url"] = base_url
     # The dataset open in this application, for links back to it from a form.
     templates.env.globals["open_dataset"] = lambda: state.dataset_name
+    # Pages name a profile as New Dataset does (ui-helpers.md, Naming a profile).
+    templates.env.globals["profile_display_name"] = profile_display_name
 
     def format_display(value: Any) -> str:
         """Format a value for display in table cells."""

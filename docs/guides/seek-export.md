@@ -60,13 +60,13 @@ numbered steps and a file-export fallback.
 
 ### 1 · Configure the model in SEEK
 
-Choose the profile and click **Set up Sample Types →**. This creates its Controlled
+Choose the profile, listed by its display name as under **+ New Dataset**, and its version, and click **Set up Sample Types →**. This creates its Controlled
 Vocabularies and Sample Types in the selected **Project** — a project *on your
 SEEK server*, which every SEEK resource must belong to. The project saved on the
 Plugins page is preselected. If the project list is empty, the page shows the
 same diagnosis as **Check connection** on the Plugins page. Re-running is safe: it
 reuses what already exists rather than duplicating it. A profile that needs nothing
-created before a push, such as `seek-ready-template` 5.0, whose one fixed list of
+created before a push, such as *SEEK-ready template (ISA)* 5.0, whose one fixed list of
 values is SEEK's own assay class, is answered with *Nothing to set up*, not with a
 count of zero.
 

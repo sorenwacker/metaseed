@@ -4,13 +4,26 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from jinja2 import Environment, FileSystemLoader
 
 import metaseed.seek.plugin as _seek_plugin
 from metaseed.session.state import AppState
 from metaseed.settings import Settings
 from metaseed.ui.app import create_app
+from metaseed.ui_assets import TEMPLATES_DIR
+from metaseed.web.standards import profile_display_name
 
 _SEEK_TEMPLATES = _seek_plugin.PLUGIN.templates_dir
+
+
+def _page_environment() -> Environment:
+    """The core's and the plugin's templates, with the globals the page uses."""
+    env = Environment(
+        loader=FileSystemLoader([str(TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
+        autoescape=True,
+    )
+    env.globals["profile_display_name"] = profile_display_name
+    return env
 
 
 @pytest.fixture
@@ -96,7 +109,8 @@ def test_seek_page_offers_a_profile_selector(make_client):
     client, _settings, _state = make_client()
     page = client.get("/seek").text
     assert 'data-testid="seek-model-profile"' in page
-    assert ">miappe</option>" in page and ">isa</option>" in page  # multiple profiles
+    # Several profiles, by their names; the labels are their display names.
+    assert '<option value="miappe"' in page and '<option value="isa"' in page
 
 
 def test_model_ttl_unknown_profile_does_not_reflect_input(make_client):
@@ -248,20 +262,13 @@ def test_a_partial_sync_warns_rather_than_reporting_success(make_client):
     """Syncing 8 of 49 entities used to show a green 'Synced 8 resources' with
     the 41 that failed greyed out below -- reading as full success. A sync that
     left anything behind must say so, and how much."""
-    from jinja2 import Environment, FileSystemLoader
-
     # Render the template directly with a partial result.
-    import metaseed.ui.app as appmod
-
-    env = Environment(
-        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
-        autoescape=True,
-    )
+    env = _page_environment()
     html = env.get_template("seek/index.html").render(
         base_url="",
         profile="p",
         version="1.0",
-        profiles=["p"],
+        profiles=[("p", "P")],
         profile_versions={"p": ["1.0"]},
         dataset_name="d",
         exportable_count=0,
@@ -280,19 +287,12 @@ def test_a_partial_sync_warns_rather_than_reporting_success(make_client):
 
 
 def test_a_complete_sync_still_reads_as_success(make_client):
-    from jinja2 import Environment, FileSystemLoader
-
-    import metaseed.ui.app as appmod
-
-    env = Environment(
-        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
-        autoescape=True,
-    )
+    env = _page_environment()
     html = env.get_template("seek/index.html").render(
         base_url="",
         profile="p",
         version="1.0",
-        profiles=["p"],
+        profiles=[("p", "P")],
         profile_versions={"p": ["1.0"]},
         dataset_name="d",
         exportable_count=0,
@@ -312,17 +312,10 @@ def test_a_complete_sync_still_reads_as_success(make_client):
 
 def test_the_sync_result_counts_data_files_and_sops(make_client):
     """Both count towards the total, so the breakdown names them too (#359)."""
-    from jinja2 import Environment, FileSystemLoader
-
-    import metaseed.ui.app as appmod
-
     result = _sync_result(created=2)
     result.data_files = {"d1": "11"}
     result.sops = {"p1": "21", "p2": "22"}
-    env = Environment(
-        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
-        autoescape=True,
-    )
+    env = _page_environment()
     html = env.get_template("seek/_sync_result.html").render(sync_job=_done(result))
 
     assert "1 data file," in html
@@ -456,23 +449,16 @@ def test_a_value_left_out_of_a_pushed_record_is_a_note_not_a_missing_entity(
     """An attribute the Extended Metadata Type cannot take (a record reference)
     is left out of a Study or Assay that DID reach SEEK. The page used to count
     it as an entity that was not uploaded and declare the copy incomplete."""
-    from jinja2 import Environment, FileSystemLoader
-
-    import metaseed.ui.app as appmod
-
     result = _sync_result(created=8)
     result.notes = [
         ("a1", "'X' holds a reference to a SEEK record, not a value, for: f")
     ]
-    env = Environment(
-        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
-        autoescape=True,
-    )
+    env = _page_environment()
     html = env.get_template("seek/index.html").render(
         base_url="",
         profile="p",
         version="1.0",
-        profiles=["p"],
+        profiles=[("p", "P")],
         profile_versions={"p": ["1.0"]},
         dataset_name="d",
         exportable_count=0,
@@ -572,14 +558,7 @@ def test_sync_runs_in_the_background_and_the_page_polls_for_the_result(
 def test_the_summary_counts_what_was_already_on_seek_apart(make_client):
     """A push reported 212 samples synced while SEEK got 116: the 96 it found
     already there were counted as synced (#536)."""
-    from jinja2 import Environment, FileSystemLoader
-
-    import metaseed.ui.app as appmod
-
-    env = Environment(
-        loader=FileSystemLoader([str(appmod.TEMPLATES_DIR), str(_SEEK_TEMPLATES)]),
-        autoescape=True,
-    )
+    env = _page_environment()
     result = _sync_result(created=5, skipped=0, errored=0)
     result.reused = {"s1": "1", "s2": "2", "s3": "3"}
     result.created = [c for c in result.created if c[1] not in result.reused.values()]
@@ -587,7 +566,7 @@ def test_the_summary_counts_what_was_already_on_seek_apart(make_client):
         base_url="",
         profile="p",
         version="1.0",
-        profiles=["p"],
+        profiles=[("p", "P")],
         profile_versions={"p": ["1.0"]},
         dataset_name="d",
         exportable_count=0,
