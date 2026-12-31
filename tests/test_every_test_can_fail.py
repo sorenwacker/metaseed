@@ -112,6 +112,7 @@ _SKIPS_FOR_THE_ENVIRONMENT = {
     "test_specs/test_merge/test_rule_differences_shown.py": "node is not installed",
     "test_ui/test_explorer_png_export.py": "node is not installed",
     "test_ui/test_a_lookup_shows_the_latest_answer.py": "node is not installed",
+    "live_seek.py": "no live SEEK configured",
     "packages/metaseed-seek/tests/test_seek/test_live_model_ttl.py": "no live SEEK configured",
     "packages/metaseed-seek/tests/test_seek/test_import_selenium.py": "no live SEEK configured",
     "packages/metaseed-seek/tests/test_seek/test_live_connection.py": "no live SEEK configured",
@@ -131,11 +132,29 @@ def _test_files() -> list[tuple[str, ast.Module]]:
     ]
 
 
+def _python_files() -> list[tuple[str, ast.Module]]:
+    """Every Python file of the tests, the helpers they import included.
+
+    A skip in a helper skips every test that calls it, so a helper is held to
+    the rule a test file is.
+    """
+    paths = [*TESTS.rglob("*.py"), *ROOT.glob("packages/*/tests/**/*.py")]
+    return [
+        (
+            path.relative_to(TESTS).as_posix()
+            if path.is_relative_to(TESTS)
+            else path.relative_to(ROOT).as_posix(),
+            ast.parse(path.read_text()),
+        )
+        for path in sorted(paths)
+    ]
+
+
 def test_a_skip_is_only_for_an_environment_that_cannot_run_the_test() -> None:
     skipping = sorted(
         {
             rel
-            for rel, tree in _test_files()
+            for rel, tree in _python_files()
             for node in ast.walk(tree)
             if isinstance(node, ast.Call) and ast.unparse(node.func) == "pytest.skip"
         }
