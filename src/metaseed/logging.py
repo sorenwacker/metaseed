@@ -31,6 +31,18 @@ DEFAULT_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 CLI_FORMAT = "%(levelname)s: %(message)s"
 
 
+def one_line(text: str) -> str:
+    """Put ``text`` on one line, so a value logged verbatim cannot forge a record.
+
+    Args:
+        text: A log message, or a value that goes into one.
+
+    Returns:
+        ``text`` with each carriage return and line feed replaced by a space.
+    """
+    return text.replace("\r", " ").replace("\n", " ")
+
+
 class OneLineFormatter(logging.Formatter):
     """A formatter that keeps each record on one line.
 
@@ -42,8 +54,7 @@ class OneLineFormatter(logging.Formatter):
     """
 
     def format(self, record: logging.LogRecord) -> str:
-        text = super().format(record)
-        return text.replace("\r", " ").replace("\n", " ")
+        return one_line(super().format(record))
 
 
 def configure_logging(

@@ -133,3 +133,44 @@ def test_a_value_with_a_line_break_cannot_forge_a_second_record(capsys):
     assert "forged entry" in lines[0] and "\n" not in lines[0]
     handler = logging.getLogger("metaseed").handlers[0]
     assert isinstance(handler.formatter, OneLineFormatter)
+
+
+_CHILD_BEFORE_ROOT = """\
+name: test-order
+version: "1.0"
+root_entity: Survey
+entities:
+  Sample:
+    fields:
+      - name: sample_id
+        type: string
+        example: S1
+  Survey:
+    fields:
+      - name: title
+        type: string
+        example: Spring survey
+      - name: samples
+        type: list
+        items: Sample
+"""
+
+
+def test_a_profile_label_stays_on_one_line_under_a_hosts_logging(caplog, tmp_path):
+    """A host keeps its own log formatter, so a profile label built from a
+    request (a hub reference, a profile name) is put on one line where the
+    label enters the logs, not only by ``OneLineFormatter``."""
+    import logging
+
+    from metaseed.specs.loader import parse_profile_text
+
+    with caplog.at_level(logging.WARNING, logger="metaseed"):
+        parse_profile_text(
+            _CHILD_BEFORE_ROOT,
+            tmp_path / "profile.yaml",
+            "test-name\nERROR: forged entry:1.0",
+        )
+
+    [record] = [r for r in caplog.records if "containment order" in r.getMessage()]
+    assert "forged entry" in record.getMessage()
+    assert "\n" not in record.getMessage()

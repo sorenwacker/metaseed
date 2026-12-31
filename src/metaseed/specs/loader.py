@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self
 import yaml
 from pydantic import ValidationError
 
+from metaseed.logging import one_line
 from metaseed.paths import (
     get_user_specs_dir,
 )
@@ -328,6 +329,9 @@ def parse_profile_text(
         SpecLoadError: If the text is malformed (invalid YAML or fails schema
             validation).
     """
+    # Callers name the profile from a request or a hub reference, and a host
+    # may log with its own formatter: the label goes into the logs on one line.
+    label = one_line(label)
     try:
         data = load_spec_yaml(content)
     except yaml.YAMLError as e:
@@ -505,9 +509,13 @@ class SpecLoader:
         return None
 
     def _profile_label(self: Self, version: str, profile: str | None = None) -> str:
-        """Name a profile+version for log messages, e.g. ``miappe:1.2``."""
+        """Name a profile+version for log messages, e.g. ``miappe:1.2``.
+
+        Both parts come from a request, and a host may log with its own
+        formatter, so the label is put on one line here.
+        """
         profile = (profile or self._default_profile).lower()
-        return f"{profile}:{version}"
+        return one_line(f"{profile}:{version}")
 
     def _load_profile(
         self: Self, version: str, profile: str | None = None

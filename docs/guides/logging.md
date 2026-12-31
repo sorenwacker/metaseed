@@ -57,6 +57,8 @@ configure_logging(level="INFO", stream=sys.stdout)
 INFO: Comparing 2 profiles
 ```
 
+Every record is one line. Log messages carry values from requests (a dataset name, a profile name, an accession), and a value holding a line break would start a line that reads as a record of its own. `configure_logging` installs `OneLineFormatter`, which replaces each line break with a space. A host that logs with its own formatter does not get it, so a profile's name and version are also put on one line where they enter the logs (`metaseed.logging.one_line`).
+
 ## Module Loggers
 
 Each module uses its own logger via `logging.getLogger(__name__)`:
