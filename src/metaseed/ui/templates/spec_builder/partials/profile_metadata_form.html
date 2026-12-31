@@ -16,7 +16,10 @@
                    placeholder="my-profile" required
                    pattern="{{ profile_name_pattern }}"
                    title="Lowercase letters, numbers, and hyphens only (e.g., my-profile)"
-                   oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')">
+                   oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-')"
+                   onchange="this.value = this.value.replace(/^-|-$/g, '')">
+            {# The end hyphens are trimmed on leaving the field: trimmed on
+               every keystroke, the hyphen of soil-survey could not be typed. #}
         </div>
         <div class="form-group compact">
             <label class="form-label">Version <span class="required">*</span></label>
