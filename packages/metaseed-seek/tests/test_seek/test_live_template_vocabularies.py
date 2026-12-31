@@ -16,6 +16,7 @@ import copy
 from typing import Any
 
 import pytest
+from tests.live_seek import install_profile_templates
 
 from metaseed import MetaseedClient
 from metaseed.seek.template_rules import (
@@ -23,7 +24,7 @@ from metaseed.seek.template_rules import (
     vocabulary_clashes,
 )
 
-from .test_live import _install_profile_templates, _seek_client
+from .test_live import _seek_client
 from .test_template_bound import _SPEC
 
 pytestmark = pytest.mark.network
@@ -65,7 +66,7 @@ def test_seek_gives_columns_of_one_name_the_first_columns_vocabulary() -> None:
     (clash,) = vocabulary_clashes(profile)
     assert clash.column == _COLUMN
 
-    _install_profile_templates(seek, profile)
+    install_profile_templates(seek, profile)
 
     ids = seek.controlled_vocab_ids_by_title().get(_COLUMN) or []
     assert len(ids) == 1, f"SEEK made {len(ids)} vocabularies titled {_COLUMN}"
