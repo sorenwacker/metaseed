@@ -85,6 +85,10 @@ html {
     font-size: 15px;
     scroll-behavior: smooth;
     height: 100%;
+    /* htmx redraws a form by replacing it; scroll anchoring then picked an
+       anchor outside it and carried the window to the bottom of the page, past
+       the answer to Save (system-specification.md, Saving rows). */
+    overflow-anchor: none;
 }
 
 body {
