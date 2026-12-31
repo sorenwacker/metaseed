@@ -16,10 +16,12 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import warnings
 from pathlib import Path
 
 import pytest
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as ec
@@ -175,16 +177,48 @@ class SeekReader(Reader):
         Select(self.css("[data-testid=seek-model-version]")).select_by_value(version)
 
     def have_templates_installed(self, seek, version: str) -> None:
-        """Step 4: download, the administrator's upload, then Check SEEK."""
+        """Step 4: download, the administrator's upload, then Check SEEK.
+
+        SEEK installs the Templates in a background job, and the page tells the
+        reader to wait for it, so Check SEEK is pressed again until it names
+        all four: once (261231) it read 3 of 4 just after the administrator's
+        listing held all four. Past a minute, the failure names what that
+        listing holds, to tell a passing lag from a Template SEEK keeps hidden.
+        """
         self.choose_profile(version)
         before = set(self.downloads.glob("*.json"))
         self.click(self.css("[data-testid=seek-isa-templates]"))
         file = self.downloaded(before)
         install_templates_file(seek, json.loads(file.read_text()), file.name)
-        self.click(self.css("[data-testid=seek-template-vocabulary-check]"))
-        self.text_appears(
-            "#seek-template-vocabularies", "4 of 4 Templates installed on this SEEK."
-        )
+        result = "#seek-template-vocabularies"
+        installed = "4 of 4 Templates installed on this SEEK."
+
+        def shown() -> bool:
+            try:
+                WebDriverWait(self.driver, 10).until(
+                    ec.text_to_be_present_in_element(
+                        (By.CSS_SELECTOR, result), installed
+                    )
+                )
+            except TimeoutException:
+                return False
+            return True
+
+        deadline = time.monotonic() + 60
+        while True:
+            self.click(self.css("[data-testid=seek-template-vocabulary-check]"))
+            if shown():
+                return
+            if time.monotonic() > deadline:
+                listed = sorted(
+                    row["attributes"]["title"]
+                    for row in seek.get("/templates")["data"]
+                    if row["attributes"]["title"].startswith("pot-trial")
+                )
+                pytest.fail(
+                    f"{installed!r} not in {result}: {self.text_of(result)!r};"
+                    f" SEEK lists to the administrator: {listed}"
+                )
 
     def set_up_vocabularies(self, version: str) -> None:
         """Step 5."""
