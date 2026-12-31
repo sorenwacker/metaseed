@@ -25,7 +25,7 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 from metaseed.api.client import MetaseedClient
-from metaseed.seek.client import SeekApiError
+from metaseed.seek.errors import SeekApiError
 
 if TYPE_CHECKING:
     from metaseed.seek.client import SeekClient

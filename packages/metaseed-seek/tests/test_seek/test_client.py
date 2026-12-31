@@ -13,7 +13,8 @@ from typing import Any
 import httpx
 import pytest
 
-from metaseed.seek.client import SeekApiError, SeekClient
+from metaseed.seek.client import SeekClient
+from metaseed.seek.errors import SeekApiError
 
 
 class _RecordingSeek:

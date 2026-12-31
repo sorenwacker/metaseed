@@ -15,7 +15,8 @@ import httpx
 import pytest
 
 from metaseed.seek import client as client_module
-from metaseed.seek.client import WRITE_TIMEOUT, SeekClient, SeekWriteUnanswered
+from metaseed.seek.client import WRITE_TIMEOUT, SeekClient
+from metaseed.seek.errors import SeekWriteUnanswered
 from metaseed.seek.sync import sync_dataset_to_seek
 
 from .test_sync import _dataset, _FakeSeek

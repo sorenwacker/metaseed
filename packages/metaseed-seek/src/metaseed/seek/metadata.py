@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from metaseed.seek.client import SeekApiError
+from metaseed.seek.errors import SeekApiError
 from metaseed.seek.roles import SEEK_RECORD_ATTRIBUTES
 from metaseed.seek.values import is_seek_attribute
 

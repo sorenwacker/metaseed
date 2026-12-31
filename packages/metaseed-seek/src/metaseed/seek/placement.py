@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
-from metaseed.seek.client import SeekApiError, SeekWriteUnanswered
 from metaseed.seek.context import SyncContext
+from metaseed.seek.errors import SeekApiError, SeekWriteUnanswered
 from metaseed.seek.isa_types import (
     entity_level,
     is_template_bound,

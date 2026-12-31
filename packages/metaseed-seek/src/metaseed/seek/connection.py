@@ -21,7 +21,8 @@ import httpx
 
 from metaseed.availability import service_did_not_answer
 from metaseed.connection import PROBE_TIMEOUT, ConnectionCheck
-from metaseed.seek.client import SeekApiError, client_from_settings
+from metaseed.seek.client import client_from_settings
+from metaseed.seek.errors import SeekApiError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
