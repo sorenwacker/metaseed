@@ -159,3 +159,53 @@ def test_the_kinds_listed_add_up_to_the_records_created(page) -> None:
 
     assert "Created 11 resources in SEEK" in html
     assert "SEEK also needed 1 assay stream and 1 Sample Type." in html
+
+
+def test_records_whose_input_was_not_uploaded_are_counted_and_named(page) -> None:
+    """Walking the SEEK tutorial, 6 records missed SEEK and the page named 2 (261231).
+
+    After an upgrade the plants' new values differed from SEEK's, so the plants
+    were not sent; the leaves and RNA naming them as input were not created
+    either, and the page said only that 2 entities were not uploaded.
+    """
+    client, state, _settings = page
+    result = SyncResult()
+    result.investigations = {"inv": "19"}
+    result.reused = {"inv": "19"}
+    result.skipped = [
+        ("plant-01", "Source 'plant-01' has the title of a sample already on SEEK")
+    ]
+    result.unlinked = [
+        (
+            "leaf-01",
+            "Sample names 'plant-01' as its input, but no sample with that title "
+            "was placed in the preceding level",
+        ),
+    ]
+    state.seek_sync = _finished(result)
+
+    html = " ".join(client.get("/seek").text.split())
+
+    assert "but 2 entities were not uploaded" in html
+    assert (
+        "Not created: Sample names &#39;plant-01&#39; as its input, but no sample "
+        "with that title was placed in the preceding level"
+    ) in html
+
+
+def test_a_created_record_nothing_reaches_is_named(page) -> None:
+    client, state, _settings = page
+    result = _pushed()
+    result.samples = {"s1": "40"}
+    result.created.append(("sample", "40"))
+    result.unlinked = [
+        ("s1", "Sample was created, but its material chain reaches no Assay")
+    ]
+    state.seek_sync = _finished(result)
+
+    html = " ".join(client.get("/seek").text.split())
+
+    assert "Created 2 resources in SEEK." in html
+    assert (
+        "Unlinked: Sample was created, but its material chain reaches no Assay" in html
+    )
