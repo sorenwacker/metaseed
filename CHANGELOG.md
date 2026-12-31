@@ -9,6 +9,8 @@
 - **A rule opens in the rule dialog** (no issue). **+ Add** drew the new rule's form into the sidebar, a third of the dialog's width; it opens in the dialog now, and a refused **Save Rule** is explained in the dialog instead of closing it. A new rule, which starts as **Auto-detect from fields**, showed no **Condition** box: the form decided which settings to show in its template and, differently, in its script, which ran only on a page load and, from the second rule on, not at all (it declared constants a second load refuses). The script decides alone and runs on every load.
 - **The Builder's Name field takes a hyphen** (no issue). Typing `soil-survey` gave `soilsurvey`: the hyphen at the end was removed on every keystroke. It is removed when you leave the field.
 - **The Builder's header follows the specification** (no issue). The name typed under **Apply** did not appear, and the unsaved mark (`*`) stayed after **Save**; both were drawn on page load only. Every successful write now redraws them (`tests/test_ui/test_the_builder_header_follows_the_spec.py`).
+- **Save is reachable with an entity open in a 1400 px window** (no issue). The entity panel lay over the end of the toolbar, **Save** included; the toolbar's buttons wrap beside the open panel.
+- **A field of the entity panel opens from the keyboard** (no issue). Its row opened on a click only; its name is a button now (`tests/test_ui/test_a_field_opens_from_the_keyboard_selenium.py`).
 
 ## v0.95.0 (261231)
 

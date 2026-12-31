@@ -3,7 +3,7 @@
     position: absolute;
     top: 0;
     right: 0;
-    width: 380px;
+    width: var(--editor-panel-width, 380px);
     height: 100%;
     max-height: calc(100vh - 60px);
     background: white;
@@ -21,6 +21,12 @@
 
 .erd-editor-panel.open {
     transform: translateX(0);
+}
+
+/* The panel lies over the canvas column, its toolbar included: at 1400 px the
+   open panel covered Save. The toolbar's buttons wrap beside the panel. */
+.erd-layout:has(.erd-editor-panel.open) .erd-canvas-toolbar {
+    padding-right: calc(var(--editor-panel-width, 380px) + var(--space-md));
 }
 
 .editor-panel-header {
