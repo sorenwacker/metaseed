@@ -161,7 +161,7 @@ def register_field_routes(router: APIRouter, editor: Editor) -> None:
 
         builder.editing_field_idx = None
         await editor.commit(request, builder)
-        return editor.entity_editor(request, builder, entity_name, success=True)
+        return editor.entity_editor(request, builder, entity_name, confirmation="Saved")
 
     @router.delete("/entity/{entity_name}/field/{idx}", response_class=HTMLResponse)
     async def delete_field(

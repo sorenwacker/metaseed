@@ -295,7 +295,7 @@ The toolbar above the diagram has two layouts. **Layout** arranges the entities 
 
 ### Save
 
-Click **Save** to store your specification. Saved specs appear in "Your Specifications" on the start page.
+Click **Save** to store your specification. Saved specs appear in "Your Specifications" on the start page. Until then, every change is held in the editor only: **Apply** in the **Profile** tab and in the entity panel answers *Applied*, and the star after the name in the header shows that the specification has changes **Save** has not stored yet.
 
 The **Name** field takes lowercase letters, digits and single hyphens between them, for example `my-profile`. While you type, capitals become lowercase and other characters become a hyphen, so `My Profile` becomes `my-profile`; a hyphen at either end is removed when you leave the field, not while you type, so the hyphen in `soil-survey` can be typed. The save is refused for a name in another form, such as `My Profile` sent by a script.
 

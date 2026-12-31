@@ -113,7 +113,9 @@ def register_entity_routes(router: APIRouter, editor: Editor) -> None:  # noqa: 
         if final_name != name and builder.editing_entity == name:
             builder.editing_entity = final_name
         await editor.commit(request, builder)
-        return editor.entity_editor(request, builder, final_name, success=True)
+        return editor.entity_editor(
+            request, builder, final_name, confirmation="Applied"
+        )
 
     @router.delete("/entity/{name}", response_class=HTMLResponse)
     async def delete_entity(request: Request, name: str) -> HTMLResponse:

@@ -176,9 +176,14 @@ class Editor:
         builder: SpecBuilderState,
         entity_name: str,
         error: str | None = None,
-        success: bool = False,
+        confirmation: str | None = None,
     ) -> HTMLResponse:
-        """The entity editor panel, for the entity and the field routes alike."""
+        """The entity editor panel, for the entity and the field routes alike.
+
+        ``confirmation`` answers the button that was pressed: *Applied* for the
+        entity's **Apply**, *Saved* for **Save Field**. Either changes the
+        specification held in the editor; only the toolbar's **Save** stores it.
+        """
         spec = spec_in_progress(builder)
         return self.render(
             request,
@@ -189,6 +194,6 @@ class Editor:
                 "entity": spec.entities[entity_name],
                 "editing_field_idx": builder.editing_field_idx,
                 "error": error,
-                "success": success,
+                "confirmation": confirmation,
             },
         )
