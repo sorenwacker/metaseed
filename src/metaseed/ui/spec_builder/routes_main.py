@@ -58,6 +58,15 @@ def register_main_routes(  # noqa: C901 - a registrar: its count is the sum of t
             request, router.prefix, builder, static_url=f"{base_url}/static"
         )
         context["base_url"] = base_url
+        # One of the user's own specifications, still under its name: Save
+        # stores it again, so the note says Editing, not Cloned from.
+        source = builder.template_source
+        context["editing_own"] = (
+            source is not None
+            and builder.spec is not None
+            and builder.spec.name == source[0]
+            and not persistence.is_builtin_name(source[0])
+        )
         return context
 
     @router.get("", response_class=HTMLResponse)
