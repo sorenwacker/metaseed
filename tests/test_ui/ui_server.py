@@ -82,7 +82,9 @@ def ui_server(port: int, data_dir: Path) -> Iterator[subprocess.Popen[bytes]]:
     log_path = data_dir / "server.log"
     with log_path.open("wb") as log:
         proc = subprocess.Popen(
-            ["uv", "run", "uvicorn", "metaseed.ui.app:app", "--port", str(port)],
+            # The command researchers run, so the server logs through metaseed's
+            # handler; uvicorn on the app left it to the MCP SDK's (#910).
+            ["uv", "run", "metaseed", "ui", "--port", str(port)],
             stdout=log,
             stderr=subprocess.STDOUT,
             cwd=REPO_ROOT,

@@ -175,7 +175,7 @@ def server(tmp_path_factory):
         yield proc
 ```
 
-The server writes its output to `server.log` in that data directory, not to a pipe: a pipe nobody reads fills up, the server then blocks on its next log line, and at shutdown it blocks again, so the run never ended (#658). If the server does not start, the error carries the log. At the end of the module the server is stopped, and killed if it has not exited within ten seconds.
+The server writes its output to `server.log` in that data directory, not to a pipe: a pipe nobody reads fills up, the server then blocks on its next log line, and at shutdown it blocks again, so the run never ended (#658). The server is started with `metaseed ui`, the command researchers run, so it logs through metaseed's handler; started as `uvicorn metaseed.ui.app:app` it skipped that set-up, and the MCP SDK's root handler rendered every logged traceback with highlighted source, 45 ms each (#910). If the server does not start, the error carries the log. At the end of the module the server is stopped, and killed if it has not exited within ten seconds.
 
 The server does not reach the public OLS4 service: `server_env` points `METASEED_OLS_BASE_URL` at a local port nothing listens on, so every term lookup fails at once and is reported as not checked. With the public service, a Validate call on an example with ontology terms waited 30 seconds per slow OLS4 request and outlasted the browser's script timeout, so browser tests failed whenever OLS4 was slow (#773). A test that needs a source sets `METASEED_OLS_BASE_URL` itself, and a test that needs the public service is marked `network`.
 
