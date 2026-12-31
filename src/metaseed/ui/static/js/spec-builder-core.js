@@ -678,6 +678,16 @@ const SpecBuilderGraph = (function() {
             });
         }
 
+        // The add route answers with the list and names the new rule in
+        // `openRule`; the dialog opens on it. A saved rule's answer is the
+        // list already, so `ruleSaved` only closes the dialog.
+        document.addEventListener('openRule', function(event) {
+            showRuleModal(event.detail.idx, event.detail.name);
+        });
+        document.addEventListener('ruleSaved', function() {
+            document.getElementById('validation-rule-modal').classList.add('hidden');
+        });
+
         // =====================================================================
         // Context Menu (Hide/Show Entities)
         // =====================================================================
