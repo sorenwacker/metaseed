@@ -10,7 +10,7 @@ import pytest
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
-from tests.test_ui.test_the_own_standard_tutorial_selenium import (  # noqa: F401 - the fixtures
+from tests.test_ui.tutorial_reader import (  # noqa: F401 - the fixtures
     Reader,
     base_url,
     driver,
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.selenium
 
 
 def test_enter_on_a_field_opens_it(driver, base_url) -> None:  # noqa: F811 - the imported fixtures
-    reader = Reader(driver)
+    reader = Reader(driver, "keyboard")
     driver.get(f"{base_url}/spec-builder")
     reader.click(
         reader.visible(By.XPATH, "//*[normalize-space()='Start from Scratch']")

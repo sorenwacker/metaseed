@@ -6,28 +6,21 @@ Spec Builder had sent their requests with ``fetch``, so a name field that ate
 its hyphens, a rule form that lost its field and a rule type no validator ran
 all passed them.
 
-With ``METASEED_TUTORIAL_SCREENSHOTS`` naming a directory, the test saves the
-tutorial's screenshots there; ``make tutorial-screenshots`` writes them into
-``docs/images/tutorials``. ``tests/test_docs/test_tutorials_run.py``
-checks that the tutorial shows exactly the screenshots listed in ``SHOTS``.
+The reader and the screenshots are ``tests/test_ui/tutorial_reader.py``'s.
 """
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
-
 import pytest
-from selenium import webdriver
-from selenium.common.exceptions import TimeoutException
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
-from tests.test_ui.ui_server import free_port, ui_server
+from tests.test_ui.tutorial_reader import (  # noqa: F401 - the fixtures
+    Reader,
+    base_url,
+    driver,
+)
 
 pytestmark = pytest.mark.selenium
 
@@ -146,192 +139,12 @@ CORRECTIONS = (
     {"repeat_of": "S1"},
 )
 
-#: What typing 05, 11 and 2003 into a date box gives, by the order the box
-#: shows its parts in; Chrome takes that order from the system, not the page.
-_DATE_ORDERS = {
-    "2003-05-11": ("month", "day", "year"),
-    "2003-11-05": ("day", "month", "year"),
-}
-#: No animation still running, other than one that never ends.
-_SETTLED = (
-    "return document.getAnimations().every(a => a.playState !== 'running'"
-    " || a.effect.getComputedTiming().iterations === Infinity);"
-)
-_NODE_DRAWN = (
-    "const n = window.getNetwork && getNetwork();"
-    "return !!(n && n.body.data.nodes.get(arguments[0]));"
-)
-_NODE_POINT = (
-    "const n = getNetwork();"
-    "const p = n.canvasToDOM(n.getPositions([arguments[0]])[arguments[0]]);"
-    "const box = n.body.container.getBoundingClientRect();"
-    "return [n.body.container, p.x - box.width / 2, p.y - box.height / 2];"
-)
 
+class StandardReader(Reader):
+    """The reader of this tutorial, who also adds rules."""
 
-@pytest.fixture(scope="module")
-def base_url(tmp_path_factory):
-    port = free_port()
-    with ui_server(port, tmp_path_factory.mktemp("tutorial")):
-        yield f"http://127.0.0.1:{port}"
-
-
-@pytest.fixture
-def driver():
-    options = Options()
-    for arg in (
-        "--headless=new",
-        "--window-size=1400,900",
-        "--no-sandbox",
-        "--lang=en-GB",
-    ):
-        options.add_argument(arg)
-    browser = webdriver.Chrome(options=options)
-    yield browser
-    browser.quit()
-
-
-class Reader:
-    """A reader working through the tutorial: clicks, keystrokes and screenshots."""
-
-    def __init__(self, driver: webdriver.Chrome) -> None:
-        self.driver = driver
-        self.shots: list[str] = []
-        self._date_order: tuple[str, ...] | None = None
-        folder = os.environ.get("METASEED_TUTORIAL_SCREENSHOTS")
-        self.folder = Path(folder) / SLUG if folder else None
-
-    def visible(self, by: str, selector: str, timeout: float = 15):
-        return WebDriverWait(self.driver, timeout).until(
-            ec.visibility_of_element_located((by, selector))
-        )
-
-    def css(self, selector: str, timeout: float = 15):
-        return self.visible(By.CSS_SELECTOR, selector, timeout)
-
-    def button(self, text: str, timeout: float = 15):
-        return self.visible(By.XPATH, f"//button[normalize-space()='{text}']", timeout)
-
-    def click(self, element) -> None:
-        self.driver.execute_script(
-            "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});",
-            element,
-        )
-        WebDriverWait(self.driver, 10).until(ec.element_to_be_clickable(element))
-        element.click()
-
-    def type(self, element, text: str) -> None:
-        self.click(element)
-        element.clear()
-        element.send_keys(text)
-
-    def type_date(self, element, iso: str) -> None:
-        """Type a date in the order the browser's date field shows its parts."""
-        year, month, day = iso.split("-")
-        parts = {"year": year, "month": month, "day": day}
-        order = self.date_order()
-        self.driver.execute_script(
-            "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});",
-            element,
-        )
-        element.clear()
-        element.send_keys("".join(parts[part] for part in order))
-        assert element.get_attribute("value") == iso
-
-    def date_order(self) -> tuple[str, ...]:
-        """The order this browser's date boxes take their parts in."""
-        if self._date_order is None:
-            self.driver.execute_script(
-                "const box = document.createElement('input');"
-                "box.type = 'date'; box.id = 'date-order-probe';"
-                "document.body.prepend(box);"
-            )
-            probe = self.driver.find_element(By.ID, "date-order-probe")
-            probe.send_keys("05112003")
-            typed = probe.get_attribute("value")
-            self.driver.execute_script("arguments[0].remove();", probe)
-            self._date_order = _DATE_ORDERS.get(typed, ("year", "month", "day"))
-        return self._date_order
-
-    def shot(self, name: str, element=None) -> None:
-        """Save the screenshot ``name``, of ``element`` or of the window.
-
-        Taken once the page has stopped moving: a card still fading in came
-        out as an empty frame.
-        """
-        self.shots.append(name)
-        if self.folder is None:
-            return
-        if element is not None:
-            self.driver.execute_script(
-                "arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});",
-                element,
-            )
-        WebDriverWait(self.driver, 10).until(
-            lambda d: d.execute_script(_SETTLED), "the page kept moving"
-        )
-        self.folder.mkdir(parents=True, exist_ok=True)
-        target = str(self.folder / f"{name}.png")
-        if element is None:
-            self.driver.save_screenshot(target)
-        else:
-            element.screenshot(target)
-
-    def text_appears(self, container: str, text: str, timeout: float = 15) -> None:
-        try:
-            WebDriverWait(self.driver, timeout).until(
-                ec.text_to_be_present_in_element((By.CSS_SELECTOR, container), text)
-            )
-        except TimeoutException:
-            pytest.fail(f"{text!r} not in {container}: {self.text_of(container)!r}")
-
-    def text_of(self, container: str) -> str:
-        found = self.driver.find_elements(By.CSS_SELECTOR, container)
-        return found[0].text if found else "(not on the page)"
-
-    # -- The Builder -------------------------------------------------------
-
-    def add_entity(self, name: str) -> None:
-        self.click(self.visible(By.XPATH, "//*[normalize-space()='New Entity']"))
-        self.type(self.css("#new-entity-name"), name)
-        self.click(self.button("Add Entity"))
-        WebDriverWait(self.driver, 15).until(
-            lambda d: d.execute_script(_NODE_DRAWN, name)
-        )
-
-    def open_entity(self, name: str) -> None:
-        """Click the entity's box on the canvas, as a reader does."""
-        panel = self.driver.find_element(By.ID, "editor-panel")
-        if panel.is_displayed():
-            self.click(self.css("[aria-label='Close the editor']"))
-            WebDriverWait(self.driver, 10).until(ec.invisibility_of_element(panel))
-        container, dx, dy = self.driver.execute_script(_NODE_POINT, name)
-        ActionChains(self.driver).move_to_element_with_offset(
-            container, int(dx), int(dy)
-        ).click().perform()
-        self.text_appears("#editor-title", name)
-
-    def field_row(self, name: str):
-        return self.visible(
-            By.XPATH,
-            "//div[contains(@class, 'field-card-header')]"
-            f"[starts-with(normalize-space(.), '{name} ')]",
-        )
-
-    def add_field(self, name: str, field_type: str) -> None:
-        form = self.css("#editor-content form.add-field-inline")
-        self.type(form.find_element(By.NAME, "name"), name)
-        Select(form.find_element(By.NAME, "field_type")).select_by_value(field_type)
-        self.click(form.find_element(By.CSS_SELECTOR, "button[type=submit]"))
-        self.field_row(name)
-
-    def open_field(self, name: str):
-        self.click(self.field_row(name))
-        return self.button("Save Field")
-
-    def save_field(self, save_button) -> None:
-        self.click(save_button)
-        WebDriverWait(self.driver, 10).until(ec.invisibility_of_element(save_button))
+    def __init__(self, browser) -> None:
+        super().__init__(browser, SLUG)
 
     def add_rule(self, name, type_label, applies_to, settings, message) -> None:
         self.click(self.css("button[data-tab=rules]"))
@@ -368,36 +181,9 @@ class Reader:
         )
         self.text_appears("#validation-rules-panel", name)
 
-    # -- The dataset -------------------------------------------------------
 
-    def cell(self, row: int, column: str):
-        """Click a table cell, as a reader does, and return its input."""
-        self.click(self.css(f"#row-samples-{row} td[data-col={column}]"))
-        return self.css(f"#row-samples-{row} td[data-col={column}] input.cell-input")
-
-    def fill_row(self, row: int, values: dict[str, str]) -> None:
-        for column, value in values.items():
-            cell = self.cell(row, column)
-            cell.clear()
-            cell.send_keys(value, Keys.TAB)
-
-    def marked_fields(self, form) -> list[str]:
-        """The names of the form's fields marked as failing a check."""
-        return [
-            field.get_attribute("name")
-            for field in form.find_elements(
-                By.CSS_SELECTOR,
-                "input.field-error, select.field-error, textarea.field-error",
-            )
-        ]
-
-    def validate_dataset(self):
-        self.click(self.css("[data-testid=btn-validate-dataset]"))
-        return self.css("#validation-panel")
-
-
-def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:
-    reader = Reader(driver)
+def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:  # noqa: F811 - the imported fixtures
+    reader = StandardReader(driver)
     driver.get(f"{base_url}/")
 
     # 1. Start a new specification.
@@ -522,7 +308,7 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:
     reader.click(reader.css("[aria-label='Close the validation panel']"))
     for row, values in enumerate(ROWS):
         reader.click(reader.css("[data-testid=inline-add-row-samples]"))
-        reader.fill_row(row, values)
+        reader.fill_row("samples", row, values)
     reader.click(reader.css("[data-testid=btn-update]"))
     reader.css("[data-testid=form-success], [data-testid=form-warning]")
     panel = reader.validate_dataset()
@@ -538,7 +324,7 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:
     # 12. Corrected, every record is valid.
     reader.click(reader.css("[aria-label='Close the validation panel']"))
     for row, values in enumerate(CORRECTIONS):
-        reader.fill_row(row, values)
+        reader.fill_row("samples", row, values)
     reader.click(reader.css("[data-testid=btn-update]"))
     reader.css("[data-testid=form-success]")
     panel = reader.validate_dataset()
