@@ -16,6 +16,8 @@ from metaseed.web.spec_editor.editor import spec_in_progress
 from metaseed.web.spec_editor.routes_export import spec_mapping
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from ..spec_persistence import SpecPersistence
     from .store import SessionDraftStore
 
@@ -26,6 +28,7 @@ def register_export_routes(  # noqa: C901 - a registrar: its count is the sum of
     store: SessionDraftStore,
     persistence: SpecPersistence | None = None,
     base_url: str = "",
+    on_saved: Callable[[str, str], None] | None = None,
 ) -> None:
     """Register export and save routes.
 
@@ -35,6 +38,8 @@ def register_export_routes(  # noqa: C901 - a registrar: its count is the sum of
         store: The session's draft.
         persistence: Optional persistence interface. If not provided, uses
             FilesystemSpecPersistence for backward compatibility.
+        on_saved: Called with the name and version of each specification
+            saved, for the host to bring what uses it up to date.
     """
     if persistence is None:
         from metaseed.ui.spec_filesystem import FilesystemSpecPersistence
@@ -93,13 +98,19 @@ def register_export_routes(  # noqa: C901 - a registrar: its count is the sum of
             # Notes travel through the port with the spec: computing a path
             # from the returned location and writing beside it went around the
             # abstraction that decides where specs live at all.
-            saved_path = await persistence.save(spec, notes=builder.notes)
+            await persistence.save(spec, notes=builder.notes)
 
             builder.mark_saved()
+            if on_saved is not None:
+                on_saved(spec.name, spec.version)
             return templates.TemplateResponse(
                 request,
                 "spec_builder/partials/save_result.html",
-                {"success": True, "path": str(saved_path)},
+                {
+                    "success": True,
+                    "label": spec.display_name or spec.name,
+                    "version": spec.version,
+                },
             )
         except (ValueError, OSError) as e:
             return templates.TemplateResponse(
