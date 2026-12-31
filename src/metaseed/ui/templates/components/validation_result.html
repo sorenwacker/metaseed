@@ -1,6 +1,7 @@
 {% from "components/count.html" import count %}
 {% if valid %}
-<div class="notification notification-success" data-testid="validation-success">
+{# data-error-fields: the fields the form marks (markFieldErrors in static/js/validation.js). #}
+<div class="notification notification-success" data-testid="validation-success" data-error-fields="[]">
     Validation passed - all fields are valid.
 </div>
 {% if checks %}
@@ -37,12 +38,8 @@
     </ul>
 </details>
 {% endif %}
-<script>
-    // Clear any previous error highlights
-    document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
-</script>
 {% else %}
-<div class="validation-errors" data-testid="validation-errors">
+<div class="validation-errors" data-testid="validation-errors" data-error-fields='{{ errors | map(attribute="field") | list | tojson }}'>
     <div class="notification notification-error mb-2">
         Validation failed - {{ count(errors|length, "error") }} found:
     </div>
@@ -95,37 +92,4 @@
     </details>
     {% endif %}
 </div>
-<script>
-    // Clear previous highlights
-    document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
-
-    // Highlight error fields
-    const errorFields = {{ errors | map(attribute='field') | list | tojson | safe }};
-    errorFields.forEach(fieldName => {
-        // Try different selectors to find the field
-        const selectors = [
-            `[name="${fieldName}"]`,
-            `[name="${fieldName.toLowerCase()}"]`,
-            `[data-field="${fieldName}"]`,
-            `#field-${fieldName}`,
-            `#field-${fieldName.toLowerCase()}`
-        ];
-        for (const selector of selectors) {
-            const field = document.querySelector(selector);
-            if (field) {
-                field.classList.add('field-error');
-                // Also highlight parent form-group if exists
-                const formGroup = field.closest('.form-group');
-                if (formGroup) formGroup.classList.add('field-error');
-                break;
-            }
-        }
-    });
-
-    // Scroll first error into view
-    const firstError = document.querySelector('.field-error');
-    if (firstError) {
-        firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-</script>
 {% endif %}

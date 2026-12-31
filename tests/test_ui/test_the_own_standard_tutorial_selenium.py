@@ -381,6 +381,16 @@ class Reader:
             cell.clear()
             cell.send_keys(value, Keys.TAB)
 
+    def marked_fields(self, form) -> list[str]:
+        """The names of the form's fields marked as failing a check."""
+        return [
+            field.get_attribute("name")
+            for field in form.find_elements(
+                By.CSS_SELECTOR,
+                "input.field-error, select.field-error, textarea.field-error",
+            )
+        ]
+
     def validate_dataset(self):
         self.click(self.css("[data-testid=btn-validate-dataset]"))
         return self.css("#validation-panel")
@@ -496,6 +506,9 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:
     reader.text_appears(
         "#record-validation-results", "The survey ends before it starts."
     )
+    # The form marks the field the failed check is listed under, and only it:
+    # the first Validate's mark has given way.
+    assert reader.marked_fields(form) == ["end_date"]
     reader.shot("08-date-rule-fires", reader.css("#record-validation-results"))
     reader.type_date(reader.css("input[name=end_date]"), "2026-06-20")
     reader.click(reader.css("[data-testid=btn-create]"))
