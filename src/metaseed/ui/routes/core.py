@@ -198,6 +198,8 @@ def register_core_routes(
         profile_refused: RefusedProfile | None = None,
     ) -> HTMLResponse:
         """The datasets list, with a notice when a dataset could not be opened."""
+        from .import_export import adapter_switch, import_options
+
         state = get_state()
         manager = resolve_dataset_manager(app, state)
         datasets = manager.list_datasets()
@@ -238,6 +240,9 @@ def register_core_routes(
                 ],
                 "page_title": "Datasets",
                 "has_datasets": bool(datasets),
+                # The empty page names New Dataset's repository pull while an
+                # importer is enabled: a reader looking for one tried Import.
+                "repository_pull": bool(import_options(adapter_switch(request))),
                 "profile_missing": profile_missing,
                 "profile_refused": profile_refused,
                 "query": query,
@@ -330,7 +335,10 @@ def register_core_routes(
         return templates.TemplateResponse(
             request,
             "partials/profile_select.html",
-            profile_select_context(request, base_url),
+            {
+                **profile_select_context(request, base_url),
+                "bar_gives_way": get_state().dataset_name is not None,
+            },
         )
 
     @app.get("/new-dataset/name", response_class=HTMLResponse)

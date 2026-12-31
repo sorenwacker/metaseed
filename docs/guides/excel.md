@@ -54,7 +54,7 @@ To add a new branch of the tree, add the parent first and then its children: for
 
 ## Import
 
-Save the workbook, open the dataset it belongs to, choose **Import** in the dataset toolbar, and select the `.xlsx` file. The workbook's records replace the dataset's records, and the dataset is saved under its name. A workbook does not record which profile it was exported from, so it is read with the open dataset's profile, and **Import** on the dataset list, where no dataset is open, refuses it.
+Save the workbook, open the dataset it belongs to, choose **Import file** in the dataset toolbar, and select the `.xlsx` file. The workbook's records replace the dataset's records, and the dataset is saved under its name. A workbook does not record which profile it was exported from, so it is read with the open dataset's profile, and **Import file** on the dataset list, where no dataset is open, refuses it.
 
 The workbook is read as a whole. If any row cannot be placed, nothing is imported and the message lists every problem with its sheet and row, for example:
 
