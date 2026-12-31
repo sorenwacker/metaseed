@@ -272,7 +272,7 @@ Expand the **Advanced** section to access:
 
 ## Validation Rules
 
-Rules check more than one field or record at a time. Open the **Rules** tab in the sidebar, type a name for the rule and click **+ Add**; the rule opens in a dialog. Click a rule in the list to edit it, or **x** to delete it.
+Rules check more than one field or record at a time. Open the **Rules** tab in the sidebar, type a name for the rule and click **+ Add**; the rule opens in a dialog. Click a rule in the list to edit it, or **x** to delete it. The dialog shows the settings of the chosen **Rule Type**; **Save Rule** saves those and no others, and a refused save is explained in the dialog.
 
 **Rule Type** is one of:
 

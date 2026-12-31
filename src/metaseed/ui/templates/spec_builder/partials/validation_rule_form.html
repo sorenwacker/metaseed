@@ -1,8 +1,12 @@
+{# Answered into the dialog: a refusal stays where it was typed. A saved rule
+   is retargeted to the sidebar's list, and its ruleSaved event closes the
+   dialog (spec-builder-core.js). #}
 <form hx-put="{{ editor_url }}/validation-rule/{{ rule_idx }}"
-      hx-target="#validation-rules-panel"
+      hx-target="#rule-modal-content"
       hx-swap="innerHTML"
-      hx-on::after-request="hideRuleModal()"
-      class="rule-form rule-form-modal">
+      class="rule-form rule-form-modal"
+      data-list-fields='{{ list_fields | tojson }}'
+      data-operators='{{ operators | list | tojson }}'>
 
     {% if error %}
     <div class="alert alert-error" data-testid="rule-error">{{ error }}</div>
@@ -73,22 +77,32 @@
             <span class="form-help">Override the default error message</span>
         </div>
 
-        <!-- Type-specific fields: Conditional -->
-        <div id="fields-conditional" class="form-group span-2 rule-type-fields" {% if rule.type != 'conditional' and not (not rule.type and rule.condition and not rule.field) %}hidden{% endif %}>
-            <label class="form-label">Condition</label>
-            <input type="text"
-                   name="condition"
-                   class="form-input"
-                   value="{{ rule.condition or '' }}"
-                   placeholder="end_date >= start_date, A OR B, A AND B">
-            <span class="form-help">
-                Logical expression over field names. It asks only whether a field
-                has a value; to depend on what the value <em>is</em>, use the
-                requirement below instead. A rule cannot use both.
-            </span>
+        {# The settings of each rule type. A section lists in data-types the
+           types it belongs to ("auto" is Auto-detect); the script below shows
+           those and hides and disables the rest, so only what is shown is
+           sent. This is the one place the pairing is written: the template
+           also decided it, differently, and a new rule opened as Auto-detect
+           without its Condition box. #}
+        <div id="fields-condition" class="rule-type-fields"
+             data-types="auto conditional{% if rule.type == 'date_range' and rule.condition %} date_range{% endif %}">
+            <div class="form-group span-all">
+                <label class="form-label">Condition</label>
+                <input type="text"
+                       name="condition"
+                       class="form-input"
+                       value="{{ rule.condition or '' }}"
+                       placeholder="end_date >= start_date, A OR B, A AND B">
+                <span class="form-help">
+                    Logical expression over field names. It asks only whether a field
+                    has a value; to depend on what the value <em>is</em>, use the
+                    requirement below instead. A rule cannot use both.
+                </span>
+            </div>
+        </div>
 
-            <!-- Value-dependent requirement (spec_version 0.7) -->
-            <div class="form-group" data-testid="rule-requirement">
+        <!-- Value-dependent requirement (spec_version 0.7) -->
+        <div id="fields-requirement" class="rule-type-fields" data-types="auto conditional">
+            <div class="form-group span-all" data-testid="rule-requirement">
                 <label class="form-label">Require these fields</label>
                 <input type="text"
                        name="require"
@@ -132,8 +146,7 @@
             </div>
         </div>
 
-        <!-- Type-specific fields: Date Range -->
-        <div id="fields-date_range" class="rule-type-fields" {% if rule.type != 'date_range' %}hidden{% endif %}>
+        <div id="fields-date_range" class="rule-type-fields" data-types="date_range">
             <div class="form-group">
                 <label class="form-label">Start Field</label>
                 <input type="text"
@@ -152,8 +165,7 @@
             </div>
         </div>
 
-        <!-- Type-specific fields: Coordinate Pair -->
-        <div id="fields-coordinate_pair" class="rule-type-fields" {% if rule.type != 'coordinate_pair' %}hidden{% endif %}>
+        <div id="fields-coordinate_pair" class="rule-type-fields" data-types="coordinate_pair">
             <div class="form-group">
                 <label class="form-label">Latitude Field</label>
                 <input type="text"
@@ -172,13 +184,14 @@
             </div>
         </div>
 
-        <!-- Type-specific fields: Cardinality -->
-        <div id="fields-cardinality" class="rule-type-fields" {% if rule.type != 'cardinality' and not (not rule.type and (rule.min_items is not none or rule.max_items is not none)) %}hidden{% endif %}>
+        {# One Field box for the three types that check a field: each type had
+           its own, all named "field", and the last one sent won. #}
+        <div id="fields-target" class="rule-type-fields" data-types="auto cardinality uniqueness reference">
             <div class="form-group">
                 <label class="form-label">Field</label>
                 <input type="text"
                        name="field"
-                       id="cardinality-field"
+                       id="rule-field"
                        class="form-input"
                        list="cardinality-field-options"
                        data-testid="rule-field"
@@ -190,7 +203,11 @@
                     <option value="{{ option.field }}">{{ option.entity }}.{{ option.field }} ({{ option.items }})</option>
                     {% endfor %}
                 </datalist>
+                <span class="form-help">The list a cardinality rule counts, the field whose values may not repeat, or the field that names another record.</span>
             </div>
+        </div>
+
+        <div id="fields-cardinality" class="rule-type-fields" data-types="auto cardinality">
             <div class="form-group">
                 <label class="form-label">Min Items</label>
                 <input type="number"
@@ -209,7 +226,7 @@
             </div>
 
             <!-- Which items to count: the predicate (spec_version 0.7) -->
-            <div class="form-group" data-testid="rule-predicate">
+            <div class="form-group span-all" data-testid="rule-predicate">
                 <label class="form-label">Count only items where</label>
                 {% if where_rows is none %}
                 <input type="hidden" name="where_keep" value="1">
@@ -250,16 +267,7 @@
             </div>
         </div>
 
-        <!-- Type-specific fields: Uniqueness -->
-        <div id="fields-uniqueness" class="rule-type-fields" {% if rule.type != 'uniqueness' and not (not rule.type and rule.unique_within) %}hidden{% endif %}>
-            <div class="form-group">
-                <label class="form-label">Field</label>
-                <input type="text"
-                       name="field"
-                       class="form-input"
-                       value="{{ rule.field or '' }}"
-                       placeholder="field_name">
-            </div>
+        <div id="fields-uniqueness" class="rule-type-fields" data-types="auto uniqueness">
             <div class="form-group">
                 <label class="form-label">Unique Within</label>
                 <select name="unique_within" class="form-input">
@@ -270,16 +278,7 @@
             </div>
         </div>
 
-        <!-- Type-specific fields: Reference -->
-        <div id="fields-reference" class="rule-type-fields" {% if rule.type != 'reference' and not (not rule.type and rule.reference) %}hidden{% endif %}>
-            <div class="form-group">
-                <label class="form-label">Field</label>
-                <input type="text"
-                       name="field"
-                       class="form-input"
-                       value="{{ rule.field or '' }}"
-                       placeholder="field_name">
-            </div>
+        <div id="fields-reference" class="rule-type-fields" data-types="auto reference">
             <div class="form-group">
                 <label class="form-label">Reference</label>
                 <input type="text"
@@ -292,7 +291,7 @@
         </div>
 
         <!-- Legacy fields (shown when auto-detect or for backward compat) -->
-        <div id="fields-legacy" class="rule-type-fields" {% if rule.type %}hidden{% endif %}>
+        <div id="fields-legacy" class="rule-type-fields" data-types="auto">
             <div class="form-group">
                 <label class="form-label">Pattern</label>
                 <input type="text"
@@ -345,22 +344,46 @@
 </form>
 
 <script>
-const listFieldOptions = {{ list_fields | tojson }};
-const predicateOperators = {{ operators | list | tojson }};
+// Runs each time the form is loaded into the dialog. Only functions are
+// declared at the top level, which a second load may declare again; a
+// top-level const is refused the second time ("already declared"), and the
+// whole script was skipped. Each function reads the form when it is called.
+function ruleForm() {
+    return document.querySelector('form.rule-form');
+}
 
 function updatePredicateFieldOptions() {
-    // The predicate reads the *item* entity's fields, not the parent's, so the
-    // list a rule counts decides what a condition may name.
-    const chosen = document.getElementById('cardinality-field');
+    // The predicate reads the *item* entity's fields, not the parent's, so
+    // the list a rule counts decides what a condition may name.
+    const form = ruleForm();
+    const chosen = document.getElementById('rule-field');
     const datalist = document.getElementById('predicate-field-options');
-    if (!chosen || !datalist) return;
-    const match = listFieldOptions.find(o => o.field === chosen.value);
+    if (!form || !chosen || !datalist) return;
+    const match = JSON.parse(form.dataset.listFields).find(o => o.field === chosen.value);
     datalist.innerHTML = '';
     (match ? match.item_fields : []).forEach(name => {
         const option = document.createElement('option');
         option.value = name;
         datalist.appendChild(option);
     });
+}
+
+function addRowTo(containerId, prefix) {
+    const form = ruleForm();
+    const rows = document.getElementById(containerId);
+    if (!form || !rows) return;
+    const row = document.createElement('div');
+    row.className = 'predicate-row';
+    row.setAttribute('data-testid', prefix === 'when' ? 'when-row' : 'predicate-row');
+    const options = JSON.parse(form.dataset.operators)
+        .map(op => `<option value="${op}">${op}</option>`).join('');
+    const list = prefix === 'where' ? ' list="predicate-field-options"' : '';
+    row.innerHTML =
+        `<input type="text" name="${prefix}_field" class="form-input"${list} placeholder="field">` +
+        `<select name="${prefix}_op" class="form-input">${options}</select>` +
+        `<input type="text" name="${prefix}_value" class="form-input" placeholder="value">` +
+        '<button type="button" class="btn btn-sm" onclick="this.parentElement.remove()">Remove</button>';
+    rows.appendChild(row);
 }
 
 function addWhenRow() {
@@ -371,56 +394,29 @@ function addPredicateRow() {
     addRowTo('predicate-rows', 'where');
 }
 
-function addRowTo(containerId, prefix) {
-    const rows = document.getElementById(containerId);
-    if (!rows) return;
-    const row = document.createElement('div');
-    row.className = 'predicate-row';
-    row.setAttribute('data-testid', prefix === 'when' ? 'when-row' : 'predicate-row');
-    const options = predicateOperators.map(op => `<option value="${op}">${op}</option>`).join('');
-    const list = prefix === 'where' ? ' list="predicate-field-options"' : '';
-    row.innerHTML =
-        `<input type="text" name="${prefix}_field" class="form-input"${list} placeholder="field">` +
-        `<select name="${prefix}_op" class="form-input">${options}</select>` +
-        `<input type="text" name="${prefix}_value" class="form-input" placeholder="value">` +
-        '<button type="button" class="btn btn-sm" onclick="this.parentElement.remove()">Remove</button>';
-    rows.appendChild(row);
-}
-
 function showRuleTypeFields(type) {
-    // Hide all type-specific fields first
-    document.querySelectorAll('.rule-type-fields').forEach(el => el.hidden = true);
-
-    // Show fields based on selected type
-    if (type === '' || type === 'conditional') {
-        // Auto-detect or conditional: show condition and legacy fields
-        document.getElementById('fields-conditional').hidden = false;
-        if (type === '') {
-            document.getElementById('fields-legacy').hidden = false;
-            document.getElementById('fields-cardinality').hidden = false;
-            document.getElementById('fields-uniqueness').hidden = false;
-            document.getElementById('fields-reference').hidden = false;
+    const form = ruleForm();
+    if (!form) return;
+    const key = type || 'auto';
+    form.querySelectorAll('.rule-type-fields').forEach(section => {
+        const shown = section.dataset.types.split(' ').includes(key);
+        section.hidden = !shown;
+        // A hidden control is still sent; a disabled one is not.
+        section.querySelectorAll('input, select, textarea').forEach(control => {
+            control.disabled = !shown;
+        });
+    });
+    // Only a list is counted, so only a cardinality rule suggests lists.
+    const field = document.getElementById('rule-field');
+    if (field) {
+        if (key === 'cardinality' || key === 'auto') {
+            field.setAttribute('list', 'cardinality-field-options');
+        } else {
+            field.removeAttribute('list');
         }
-    } else if (type === 'date_range') {
-        document.getElementById('fields-date_range').hidden = false;
-        document.getElementById('fields-conditional').hidden = false; // For condition fallback
-    } else if (type === 'coordinate_pair') {
-        document.getElementById('fields-coordinate_pair').hidden = false;
-    } else if (type === 'cardinality') {
-        document.getElementById('fields-cardinality').hidden = false;
-    } else if (type === 'uniqueness') {
-        document.getElementById('fields-uniqueness').hidden = false;
-    } else if (type === 'reference') {
-        document.getElementById('fields-reference').hidden = false;
     }
 }
 
-// Initialize on page load
-document.addEventListener('DOMContentLoaded', function() {
-    const select = document.getElementById('rule-type-select');
-    if (select) {
-        showRuleTypeFields(select.value);
-    }
-    updatePredicateFieldOptions();
-});
+showRuleTypeFields(document.getElementById('rule-type-select').value);
+updatePredicateFieldOptions();
 </script>

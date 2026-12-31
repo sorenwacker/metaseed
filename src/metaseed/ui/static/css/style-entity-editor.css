@@ -379,6 +379,20 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+.rule-form-grid .span-all {
+    grid-column: 1 / -1;
+}
+
+/* A rule type's section adds its boxes to the grid; [hidden] must still hide
+   it, which the display below would otherwise override. */
+.rule-form-grid .rule-type-fields {
+    display: contents;
+}
+
+.rule-form-grid .rule-type-fields[hidden] {
+    display: none;
+}
+
     margin-bottom: var(--space-md);
 }
 

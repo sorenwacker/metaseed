@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, Form, HTTPException, Request
@@ -22,6 +23,20 @@ from .predicate_form import (
 if TYPE_CHECKING:
     from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import ValidationRuleSpec
+
+
+def _open_in_dialog(response: HTMLResponse, idx: int, name: str) -> HTMLResponse:
+    """Have the page open rule ``idx`` in the rule dialog.
+
+    The add form answers into the sidebar, where the rule form was drawn: in a
+    panel a third of the dialog's width, with the name box cut to "dates_".
+    The list goes to the sidebar and the rule itself to the dialog the guide
+    describes, which spec-builder-core.js opens on this event.
+    """
+    response.headers["HX-Trigger"] = json.dumps(
+        {"openRule": {"idx": idx, "name": name}}
+    )
+    return response
 
 
 class RuleUpdateData(BaseModel):
@@ -209,20 +224,24 @@ def register_rule_routes(router: APIRouter, editor: Editor) -> None:
 
         existing = next((r for r in spec.validation_rules if r.name == name), None)
         if existing is not None:
-            return _rule_form_response(
-                request,
-                builder,
-                existing,
-                spec.validation_rules.index(existing),
-                error=f"A validation rule named '{name}' already exists.",
+            idx = spec.validation_rules.index(existing)
+            builder.editing_rule_idx = idx
+            return _open_in_dialog(
+                _rules_list_response(
+                    request,
+                    builder,
+                    error=f"A validation rule named '{name}' already exists.",
+                ),
+                idx,
+                name,
             )
         with editor.editing(builder) as edited:
             edited.add_rule(name, description="", applies_to="all")
         rules = spec_in_progress(builder).validation_rules
         builder.editing_rule_idx = len(rules) - 1
         await editor.commit(request, builder)
-        return _rule_form_response(
-            request, builder, rules[-1], builder.editing_rule_idx
+        return _open_in_dialog(
+            _rules_list_response(request, builder), builder.editing_rule_idx, name
         )
 
     @router.get("/validation-rule/{idx}", response_class=HTMLResponse)
@@ -354,7 +373,12 @@ def register_rule_routes(router: APIRouter, editor: Editor) -> None:
             )
         builder.editing_rule_idx = None
         await editor.commit(request, builder)
-        return _rules_list_response(request, builder, success=True)
+        # The form answers into the dialog, so a refusal is shown where it was
+        # typed; a saved rule closes the dialog and redraws the list.
+        response = _rules_list_response(request, builder, success=True)
+        response.headers["HX-Retarget"] = "#validation-rules-panel"
+        response.headers["HX-Trigger"] = "ruleSaved"
+        return response
 
     @router.delete("/validation-rule/{idx}", response_class=HTMLResponse)
     async def delete_validation_rule(request: Request, idx: int) -> HTMLResponse:
