@@ -914,7 +914,7 @@ validation_rules:
 | `coordinate_pair` | Lat/lon pair validation | `lat_field`, `lon_field` (optional, defaults to latitude/longitude) |
 | `cardinality` | List min/max items | `field`, `min_items` and/or `max_items` |
 | `uniqueness` | Unique within scope | `field`, `unique_within` |
-| `reference` | Entity reference integrity | `field`, `reference` |
+| `reference` | The field's value is the identifier of a record of the named entity, checked over the whole dataset as a field's own `reference` is; a missing record is reported under the rule's name, with its `message` when it has one | `field`, `reference` |
 
 ### Rule Fields
 
@@ -1161,11 +1161,8 @@ Behaviors that affect how specs are interpreted but are easy to miss:
   **only when the field is `string`/`integer`/`float`**; on other field types the
   merge is skipped (uri/ontology_term patterns are enforced by the engine
   instead, dates by the field's own parsing).
-- **Not yet implemented** — `type: reference` rules and the field-level
-  `unique_within` attribute are parsed but not enforced (dataset-scope reference
-  integrity is handled separately by `DatasetValidator`; use a rule-level
-  `unique_within` for uniqueness). An unknown rule `type:` raises `ValueError`
-  rather than being silently ignored.
+- **Not yet implemented** — the field-level `unique_within` attribute is parsed but not enforced; use a rule-level `unique_within` for uniqueness. An unknown rule `type:` raises `ValueError` rather than being silently ignored.
+- **Reference rules** — a `type: reference` rule is enforced by `DatasetValidator` with the field-level references; before 0.95.1 it was parsed and never run. A rule that names the same field and target as the field's own `reference` is checked once.
 - **Defaults** — a profile's `entities` and an entity's `fields` are optional
   (default `{}` / `[]`); `enum` on a `list` field builds `list[Literal[...]]`; and
   every `required: true` field also gets an engine-level required-fields check on

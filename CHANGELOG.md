@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **A Reference Integrity rule is checked** (no issue; found walking every rule type). A `type: reference` rule was parsed and never run, so a value naming no record passed. It is now one of the declared references the dataset-level pass checks, reported under the rule's name and message (`tests/test_validators/test_a_reference_rule_is_enforced.py`). This enables a check that was skipped: no shipped profile, fixture or documentation example declares such a rule.
+
 ## v0.95.0 (261231)
 
 ### Fixed
