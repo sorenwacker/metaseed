@@ -59,20 +59,6 @@
     <p class="text-small text-muted mb-4">Ontology: {{ ontology_term }}</p>
     {% endif %}
 
-    {% if notification %}
-    <div class="notification notification-{{ notification.type }}" data-testid="form-{{ notification.type }}">
-        {{ notification.message }}
-    </div>
-    {% elif success_message %}
-    <div class="notification notification-success" data-testid="form-success">
-        {{ success_message }}
-    </div>
-    {% elif error_message %}
-    <div class="notification notification-error" data-testid="form-error">
-        {{ error_message }}
-    </div>
-    {% endif %}
-
     <form {% if is_edit %}
           hx-put="/entity/{{ node_id }}"
           {% else %}
@@ -158,6 +144,23 @@
             </button>
             {% endif %}
         </div>
+
+        {# The answer to Save, below the buttons as Validate's is: drawn above
+           the form, it was out of the window when Save was pressed below a
+           long record's fields, and a Not saved row went unseen. #}
+        {% if notification %}
+        <div class="notification notification-{{ notification.type }} mt-4" data-testid="form-{{ notification.type }}">
+            {{ notification.message }}
+        </div>
+        {% elif success_message %}
+        <div class="notification notification-success mt-4" data-testid="form-success">
+            {{ success_message }}
+        </div>
+        {% elif error_message %}
+        <div class="notification notification-error mt-4" data-testid="form-error">
+            {{ error_message }}
+        </div>
+        {% endif %}
 
         {# Not #validation-results: that is the dataset's validation panel in base.html. #}
         <div id="record-validation-results" class="mt-4"></div>
