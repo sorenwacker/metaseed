@@ -90,6 +90,17 @@
     font-weight: 500;
     font-size: 0.875rem;
     color: var(--clr-ink);
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.field-card-name:focus-visible {
+    outline: 2px solid var(--clr-forest);
+    outline-offset: 2px;
 }
 
 .field-required-dot {
@@ -368,17 +379,6 @@
     grid-column: span 2;
 }
 
-/* YAML preview */
-.yaml-preview-container {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-}
-
-.yaml-preview-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
 .rule-form-grid .span-all {
     grid-column: 1 / -1;
 }
@@ -393,6 +393,17 @@
     display: none;
 }
 
+/* YAML preview */
+.yaml-preview-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.yaml-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: var(--space-md);
 }
 
@@ -646,7 +657,7 @@
         right: 0;
         top: 60px;
         bottom: 0;
-        width: 380px;
+        width: var(--editor-panel-width, 380px);
         z-index: 100;
         box-shadow: var(--shadow-lg);
     }
@@ -685,18 +696,14 @@
 @media (min-width: 1800px) {
     .erd-layout {
         grid-template-columns: 350px 1fr;
-    }
-    .erd-editor-panel {
-        width: 450px;
+        --editor-panel-width: 450px;
     }
 }
 
 @media (min-width: 2200px) {
     .erd-layout {
         grid-template-columns: 400px 1fr;
-    }
-    .erd-editor-panel {
-        width: 500px;
+        --editor-panel-width: 500px;
     }
 }
 

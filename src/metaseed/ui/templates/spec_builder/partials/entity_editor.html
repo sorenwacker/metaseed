@@ -88,7 +88,10 @@
                      hx-target="#field-card-{{ loop.index0 }}"
                      hx-swap="innerHTML">
                     <div class="field-card-info">
-                        <span class="field-card-name">{{ field.name }}</span>
+                        {# A button, so the row opens from the keyboard too: its
+                           click reaches the row's hx-get. #}
+                        <button type="button" class="field-card-name"
+                                aria-label="Edit field {{ field.name }}">{{ field.name }}</button>
                         <span class="field-type-badge type-{{ field.type }}">{{ field.type }}</span>
                         {% if field.required %}
                         <span class="field-required-dot" title="Required"></span>
