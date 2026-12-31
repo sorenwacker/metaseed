@@ -192,15 +192,18 @@ def register_entity_crud_routes(
 
         action = form_data.get("_action", "")
 
-        problems = list(validation_result.errors)
         if parent_warning:
-            problems.append(parent_warning)
-        if problems:
-            msg = f"Saved draft {entity_type}: {node.label} (incomplete — {'; '.join(problems)})"
+            msg = f"Saved draft {entity_type}: {node.label} (incomplete — {parent_warning})"
             msg_type = "warning"
         else:
             msg = f"Saved {entity_type}: {node.label}"
             msg_type = "success"
+        if validation_result.errors:
+            # A refused row stays in its table and is not stored
+            # (system-specification.md, Saving rows). Listed with the
+            # record's own problems, it read as saved.
+            msg = f"{msg}. Not saved: {'; '.join(validation_result.errors)}"
+            msg_type = "warning"
         msg, msg_type = _with_save_error(msg, msg_type, save_error)
 
         if action == "back":

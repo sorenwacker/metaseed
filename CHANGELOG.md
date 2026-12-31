@@ -13,6 +13,7 @@
 - **A field of the entity panel opens from the keyboard** (no issue). Its row opened on a click only; its name is a button now (`tests/test_ui/test_a_field_opens_from_the_keyboard_selenium.py`).
 - **A new dataset takes over the page** (no issue). After **Create dataset** the window was still titled *Datasets*, the bar still showed the dataset open before, and the address was the datasets list. The window takes the new dataset's name, the previous bar gives way, the new dataset's bar comes with its first record as before, and the address is the dataset's page (`tests/test_ui/test_the_toolbar_follows_a_new_dataset.py`).
 - **The form's Validate heads each field with its label** (no issue). It headed them by name (`end_date`) while the form and the dataset's panel said *End date*; a row's field reads *Sample 2: Depth cm*.
+- **A row its field checks refuse is named as not saved** (no issue). The record's **Save** listed it with the record's own gaps, as *Saved draft Survey: North field (incomplete — Sample: Input should be greater than or equal to 0)*: it read as saved and named neither the row nor the field. It now says *Not saved: Sample S1: Depth cm: Input should be greater than or equal to 0*, as the specification requires (`tests/test_ui/test_a_refused_row_is_named_as_not_saved.py`).
 
 ## v0.95.0 (261231)
 
