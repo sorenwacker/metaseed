@@ -108,7 +108,7 @@ With one profile open (explore mode), the export buttons in the canvas toolbar, 
 - **CSV**: The *Fields* sheet of the workbook below, one row per field.
 - **XLSX**: The same content as a workbook for reading or annotating the model: an *Entities* sheet (one row per entity, in the same order) and a *Fields* sheet (one row per field, with the entity it belongs to), and a *Rules* sheet. Header rows are frozen and filterable. It describes the model only and holds no dataset values; the dataset template is the Excel export of a dataset.
 
-The constraints text is the note a table heading shows on hover in the dataset editor, so the documentation and the editor describe a field the same way. In Python: `from metaseed.specs.documentation import profile_markdown, profile_workbook`.
+The constraints text is the field's note in the dataset editor, which opens on a table heading or a field label from the mouse, a tap or the keyboard, so the documentation and the editor describe a field the same way. In Python: `from metaseed.specs.documentation import profile_markdown, profile_workbook`.
 
 #### The report for two profiles
 
