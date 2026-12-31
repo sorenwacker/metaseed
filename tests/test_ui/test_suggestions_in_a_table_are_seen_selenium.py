@@ -74,7 +74,7 @@ def test_the_last_rows_suggestions_are_in_sight(driver) -> None:
     td.click()
     cell = td.find_element(By.CSS_SELECTOR, "input[data-lookup]")
     WebDriverWait(driver, 5).until(ec.visibility_of(cell))
-    cell.clear()
+    # The click selected the cell's text; typing replaces it.
     cell.send_keys(named[:-1])
     item = WebDriverWait(driver, 10).until(
         ec.presence_of_element_located(
