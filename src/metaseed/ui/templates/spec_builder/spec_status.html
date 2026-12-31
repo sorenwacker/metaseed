@@ -1,0 +1,16 @@
+{# The specification's name and its unsaved mark in the page header. Drawn on
+   page load only, they kept the name the page opened with and a "*" after the
+   save; spec-builder-core.js raises specChanged after every write, and this
+   asks for itself again. #}
+<span id="spec-status" class="spec-status"
+      hx-get="{{ base_url }}/spec-builder/status"
+      hx-trigger="specChanged from:body"
+      hx-swap="outerHTML">
+    {% if spec and spec.name %}
+    <span class="header-sep">/</span>
+    <span class="spec-name">{{ spec.name }}</span>
+    {% endif %}
+    {% if has_unsaved_changes %}
+    <span class="unsaved-indicator" title="Unsaved changes">*</span>
+    {% endif %}
+</span>

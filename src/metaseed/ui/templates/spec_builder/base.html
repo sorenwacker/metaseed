@@ -17,13 +17,7 @@
             <div class="header-breadcrumb">
                 <span class="header-sep">/</span>
                 <a href="{{ base_url }}/spec-builder/select">Builder</a>
-                {% if spec.name %}
-                <span class="header-sep">/</span>
-                <span class="spec-name">{{ spec.name }}</span>
-                {% endif %}
-                {% if has_unsaved_changes %}
-                <span class="unsaved-indicator" title="Unsaved changes">*</span>
-                {% endif %}
+                {% include "spec_builder/spec_status.html" %}
             </div>
         {% endcall %}
 
