@@ -184,7 +184,13 @@ def register_entity_crud_routes(
             parent_warning = format_validation_errors(e)
             field_errors = field_errors_from_validation(e)
 
-        state.update_node(node_id, record, skip_validation=parent_warning is not None)
+        # The answer names the record as saved, a new title included.
+        node = (
+            state.update_node(
+                node_id, record, skip_validation=parent_warning is not None
+            )
+            or node
+        )
 
         # Always persist — a draft save is not rejected for incompleteness.
         validation_result, save_error = store_children_and_save(
