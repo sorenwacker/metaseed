@@ -22,13 +22,14 @@ import re
 import uuid
 
 import pytest
+from tests.live_seek import install_profile_templates
 
 from metaseed import MetaseedClient
 from metaseed.seek import sync_dataset_to_seek
 from metaseed.seek.fairds import to_fair_data_station_model_rdf
 from metaseed.seek.roles import fair_ds_extended_metadata_title
 
-from .test_live import _install_profile_templates, _seek_client, created_in_seek
+from .test_live import _seek_client, created_in_seek
 
 pytestmark = pytest.mark.network
 
@@ -151,7 +152,7 @@ def test_values_of_any_type_fill_a_fair_ds_type_as_text(created_in_seek):
     # SEEK answers the TTL preview after running SPARQL over the file: slow.
     seek = _seek_client(timeout=600)
     profile = MetaseedClient.from_spec(_SPEC).profile_spec
-    _install_profile_templates(seek, profile)
+    install_profile_templates(seek, profile)
     type_id = _install_fair_ds_types(seek, profile)
 
     stored = _push_study(seek, _SPEC, created_in_seek)
@@ -186,11 +187,11 @@ def test_a_type_seek_reuses_under_another_profile_s_title_is_filled(
     first = MetaseedClient.from_spec(
         _variant("test-fds-shared-a", terms=True)
     ).profile_spec
-    _install_profile_templates(seek, first)
+    install_profile_templates(seek, first)
     type_id = _install_fair_ds_types(seek, first)
     spec = _variant("test-fds-shared-b", terms=True)
     second = MetaseedClient.from_spec(spec).profile_spec
-    _install_profile_templates(seek, second)
+    install_profile_templates(seek, second)
     own_title = fair_ds_extended_metadata_title("Study", second.name, second.version)
 
     assert own_title not in _upload_model_ttl(seek, second)
@@ -209,11 +210,11 @@ def test_a_profile_sharing_only_field_names_gets_a_type_of_its_own(
     second's .ttl creates its own Study type and the sync fills it (#609)."""
     seek = _seek_client(timeout=600)
     first = MetaseedClient.from_spec(_SPEC).profile_spec
-    _install_profile_templates(seek, first)
+    install_profile_templates(seek, first)
     first_type = _install_fair_ds_types(seek, first)
     spec = _variant("test-fds-separate", terms=False)
     second = MetaseedClient.from_spec(spec).profile_spec
-    _install_profile_templates(seek, second)
+    install_profile_templates(seek, second)
 
     own_type = _install_fair_ds_types(seek, second)
     stored = _push_study(seek, spec, created_in_seek)

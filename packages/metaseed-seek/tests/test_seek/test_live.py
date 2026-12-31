@@ -17,6 +17,7 @@ import os
 import warnings
 
 import pytest
+from tests.live_seek import install_profile_templates
 
 pytestmark = pytest.mark.network
 
@@ -80,44 +81,7 @@ _LIVE_PROFILES = (
 def _install_templates(seek, name: str, version: str) -> None:
     from metaseed.specs.loader import SpecLoader
 
-    _install_profile_templates(seek, SpecLoader().load_profile(version, name))
-
-
-def _install_profile_templates(seek, profile) -> None:
-    import json
-    import time
-
-    from metaseed.seek.templates import to_isa_template_json
-
-    name, version = profile.name, profile.version
-    document = to_isa_template_json(profile)
-    wanted = {t["metadata"]["name"] for t in document["data"]}
-    if wanted <= {row["attributes"]["title"] for row in seek.get("/templates")["data"]}:
-        return
-    response = seek._send(
-        "POST",
-        "/templates/populate_template",
-        headers={"Accept": "text/html"},
-        files={
-            "template_json_file": (
-                f"{name}-{version}.json",
-                json.dumps(document),
-                "application/json",
-            )
-        },
-    )
-    assert response.status_code < 400, (
-        f"SEEK refused the {name} {version} templates: {response.status_code}"
-    )
-    for _ in range(60):
-        if wanted <= {
-            row["attributes"]["title"] for row in seek.get("/templates")["data"]
-        }:
-            return
-        time.sleep(2)
-    raise AssertionError(
-        f"SEEK did not install the {name} {version} templates: {sorted(wanted)}"
-    )
+    install_profile_templates(seek, SpecLoader().load_profile(version, name))
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -895,7 +859,7 @@ def test_an_empty_assay_takes_the_data_file_template_its_assay_declares(
     spec = _declared_data_file_spec()
     profile = MetaseedClient.from_spec(spec).profile_spec
     assert not needs_generated_assay_template(profile)
-    _install_profile_templates(seek, profile)
+    install_profile_templates(seek, profile)
 
     run = uuid.uuid4().hex[:6]
     c = MetaseedClient.from_spec(spec)
