@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
+from metaseed.cell_text import holds_plain_list, split_list
 from metaseed.web.tables import parent_reference_values, table_columns, table_rows
 from metaseed.wording import count_of
 
@@ -30,12 +31,13 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
     from metaseed.api import MetaseedClient
+    from metaseed.api.schema import FieldInfo
     from metaseed.session.state import AppState
 
 
 def _writable_fields(
     client: MetaseedClient, parent_entity_type: str, field_name: str
-) -> set[str] | None:
+) -> dict[str, FieldInfo] | None:
     """The fields a cell, a bulk edit or a paste may write in a row of ``field_name``.
 
     The row type's fields without the columns naming the parent: those are
@@ -49,8 +51,9 @@ def _writable_fields(
         field_name: The list field.
 
     Returns:
-        The writable field names, or ``None`` when the field's row type is not
-        known, which leaves the rows' keys unchecked as before.
+        Each writable field's name and schema entry, or ``None`` when the
+        field's row type is not known, which leaves the rows' keys unchecked
+        as before.
     """
     entity_type = infer_entity_type_from_field(client, parent_entity_type, field_name)
     if entity_type is None:
@@ -58,10 +61,29 @@ def _writable_fields(
     child_schema = client.find_entity_schema(entity_type)
     if child_schema is None:
         return None
-    parent_columns = table_columns(client, entity_type, parent_entity_type)[
-        "parent_id_fields"
-    ]
-    return set(child_schema.all_field_names) - set(parent_columns)
+    parent_columns = set(
+        table_columns(client, entity_type, parent_entity_type)["parent_id_fields"]
+    )
+    return {f.name: f for f in child_schema.fields if f.name not in parent_columns}
+
+
+def _cell(writable: dict[str, FieldInfo] | None, field: str, value: Any) -> Any:
+    """``value`` typed into ``field``'s cell, as the row holds it.
+
+    A list of plain values is typed as its values separated by commas, as in a
+    workbook cell, and held as the list (:mod:`metaseed.cell_text`); held as
+    the text, the row was refused on Save as not a list. A blank cell stays
+    blank, an absent value.
+    """
+    info = writable.get(field) if writable else None
+    if (
+        info is not None
+        and isinstance(value, str)
+        and value.strip()
+        and holds_plain_list(info.type, info.items)
+    ):
+        return split_list(value)
+    return value
 
 
 def _inline(request: Request) -> bool:
@@ -283,7 +305,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
                         and not key.startswith("_")
                         and (writable is None or key in writable)
                     ):
-                        item[key] = value
+                        item[key] = _cell(writable, key, value)
 
         return HTMLResponse(content="")
 
@@ -344,7 +366,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
             if 0 <= idx < len(items):
                 item = items[idx]
                 if isinstance(item, dict):
-                    item[field] = value
+                    item[field] = _cell(writable, field, value)
                     updated_count += 1
 
         return templates.TemplateResponse(
@@ -411,7 +433,7 @@ def register_table_routes(  # noqa: C901 - a registrar: its count is the sum of 
             if 0 <= idx < len(items):
                 item = items[idx]
                 if isinstance(item, dict):
-                    item[field] = value
+                    item[field] = _cell(writable, field, value)
                     updated_count += 1
 
         return templates.TemplateResponse(

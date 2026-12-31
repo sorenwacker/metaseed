@@ -23,6 +23,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from metaseed.cell_text import join_list
 from metaseed.session.state import AppState
 from metaseed.ui_assets import STATIC_DIR, TEMPLATES_DIR
 from metaseed.web.standards import profile_display_name
@@ -165,7 +166,7 @@ def create_app(
         if value is None:
             return ""
         if isinstance(value, list):
-            return ", ".join(str(v) for v in value if v)
+            return join_list(value)
         if isinstance(value, str) and value.strip() in ("[]", ""):
             return ""
         return str(value)
