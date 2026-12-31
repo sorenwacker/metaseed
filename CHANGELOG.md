@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Tutorial: Build your own standard, then use it** (`docs/tutorials/your-own-standard.md`). It builds a soil-survey specification in the Builder with one rule of each of the seven rule types, makes a dataset with it, and provokes and fixes each rule. `tests/test_ui/test_the_own_standard_tutorial_selenium.py` walks it in Chrome with clicks and keystrokes only and takes its screenshots (`make tutorial-screenshots`); `tests/test_docs/test_tutorials_run.py` fails when the page shows other screenshots than the walk takes, when one is missing, or when the rule dialog offers a type the tutorial leaves out.
+
 ### Fixed
 
 - **A List Cardinality or Uniqueness rule built in the Builder keeps its field** (no issue; found walking every rule type). The rule dialog had a **Field** box for each of List Cardinality, Uniqueness and Reference Integrity, all named `field`; the browser sends every box, hidden ones too, and the server kept the last, the empty Reference box. Such a rule was saved without its field and never fired. The dialog has one **Field** box for the three, and the settings of the other rule types are disabled, so only what is shown is sent. A rule saved before this fix has no `field`: open it, fill in **Field** and save it again. `tests/test_ui/test_a_rule_form_sends_each_setting_once.py` is the gate.
