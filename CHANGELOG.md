@@ -6,6 +6,10 @@
 
 - **`metaseed ui --reload`** restarts the web interface when a file under the installed package changes, for development, and watches only the package. `make dev` now runs it instead of uvicorn on the application, which skipped the logging set-up of `metaseed ui`, so a developer's server logged through the MCP SDK's handler, as the browser tests' servers did before #910 (`tests/test_ui/test_make_dev_logs_as_metaseed_ui_does.py`). The contributing and installation pages named `make dev` as the install step; it is `make setup`.
 
+### Fixed
+
+- **The Validate panel lists a term nobody could check once, not once per record** (no issue; found walking the UI). When the ontology service did not answer, *Not checked* had one line per record holding a term: 916 lines for two species on 458 samples. It now has one line per record type, field and message, which names its only record or counts its records and names the first three (`tests/test_ui/test_the_validate_button_is_the_one_validator.py`, `tests/test_ui/test_the_validate_panel_says_what_was_not_checked_selenium.py`).
+
 ## v0.96.1 (270101)
 
 ### Fixed

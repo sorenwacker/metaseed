@@ -48,7 +48,7 @@ Click **Validate** in the dataset's toolbar. The panel on the right counts the r
 
 ![The Validate panel: every record of the pulled study passes](../images/tutorials/pull-from-a-repository/05-valid.png)
 
-Each sample's species is checked against the NCBI Taxonomy through the Ontology Lookup Service. When that service does not answer, the panel lists the samples under *Not checked*; they stay valid, and **Validate** checks them again once the service answers.
+Each sample's species is checked against the NCBI Taxonomy through the Ontology Lookup Service. When that service does not answer, the panel lists each species under *Not checked* with the number of samples that name it; they stay valid, and **Validate** checks them again once the service answers.
 
 A pull saves every record, also one that lacks a required field, so that nothing ENA holds is lost on the way in; **Validate** then names what is missing. Fill it in on the record's form and click **Save**.
 

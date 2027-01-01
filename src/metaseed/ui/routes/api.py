@@ -27,8 +27,43 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI
 
+    from metaseed.api.schema import ValidationIssue
     from metaseed.services.terms import TermRouter
     from metaseed.session.state import AppState, TreeNode
+
+
+def _not_checked_once_each(
+    warnings: list[ValidationIssue], nodes: dict[str, TreeNode], dataset: str
+) -> list[dict[str, object]]:
+    """What could not be checked, one entry per record type, field and message.
+
+    A term service that does not answer leaves every record holding a term
+    unchecked, and the same term on many records is one question nobody could
+    answer. Listed per record, two species on 458 samples were 916 lines.
+
+    Args:
+        warnings: The validator's not-checked findings.
+        nodes: The dataset's records by id.
+        dataset: The dataset's name, for a finding that names no record.
+
+    Returns:
+        Entries with ``entity_type``, ``field``, ``message`` and the ``labels``
+        of the records it applies to, in the order the validator found them.
+    """
+    labels: dict[tuple[str, str, str], list[str]] = {}
+    for warning in warnings:
+        node = nodes.get(warning.entity_id or "")
+        key = (node.entity_type if node else "Dataset", warning.field, warning.message)
+        labels.setdefault(key, []).append(node.label if node else dataset)
+    return [
+        {
+            "entity_type": entity_type,
+            "field": field,
+            "message": message,
+            "labels": names,
+        }
+        for (entity_type, field, message), names in labels.items()
+    ]
 
 
 def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of the handlers it defines
@@ -223,18 +258,9 @@ def register_api_routes(  # noqa: C901 - a registrar: its count is the sum of th
                     "results": results,
                     # What could not be checked, such as a term while its
                     # source was down: listed, not counted against a record.
-                    "not_checked": [
-                        {
-                            "entity_type": node.entity_type if node else "Dataset",
-                            "label": node.label
-                            if node
-                            else (current_dataset or "dataset"),
-                            "field": warning.field,
-                            "message": warning.message,
-                        }
-                        for warning in checked.warnings
-                        for node in [nodes.get(warning.entity_id or "")]
-                    ],
+                    "not_checked": _not_checked_once_each(
+                        checked.warnings, nodes, current_dataset or "dataset"
+                    ),
                 }
             )
 

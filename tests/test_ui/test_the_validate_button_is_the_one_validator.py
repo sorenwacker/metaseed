@@ -141,10 +141,33 @@ def test_the_button_lists_a_term_it_could_not_look_up_as_not_checked(
     report = _validate(MetaseedClient("miappe", "1.2"), _investigation_with_a_trait)
 
     assert [
-        (w["entity_type"], w["label"], w["field"]) for w in report["not_checked"]
-    ] == [("ObservedVariable", "VAR-1", "trait_accession_number")]
+        (w["entity_type"], w["labels"], w["field"]) for w in report["not_checked"]
+    ] == [("ObservedVariable", ["VAR-1"], "trait_accession_number")]
     assert "could not be checked" in report["not_checked"][0]["message"]
     variable = next(
         r for r in report["results"] if r["entity_type"] == "ObservedVariable"
     )
     assert all(e["field"] != "trait_accession_number" for e in variable["errors"])
+
+
+def _two_variables_with_one_trait(state: AppState) -> None:
+    _investigation_with_a_trait(state)
+    study = state.entity_tree[0].children[0]
+    state.add_node(
+        "ObservedVariable",
+        {"unique_id": "VAR-2", "trait_accession_number": "TO:0000207"},
+        parent_id=study.id,
+        skip_validation=True,
+    )
+
+
+def test_a_term_held_by_several_records_is_listed_once(term_sources) -> None:
+    """An outage leaves every record holding a term unchecked; listed per record,
+    two species on 458 samples were 916 lines (no issue; found walking the UI)."""
+    term_sources(_Down())
+
+    report = _validate(MetaseedClient("miappe", "1.2"), _two_variables_with_one_trait)
+
+    assert [
+        (w["entity_type"], w["labels"], w["field"]) for w in report["not_checked"]
+    ] == [("ObservedVariable", ["VAR-1", "VAR-2"], "trait_accession_number")]
