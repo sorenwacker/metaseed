@@ -119,7 +119,7 @@
                {% if field.ontologies %}data-ontologies="{{ field.ontologies|join(',') }}"{% endif %}
                {% if field.within %}data-within="{{ field.within }}"{% endif %}
                autocomplete="off"
-               placeholder="Search ontology terms..."
+               placeholder="Type a word, then Tab to search"
                {% if field.required %}required{% endif %}
                data-testid="input-{{ field.name|replace('_', '-') }}">
         <button type="button"
