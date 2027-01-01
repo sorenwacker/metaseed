@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **A row's own form stores a list of plain values as a list** (no issue; found fixing #912). The row form read its values through a copy of its own, which stored the box of one value per line as one string, and the model refused the row with *Input should be a valid list*. The entity form, the row forms and the hub now read a submitted value through one function, `metaseed.forms.form_value` (`tests/test_form_value.py`, `tests/test_ui/test_a_row_form_stores_a_list_of_values.py`).
+
 ## v0.96.0 (261231)
 
 ### Added
