@@ -27,11 +27,13 @@ The first profile selected is treated as the **base/reference**. Differences are
 
 Green means the two profiles agree, which is the first thing a comparison is asked. Added and removed are a hue apart rather than green against red, and every state also carries a glyph (`=` `+` `-` `~` `!`) so the distinction does not depend on colour vision. The canvas, the legend and the entity panel use the same five colours.
 
+After a comparison, *Show/Hide* in the sidebar filters the canvas by the same states. **Only in MIAPPE 1.1** shows or hides what only the base profile has (removed), **Only in MIAPPE 1.2** what only the compare profile has (added), and **Unchanged** what both profiles hold alike. An entity that both profiles hold but differently, modified or in conflict, stays on the canvas: it is what a comparison is asked for. The page names each profile by its display name and version, here and wherever else it names one (the canvas heading, *Present in*, the field tags and the profile a field is missing from in the entity panel, the rule cards), so two versions of one profile can be told apart.
+
 The server decides every colour. Each node in the graph data carries its complete vis.js colour (background, border, highlight, hover), font colour and border width (thicker for a `conflict` entity), and each edge carries its colour and a `diff_type` (`unchanged`, `added` or `removed`; `nested` or `reference` when a single profile is explored). The page draws what it is sent and filters edges by `diff_type`; it keeps no colour table of its own, so a host that renders the graph cannot drift from the legend. When one profile is explored, nodes take the builder's white-and-moss style.
 
 ### ERD Visualization
 
-The comparison displays an interactive entity-relationship diagram:
+The comparison displays an interactive entity-relationship diagram. **Tree** lays the entities out as the containment tree they describe, root at the top; **Layout** arranges them by force direction again, spread so that no entity lies on top of another, whether or not the tree was shown before.
 
 **Entity Colors:**
 
@@ -97,7 +99,7 @@ After comparing, export the results with the buttons in the canvas toolbar, next
 
 - **MD**: the comparison report, described below, as Markdown
 - **CSV**: the same report, one row per change (two profiles) or per field (three or more)
-- **HTML**: the same report as a web page
+- **HTML**: the same report as a web page, each status coloured as the canvas colours it
 - **PNG**: The graph as an image. The image holds every entity shown on the canvas, whatever part of the graph is in view, at two pixels per graph unit (at most 8192 pixels on a side; a larger graph is scaled down to fit), on a white background, with the legend shown under the canvas drawn as a band below the graph. Hidden entities and filtered edges are left out, as on the canvas; the entity panel and the sidebar are not part of the image. The view is restored afterwards.
 
 ### Specification Documentation
