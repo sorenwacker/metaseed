@@ -87,3 +87,29 @@ def test_tree_spaces_entities_by_their_size(browser, profile) -> None:  # noqa: 
     click_button(browser, "btn-tree-layout")
 
     assert browser.execute_script(_OVERLAPS) == []
+
+
+def test_layout_after_tree_spreads_the_entities_out(browser) -> None:  # noqa: F811
+    # vis-network restores its own physics when its tree layout is switched
+    # off in the same call that asks for other physics, so Layout after Tree
+    # ran the default solver and the entities came to lie on top of each other
+    # (34 overlapping pairs of MIAPPE's 14 entities, against 2 as first drawn).
+    browser.get(f"{BASE_URL}/explore/")
+    Select(browser.find_element(By.ID, "base-profile")).select_by_value("miappe")
+    browser.find_element(By.ID, "compare-btn").click()
+    settled = "return Boolean(typeof ERD !== 'undefined' && ERD.getNetwork() && ERD.getNodes().length && !ERD.getNetwork().physics.physicsEnabled)"
+    WebDriverWait(browser, 30).until(lambda d: d.execute_script(settled))
+    first = browser.execute_script(_OVERLAPS)
+
+    click_button(browser, "btn-tree-layout")
+    browser.execute_script(
+        "window.laidOut = false;"
+        " ERD.getNetwork().once('stabilizationIterationsDone', () => { window.laidOut = true; });"
+    )
+    browser.find_element(By.XPATH, "//button[normalize-space()='Layout']").click()
+    WebDriverWait(browser, 30).until(
+        lambda d: d.execute_script("return window.laidOut")
+    )
+
+    # Force direction from another start may leave a pair or two touching.
+    assert len(browser.execute_script(_OVERLAPS)) <= len(first) + 2
