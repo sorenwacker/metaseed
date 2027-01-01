@@ -52,6 +52,7 @@ DECLARED: dict[str, tuple[str, ...]] = {
     "metaseed.dcat.serialize": ("to_jsonld", "to_turtle"),
     "metaseed.facade": ("ProfileFacade",),
     "metaseed.facade.profiles": ("make_package_callable",),
+    "metaseed.forms": ("form_value",),
     "metaseed.http_retry": ("request_json", "request_text"),
     "metaseed.isatab": (
         "file_type_of_column",

@@ -108,6 +108,7 @@ metaseed-hub and the plugin distributions need more than `metaseed.__all__`: the
 | `metaseed.dcat.serialize` | `to_jsonld`, `to_turtle` |
 | `metaseed.facade` | `ProfileFacade` |
 | `metaseed.facade.profiles` | `make_package_callable` |
+| `metaseed.forms` | `form_value` |
 | `metaseed.http_retry` | `request_json`, `request_text` |
 | `metaseed.isatab` | `file_type_of_column`, `read_data_files`, `read_metabolites`, `read_rows`, `read_samples`, `read_table`, `to_isatab`, `write_table` |
 | `metaseed.logging` | `OneLineFormatter` |
