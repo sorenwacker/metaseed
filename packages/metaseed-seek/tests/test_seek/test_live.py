@@ -469,7 +469,14 @@ def test_pushing_the_same_dataset_twice_updates_instead_of_duplicating(
     assert set(second.investigations.values()) == set(first.investigations.values())
     assert set(second.studies.values()) == set(first.studies.values())
     assert set(second.assays.values()) == set(first.assays.values())
-    assert set(second.samples.values()) == set(first.samples.values())
+    # Seen once in a release leg and never reproduced (#903): one Sample
+    # created again and its child skipped. What the second push skipped,
+    # created and reused is what tells an index that omitted a Sample from a
+    # leftover of another test.
+    assert set(second.samples.values()) == set(first.samples.values()), (
+        f"first: {first.samples}; second: {second.samples}; "
+        f"skipped: {second.skipped}; created: {second.created}; reused: {second.reused}"
+    )
     assert second.created_count == 0, "a re-push created something new"
     # What SEEK returns for a reused record is compared with what the push
     # would send; read back from a real instance, an unchanged dataset must
