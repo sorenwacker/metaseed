@@ -568,21 +568,28 @@ function openOntologyModal(inputId, ontologies, within) {
     resultsDiv.innerHTML = '<div class="lookup-modal-empty">Start typing to search ontology terms</div>';
 
     // Parse existing values (stored as IDs only, labels unknown)
-    // In single-select mode, only load first value
+    // In single-select mode, only load first value. Text that is not a term
+    // identifier is what the reader typed to look for: it is the query, not a
+    // chosen term. It was shown as a chosen term beside an empty search box.
     var isMulti = input.dataset.multi === 'true';
     var existingValue = input.value.trim();
+    var typed = [];
     if (existingValue) {
         var values = existingValue.split(',');
         var maxValues = isMulti ? values.length : 1;
         for (var i = 0; i < Math.min(values.length, maxValues); i++) {
             var trimmed = values[i].trim();
-            if (trimmed && trimmed !== '[]') {
+            if (!trimmed || trimmed === '[]') continue;
+            if (isTermIdentifier(trimmed)) {
                 ontologyModalSelectedValues.set(trimmed, null); // label unknown for existing values
+            } else {
+                typed.push(trimmed);
             }
         }
     }
 
     modal.classList.remove('hidden');
+    searchInput.value = typed.join(' ');
     searchInput.focus();
 
     // Render selected items
@@ -600,6 +607,13 @@ function openOntologyModal(inputId, ontologies, within) {
             }
         }, 300);
     };
+    if (searchInput.value.length >= 2) loadOntologyModalResults(searchInput.value);
+}
+
+// Whether a value names a term (`PO:0025034`, an IRI) rather than being text
+// typed to search for.
+function isTermIdentifier(value) {
+    return /^[A-Za-z][\w.-]*:\S+$/.test(value) || /^https?:\/\/\S+$/.test(value);
 }
 
 // Create ontology modal HTML
