@@ -536,7 +536,10 @@
     gap: 2px;
 }
 
-.view-toggle[aria-pressed="true"] {
+/* Also under the pointer: the secondary buttons' hover rule is more specific
+   and gave a pressed toggle its light background, behind the light label. */
+.view-toggle[aria-pressed="true"],
+.view-toggle[aria-pressed="true"]:hover:not(:disabled) {
     background: var(--clr-ink, #222);
     color: var(--clr-ivory, #fff);
     border-color: var(--clr-ink, #222);
