@@ -96,5 +96,5 @@ def test_a_profile_pick_and_a_page_label_do_not_build_markup_from_values():
     core = (root / "static" / "js" / "core.js").read_text()
     assert "'/profile/'" not in core
     explore = (root / "templates" / "explore" / "index.html").read_text()
-    assert "${escapeHtml(profiles[0])}" in explore
+    assert "${escapeHtml(profileName(profiles[0]))}" in explore
     assert "${profiles[0]}" not in explore

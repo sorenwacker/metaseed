@@ -14,6 +14,21 @@
 
 // The attributes a field has set beyond name/type/required/items: shown as
 // name: value rows, so a plain field is one line and a bound one several.
+// Each compared profile's name as a person reads it, its display name and
+// version (*MIAPPE 1.1*), keyed as the graph keys profiles (`miappe/1.1`).
+// The profile's name alone read *MIAPPE* twice for two versions of it.
+let profileNames = {};
+
+// Take the names of the profiles a graph holds, from its `profiles_meta`.
+function nameProfiles(metaByProfile) {
+    profileNames = Object.fromEntries(Object.entries(metaByProfile || {}).map(
+        ([key, meta]) => [key, `${meta.display_name || meta.name} ${meta.version}`]));
+}
+
+function profileName(key) {
+    return profileNames[key] || key;
+}
+
 function renderFieldDetails(details) {
     const rows = Object.entries(details || {}).map(([key, value]) => {
         const shown = (value !== null && typeof value === 'object' && !Array.isArray(value))
@@ -47,7 +62,7 @@ function renderRule(rule) {
 function renderRuleEntry(entry) {
     if (!entry.variants) return renderRule(entry);
     const cells = entry.variants.map(variant => `<div class="explore-rule-variant">
-        <span class="profile-tag sm">${escapeHtml(variant.profile)}</span>
+        <span class="profile-tag sm">${escapeHtml(profileName(variant.profile))}</span>
         ${variant.rule ? renderRule(variant.rule) : `<div class="explore-rule-absent"><em>not defined</em></div>`}
     </div>`).join('');
     return `<div class="explore-rule-diff" data-testid="rule-diff-${escapeHtml(entry.name)}">
@@ -146,7 +161,7 @@ function renderDiffGlyph(diffType) {
 
 function renderFieldRow(field) {
     const target = field.items ? ` → <code>${escapeHtml(field.items)}</code>` : '';
-    const profiles = (field.profiles || []).map(p => `<span class="profile-tag sm">${escapeHtml(p.split('/')[0])}</span>`).join('');
+    const profiles = (field.profiles || []).map(p => `<span class="profile-tag sm">${escapeHtml(profileName(p))}</span>`).join('');
     const vocabulary = field.vocabulary && field.vocabulary.length
         ? `<details class="field-vocabulary"><summary>controlled vocabulary (${field.vocabulary.length} terms)</summary><ul>${field.vocabulary.map(term => `<li>${escapeHtml(term)}</li>`).join('')}</ul></details>`
         : '';
@@ -174,7 +189,7 @@ function renderFieldRow(field) {
             const mark = index === 0 ? '-' : '+';
             const cls = index === 0 ? 'base' : 'compare';
             if (!side.present) {
-                return `<div class="field-side absent"><code>${mark}</code> <em>not in ${escapeHtml(side.profile)}</em></div>`;
+                return `<div class="field-side absent"><code>${mark}</code> <em>not in ${escapeHtml(profileName(side.profile))}</em></div>`;
             }
             const target = side.items ? ` &rarr; <code>${escapeHtml(side.items)}</code>` : '';
             const req = side.required ? '<span class="required">*</span>' : '';
@@ -211,7 +226,7 @@ function renderEntityPanel(node) {
         </div>
         <div class="form-section">
             <label class="form-label">Present in</label>
-            <div class="profile-tags">${Object.entries(node.data.profiles || {}).filter(([, present]) => present).map(([p]) => `<span class="profile-tag">${escapeHtml(p)}</span>`).join('')}</div>
+            <div class="profile-tags">${Object.entries(node.data.profiles || {}).filter(([, present]) => present).map(([p]) => `<span class="profile-tag">${escapeHtml(profileName(p))}</span>`).join('')}</div>
         </div>`;
     html += renderSeek(node.data.seek);
     if (fields.length) {
