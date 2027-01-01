@@ -145,6 +145,22 @@ function buildNodeLabel(name, fields, exploreMode) {
     return label;
 }
 
+/**
+ * Whether an entity stays on a filtered canvas, by the state the server named.
+ *
+ * An entity both profiles hold but differently (modified, conflict) is always
+ * shown: it is what a comparison is asked for. The switch for entities in
+ * both profiles hid those too, so hiding the unchanged ones emptied a canvas
+ * of changed entities.
+ */
+function nodeIsVisible(node, filters) {
+    const state = node.data.diff_type;
+    if (state === 'unchanged') return filters.showCommon;
+    if (state === 'added') return filters.showCompare;
+    if (state === 'removed') return filters.showBase;
+    return true;
+}
+
 /** Whether an edge stays on a filtered canvas, by the state the server named. */
 function edgeIsVisible(edge, filters) {
     if (edge.diff_type === 'unchanged') return filters.showCommon;

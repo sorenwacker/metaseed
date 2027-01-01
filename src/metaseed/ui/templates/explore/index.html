@@ -11,8 +11,8 @@
     <script src="{{ base_url }}/static/vendor/vis-network.min.js?h=f53f833ddb9b"></script>
     <script src="{{ base_url }}/static/js/escape.js?h=664dde330272"></script>
     <script src="{{ base_url }}/static/js/erd-common.js?h=677556dc9984"></script>
-    <script src="{{ base_url }}/static/js/explore-graph.js?h=de19c53e7448"></script>
-    <script src="{{ base_url }}/static/js/explore-panel.js?h=b26ed617265a"></script>
+    <script src="{{ base_url }}/static/js/explore-graph.js?h=621d386dabee"></script>
+    <script src="{{ base_url }}/static/js/explore-panel.js?h=55587f5b803f"></script>
     <link rel="stylesheet" href="{{ base_url }}/static/css/style.css?h=c16af8e738f5">
 </head>
 <body>
@@ -79,7 +79,7 @@
                                 </label>
                                 <label class="filter-toggle">
                                     <input type="checkbox" id="show-common" checked onchange="applyFilters()">
-                                    <span class="filter-label">Common</span>
+                                    <span class="filter-label">Unchanged</span>
                                 </label>
                             </div>
                         </div>
@@ -129,12 +129,12 @@
                     <div id="erd-canvas"></div>
                 </div>
                 <div class="canvas-legend" id="compare-legend">
-                    <span class="legend-item"><span class="legend-dot unchanged"></span> Common</span>
+                    <span class="legend-item"><span class="legend-dot unchanged"></span> Unchanged</span>
                     <span class="legend-item"><span class="legend-dot added"></span> Added</span>
                     <span class="legend-item"><span class="legend-dot removed"></span> Removed</span>
                     <span class="legend-item"><span class="legend-dot modified"></span> Modified</span>
                     <span class="legend-item"><span class="legend-dot conflict"></span> Conflict</span>
-                    <span class="legend-item" style="margin-left: 12px;"><code>=</code> Field common</span>
+                    <span class="legend-item" style="margin-left: 12px;"><code>=</code> Field unchanged</span>
                     <span class="legend-item"><code>+</code> Field added</span>
                     <span class="legend-item"><code>&minus;</code> Field removed</span>
                     <span class="legend-item"><code>~</code> Field modified</span>
@@ -303,6 +303,7 @@
 
                 comparisonData = data;
                 originalGraphData = data.graph;
+                nameProfiles(data.graph.profiles_meta || {});
                 renderRules(data.graph.rules || {}, profiles[0], data.graph.rule_diffs || []);
                 renderProfileMeta(data.graph.profiles_meta || {}, profiles[0]);
                 hiddenEntities.clear();
@@ -317,7 +318,7 @@
                     document.getElementById('export-xlsx').style.display = '';
                     document.getElementById('export-html').style.display = 'none';
                     document.getElementById('canvas-info').innerHTML =
-                        `Exploring <strong>${escapeHtml(profiles[0])}</strong> - ${data.statistics.total_entities} entities, ${data.statistics.total_fields} fields`;
+                        `Exploring <strong>${escapeHtml(profileName(profiles[0]))}</strong> - ${data.statistics.total_entities} entities, ${data.statistics.total_fields} fields`;
                 } else {
                     // Compare mode: show profile filters and compare legend
                     document.getElementById('filter-section').style.display = 'block';
@@ -328,14 +329,11 @@
                     document.getElementById('canvas-info').innerHTML =
                         `<strong>${data.statistics.total_entities}</strong> entities`;
 
-                    // Update filter labels with the profiles' display names,
-                    // the names the selects show, not the internal ids.
-                    const selectedName = (selectId, fallback) => {
-                        const option = document.querySelector('#' + selectId + ' option:checked');
-                        return option && option.value ? option.textContent.trim() : fallback;
-                    };
-                    document.getElementById('base-label').textContent = selectedName('base-profile', profiles[0].split('/')[0]);
-                    document.getElementById('compare-label').textContent = selectedName('compare-profile', profiles[1].split('/')[0]);
+                    // Each switch names what it shows, by the profiles'
+                    // display names and versions: two versions of one profile
+                    // read alike by their names alone.
+                    document.getElementById('base-label').textContent = `Only in ${profileName(profiles[0])}`;
+                    document.getElementById('compare-label').textContent = `Only in ${profileName(profiles[1])}`;
 
                     // Reset checkboxes
                     document.getElementById('show-base').checked = true;
@@ -417,29 +415,8 @@
             const showCompare = document.getElementById('show-compare').checked;
             const showCommon = document.getElementById('show-common').checked;
 
-            const baseProfile = currentProfiles[0];
-            const compareProfile = currentProfiles[1];
-
-            // Filter nodes based on diff_type
-            const filteredNodes = originalGraphData.nodes.filter(node => {
-                const diffType = node.data.diff_type;
-                const inBase = node.data.profiles[baseProfile];
-                const inCompare = node.data.profiles[compareProfile];
-
-                // Common entities (in both)
-                if (inBase && inCompare) {
-                    return showCommon;
-                }
-                // Only in base (removed)
-                if (inBase && !inCompare) {
-                    return showBase;
-                }
-                // Only in compare (added)
-                if (!inBase && inCompare) {
-                    return showCompare;
-                }
-                return true;
-            });
+            const filters = { showCommon, showBase, showCompare };
+            const filteredNodes = originalGraphData.nodes.filter(node => nodeIsVisible(node, filters));
 
             // Get IDs of visible nodes
             const visibleNodeIds = new Set(filteredNodes.map(n => n.id));
@@ -452,7 +429,7 @@
                     return false;
                 }
 
-                return edgeIsVisible(edge, { showCommon, showBase, showCompare });
+                return edgeIsVisible(edge, filters);
             });
 
             // Rebuild the graph with filtered data
