@@ -11,9 +11,9 @@ You need:
 The trial has these records, each in SEEK's ISA model:
 
 - an **Investigation**, *Pot trial 2026*, holding one **Study**, *Greenhouse pot trial*;
-- two **Sources**, the plants `plant-01` and `plant-02`, one well watered and one under drought;
-- two **Samples**, the leaves `leaf-01` and `leaf-02`, each taken from one plant;
-- an **Assay**, *Leaf RNA-seq*, with two **AssayMaterials**, the RNA `rna-01` and `rna-02` extracted from the leaves.
+- two **Source** records, the plants `plant-01` and `plant-02`, one well watered and one under drought;
+- two **Sample** records, the leaves `leaf-01` and `leaf-02`, each taken from one plant;
+- an **Assay**, *Leaf RNA-seq*, with two **AssayMaterial** records, the RNA `rna-01` and `rna-02` extracted from the leaves.
 
 ## 1. Start from the SEEK-ready template
 
@@ -111,7 +111,7 @@ Click **Save**. The material's protocol is the assay that produced it; the push 
 
 ## 7. Push the trial to SEEK
 
-Click **FAIRDOM-SEEK** in the dataset's toolbar. In **2 · Push a dataset into SEEK**, check the project and click **Sync to SEEK**. A bar shows how many records are placed; each is a request to SEEK. When it finishes, the result lists what the push created: 1 investigation, 1 study, 1 assay and 6 samples, and the assay stream and the Sample Type SEEK needs to hold them. It links to the Investigation on SEEK.
+Click **FAIRDOM-SEEK →** in the dataset's toolbar. In **2 · Push a dataset into SEEK**, check the project and click **Sync to SEEK**. A bar shows how many records are placed; each is a request to SEEK. When it finishes, the result lists what the push created: 1 investigation, 1 study, 1 assay and 6 samples, and the assay stream and the Sample Type SEEK needs to hold them. It links to the Investigation on SEEK.
 
 ![The push's result](../images/tutorials/publish-to-seek/08-pushed.png)
 
