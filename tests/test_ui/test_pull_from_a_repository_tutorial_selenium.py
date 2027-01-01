@@ -13,6 +13,7 @@ The reader and the screenshots are ``tests/test_ui/tutorial_reader.py``'s.
 from __future__ import annotations
 
 import pytest
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import WebDriverWait
@@ -72,7 +73,11 @@ class PullReader(Reader):
     def pull(self, button: str, repository: str) -> str:
         """Press the repository's button; returns the dataset's name."""
         self.click(self.css(f"[data-testid=btn-import-new-{button}]"))
-        row = WebDriverWait(self.driver, 120).until(
+        # The row is drawn again when its outcome arrives, so one found
+        # while it waited may be gone by the time its status is read.
+        row = WebDriverWait(
+            self.driver, 120, ignored_exceptions=(StaleElementReferenceException,)
+        ).until(
             lambda d: next(
                 (
                     r
