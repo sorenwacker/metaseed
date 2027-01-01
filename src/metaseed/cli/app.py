@@ -376,6 +376,12 @@ def web_ui(
         str, typer.Option("--host", "-h", help="Host to bind to")
     ] = "127.0.0.1",
     port: Annotated[int, typer.Option("--port", "-p", help="Port to bind to")] = 8080,
+    reload: Annotated[
+        bool,
+        typer.Option(
+            "--reload", help="Restart when a file of the package changes (development)"
+        ),
+    ] = False,
 ) -> None:
     """Launch the web interface (the `ui` extra)."""
     if importlib.util.find_spec("fastapi") is None:
@@ -387,7 +393,7 @@ def web_ui(
     from metaseed.ui import run_ui
 
     typer.echo(f"Starting Metaseed web interface at http://{host}:{port}")
-    run_ui(host=host, port=port)
+    run_ui(host=host, port=port, reload=reload)
 
 
 # Register commands from submodules

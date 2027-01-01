@@ -95,6 +95,7 @@ Launch the web interface (the `ui` extra).
 |---|---|
 | `--host`, `-h` | Host to bind to (default `127.0.0.1`) |
 | `--port`, `-p` | Port to bind to (default `8080`) |
+| `--reload` | Restart when a file of the package changes (development) |
 
 ### `metaseed example`
 

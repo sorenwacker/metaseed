@@ -28,7 +28,7 @@ make install
 ## Development Installation
 
 ```bash
-make dev
+make setup
 ```
 
 This installs dev dependencies (pytest, ruff, pre-commit) and docs dependencies (MkDocs).
