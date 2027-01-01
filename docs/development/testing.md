@@ -309,6 +309,14 @@ The following end-to-end tests are implemented:
 | `TestNestedEntityEditing` | `test_edit_nested_study` | Click Study row to edit, verify form shows |
 | `TestNestedEntityEditing` | `test_deep_nesting_navigation` | Navigate Investigation > Study > BiologicalMaterial |
 
+## Tutorial walks
+
+Each tutorial of the web interface has a walk, `tests/test_ui/test_*_tutorial_selenium.py`, that follows the page in Chrome with the clicks and keystrokes a reader makes (`tests/test_ui/tutorial_reader.py`). It names its page in `SLUG` and its screenshots in `SHOTS`; `make tutorial-screenshots` saves them into `docs/images/tutorials`, and a walk run without it saves none.
+
+A walk finds each control by the name its tutorial gives it. The tutorial sets the names of controls, tabs, fields and records in bold, and `tests/test_docs/test_tutorials_run.py` fails when a bold name is spelled nowhere in the walk: a walk that found a button by its test id passed while the button read otherwise than the page says. `Reader.named` finds a control by its selector and fails when its text is not the tutorial's name; `Reader.labelled` finds a Builder field by its label. A name the walk does not reach, such as a repository the page mentions but does not pull from, is listed in the walk's `UNWALKED` with the reason, and the gate fails on an entry the page no longer names or the walk now spells.
+
+A walk that needs an outside service, such as *Pull a study from a public repository*, skips when the service does not answer and names it in the skip, so a run reports which service was down rather than passing without it.
+
 ## Markers
 
 Tests are marked for selective execution:

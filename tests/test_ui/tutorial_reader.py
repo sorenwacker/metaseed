@@ -11,11 +11,15 @@ exactly the screenshots its walk lists in ``SHOTS``.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import pytest
 from selenium import webdriver
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import (
+    StaleElementReferenceException,
+    TimeoutException,
+)
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
@@ -103,6 +107,69 @@ class Reader:
 
     def button(self, text: str, timeout: float = 15):
         return self.visible(By.XPATH, f"//button[normalize-space()='{text}']", timeout)
+
+    def named(self, selector: str, name: str, timeout: float = 15):
+        """The control ``selector`` finds, once it shows ``name``, as the page says.
+
+        A control found by its test id alone passed while it read otherwise
+        than the tutorial tells the reader to look for. The name stands as
+        whole words in what the control shows, which may also hold an arrow or
+        a count, as *Optional Fields (2)* does. A select shows its chosen
+        option, an input its value.
+        """
+        element = self.css(selector, timeout)
+        if element.tag_name == "select":
+            texts = [Select(element).first_selected_option.text]
+        else:
+            # As drawn, and as written: a style may draw it in capitals.
+            texts = [
+                element.text or element.get_attribute("value") or "",
+                element.get_attribute("textContent") or "",
+            ]
+        shown = [" ".join(text.split()) for text in texts]
+        assert any(
+            re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text) for text in shown
+        ), f"{selector} reads {shown[0]!r}; the tutorial says {name!r}"
+        return element
+
+    def shows(self, text: str, timeout: float = 15):
+        """The shown element whose own text is ``text``, such as a heading.
+
+        Its own text, so a heading followed by a count badge is found by its
+        name; the first shown one, since a page may hold a hidden copy.
+        """
+        xpath = f"//*[text()[normalize-space()='{text}']]"
+
+        def shown(driver):
+            return next(
+                (e for e in driver.find_elements(By.XPATH, xpath) if e.is_displayed()),
+                False,
+            )
+
+        # A page drawn again between the find and the look is looked at again.
+        return WebDriverWait(
+            self.driver, timeout, ignored_exceptions=(StaleElementReferenceException,)
+        ).until(shown, f"{text!r} not shown")
+
+    def labelled(self, scope, label: str):
+        """The shown input, select or box in ``scope`` whose label reads ``label``.
+
+        A label holds its control, as a checkbox's does, or stands beside it in
+        one form group, as the Builder and the forms draw them; a mark such as the
+        required field's ``*`` is not part of the name. A form that draws the
+        settings of every choice and shows one has a control of the same
+        label in each, so the shown one is meant.
+        """
+        named = f"label[text()[normalize-space()='{label}']]"
+        controls = scope.find_elements(
+            By.XPATH,
+            f".//{named}//*[self::input or self::select or self::textarea]"
+            " | .//*[contains(concat(' ', @class, ' '), ' form-group ')]"
+            f"[{named}]//*[self::input or self::select or self::textarea]",
+        )
+        shown = [c for c in controls if c.is_displayed()]
+        assert shown, f"no control labelled {label!r} is shown"
+        return shown[0]
 
     def click(self, element) -> None:
         self.driver.execute_script(
@@ -228,10 +295,18 @@ class Reader:
         )
 
     def add_field(self, name: str, field_type: str) -> None:
+        """Under **Fields**, a name, a type and **+**."""
+        # The heading holds a count of the fields after its name.
+        self.visible(
+            By.XPATH,
+            "//*[@id='editor-content']//h4[text()[normalize-space()='Fields']]",
+        )
         form = self.css("#editor-content form.add-field-inline")
         self.type(form.find_element(By.NAME, "name"), name)
         Select(form.find_element(By.NAME, "field_type")).select_by_value(field_type)
-        self.click(form.find_element(By.CSS_SELECTOR, "button[type=submit]"))
+        self.click(
+            self.named("#editor-content form.add-field-inline button[type=submit]", "+")
+        )
         self.field_row(name)
 
     def open_field(self, name: str):

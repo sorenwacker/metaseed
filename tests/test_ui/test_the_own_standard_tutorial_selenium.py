@@ -48,16 +48,16 @@ DATASET = "test-north-field-2026"
 # Each rule of step 7: name, Rule Type label, Applies To, settings, message.
 # One per type the dialog offers: tests/test_docs/test_tutorials_run.py
 # fails when the dialog offers a type no rule here has.
-# A setting is (CSS selector inside the dialog's form, value); a select is
-# chosen by its visible text.
+# A setting is (its label in the dialog, value); a select is chosen by its
+# visible text.
 RULES = (
     (
         "dates_in_order",
         "Date Range",
         "Survey",
         (
-            ("#fields-date_range input[name=start_field]", "start_date"),
-            ("#fields-date_range input[name=end_field]", "end_date"),
+            ("Start Field", "start_date"),
+            ("End Field", "end_date"),
         ),
         "The survey ends before it starts.",
     ),
@@ -65,7 +65,7 @@ RULES = (
         "has_a_date",
         "Auto-detect from fields",
         "Survey",
-        (("#fields-condition input[name=condition]", "start_date OR end_date"),),
+        (("Condition", "start_date OR end_date"),),
         "Give at least one of the dates.",
     ),
     (
@@ -73,8 +73,8 @@ RULES = (
         "List Cardinality",
         "Survey",
         (
-            ("#fields-target input[name=field]", "samples"),
-            ("#fields-cardinality input[name=min_items]", "1"),
+            ("Field", "samples"),
+            ("Min Items", "1"),
         ),
         "A survey needs at least one sample.",
     ),
@@ -83,8 +83,8 @@ RULES = (
         "Coordinate Pair",
         "Sample",
         (
-            ("#fields-coordinate_pair input[name=lat_field]", "latitude"),
-            ("#fields-coordinate_pair input[name=lon_field]", "longitude"),
+            ("Latitude Field", "latitude"),
+            ("Longitude Field", "longitude"),
         ),
         "Give both latitude and longitude, or neither.",
     ),
@@ -93,8 +93,8 @@ RULES = (
         "Uniqueness",
         "Sample",
         (
-            ("#fields-target input[name=field]", "sample_id"),
-            ("#fields-uniqueness select[name=unique_within]", "Parent"),
+            ("Field", "sample_id"),
+            ("Unique Within", "Parent"),
         ),
         "Two samples in this survey share an ID.",
     ),
@@ -102,7 +102,7 @@ RULES = (
         "core_needs_depth",
         "Conditional (A OR B, A AND B)",
         "Sample",
-        (("[data-testid=rule-require]", "depth_cm"),),
+        (("Require these fields", "depth_cm"),),
         "A core sample needs its depth.",
     ),
     (
@@ -110,12 +110,18 @@ RULES = (
         "Reference Integrity",
         "Sample",
         (
-            ("#fields-target input[name=field]", "repeat_of"),
-            ("#fields-reference input[name=reference]", "Sample.sample_id"),
+            ("Field", "repeat_of"),
+            ("Reference", "Sample.sample_id"),
         ),
         "A repeat must name a sample of this dataset.",
     ),
 )
+
+#: What the page names and the walk does not reach, with the reason.
+UNWALKED = {
+    "Global": "the rule keeps Parent; Global is named as its other choice",
+    "Your Specifications": "What next: where to open the standard later, not a step",
+}
 
 #: core_needs_depth's condition, set with **Add condition**: field, operator, value.
 WHEN = ("method", "==", "core")
@@ -147,25 +153,27 @@ class StandardReader(Reader):
         super().__init__(browser, SLUG)
 
     def add_rule(self, name, type_label, applies_to, settings, message) -> None:
-        self.click(self.css("button[data-tab=rules]"))
+        self.click(self.named("button[data-tab=rules]", "Rules"))
         add = self.css("form.add-rule-form")
         self.type(add.find_element(By.NAME, "name"), name)
-        self.click(add.find_element(By.CSS_SELECTOR, "button[type=submit]"))
+        self.click(self.named("form.add-rule-form button[type=submit]", "+ Add"))
         # The rule opens in the dialog, as the tutorial says.
         form = self.css("#validation-rule-modal form.rule-form")
-        Select(form.find_element(By.ID, "rule-type-select")).select_by_visible_text(
-            type_label
-        )
-        self.type(form.find_element(By.NAME, "applies_to"), applies_to)
-        self.type(form.find_element(By.NAME, "message"), message)
-        for selector, value in settings:
-            control = form.find_element(By.CSS_SELECTOR, selector)
+        Select(self.labelled(form, "Rule Type")).select_by_visible_text(type_label)
+        self.type(self.labelled(form, "Applies To"), applies_to)
+        self.type(self.labelled(form, "Custom Error Message"), message)
+        for label, value in settings:
+            control = self.labelled(form, label)
             if control.tag_name == "select":
                 Select(control).select_by_visible_text(value)
             else:
                 self.type(control, value)
         if name == "core_needs_depth":
-            self.click(form.find_element(By.CSS_SELECTOR, "[data-testid=add-when-row]"))
+            self.click(
+                self.named(
+                    "#validation-rule-modal [data-testid=add-when-row]", "Add condition"
+                )
+            )
             row = form.find_elements(By.CSS_SELECTOR, "#when-rows .predicate-row")[-1]
             field, op, value = WHEN
             self.type(row.find_element(By.NAME, "when_field"), field)
@@ -193,15 +201,16 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:  # noqa: F8
     reader.click(start)
 
     # 2. Name it. The name is typed with its hyphen, as a reader types it.
+    reader.named("button[data-tab=profile]", "Profile")
     profile = reader.css("#tab-profile")
-    reader.type(profile.find_element(By.NAME, "name"), "soil-survey")
-    reader.type(profile.find_element(By.NAME, "version"), "1.0")
-    reader.type(profile.find_element(By.NAME, "display_name"), "Soil Survey")
+    reader.type(reader.labelled(profile, "Name"), "soil-survey")
+    reader.type(reader.labelled(profile, "Version"), "1.0")
+    reader.type(reader.labelled(profile, "Display Name"), "Soil Survey")
     reader.type(
-        profile.find_element(By.NAME, "description"),
+        reader.labelled(profile, "Description"),
         "Soil samples taken during a field survey.",
     )
-    assert profile.find_element(By.NAME, "name").get_attribute("value") == "soil-survey"
+    assert reader.labelled(profile, "Name").get_attribute("value") == "soil-survey"
     reader.shot("02-profile", profile)
     reader.click(profile.find_element(By.XPATH, ".//button[normalize-space()='Apply']"))
 
@@ -215,7 +224,7 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:  # noqa: F8
     ):
         reader.add_field(name, field_type)
     save = reader.open_field("title")
-    reader.click(reader.css("#editor-content input[name=required]"))
+    reader.click(reader.labelled(reader.css("#editor-content"), "Required"))
     reader.save_field(save)
     reader.shot("03-survey")
 
@@ -232,17 +241,19 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:  # noqa: F8
     ):
         reader.add_field(name, field_type)
     save = reader.open_field("sample_id")
-    reader.click(reader.css("#editor-content input[name=is_identifier]"))
+    reader.click(reader.labelled(reader.css("#editor-content"), "Identifier"))
     reader.save_field(save)
     save = reader.open_field("depth_cm")
-    reader.type(reader.css("#editor-content input[name=minimum]"), "0")
+    reader.type(reader.labelled(reader.css("#editor-content"), "Minimum"), "0")
     reader.save_field(save)
 
     # 6. The samples in the survey.
     reader.open_entity("Survey")
     reader.add_field("samples", "list")
     save = reader.open_field("samples")
-    reader.type(reader.css("#editor-content input[name=items]"), "Sample")
+    reader.type(
+        reader.labelled(reader.css("#editor-content"), "Items/Target Entity"), "Sample"
+    )
     reader.save_field(save)
     reader.shot("04-samples")
 
@@ -269,26 +280,33 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:  # noqa: F8
     # 9. A dataset with it.
     reader.click(reader.visible(By.XPATH, "//header//a[normalize-space()='Datasets']"))
     reader.click(reader.button("+ New Dataset"))
-    start = reader.css("[data-testid='profile-soil-survey-v1.0']")
+    start = reader.named("[data-testid='profile-soil-survey-v1.0']", "Start v1.0")
     card = start.find_element(
         By.XPATH, "./ancestor::div[@class='profile-option-container']"
     )
+    assert "Soil Survey" in card.text, card.text
     reader.shot("07-new-dataset", card)
     reader.click(start)
     reader.type(reader.css("#new-dataset-name"), DATASET)
-    reader.click(reader.css("[data-testid=btn-create-dataset]"))
+    reader.click(reader.named("[data-testid=btn-create-dataset]", "Create dataset"))
     form = reader.css("[data-testid=form-entity]")
     # The page is the new dataset's: its tab names it.
     WebDriverWait(driver, 10).until(ec.title_is(f"{DATASET} - Metaseed"))
 
     # 10. The survey: no date, then the dates the wrong way round.
-    reader.type(form.find_element(By.NAME, "title"), "North field soil survey")
-    reader.click(reader.css("[data-testid=btn-validate]"))
+    reader.type(reader.labelled(form, "Title"), "North field soil survey")
+    reader.click(reader.named("[data-testid=btn-validate]", "Validate"))
+    # Two rules answer: no date, and no sample yet.
     reader.text_appears("#record-validation-results", "Give at least one of the dates.")
-    reader.click(reader.css("[data-testid=section-optional-toggle]"))
+    reader.text_appears(
+        "#record-validation-results", "A survey needs at least one sample."
+    )
+    reader.click(
+        reader.named("[data-testid=section-optional-toggle]", "Optional Fields")
+    )
     reader.type_date(reader.css("input[name=start_date]"), "2026-06-10")
     reader.type_date(reader.css("input[name=end_date]"), "2026-06-01")
-    reader.click(reader.css("[data-testid=btn-validate]"))
+    reader.click(reader.named("[data-testid=btn-validate]", "Validate"))
     reader.text_appears(
         "#record-validation-results", "The survey ends before it starts."
     )
@@ -297,7 +315,7 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:  # noqa: F8
     assert reader.marked_fields(form) == ["end_date"]
     reader.shot("08-date-rule-fires", reader.css("#record-validation-results"))
     reader.type_date(reader.css("input[name=end_date]"), "2026-06-20")
-    reader.click(reader.css("[data-testid=btn-create]"))
+    reader.click(reader.named("[data-testid=btn-create]", "Create"))
     reader.css("[data-testid=inline-add-row-samples]")
     # With its first record the dataset gets its bar.
     reader.text_appears("[data-testid=dataset-bar]", DATASET)
@@ -306,10 +324,12 @@ def test_a_reader_can_follow_the_tutorial(driver, base_url) -> None:  # noqa: F8
 
     # 11. Three samples, each breaking a rule.
     reader.click(reader.css("[aria-label='Close the validation panel']"))
+    reader.shows("Related Entities")
+    reader.shows("Samples")
     for row, values in enumerate(ROWS):
-        reader.click(reader.css("[data-testid=inline-add-row-samples]"))
+        reader.click(reader.named("[data-testid=inline-add-row-samples]", "+ Add"))
         reader.fill_row("samples", row, values)
-    reader.click(reader.css("[data-testid=btn-update]"))
+    reader.click(reader.named("[data-testid=btn-update]", "Save"))
     reader.css("[data-testid=form-success], [data-testid=form-warning]")
     panel = reader.validate_dataset()
     for message in (
