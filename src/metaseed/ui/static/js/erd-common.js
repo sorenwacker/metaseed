@@ -160,8 +160,13 @@ const ERD = (function() {
             _hierarchical = false;
             _markHierarchicalButton();
 
+            // The tree is switched off on its own: vis-network restores the
+            // physics it kept from before the tree when the tree goes, and in
+            // the same call that overrode the physics asked for here, so the
+            // default solver ran and the entities came to lie on top of each
+            // other.
+            _network.setOptions({ layout: { hierarchical: { enabled: false } } });
             _network.setOptions({
-                layout: { hierarchical: { enabled: false } },
                 physics: {
                     enabled: true,
                     solver: 'forceAtlas2Based',
