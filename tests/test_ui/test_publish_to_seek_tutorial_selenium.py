@@ -69,6 +69,12 @@ SOURCES = (
     },
 )
 WATERING = ("well-watered", "drought")
+
+#: What the page names and the walk does not reach, with the reason.
+UNWALKED = {
+    "Edit v1.0": "only after metaseed was restarted; the walk's Builder still holds 1.0",
+    "Your Specifications": "only after metaseed was restarted, as Edit v1.0",
+}
 SAMPLES = (
     {
         "sample_name": "leaf-01",
@@ -154,8 +160,13 @@ class SeekReader(Reader):
         )
 
     def save_record(self, saved: str) -> None:
-        self.click(self.css("[data-testid=btn-update]"))
+        self.click(self.named("[data-testid=btn-update]", "Save"))
         self.text_appears("[data-testid=form-success]", saved)
+
+    def add_row(self, table: str, title: str) -> None:
+        """**+ Add** beside the table the page names ``title``."""
+        self.shows(title)
+        self.click(self.named(f"[data-testid=inline-add-row-{table}]", "+ Add"))
 
     def downloaded(self, before: set[Path]) -> Path:
         """The file the last click downloaded."""
@@ -167,14 +178,13 @@ class SeekReader(Reader):
         return WebDriverWait(self.driver, 30).until(finished, "nothing downloaded")
 
     def open_seek_page(self) -> None:
-        self.click(self.css("[data-testid=link-page-seek]"))
+        self.click(self.named("[data-testid=link-page-seek]", "FAIRDOM-SEEK →"))
         self.css("[data-testid=seek-provision-form]")
 
     def choose_profile(self, version: str) -> None:
-        Select(self.css("[data-testid=seek-model-profile]")).select_by_value(
-            "pot-trial"
-        )
-        Select(self.css("[data-testid=seek-model-version]")).select_by_value(version)
+        form = self.css("[data-testid=seek-provision-form]")
+        Select(self.labelled(form, "Profile")).select_by_visible_text("Pot trial")
+        Select(self.labelled(form, "Version")).select_by_visible_text(version)
 
     def have_templates_installed(self, seek, version: str) -> None:
         """Step 4: download, the administrator's upload, then Check SEEK.
@@ -187,7 +197,12 @@ class SeekReader(Reader):
         """
         self.choose_profile(version)
         before = set(self.downloads.glob("*.json"))
-        self.click(self.css("[data-testid=seek-isa-templates]"))
+        self.shows("ISA Templates")
+        self.click(
+            self.named(
+                "[data-testid=seek-isa-templates]", "Download ISA Templates (.json)"
+            )
+        )
         file = self.downloaded(before)
         install_templates_file(seek, json.loads(file.read_text()), file.name)
         result = "#seek-template-vocabularies"
@@ -206,7 +221,9 @@ class SeekReader(Reader):
 
         deadline = time.monotonic() + 60
         while True:
-            self.click(self.css("[data-testid=seek-template-vocabulary-check]"))
+            self.click(
+                self.named("[data-testid=seek-template-vocabulary-check]", "Check SEEK")
+            )
             if shown():
                 return
             if time.monotonic() > deadline:
@@ -222,7 +239,11 @@ class SeekReader(Reader):
 
     def set_up_vocabularies(self, version: str) -> None:
         """Step 5."""
-        self.click(self.css("[data-testid=seek-provision-submit]"))
+        self.click(
+            self.named(
+                "[data-testid=seek-provision-submit]", "Set up Controlled Vocabularies"
+            )
+        )
         self.text_appears(
             "[data-testid=seek-provision-result]",
             f"Model set up for Pot trial {version}.",
@@ -243,13 +264,15 @@ class SeekReader(Reader):
         project = Select(
             self.css("[data-testid=seek-sync-form] [data-testid=seek-project-select]")
         ).first_selected_option.get_attribute("value")
-        self.click(self.css("[data-testid=seek-sync-submit]"))
+        self.shows("2 · Push a dataset into SEEK")
+        self.click(self.named("[data-testid=seek-sync-submit]", "Sync to SEEK"))
         if last:
             WebDriverWait(self.driver, 30).until(ec.staleness_of(last[0]))
         result = self.css("[data-testid=seek-sync-result]", timeout=900)
-        for link in result.find_elements(
-            By.CSS_SELECTOR, "a[href*='/investigations/']"
-        ):
+        links = result.find_elements(By.CSS_SELECTOR, "a[href*='/investigations/']")
+        # It links to the Investigation on SEEK.
+        assert links, result.text
+        for link in links:
             pushed.track_investigation(
                 seek, link.get_attribute("href").rsplit("/", 1)[1]
             )
@@ -275,16 +298,19 @@ def test_a_reader_can_follow_the_tutorial(
 
     # 1. The SEEK-ready template, cloned and named.
     reader.click(reader.visible(By.XPATH, "//header//a[normalize-space()='Builder']"))
-    clone = reader.css("a[href$='/spec-builder/clone/seek-ready-template/5.0']")
-    reader.shot(
-        "01-clone",
-        clone.find_element(By.XPATH, "./ancestor::div[@class='template-item']"),
+    reader.shows("Clone Template")
+    clone = reader.named(
+        "a[href$='/spec-builder/clone/seek-ready-template/5.0']", "v5.0"
     )
+    template = clone.find_element(By.XPATH, "./ancestor::div[@class='template-item']")
+    assert "SEEK-ready template (ISA)" in template.text, template.text
+    reader.shot("01-clone", template)
     reader.click(clone)
+    reader.named("button[data-tab=profile]", "Profile")
     profile = reader.css("#tab-profile")
-    reader.type(profile.find_element(By.NAME, "name"), "pot-trial")
-    reader.type(profile.find_element(By.NAME, "version"), "1.0")
-    reader.type(profile.find_element(By.NAME, "display_name"), "Pot trial")
+    reader.type(reader.labelled(profile, "Name"), "pot-trial")
+    reader.type(reader.labelled(profile, "Version"), "1.0")
+    reader.type(reader.labelled(profile, "Display Name"), "Pot trial")
     reader.click(profile.find_element(By.XPATH, ".//button[normalize-space()='Apply']"))
 
     # 2. The plants' genotype and watering, the watering with two values.
@@ -292,8 +318,11 @@ def test_a_reader_can_follow_the_tutorial(
     reader.add_field("genotype", "string")
     reader.add_field("watering", "string")
     save = reader.open_field("watering")
+    # The page draws the heading in capitals; its name is its own text.
+    reader.shows("Constraints")
+    constraints = reader.css("#constraints-section")
     reader.type(
-        reader.css("#editor-content textarea[name=enum_values]"),
+        reader.labelled(constraints, "Allowed Values"),
         "well-watered\ndrought",
     )
     reader.shot("02-watering", reader.css("#constraints-section"))
@@ -302,23 +331,23 @@ def test_a_reader_can_follow_the_tutorial(
     reader.text_appears("#notification-container", "Saved Pot trial 1.0")
 
     # 3. metaseed connected to SEEK, with the project chosen.
-    reader.click(reader.css("[data-testid=nav-plugins]"))
-    reader.type(reader.css("[data-testid=config-seek-url]"), os.environ["SEEK_URL"])
-    reader.type(
-        reader.css("[data-testid=config-seek-api_key]"), os.environ["SEEK_API_KEY"]
-    )
+    reader.click(reader.named("[data-testid=nav-plugins]", "Plugins"))
+    row = reader.css("[data-testid=adapter-seek]")
+    assert "FAIRDOM-SEEK" in row.text, row.text
+    config = reader.css("[data-testid=config-seek]")
+    reader.type(reader.labelled(config, "SEEK URL"), os.environ["SEEK_URL"])
+    reader.type(reader.labelled(config, "API key"), os.environ["SEEK_API_KEY"])
     reader.click(
         reader.css("[data-testid=config-seek]").find_element(
             By.XPATH, ".//button[normalize-space()='Save config']"
         )
     )
     reader.css("[data-testid=config-seek-saved]")
-    reader.click(reader.css("[data-testid=check-seek]"))
+    reader.click(reader.named("[data-testid=check-seek]", "Check connection"))
     reader.text_appears("[data-testid=check-seek-ok]", "Connected as ")
     # The project the throwaway SEEK's bootstrap makes (seek_instance/).
-    Select(reader.css("[data-testid=config-seek-project_id]")).select_by_visible_text(
-        "test-project"
-    )
+    config = reader.css("[data-testid=config-seek]")
+    Select(reader.labelled(config, "Project")).select_by_visible_text("test-project")
     reader.click(
         reader.css("[data-testid=config-seek]").find_element(
             By.XPATH, ".//button[normalize-space()='Save config']"
@@ -326,7 +355,9 @@ def test_a_reader_can_follow_the_tutorial(
     )
     reader.css("[data-testid=config-seek-saved]")
     reader.shot("03-plugins", reader.css("[data-testid=adapter-seek]"))
-    reader.click(reader.css("[data-testid=link-seek-action]"))
+    reader.click(
+        reader.named("[data-testid=link-seek-action]", "Open “FAIRDOM-SEEK” →")
+    )
 
     # 4. The ISA Templates of 1.0, installed by the administrator.
     reader.have_templates_installed(seek, "1.0")
@@ -341,34 +372,41 @@ def test_a_reader_can_follow_the_tutorial(
     # 6. The trial: the Investigation, its Study, the plants, leaves and RNA.
     reader.click(reader.visible(By.XPATH, "//header//a[normalize-space()='Datasets']"))
     reader.click(reader.button("+ New Dataset"))
-    reader.click(reader.css("[data-testid='profile-pot-trial-v1.0']"))
+    start = reader.named("[data-testid='profile-pot-trial-v1.0']", "Start v1.0")
+    card = start.find_element(
+        By.XPATH, "./ancestor::div[@class='profile-option-container']"
+    )
+    assert "Pot trial" in card.text, card.text
+    reader.click(start)
     reader.type(reader.css("#new-dataset-name"), DATASET)
-    reader.click(reader.css("[data-testid=btn-create-dataset]"))
+    reader.click(reader.named("[data-testid=btn-create-dataset]", "Create dataset"))
     WebDriverWait(driver, 10).until(ec.title_is(f"{DATASET} - Metaseed"))
     form = reader.css("[data-testid=form-entity]")
-    reader.type(form.find_element(By.NAME, "title"), "Pot trial 2026")
-    reader.click(reader.css("[data-testid=btn-create]"))
-    reader.click(reader.css("[data-testid=inline-add-row-studies]"))
+    reader.type(reader.labelled(form, "Title"), "Pot trial 2026")
+    reader.click(reader.named("[data-testid=btn-create]", "Create"))
+    reader.shows("Related Entities")
+    reader.add_row("studies", "Studies")
     reader.fill_row("studies", 0, {"title": "Greenhouse pot trial"})
     reader.save_record("Saved Investigation: Pot trial 2026")
-    reader.click(reader.css("[data-testid=inline-open-studies-0]"))
+    reader.click(reader.named("[data-testid=inline-open-studies-0]", "Edit"))
     for row, values in enumerate(SOURCES):
-        reader.click(reader.css("[data-testid=inline-add-row-sources]"))
+        reader.add_row("sources", "Sources")
         reader.fill_row("sources", row, values)
         reader.choose("sources", row, "watering", WATERING[row])
     reader.shot("06-sources", reader.table("sources"))
     for row, values in enumerate(SAMPLES):
-        reader.click(reader.css("[data-testid=inline-add-row-samples]"))
+        reader.add_row("samples", "Samples")
         reader.fill_row("samples", row, values)
-    reader.click(reader.css("[data-testid=inline-add-row-assays]"))
+    reader.add_row("assays", "Assays")
+    reader.shows("Assay class")
     reader.fill_row(
         "assays", 0, {"title": "Leaf RNA-seq", "assay_type": JERM_TRANSCRIPTOMICS}
     )
     reader.choose("assays", 0, "assay_class", "EXP")
     reader.save_record("Saved Study: Greenhouse pot trial")
-    reader.click(reader.css("[data-testid=inline-open-assays-0]"))
+    reader.click(reader.named("[data-testid=inline-open-assays-0]", "Edit"))
     for row in range(2):
-        reader.click(reader.css("[data-testid=inline-add-row-assay_materials]"))
+        reader.add_row("assay_materials", "Assay materials")
         reader.fill_row("assay_materials", row, {"material_name": f"rna-0{row + 1}"})
     # The leaves are offered as the reader types.
     lookup = reader.cell("assay_materials", 0, "Input")
@@ -399,14 +437,14 @@ def test_a_reader_can_follow_the_tutorial(
     reader.add_field("pot_volume", "string")
     reader.click(reader.css("[aria-label='Close the editor']"))
     profile = reader.css("#tab-profile")
-    reader.type(profile.find_element(By.NAME, "version"), "1.1")
+    reader.type(reader.labelled(profile, "Version"), "1.1")
     reader.click(profile.find_element(By.XPATH, ".//button[normalize-space()='Apply']"))
     reader.click(reader.button("Save"))
     reader.text_appears("#notification-container", "Saved Pot trial 1.1")
 
     reader.click(reader.visible(By.XPATH, "//header//a[normalize-space()='Datasets']"))
     reader.click(reader.css(f"a.dataset-card[data-name='{DATASET}']"))
-    upgrade = reader.css("[data-testid=btn-upgrade]")
+    upgrade = reader.named("[data-testid=btn-upgrade]", "Upgrade to v1.1")
     reader.click(upgrade)
     dialog = reader.css("[data-testid=upgrade-dialog] .dialog")
     reader.text_appears(
@@ -414,15 +452,30 @@ def test_a_reader_can_follow_the_tutorial(
         "Every value has a field in Pot trial 1.1, and every record passes its checks.",
     )
     reader.shot("09-upgrade", dialog)
-    reader.click(reader.css("[data-testid=btn-upgrade-confirm]"))
+    reader.click(reader.named("[data-testid=btn-upgrade-confirm]", "Upgrade"))
     # The page is drawn again on the new version.
     WebDriverWait(driver, 30).until(ec.staleness_of(upgrade))
     reader.text_appears(
         "#notification-container", f"Upgraded {DATASET} to Pot trial 1.1"
     )
 
-    # The page lists the dataset's records; the Study is one of them.
-    reader.click(reader.record("Greenhouse pot trial"))
+    # The page lists the dataset's records, of the types the page names; the
+    # Study is one of them.
+    study = reader.record("Greenhouse pot trial")
+    types = {
+        badge.text
+        for badge in driver.find_elements(By.CSS_SELECTOR, ".btn-entity .entity-type")
+        if badge.is_displayed()
+    }
+    assert {
+        "Investigation",
+        "Study",
+        "Source",
+        "Sample",
+        "Assay",
+        "AssayMaterial",
+    } <= types, types
+    reader.click(study)
     for row in range(2):
         reader.fill_row("sources", row, {"pot_volume": "5 L"})
     reader.save_record("Saved Study: Greenhouse pot trial")
@@ -443,7 +496,7 @@ def test_a_reader_can_follow_the_tutorial(
     reader.click(reader.css(f"a.dataset-card[data-name='{DATASET}']"))
     reader.click(reader.record("Pot trial 2026"))
     form = reader.css("[data-testid=form-entity]")
-    reader.type(form.find_element(By.NAME, "title"), "Pot trial 2026 (1.1)")
+    reader.type(reader.labelled(form, "Title"), "Pot trial 2026 (1.1)")
     reader.save_record("Saved Investigation: Pot trial 2026 (1.1)")
     reader.open_seek_page()
     second = reader.push(pushed, seek)
