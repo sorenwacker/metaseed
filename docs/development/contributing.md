@@ -14,8 +14,10 @@ Guidelines for contributing to Metaseed.
 2. Install dependencies and pre-commit hooks:
 
     ```bash
-    make dev
+    make setup
     ```
+
+    `make dev` then starts the web interface on port 8765 with `metaseed ui --reload`, which restarts it when a file under `src/metaseed` changes and logs through metaseed's handler, as `metaseed ui` does.
 
 ## Development Workflow
 

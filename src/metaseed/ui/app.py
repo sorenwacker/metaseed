@@ -233,8 +233,30 @@ def create_app(
 app = create_app()
 
 
-def run_ui(host: str = "127.0.0.1", port: int = 8080) -> None:
-    """Run the Metaseed web interface."""
+def logged_app() -> FastAPI:
+    """The web interface with metaseed's logging, for a server that reloads.
+
+    A reloading uvicorn serves the application from a process of its own, which
+    the logging set-up of `run_ui` does not reach; the application would log
+    through whatever handler an imported library installed (#910).
+    """
+    from metaseed.logging import configure_logging
+
+    configure_logging(level="INFO")
+    return create_app()
+
+
+def run_ui(host: str = "127.0.0.1", port: int = 8080, reload: bool = False) -> None:
+    """Run the Metaseed web interface.
+
+    Args:
+        host: The address to bind to.
+        port: The port to bind to.
+        reload: Restart the server when a file of the package changes, for
+            development.
+    """
+    from pathlib import Path
+
     import uvicorn
 
     from metaseed.logging import configure_logging
@@ -248,4 +270,16 @@ def run_ui(host: str = "127.0.0.1", port: int = 8080) -> None:
         listed = os.environ.get(ALLOWED_HOSTS_VARIABLE, "")
         os.environ[ALLOWED_HOSTS_VARIABLE] = ",".join(filter(None, [listed, bound]))
     logger.info("Starting Metaseed UI at http://%s:%d", host, port)
-    uvicorn.run(app, host=host, port=port)
+    if reload:
+        # Only the package is watched: the working tree of a checkout holds
+        # hundreds of megabytes the watcher would scan.
+        uvicorn.run(
+            "metaseed.ui.app:logged_app",
+            factory=True,
+            host=host,
+            port=port,
+            reload=True,
+            reload_dirs=[str(Path(__file__).resolve().parent.parent)],
+        )
+    else:
+        uvicorn.run(app, host=host, port=port)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **`metaseed ui --reload`** restarts the web interface when a file under the installed package changes, for development, and watches only the package. `make dev` now runs it instead of uvicorn on the application, which skipped the logging set-up of `metaseed ui`, so a developer's server logged through the MCP SDK's handler, as the browser tests' servers did before #910 (`tests/test_ui/test_make_dev_logs_as_metaseed_ui_does.py`). The contributing and installation pages named `make dev` as the install step; it is `make setup`.
+
 ## v0.96.1 (270101)
 
 ### Fixed
