@@ -5,7 +5,6 @@ Provides routes for editing nested entities within forms.
 
 from __future__ import annotations
 
-import contextlib
 from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
@@ -13,7 +12,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
-from metaseed.forms import mark_auto_fields
+from metaseed.forms import form_value, mark_auto_fields
 from metaseed.session.state import NestedEditContext
 from metaseed.ui.dataset_access import resolve_dataset_manager
 from metaseed.web.tables import field_notes
@@ -75,28 +74,6 @@ def _save_through_the_open_record(state: AppState, request: Request) -> str | No
     return save_error
 
 
-def _coerce_form_value(value: str, field_type: str | None) -> object | None:
-    """Coerce a raw form field value to its typed value.
-
-    Args:
-        value: Raw string value from the submitted form.
-        field_type: The nested field's declared type, if known.
-
-    Returns:
-        The typed value, or None when the field was left blank and should be
-        dropped. Numeric zero is preserved, unlike a plain truthiness check.
-    """
-    if value == "":
-        return None
-    if field_type == "integer":
-        with contextlib.suppress(ValueError):
-            return int(value)
-    elif field_type == "float":
-        with contextlib.suppress(ValueError):
-            return float(value)
-    return value
-
-
 def _row_data(item: Any) -> dict[str, Any]:
     """A row's values as a dict of its own, whatever the row is stored as."""
     if hasattr(item, "model_dump"):
@@ -144,10 +121,11 @@ def _apply_form(
     for key, value in form_data.items():
         if key.startswith("_") or not isinstance(value, str):
             continue
-        field_type = None
+        field_type = items = None
         if nested_schema and key in nested_schema.all_field_names:
-            field_type = nested_schema.field(key).type
-        coerced = _coerce_form_value(value, field_type)
+            info = nested_schema.field(key)
+            field_type, items = info.type, info.items
+        coerced = form_value(value, field_type, items)
         if coerced is not None:
             item[key] = coerced
         elif value == "":

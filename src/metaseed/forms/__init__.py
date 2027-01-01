@@ -24,6 +24,7 @@ __all__ = [
     "field_errors_from_validation",
     "filter_fields",
     "form_field_groups",
+    "form_value",
     "format_validation_errors",
     "get_field_data",
     "is_nested_field",
@@ -260,34 +261,51 @@ def _cell_value(value: Any) -> Any:
     return value
 
 
+def form_value(raw: str, field_type: str | None, items: str | None = None) -> Any:
+    """The value a submitted form field holds, typed by its field.
+
+    The one reading of a submitted value, for the entity form, the row forms
+    and the hub's forms alike.
+
+    Args:
+        raw: The field's value as the browser submitted it.
+        field_type: The field's type in the profile, if known.
+        items: The type of the field's items, for a ``list``.
+
+    Returns:
+        None for a blank value. A number that does not parse is kept as typed,
+        so the model reports it on its field; left out, an edit erased the
+        stored value (#833). Any other value is kept as submitted.
+    """
+    if raw == "":
+        return None
+    if field_type == "integer":
+        with contextlib.suppress(ValueError):
+            return int(raw)
+        return raw
+    if field_type == "float":
+        with contextlib.suppress(ValueError):
+            return float(raw)
+        return raw
+    if field_type == "boolean":
+        return raw.lower() in ("true", "1", "yes", "on")
+    if field_type == "list" and items in PRIMITIVE_TYPES:
+        return [line.strip() for line in raw.split("\n") if line.strip()]
+    return raw
+
+
 def collect_form_values(
     form_data: dict[str, Any], schema: EntitySchema
 ) -> dict[str, Any]:
-    """Collect form values into a dictionary."""
+    """Collect form values into a dictionary, each read by `form_value`."""
     values: dict[str, Any] = {}
     for info in schema.fields:
-        field_name = info.name
-        value = form_data.get(field_name)
-        if value is None or value == "":
+        raw = form_data.get(info.name)
+        if raw is None:
             continue
-
-        field_type = info.type
-
-        # A number that does not parse is kept as typed: the model reports it on
-        # its field. Left out, an edit erased the stored value (#833).
-        if field_type == "integer":
-            with contextlib.suppress(ValueError):
-                value = int(value)
-        elif field_type == "float":
-            with contextlib.suppress(ValueError):
-                value = float(value)
-        elif field_type == "boolean":
-            value = value.lower() in ("true", "1", "yes", "on")
-        elif field_type == "list" and info.items in PRIMITIVE_TYPES:
-            value = [line.strip() for line in str(value).split("\n") if line.strip()]
-
-        values[field_name] = value
-
+        value = form_value(str(raw), info.type, info.items)
+        if value is not None:
+            values[info.name] = value
     return values
 
 
