@@ -129,8 +129,18 @@ function validateDataset() {
             if (notChecked.length > 0) {
                 html += '<div class="hub-status status-block-warning" data-testid="validation-not-checked">';
                 html += '<strong>Not checked (' + escapeHtml(notChecked.length) + ')</strong><ul>';
+                // One line per record type, field and message: an outage leaves
+                // every record holding a term unchecked. A line names its only
+                // record, or counts its records and names the first three.
                 notChecked.forEach(function(w) {
-                    html += '<li>' + escapeHtml(w.entity_type) + ' ' + escapeHtml(w.label)
+                    var labels = w.labels;
+                    var records = labels.length === 1
+                        ? ' ' + escapeHtml(labels[0])
+                        : ' (' + escapeHtml(countOf(labels.length, 'record')) + ': '
+                            + labels.slice(0, 3).map(escapeHtml).join(', ')
+                            + (labels.length > 3 ? ' and ' + escapeHtml(labels.length - 3) + ' more' : '')
+                            + ')';
+                    html += '<li>' + escapeHtml(w.entity_type) + records
                         + ', <code>' + escapeHtml(w.field) + '</code>: ' + escapeHtml(w.message) + '</li>';
                 });
                 html += '</ul></div>';

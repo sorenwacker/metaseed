@@ -84,7 +84,7 @@ The **Datasets** overview lists the saved datasets 24 to a page, newest first, w
 
 A saved dataset reloads with every entity it was saved with. One whose values validation refuses, such as a record an importer stored as the server sent it, is kept and reported by **Validate**, never dropped on reload.
 
-**Validate** also runs the checks an installed plugin adds for its standard: for a PRIDE dataset, the ProteomeXchange submission rules (a submitter and a lab head among the contacts, at least one RAW file and the rest) and a lookup of its PSI-MS and modification terms; for a MetaboLights dataset, a lookup of its terms. A term the ontology service could not be asked about is listed under *Not checked* and does not make the dataset invalid.
+**Validate** also runs the checks an installed plugin adds for its standard: for a PRIDE dataset, the ProteomeXchange submission rules (a submitter and a lab head among the contacts, at least one RAW file and the rest) and a lookup of its PSI-MS and modification terms; for a MetaboLights dataset, a lookup of its terms. A term the ontology service could not be asked about is listed under *Not checked*, once per field and value with the number of records that hold it, and does not make the dataset invalid.
 
 **Validate** in the dataset bar checks the whole dataset and lists the records that fail, with their messages, in the panel on the right; it does so from the dataset page and from a record's form alike. Each message names its field by the field's label, and each record's name opens that record's form, with the panel left open to work down the list. The form's own **Validate**, beside **Save**, checks only the record in the form, unsaved values included, and shows its result below the form's buttons.
 
