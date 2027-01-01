@@ -1,3 +1,4 @@
+{% import "partials/text_value.html" as text %}
 {% set field_error = field_errors.get(field.name) if field_errors is defined and field_errors else None %}
 <div class="form-group{% if field_error %} has-error{% endif %}">
     <label class="form-label" for="field-{{ field.name }}"{% if field_notes is defined and field_notes.get(field.name) %} data-note="{{ field_notes[field.name] }}"{% endif %}>
@@ -29,15 +30,13 @@
     </select>
 
     {% elif field.type == 'string' %}
-    <input type="text"
-           id="field-{{ field.name }}"
+    {% call text.text_value(value) %}id="field-{{ field.name }}"
            name="{{ field.name }}"
            class="form-input{% if is_auto %} form-input-readonly{% endif %}"
-           value="{{ value }}"
            {% if is_auto %}readonly{% endif %}
            {% if field.required %}required{% endif %}
            {% if field.options and not is_auto %}list="suggest-{{ field.name }}" autocomplete="off"{% endif %}
-           data-testid="input-{{ field.name|replace('_', '-') }}">
+           data-testid="input-{{ field.name|replace('_', '-') }}"{% endcall %}
     {% if field.options and not is_auto %}
     {# Suggested values (options): listed as you type, any value accepted (#776). #}
     <datalist id="suggest-{{ field.name }}">
@@ -160,13 +159,11 @@
                   data-testid="input-{{ field.name|replace('_', '-') }}">{% if value is iterable and value is not string %}{{ value|join('\n') }}{% else %}{{ value }}{% endif %}</textarea>
 
     {% else %}
-    <input type="text"
-           id="field-{{ field.name }}"
+    {% call text.text_value(value) %}id="field-{{ field.name }}"
            name="{{ field.name }}"
            class="form-input"
-           value="{{ value }}"
            {% if field.required %}required{% endif %}
-           data-testid="input-{{ field.name|replace('_', '-') }}">
+           data-testid="input-{{ field.name|replace('_', '-') }}"{% endcall %}
     {% endif %}
 
     {% if field_error %}

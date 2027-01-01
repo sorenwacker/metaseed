@@ -1,0 +1,15 @@
+{#- A text value, for every form that draws one: this one, a row's and the
+    hub's (#912). A one-line text box drops the line breaks of its value, so
+    saving a record with another field changed stored its description without
+    them. A value that holds a line break is drawn in a box of several lines
+    instead. The parser drops a line break right after <textarea>, so one is
+    written there and a value that starts with a line break keeps it. The
+    caller gives the control's attributes. -#}
+{% macro text_value(value) -%}
+{%- if value is string and '\n' in value -%}
+<textarea rows="{{ [value.count('\n') + 1, 10] | min }}" {{ caller() }}>
+{{ value }}</textarea>
+{%- else -%}
+<input type="text" {{ caller() }} value="{{ value }}">
+{%- endif -%}
+{%- endmacro %}
