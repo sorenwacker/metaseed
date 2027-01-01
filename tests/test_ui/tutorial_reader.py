@@ -264,6 +264,17 @@ class Reader:
             )
         ]
 
-    def validate_dataset(self):
-        self.click(self.css("[data-testid=btn-validate-dataset]"))
+    def validate_dataset(self, timeout: float = 180):
+        """Click **Validate** and wait, as a reader does, until it has run.
+
+        The button reads *Validating...* while the dataset is checked, and a
+        check asks the Ontology Lookup Service for each term: up to 30 seconds
+        a term while the service is slow, so the panel came after the 15
+        seconds a control is waited for.
+        """
+        button = self.css("[data-testid=btn-validate-dataset]")
+        self.click(button)
+        WebDriverWait(self.driver, timeout).until(
+            lambda _: button.text.strip() == "Validate", "Validate did not finish"
+        )
         return self.css("#validation-panel")
