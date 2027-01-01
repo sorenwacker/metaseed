@@ -115,22 +115,36 @@ class Reader:
         than the tutorial tells the reader to look for. The name stands as
         whole words in what the control shows, which may also hold an arrow or
         a count, as *Optional Fields (2)* does. A select shows its chosen
-        option, an input its value.
+        option, an input its value. A control the page redraws after a click,
+        as a plugin's switch is, is waited for until it shows the name.
         """
-        element = self.css(selector, timeout)
-        if element.tag_name == "select":
-            texts = [Select(element).first_selected_option.text]
-        else:
-            # As drawn, and as written: a style may draw it in capitals.
-            texts = [
-                element.text or element.get_attribute("value") or "",
-                element.get_attribute("textContent") or "",
-            ]
-        shown = [" ".join(text.split()) for text in texts]
-        assert any(
-            re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text) for text in shown
-        ), f"{selector} reads {shown[0]!r}; the tutorial says {name!r}"
-        return element
+        pattern = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)")
+        read: list[str] = []
+
+        def showing(_driver):
+            element = self.css(selector, timeout)
+            if element.tag_name == "select":
+                texts = [Select(element).first_selected_option.text]
+            else:
+                # As drawn, and as written: a style may draw it in capitals.
+                texts = [
+                    element.text or element.get_attribute("value") or "",
+                    element.get_attribute("textContent") or "",
+                ]
+            read[:] = [" ".join(text.split()) for text in texts]
+            return element if any(pattern.search(text) for text in read) else False
+
+        try:
+            return WebDriverWait(
+                self.driver,
+                timeout,
+                ignored_exceptions=(StaleElementReferenceException,),
+            ).until(showing)
+        except TimeoutException:
+            shown = read[0] if read else ""
+            raise AssertionError(
+                f"{selector} reads {shown!r}; the tutorial says {name!r}"
+            ) from None
 
     def shows(self, text: str, timeout: float = 15):
         """The shown element whose own text is ``text``, such as a heading.
