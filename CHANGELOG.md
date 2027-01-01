@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **The HTML comparison report colours each state as the canvas does** (no issue; found walking the Explorer). It kept colours of its own: an added entity's row was green, the canvas's colour for an unchanged one.
 - **The tutorials name each control as the page shows it** (no issue; found walking the tutorials). *Pull a study from a public repository* named one **DCAT record** export where the toolbar has two, *Build your own standard* named the rule type **Conditional** where the dialog offers *Conditional (A OR B, A AND B)*, and *Publish a pot trial to FAIRDOM-SEEK* called the toolbar's **FAIRDOM-SEEK →** link **FAIRDOM-SEEK**. The walks found most controls by their test ids, so a control that read otherwise than its tutorial passed. Each walk now finds a control by the name its tutorial gives it and checks what the page says it shows, such as the study's records and fields after a pull, the PRIDE and BrAPI buttons, and a repository's button going when its plugin is turned off; `tests/test_docs/test_tutorials_run.py` fails on a name a tutorial sets in bold that its walk does not spell (`tests/test_ui/tutorial_reader.py`).
 
 ## v0.97.0 (270101)

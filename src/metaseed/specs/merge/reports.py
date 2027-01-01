@@ -12,6 +12,7 @@ from typing import Any, Self
 from metaseed.specs.schema import ValidationRuleSpec
 
 from .models import ComparisonResult, DiffType, FieldDiff
+from .visualizer import DiffVisualizer
 
 STATUS_LEGEND: tuple[tuple[DiffType, str, str], ...] = (
     (DiffType.UNCHANGED, "=", "the same in every profile"),
@@ -360,7 +361,27 @@ class MarkdownReportGenerator(ReportGenerator):
         return icons.get(diff_type, "?")
 
 
-REPORT_STYLES = """
+def _state_colours() -> str:
+    """The report's colour for each state, the one the Explorer's canvas uses.
+
+    The report kept colours of its own, green for an added entity where the
+    canvas and its legend use green for an unchanged one.
+    """
+    rules = []
+    for diff_type, colour in DiffVisualizer.COLORS.items():
+        border = (
+            f" border: 2px solid {colour['border']};"
+            if diff_type is DiffType.CONFLICT
+            else ""
+        )
+        rules.append(
+            f"    .{diff_type.value} {{ background: {colour['background']};"
+            f" color: {colour['font']};{border} }}\n"
+        )
+    return "".join(rules)
+
+
+_REPORT_STYLES_TEMPLATE = """
 <style>
     body {
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -384,12 +405,7 @@ REPORT_STYLES = """
     }
     th { background: #f0f0f0; font-weight: 600; }
     tr:nth-child(even) { background: #fafafa; }
-    .unchanged { background: #e0e0e0; }
-    .added { background: #c8e6c9; }
-    .removed { background: #ffcdd2; }
-    .modified { background: #fff3e0; }
-    .conflict { background: #ffebee; border: 2px solid #d32f2f; }
-    .badge {
+__STATE_COLOURS__    .badge {
         display: inline-block;
         padding: 2px 8px;
         border-radius: 4px;
@@ -412,6 +428,8 @@ REPORT_STYLES = """
     .stat-label { color: #666; font-size: 14px; }
 </style>
 """
+
+REPORT_STYLES = _REPORT_STYLES_TEMPLATE.replace("__STATE_COLOURS__", _state_colours())
 """The style sheet of every comparison report served as a web page."""
 
 
