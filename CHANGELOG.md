@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.96.1 (270101)
+
 ### Fixed
 
 - **A record saved with one field changed keeps the line breaks of its other values** (#912). The entity form drew every text value in a one-line text box, whose value the browser strips of line breaks, so changing an Investigation's title and saving it stored its description without its line breaks, and the history named the person who saved as the author of that change. A text value that holds a line break is now drawn in a box of several lines (`partials/text_value.html`, which the hub's form uses too; `tests/test_ui/test_a_saved_record_keeps_its_line_breaks_selenium.py`).
