@@ -8,6 +8,7 @@ no network), and end-to-end resolution runs against live OLS4 under
 from __future__ import annotations
 
 import pytest
+from tests.live_ols import answered
 
 from metaseed import MetaseedClient
 from metaseed.pride import validate_cv, validate_submission
@@ -66,13 +67,13 @@ def test_valid_cv_terms_resolve():
             }
         ],
     )
-    assert validate_cv(client) == []
+    assert answered(validate_cv(client)) == []
 
 
 @pytest.mark.network
 def test_unknown_cv_term_is_reported():
     client = _client(instruments=[{"name": "x", "cv_accession": "MS:9999999"}])
-    errors = validate_cv(client)
+    errors = answered(validate_cv(client))
     assert [e.field for e in errors] == ["instruments[0].cv_accession"]
     assert errors[0].rule == "cv_compliance"
 

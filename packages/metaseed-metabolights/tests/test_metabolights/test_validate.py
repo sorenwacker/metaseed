@@ -10,6 +10,7 @@ reason too.
 from __future__ import annotations
 
 import pytest
+from tests.live_ols import answered
 
 from metaseed import MetaseedClient
 from metaseed.metabolights import validate_cv
@@ -154,7 +155,7 @@ def test_valid_cv_terms_resolve():
             {"metabolite_identification": "g", "database_identifier": "CHEBI:17234"}
         ],
     )
-    assert validate_cv(client) == []
+    assert answered(validate_cv(client)) == []
 
 
 @pytest.mark.network
@@ -165,6 +166,6 @@ def test_unknown_organism_and_metabolite_terms_are_reported():
             {"metabolite_identification": "x", "database_identifier": "CHEBI:0000000"}
         ],
     )
-    errors = validate_cv(client)
+    errors = answered(validate_cv(client))
     assert [e.field for e in errors] == ["Assay[0].metabolites[0].database_identifier"]
     assert errors[0].rule == "cv_compliance"

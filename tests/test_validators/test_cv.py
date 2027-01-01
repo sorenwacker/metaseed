@@ -15,6 +15,7 @@ from typing import ClassVar
 import pytest
 
 from metaseed.validators.cv import validate_cv_terms
+from tests.live_ols import answered
 
 
 class _FakeService:
@@ -83,6 +84,8 @@ def test_an_outage_is_reported_as_not_checked():
 @pytest.mark.network
 def test_resolves_against_live_ols4():
     # Release tier: real OLS4. MS:1000031 is a real PSI-MS term; MS:9999999 is not.
-    errors = validate_cv_terms([("good", "MS:1000031"), ("bad", "MS:9999999")])
+    errors = answered(
+        validate_cv_terms([("good", "MS:1000031"), ("bad", "MS:9999999")])
+    )
     assert [e.field for e in errors] == ["bad"]
     assert errors[0].rule == "cv_compliance"
