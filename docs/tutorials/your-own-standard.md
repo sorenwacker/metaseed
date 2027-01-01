@@ -81,7 +81,7 @@ A field setting such as **Required** or **Minimum** looks at one value. A rule l
 | `at_least_one_sample` | List Cardinality | `Survey` | **Field** `samples`, **Min Items** `1` | A survey needs at least one sample. |
 | `coordinates_together` | Coordinate Pair | `Sample` | **Latitude Field** `latitude`, **Longitude Field** `longitude` | Give both latitude and longitude, or neither. |
 | `unique_sample_ids` | Uniqueness | `Sample` | **Field** `sample_id`, **Unique Within** Parent | Two samples in this survey share an ID. |
-| `core_needs_depth` | Conditional | `Sample` | **Require these fields** `depth_cm`; click **Add condition** and set it to `method` `==` `core` | A core sample needs its depth. |
+| `core_needs_depth` | Conditional (A OR B, A AND B) | `Sample` | **Require these fields** `depth_cm`; click **Add condition** and set it to `method` `==` `core` | A core sample needs its depth. |
 | `repeat_names_a_sample` | Reference Integrity | `Sample` | **Field** `repeat_of`, **Reference** `Sample.sample_id` | A repeat must name a sample of this dataset. |
 
 What each rule checks:
@@ -91,7 +91,7 @@ What each rule checks:
 - **List Cardinality**: how few and how many items a list may hold.
 - **Coordinate Pair**: a latitude and a longitude come together, or not at all.
 - **Uniqueness**: no two records share a value. **Parent** means within the same survey; **Global** means in the whole dataset.
-- **Conditional**: some fields are needed only when another field holds a given value.
+- **Conditional (A OR B, A AND B)**: some fields are needed only when another field holds a given value.
 - **Reference Integrity**: a value must be the ID of a record that exists.
 
 ![The date rule in its dialog](../images/tutorials/your-own-standard/05-date-rule.png)

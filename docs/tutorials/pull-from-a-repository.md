@@ -28,7 +28,7 @@ An outcome of *Not checked* means the repository did not answer; try again later
 
 ## 3. Look at the records
 
-Click the dataset's name in the table. The dataset opens as a list of its records: the **Study**, *PRJEB1234*, under it each **Sample** and **Experiment** ENA holds for it, and under each Experiment its **Runs**.
+Click the dataset's name in the table. The dataset opens as a list of its records: the **Study**, *PRJEB1234*, under it each **Sample** and **Experiment** ENA holds for it, and under each Experiment its **Run** records.
 
 ![The pulled dataset: the Study with its Samples, Experiments and Runs](../images/tutorials/pull-from-a-repository/03-records.png)
 
@@ -52,7 +52,7 @@ Each sample's species is checked against the NCBI Taxonomy through the Ontology 
 
 A pull saves every record, also one that lacks a required field, so that nothing ENA holds is lost on the way in; **Validate** then names what is missing. Fill it in on the record's form and click **Save**.
 
-The toolbar also exports the dataset: **ENA XML** writes the records as ENA's submission XML, **DCAT record** describes the dataset for a data catalogue, and **Export Excel** writes a workbook with a sheet per kind of record.
+The toolbar also exports the dataset: **ENA XML** writes the records as ENA's submission XML, **DCAT record (Turtle)** and **DCAT record (JSON-LD)** describe the dataset for a data catalogue, and **Export Excel** writes a workbook with a sheet per kind of record.
 
 ## 6. Pull from MetaboLights
 
