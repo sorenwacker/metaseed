@@ -7,7 +7,7 @@ renaming or deleting any of these breaks metaseed's own CI rather than the
 hub's next upgrade (#70).
 """
 
-HUB_COMMIT = "a0a3ef4437cef95cc492be1fd12895b8f61c9d46"
+HUB_COMMIT = "19c4948f7fa0a06d4834ea26af7035d7932779a7"
 
 HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed": [
@@ -38,6 +38,7 @@ HUB_IMPORTS: dict[str, list[str]] = {
     "metaseed.dcat.export": ["build_card"],
     "metaseed.dcat.resolver": ["build_dcat_dataset_from_entities"],
     "metaseed.dcat.serialize": ["to_jsonld", "to_turtle"],
+    "metaseed.forms": ["cell_value", "form_value"],
     "metaseed.logging": ["OneLineFormatter"],
     "metaseed.provenance": ["normalize_license"],
     "metaseed.repositories": ["AsyncDatasetRepository"],
