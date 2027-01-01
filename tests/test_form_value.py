@@ -4,7 +4,7 @@ The entity form, the row forms and the hub read submitted values through it; the
 row forms had a copy of their own until #912.
 """
 
-from metaseed.forms import form_value
+from metaseed.forms import cell_value, form_value
 
 
 class TestFormValue:
@@ -64,3 +64,16 @@ class TestFormValue:
         """A date, a datetime or a URI is kept as the browser submitted it."""
         assert form_value("2024-01-15", "date") == "2024-01-15"
         assert form_value("https://example.org", "uri") == "https://example.org"
+
+
+class TestCellValue:
+    """A table cell holds a list of plain values separated by commas."""
+
+    def test_a_list_cell_is_split_at_commas(self) -> None:
+        assert cell_value("block, plot", "list", "string") == ["block", "plot"]
+
+    def test_a_blank_list_cell_is_absent(self) -> None:
+        assert cell_value(" , ", "list", "string") is None
+
+    def test_any_other_cell_reads_as_a_form_value(self) -> None:
+        assert cell_value("0", "integer") == 0

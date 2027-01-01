@@ -13,6 +13,7 @@ import contextlib
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from metaseed.cell_text import holds_plain_list, split_list
 from metaseed.specs.schema import PRIMITIVE_TYPES
 
 if TYPE_CHECKING:
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FormContext",
+    "cell_value",
     "collect_form_values",
     "field_errors_from_validation",
     "filter_fields",
@@ -292,6 +294,26 @@ def form_value(raw: str, field_type: str | None, items: str | None = None) -> An
     if field_type == "list" and items in PRIMITIVE_TYPES:
         return [line.strip() for line in raw.split("\n") if line.strip()]
     return raw
+
+
+def cell_value(raw: str, field_type: str | None, items: str | None = None) -> Any:
+    """The value typed into a table cell, typed by its field.
+
+    As `form_value`, except that a list of plain values is typed as its values
+    separated by commas, as in a workbook cell (:mod:`metaseed.cell_text`),
+    where the form's box holds one value per line.
+
+    Args:
+        raw: The cell's text as the browser submitted it.
+        field_type: The field's type in the profile, if known.
+        items: The type of the field's items, for a ``list``.
+
+    Returns:
+        The typed value, or None for a blank cell.
+    """
+    if field_type is not None and holds_plain_list(field_type, items):
+        return split_list(raw) or None
+    return form_value(raw, field_type, items)
 
 
 def collect_form_values(
