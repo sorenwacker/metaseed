@@ -739,10 +739,19 @@ function toggleGraphPhysics() {
     }
 }
 
+// The physics button and the sliders that tune the simulation drive the free
+// layout; started on the tree, the simulation pulled its records out of their
+// rows, so they rest while the tree is shown.
+var GRAPH_PHYSICS_CONTROLS = ['graph-physics-btn', 'graph-spacing', 'graph-repulsion', 'graph-gravity'];
+
 function toggleGraphLayout() {
     currentGraphLayout = currentGraphLayout === 'physics' ? 'hierarchical' : 'physics';
     var btn = document.getElementById('graph-layout-btn');
     if (btn) btn.textContent = currentGraphLayout === 'physics' ? 'Hierarchical' : 'Physics';
+    GRAPH_PHYSICS_CONTROLS.forEach(function(id) {
+        var control = document.getElementById(id);
+        if (control) control.disabled = currentGraphLayout === 'hierarchical';
+    });
 
     if (graphNetwork && graphData) {
         var container = document.getElementById('graph-view');
