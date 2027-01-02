@@ -186,5 +186,7 @@ def register_explore_routes(  # noqa: C901 - a registrar: its count is the sum o
             )
             return HTMLResponse(content=content, media_type=media_type)
 
-        except (ValueError, SpecLoadError) as e:
+        except (FileNotFoundError, ValueError, SpecLoadError) as e:
+            # The spec provider raises FileNotFoundError for a profile or
+            # version it does not hold: the caller named it, as in a comparison.
             return PlainTextResponse(content=f"Error: {e}", status_code=400)
