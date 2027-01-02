@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.97.1 (270102)
+
 ### Fixed
 
 - **The Spec Builder's pages link their scripts and stylesheet by content hash** (no issue; found walking the Explorer). They link through `{{ static_url }}/`, which a host points at its own address, and neither `make stylesheet` nor its gate matched that form, so the links kept hand-kept numbers: the Spec Builder still loaded `style.css?v=108`, and a browser that had it cached kept an old stylesheet after an update.
