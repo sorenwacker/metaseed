@@ -25,6 +25,7 @@ _CHECKED_BY_A_HELPER = {
     "packages/metaseed-ena/tests/test_ena/test_export.py::test_ena_export_validates_against_official_sra_xsd": "validate",
     "test_ui/test_an_error_stays_until_closed_selenium.py::test_an_explorer_error_stays_until_closed": "_error_stays_until_closed",
     "test_ui/test_an_error_stays_until_closed_selenium.py::test_a_refused_save_in_the_builder_stays_until_closed": "_error_stays_until_closed",
+    "test_ui/test_the_explorer_names_and_filters_profiles_selenium.py::test_a_field_one_version_lacks_names_that_version": "_reads",
 }
 
 

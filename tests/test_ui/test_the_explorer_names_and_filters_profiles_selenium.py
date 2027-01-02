@@ -9,8 +9,11 @@ canvas although every entity had changed.
 
 from __future__ import annotations
 
+import contextlib
+
 import pytest
 from selenium import webdriver
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as ec
@@ -73,6 +76,26 @@ def _texts(driver, selector: str) -> list[str]:
     return [element.text for element in driver.find_elements(By.CSS_SELECTOR, selector)]
 
 
+def _reads(driver, selector: str, expected: list[str]) -> None:
+    """Wait until the first elements matching ``selector`` read ``expected``.
+
+    The entity panel slides in; until it has, its text is clipped and reads
+    empty, which failed the test under load.
+    """
+    shown: list[str] = []
+
+    def reads(d) -> bool:
+        shown[:] = _texts(d, selector)[: len(expected)]
+        return shown == expected
+
+    # On a timeout the assert below names what the panel read instead.
+    with contextlib.suppress(TimeoutException):
+        WebDriverWait(
+            driver, 10, ignored_exceptions=(StaleElementReferenceException,)
+        ).until(reads)
+    assert shown == expected
+
+
 def _switch(driver, label: str) -> None:
     toggle = driver.find_element(
         By.XPATH,
@@ -101,14 +124,16 @@ def test_the_switches_and_the_panel_name_each_version(explorer) -> None:
             (By.CSS_SELECTOR, "#editor-content .field-diff-list")
         )
     )
-    assert _texts(explorer, "#editor-content .profile-tags .profile-tag") == [
-        "MIAPPE 1.1",
-        "MIAPPE 1.2",
-    ]
-    assert _texts(explorer, "#editor-content .field-diff-list .profile-tag")[:2] == [
-        "MIAPPE 1.1",
-        "MIAPPE 1.2",
-    ]
+    _reads(
+        explorer,
+        "#editor-content .profile-tags .profile-tag",
+        ["MIAPPE 1.1", "MIAPPE 1.2"],
+    )
+    _reads(
+        explorer,
+        "#editor-content .field-diff-list .profile-tag",
+        ["MIAPPE 1.1", "MIAPPE 1.2"],
+    )
 
 
 def test_a_field_one_version_lacks_names_that_version(explorer) -> None:
@@ -117,13 +142,11 @@ def test_a_field_one_version_lacks_names_that_version(explorer) -> None:
     explorer.execute_script(
         "selectEntity(ERD.getNodes().get().find(n => n.data.name === 'Sample').id)"
     )
-    absent = WebDriverWait(explorer, 10).until(
-        ec.visibility_of_element_located(
-            (By.CSS_SELECTOR, "#editor-content .field-side.absent")
-        )
+    _reads(
+        explorer,
+        "#editor-content .field-side.absent",
+        ["- not in SEEK-ready template (ISA) 2.0"],
     )
-
-    assert absent.text.endswith("not in SEEK-ready template (ISA) 2.0")
 
 
 def test_a_profile_explored_alone_is_headed_with_its_version(explorer) -> None:
