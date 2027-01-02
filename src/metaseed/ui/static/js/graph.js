@@ -555,14 +555,24 @@ function loadGraph(url) {
 }
 
 // The hierarchical layout, documented in docs/guides/embedding-the-graph.md:
-// the containment tree alone places a node, one row per depth, a parent above
-// the middle of what it holds. Reference edges (dashes) are drawn over it.
+// the containment tree alone places a node, a parent above the middle of what
+// it holds. The records it holds that hold records stand one row beneath it,
+// each subtree in its own columns; those that hold nothing stand in one stack
+// beside them, type by type in the legend's order, TREE_STACK to a column, so
+// that a study's dozens of events and variables do not make one endless row.
+// Reference edges (dashes) are drawn over the tree.
 var TREE_ROW = 120;
 var TREE_COLUMN = 180;
+var TREE_STACK = 5;
+var TREE_STACK_ROW = 70;
 
 function treePositions(nodes, edges) {
     var children = {};
     var hasParent = {};
+    var rank = {};
+    nodes.forEach(function(n) {
+        rank[n.id] = entityDisplayMap[n.group] ? entityDisplayMap[n.group].order : 0;
+    });
     edges.forEach(function(e) {
         if (e.dashes) return;
         (children[e.from] = children[e.from] || []).push(e.to);
@@ -572,11 +582,26 @@ function treePositions(nodes, edges) {
     var column = 0;
     function place(id, depth) {
         var kids = children[id] || [];
-        kids.forEach(function(kid) { place(kid, depth + 1); });
-        var x = kids.length
-            ? (positions[kids[0]].x + positions[kids[kids.length - 1]].x) / 2
-            : (column++) * TREE_COLUMN;
-        positions[id] = { x: x, y: depth * TREE_ROW };
+        if (!kids.length) {
+            positions[id] = { x: (column++) * TREE_COLUMN, y: depth * TREE_ROW };
+            return;
+        }
+        kids.forEach(function(kid) { if (children[kid]) place(kid, depth + 1); });
+        var stack = kids.filter(function(kid) { return !children[kid]; });
+        stack.sort(function(a, b) { return rank[a] - rank[b]; });
+        stack.forEach(function(kid, i) {
+            if (i && i % TREE_STACK === 0) column += 1;
+            positions[kid] = {
+                x: column * TREE_COLUMN,
+                y: (depth + 1) * TREE_ROW + (i % TREE_STACK) * TREE_STACK_ROW
+            };
+        });
+        if (stack.length) column += 1;
+        var xs = kids.map(function(kid) { return positions[kid].x; });
+        positions[id] = {
+            x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2,
+            y: depth * TREE_ROW
+        };
     }
     nodes.forEach(function(n) {
         if (!hasParent[n.id] && !positions[n.id]) {
