@@ -3,11 +3,14 @@
 Laying out by every edge pulled a referenced node out of its subtree: vis.js's
 directed sort ranks nodes by all edges, so a dashed reference from a Sample to
 a Source decided the Source's row and column. Only parent-child edges place a
-node now. See docs/guides/embedding-the-graph.md.
+node now. The records a parent holds that hold nothing stand in one stack, five
+to a column: side by side, the MIAPPE example's study was 28 records wide. See
+docs/guides/embedding-the-graph.md.
 """
 
 from __future__ import annotations
 
+import math
 import time
 
 import pytest
@@ -63,9 +66,10 @@ return out;
 """
 
 
-def _hierarchical(driver) -> dict:
-    post(driver, f"{BASE_URL}/load-example/isa/1.0")
-    driver.get(f"{BASE_URL}/dataset/isa-1_0-example/edit")
+def _hierarchical(driver, example: str = "isa/1.0") -> dict:
+    post(driver, f"{BASE_URL}/load-example/{example}")
+    name = example.replace("/", "-").replace(".", "_")
+    driver.get(f"{BASE_URL}/dataset/{name}-example/edit")
     if "hidden" in driver.find_element(By.ID, "graph-container").get_attribute("class"):
         driver.find_element(By.CSS_SELECTOR, "[data-testid='btn-view-graph']").click()
     WebDriverWait(driver, 10).until(
@@ -82,32 +86,74 @@ def _hierarchical(driver) -> dict:
     return driver.execute_script(_LAYOUT)
 
 
+def _holders(layout: dict) -> set[str]:
+    """The records that hold at least one record."""
+    return {n["parent"] for n in layout.values() if n["parent"]}
+
+
 def test_a_row_is_a_tree_depth(browser) -> None:
     layout = _hierarchical(browser)
+    holders = _holders(layout)
     rows: dict[int, set[float]] = {}
-    for node in layout.values():
-        rows.setdefault(node["level"], set()).add(round(node["y"]))
+    for i, node in layout.items():
+        if i in holders:
+            rows.setdefault(node["level"], set()).add(round(node["y"]))
     assert all(len(ys) == 1 for ys in rows.values()), rows
     ordered = [next(iter(rows[level])) for level in sorted(rows)]
     assert ordered == sorted(ordered), "a deeper record sits above a shallower one"
+    above = [
+        i
+        for i, n in layout.items()
+        if n["parent"] and n["y"] <= layout[n["parent"]]["y"]
+    ]
+    assert not above, f"records drawn level with or above their holder: {above[:3]}"
 
 
 def test_a_subtree_keeps_its_own_columns(browser) -> None:
     layout = _hierarchical(browser)
+    holders = _holders(layout)
     span = {i: [n["x"], n["x"]] for i, n in layout.items()}
     for i in sorted(layout, key=lambda i: -layout[i]["level"]):
         parent = layout[i]["parent"]
         if parent:
             span[parent][0] = min(span[parent][0], span[i][0])
             span[parent][1] = max(span[parent][1], span[i][1])
-    siblings: dict[str, list[str]] = {}
+    # A parent's stack of records that hold nothing counts as one block.
+    blocks: dict[str, list[list[float]]] = {}
+    stacks: dict[str, list[float]] = {}
     for i, n in layout.items():
-        siblings.setdefault(n["parent"] or "", []).append(i)
+        if i in holders:
+            blocks.setdefault(n["parent"] or "", []).append(span[i])
+        elif n["parent"]:
+            stack = stacks.setdefault(n["parent"], [n["x"], n["x"]])
+            stack[0], stack[1] = min(stack[0], n["x"]), max(stack[1], n["x"])
+    for parent, stack in stacks.items():
+        blocks.setdefault(parent, []).append(stack)
     overlapping = [
         (a, b)
-        for group in siblings.values()
-        for a in group
-        for b in group
-        if a < b and span[a][0] <= span[b][1] and span[b][0] <= span[a][1]
+        for group in blocks.values()
+        for k, a in enumerate(group)
+        for b in group[k + 1 :]
+        if a[0] <= b[1] and b[0] <= a[1]
     ]
-    assert not overlapping, f"subtrees share columns: {overlapping[:3]}"
+    assert not overlapping, (
+        f"a subtree shares columns with a sibling or the stack: {overlapping[:3]}"
+    )
+
+
+def test_records_that_hold_nothing_stack_five_to_a_column(browser) -> None:
+    layout = _hierarchical(browser, "miappe/1.2")
+    holders = _holders(layout)
+    stacks: dict[str, list[dict]] = {}
+    for i, n in layout.items():
+        if n["parent"] and i not in holders:
+            stacks.setdefault(n["parent"], []).append(n)
+    assert max(len(s) for s in stacks.values()) > 5, (
+        "the example needs a stack that wraps"
+    )
+    for parent, stack in stacks.items():
+        columns: dict[float, int] = {}
+        for n in stack:
+            columns[round(n["x"])] = columns.get(round(n["x"]), 0) + 1
+        assert len(columns) == math.ceil(len(stack) / 5), (parent, columns)
+        assert max(columns.values()) <= 5, (parent, columns)
