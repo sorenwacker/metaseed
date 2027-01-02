@@ -41,7 +41,13 @@ def part_hash(part: Path) -> str:
 
 
 #: A link to a static script or stylesheet in a template, with its hash query.
-_STATIC_LINK = re.compile(r'/static/(?P<path>[\w./-]+\.(?:css|js))(?:\?[^"]*)?(?=")')
+#: A link to a static script or stylesheet: through ``/static/``, or through
+#: ``{{ static_url }}/``, which the Spec Builder's frame uses because a host
+#: serves metaseed's static files at an address of its own.
+_STATIC_LINK = re.compile(
+    r"(?P<prefix>/static/|\{\{\s*static_url\s*\}\}/)"
+    r'(?P<path>[\w./-]+\.(?:css|js))(?:\?[^"]*)?(?=")'
+)
 
 
 def static_links(template: Path) -> list[tuple[str, str]]:
@@ -75,7 +81,8 @@ def stamp_static_links(templates: Path = TEMPLATES_DIR) -> list[Path]:
     for template in sorted(templates.rglob("*.html")):
         text = template.read_text(encoding="utf-8")
         updated = _STATIC_LINK.sub(
-            lambda m: f"/static/{m['path']}?h={part_hash(STATIC_DIR / m['path'])}", text
+            lambda m: f"{m['prefix']}{m['path']}?h={part_hash(STATIC_DIR / m['path'])}",
+            text,
         )
         if updated != text:
             template.write_text(updated, encoding="utf-8")

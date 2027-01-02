@@ -5,7 +5,9 @@ carried hand-kept numbers (``style.css?v=108``), and a gate checked only that
 the templates agreed on one: a stylesheet change that left the number alone
 stayed invisible in a browser that had the page cached. ``make stylesheet``
 now writes each file's hash into its links, and this fails while one is stale.
-See docs/architecture/ui-helpers.md, *stylesheet*.
+The Spec Builder's frame links through ``{{ static_url }}/`` and kept hand-kept
+numbers that neither the stamp nor this gate saw. See
+docs/architecture/ui-helpers.md, *stylesheet*.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ def test_every_static_link_in_a_template_carries_its_file_s_hash() -> None:
         f"{template.relative_to(TEMPLATES_DIR)}: {link}"
         for template in TEMPLATES_DIR.rglob("*.html")
         for path, link in static_links(template)
-        if link != f"/static/{path}?h={part_hash(STATIC_DIR / path)}"
+        if not link.endswith(f"{path}?h={part_hash(STATIC_DIR / path)}")
     ]
     assert stale == [], "run make stylesheet"
 

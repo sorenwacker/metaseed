@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **The Spec Builder's pages link their scripts and stylesheet by content hash** (no issue; found walking the Explorer). They link through `{{ static_url }}/`, which a host points at its own address, and neither `make stylesheet` nor its gate matched that form, so the links kept hand-kept numbers: the Spec Builder still loaded `style.css?v=108`, and a browser that had it cached kept an old stylesheet after an update.
 - **A report of one unknown profile or version is a 400** (no issue; listed in the codebase review of 2026-12-15). The Explorer's report route documents a single profile through the spec provider, whose missing-spec error it did not catch, so `/explore/report/markdown/miappe/9.9` answered 500 where a comparison of the same version answered 400.
 - **The dataset graph's Hierarchical layout fits a wide tree into its panel** (no issue; found walking the dataset graph). Every record a parent held stood side by side, so the MIAPPE example's study made a row of 28 records and the fitted tree was drawn at a tenth of its size. The records that hold nothing now stand in one stack beside the subtrees, type by type, five to a column, and the example is drawn about three times larger.
 - **The free layout's controls rest while the tree is shown** (no issue; found walking the dataset graph). **Start Physics** and the Spacing, Repulsion and Gravity sliders stayed active in **Hierarchical**, and starting the simulation pulled the records out of the tree.
