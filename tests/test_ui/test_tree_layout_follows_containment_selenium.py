@@ -65,6 +65,14 @@ graphData.edges.get().forEach(function(e) {
 return out;
 """
 
+#: The free layout's controls, which act on the physics simulation.
+_PHYSICS_CONTROLS = (
+    "graph-physics-btn",
+    "graph-spacing",
+    "graph-repulsion",
+    "graph-gravity",
+)
+
 
 def _hierarchical(driver, example: str = "isa/1.0") -> dict:
     post(driver, f"{BASE_URL}/load-example/{example}")
@@ -157,3 +165,24 @@ def test_records_that_hold_nothing_stack_five_to_a_column(browser) -> None:
             columns[round(n["x"])] = columns.get(round(n["x"]), 0) + 1
         assert len(columns) == math.ceil(len(stack) / 5), (parent, columns)
         assert max(columns.values()) <= 5, (parent, columns)
+
+
+def _enabled(driver) -> dict[str, bool]:
+    return {
+        i: driver.find_element(By.ID, i).is_enabled()
+        for i in (*_PHYSICS_CONTROLS, "graph-edge-width")
+    }
+
+
+def test_the_free_layouts_controls_rest_while_the_tree_is_shown(browser) -> None:
+    _hierarchical(browser)
+    assert _enabled(browser) == {
+        **dict.fromkeys(_PHYSICS_CONTROLS, False),
+        "graph-edge-width": True,
+    }
+
+    browser.find_element(By.ID, "graph-layout-btn").click()
+    assert _enabled(browser) == {
+        **dict.fromkeys(_PHYSICS_CONTROLS, True),
+        "graph-edge-width": True,
+    }
