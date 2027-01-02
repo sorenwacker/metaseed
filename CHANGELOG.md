@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **A report of one unknown profile or version is a 400** (no issue; listed in the codebase review of 2026-12-15). The Explorer's report route documents a single profile through the spec provider, whose missing-spec error it did not catch, so `/explore/report/markdown/miappe/9.9` answered 500 where a comparison of the same version answered 400.
 - **The dataset graph's Hierarchical layout fits a wide tree into its panel** (no issue; found walking the dataset graph). Every record a parent held stood side by side, so the MIAPPE example's study made a row of 28 records and the fitted tree was drawn at a tenth of its size. The records that hold nothing now stand in one stack beside the subtrees, type by type, five to a column, and the example is drawn about three times larger.
 - **The free layout's controls rest while the tree is shown** (no issue; found walking the dataset graph). **Start Physics** and the Spacing, Repulsion and Gravity sliders stayed active in **Hierarchical**, and starting the simulation pulled the records out of the tree.
 - **A pressed List or Graph toggle keeps its label under the pointer** (no issue; found walking the dataset graph). The secondary buttons' hover rule gave the pressed toggle a light background behind its light label, so the button went blank while the pointer rested on it.

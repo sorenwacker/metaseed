@@ -43,6 +43,12 @@ def test_report_route_maps_bad_input_to_400(client) -> None:
     assert response.status_code == 400
 
 
+def test_a_report_of_one_unknown_profile_version_is_the_callers_mistake(client) -> None:
+    response = client.get("/explore/report/markdown/miappe/9.9")
+    assert response.status_code == 400
+    assert "miappe version 9.9" in response.text
+
+
 def test_the_explorer_page_has_a_place_for_validation_rules_and_the_graph_carries_them():
     # "The explorers don't show all details and rules": the page now renders a
     # sidebar rules section, and the graph data it fetches carries each
